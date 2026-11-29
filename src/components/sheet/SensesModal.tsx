@@ -17,7 +17,7 @@ export const SENSE_LABELS: Record<string, string> = {
 
 // ── Senses editor modal ───────────────────────────────────────────────────────
 
-const MANUAL_SENSES_FEATURE_ID = 'manual_senses';
+export const MANUAL_SENSES_FEATURE_ID = 'manual_senses';
 export const SENSE_TYPE_OPTIONS: import('../../engine/types').SenseType[] =
   ['darkvision', 'blindsight', 'tremorsense', 'truesight'];
 

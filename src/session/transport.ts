@@ -9,6 +9,8 @@ export interface Connection {
   readonly id: string;
   /** True when every frame is sealed (src/session/sealed.ts). Absent on a plain connection. */
   readonly sealed?: boolean;
+  /** A sealed client connection: the room's Ed25519 public key (base64) the room proved in the handshake. */
+  readonly roomKey?: string;
   send(frame: string): void;
   onFrame(cb: (frame: string) => void): void;
   onClose(cb: () => void): void;

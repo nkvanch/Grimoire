@@ -9,6 +9,7 @@
 // (an editor) from a package's detail and pressing Back returns to that same
 // detail, and pressing Back again (or the "‹ Packages" row) returns to the list.
 import { useState, useMemo, useCallback, useEffect } from 'react';
+import { useEncounterStore } from '../../store/encounterStore';
 import { View, Text, StyleSheet, ActivityIndicator, BackHandler } from 'react-native';
 import { ScrollView, FlatList } from '../Lists';
 import { Pressable, TextInput } from '../AccessibleControls';
@@ -18,9 +19,10 @@ import { useCharacterStore } from '../../store/characterStore';
 import { useBrowseStateStore } from '../../store/browseStateStore';
 import { useCompendiumModeStore } from '../../store/compendiumModeStore';
 import { Alert } from '../../utils/alert';
-import { InstalledPack, loadInstalledPacks, deleteInstalledPack } from '../../db/packRegistryRepo';
-import { loadAllEncounters } from '../../db/encounterRepo';
-import type { PreparedEncounter, Issue } from '../../engine/types';
+import { loadInstalledPacks, deleteInstalledPack } from '../../store/savedData';
+import { isBuiltInRef, type InstalledPack } from '../../engine/contentRecords';
+import { genericKey, planGenericExport } from '../../engine/genericDefinitions';
+import type { Issue } from '../../engine/types';
 import { diagnosePack } from '../../engine/packDiagnostics';
 import { makeHomebrewLookup } from '../../store/homebrewLookup';
 import { isOfficialRef, officialRefName } from '../../content/officialRefs';
@@ -60,6 +62,7 @@ export function InstalledPackagesView() {
   const monsters    = useHomebrewStore(s => s.monsters);
   const conditions  = useHomebrewStore(s => s.conditions);
   const spellLists  = useHomebrewStore(s => s.spellLists);
+  const generic     = useHomebrewStore(s => s.generic);
   const characters  = useCharacterStore(s => s.characters);
 
   const selectedPackId = useCompendiumModeStore(s => s.selectedPackId);
@@ -67,21 +70,20 @@ export function InstalledPackagesView() {
   const closePack = useCompendiumModeStore(s => s.closePack);
 
   const [packs, setPacks] = useState<InstalledPack[]>([]);
-  const [encounters, setEncounters] = useState<PreparedEncounter[]>([]);
+  const encounters = useEncounterStore(s => s.encounters);
   const [removingId, setRemovingId] = useState<string | null>(null);
   const [diagnosingPackId, setDiagnosingPackId] = useState<string | null>(null);
   const [choosingPacks, setChoosingPacks] = useState(false);
 
   const refresh = useCallback(() => {
     loadInstalledPacks().then(setPacks).catch(e => console.error('[compendium] loadInstalledPacks failed:', e));
-    loadAllEncounters().then(setEncounters).catch(e => console.error('[compendium] loadAllEncounters failed:', e));
   }, []);
   // Re-read on every focus so a package imported from the import screen shows up on return.
   useFocusEffect(useCallback(() => { refresh(); }, [refresh]));
 
   const homebrew = useMemo(
-    () => ({ races, subraces, classes, subclasses, spells, backgrounds, features, items, feats, monsters, conditions, spellLists }),
-    [races, subraces, classes, subclasses, spells, backgrounds, features, items, feats, monsters, conditions, spellLists],
+    () => ({ races, subraces, classes, subclasses, spells, backgrounds, features, items, feats, monsters, conditions, spellLists, generic }),
+    [races, subraces, classes, subclasses, spells, backgrounds, features, items, feats, monsters, conditions, spellLists, generic],
   );
   const lookup = useMemo(() => makeHomebrewLookup(homebrew), [homebrew]);
 
@@ -93,9 +95,9 @@ export function InstalledPackagesView() {
   const statusOf = useCallback((p: InstalledPack) => packageStatusOf(diagnostics.get(p.id) ?? []), [diagnostics]);
   const details = useMemo(() => {
     const map = new Map<string, PackDetail>();
-    for (const p of packs) map.set(p.id, buildPackDetail(p, lookup, { isOfficial: isOfficialRef, nameOf: officialRefName }));
+    for (const p of packs) map.set(p.id, buildPackDetail(p, lookup, { isOfficial: isOfficialRef, nameOf: officialRefName }, generic));
     return map;
-  }, [packs, lookup]);
+  }, [packs, lookup, generic]);
 
   // Per-mode list state (search / sort / filters), restored once and written back.
   const saved = useBrowseStateStore.getState().getBrowseState(STATE_KEY);
@@ -122,9 +124,13 @@ export function InstalledPackagesView() {
   /** Export Package for an installed pack: opens the Package Builder at Review, seeded with what the
    *  pack's author selected (dependencies are recomputed, so they stay 'included automatically'). */
   function exportPack(pack: InstalledPack) {
-    const explicit = pack.itemRefs.filter(r => r.included !== 'dependency').map(r => ({ type: r.type, id: r.id }));
+    const explicit = pack.itemRefs.filter(isBuiltInRef).filter(r => r.included !== 'dependency').map(r => ({ type: r.type, id: r.id }));
+    // records of the person's own categories: their category definitions are added back as dependencies by the builder
+    const ownKeys = pack.itemRefs.filter(r => !isBuiltInRef(r)).map(r => `${r.type}:${r.id}`);
+    const needed = new Set(planGenericExport(ownKeys.filter(k => !k.startsWith('generic:schema:')), generic).dependencies.map(genericKey));
+    const explicitGeneric = ownKeys.filter(k => !needed.has(k));
     usePackageBuilderStore.getState().begin({
-      explicit, name: pack.name, version: pack.packageVersion ?? '1.0', author: pack.author ?? '', step: 'review',
+      explicit, explicitGeneric, name: pack.name, version: pack.packageVersion ?? '1.0', author: pack.author ?? '', step: 'review',
     });
     router.push('/homebrew/package-builder');
   }
@@ -232,6 +238,23 @@ export function InstalledPackagesView() {
                   </Pressable>
                 );
               })}
+            </View>
+          ))}
+
+          {d?.own.map(g => (
+            <View key={`own:${g.label}`} style={styles.card}>
+              <Text style={styles.groupTitle}>{g.label.toUpperCase()} ({g.entries.length})</Text>
+              {g.entries.map(e => (
+                <Pressable
+                  key={e.key}
+                  style={styles.entryRow}
+                  disabled={e.missing}
+                  onPress={() => router.push({ pathname: '/homebrew/own-categories', params: { focus: e.key } })}
+                >
+                  <Text style={[styles.entryName, e.missing && styles.entryMissing]}>{e.missing ? `(missing: ${e.id})` : e.name}</Text>
+                  {!e.missing && <Text style={styles.entryChevron}>›</Text>}
+                </Pressable>
+              ))}
             </View>
           ))}
 

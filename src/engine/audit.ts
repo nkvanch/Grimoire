@@ -22,19 +22,21 @@
 //   Ability scores: 'str' | 'dex' | 'con' | 'int' | 'wis' | 'cha'
 //   Saving throws:  'save_str' | 'save_dex' | … | 'save_cha'
 //   Skills:         any SkillName e.g. 'perception', 'athletics'
+//   Hit points:     'maxHp' (hit dice, Constitution, max_hp effects; the stored maximum is the total)
 // ============================================================================
 
 import { effectsInForce } from './featureModes';
 import { findBeastForm } from '../content/runtimeRules';
 import { KI_SAVE_FEATURE_ID } from './ruleset/dnd5e';
 import {
-  Entity, Ability, SkillName, AuditEntry, AuditTrail, AuditSourceKind, ActiveEffect,
+  Entity, Ability, SkillName, AuditEntry, AuditTrail, AuditSourceKind, ActiveEffect, CampaignRules,
 } from './types';
 import {
   modifier, collectAllEffects, applyStatModifiers, effectiveAbilityScores,
   proficiencyBonus, AC_DC_BASE, selectBestAcFormula,
 } from './pipeline';
 import { resolveCombine, resolveScaleFactor, applyScale } from './resolver';
+import { skillById } from '../content/vocabulary';
 
 // ── Public API ────────────────────────────────────────────────────────────────
 
@@ -45,8 +47,8 @@ import { resolveCombine, resolveScaleFactor, applyScale } from './resolver';
  *
  * Returns an empty trail (total: 0) for unrecognised stat keys rather than throwing.
  */
-export function explainValue(entity: Entity, stat: string): AuditTrail {
-  const entries = buildEntries(entity, stat);
+export function explainValue(entity: Entity, stat: string, rules?: CampaignRules): AuditTrail {
+  const entries = stat === 'maxHp' ? buildMaxHpEntries(entity, rules) : buildEntries(entity, stat);
   appendScaleEntry(entity, stat, entries);
   const calculated = entries.reduce((sum, e) => sum + e.value, 0);
   const override = appendDmOverrides(entity, stat, entries, calculated);
@@ -99,6 +101,42 @@ function buildEntries(entity: Entity, stat: string): AuditEntry[] {
     case 'spellAttackBonus': return buildSpellAttackEntries(entity);
     default:                 return [];
   }
+}
+
+// ── Max HP ────────────────────────────────────────────────────────────────────
+
+/**
+ * resources.hp.maximum is stored (levelling adds to it), so the trail rebuilds it from the parts the rules know: the first
+ * level's hit die at its highest, the other levels' dice at the average (or highest under hpMode 'max'), the Constitution
+ * modifier per level, and the max_hp effects (HPBlock.bonusApplied). Whatever is left (rolls, hand edits) gets its own line,
+ * so the entries always add up to the real maximum.
+ */
+function buildMaxHpEntries(entity: Entity, rules?: CampaignRules): AuditEntry[] {
+  const hp = entity.resources.hp;
+  const hd = entity.resources.hitDice;
+  const pools = hd.pools ?? (hd.total > 0 ? [{ die: hd.die, total: hd.total, remaining: hd.remaining }] : []);
+  const entries: AuditEntry[] = [];
+  const levels = pools.reduce((n, p) => n + p.total, 0);
+  if (levels > 0) {
+    entries.push(entry(`Level 1: d${pools[0].die} at its highest`, pools[0].die, 'class', null));
+    const max = rules?.hpMode === 'max';
+    pools.forEach((p, i) => {
+      const count = p.total - (i === 0 ? 1 : 0);
+      const each = max ? p.die : Math.floor(p.die / 2) + 1;
+      if (count > 0) entries.push(entry(`${count} more × d${p.die} at ${max ? 'its highest' : 'the average'} (${each})`, count * each, 'class', null));
+    });
+    const con = hp.conModApplied ?? modifier(effectiveAbilityScores(entity).con);
+    if (con !== 0) entries.push(entry(`CON modifier (${con >= 0 ? '+' : ''}${con}) × ${levels} level${levels === 1 ? '' : 's'}`, con * levels, 'base', null));
+  }
+  const bonus = hp.bonusApplied ?? 0;
+  if (bonus !== 0) {
+    const sources = collectAllEffects(entity).filter(ae => ae.effect.target === 'max_hp');
+    const names = [...new Set(sources.map(ae => ae.sourceName))];
+    entries.push(entry(names.length ? names.join(', ') : 'Features and items', bonus, sources[0]?.sourceKind ?? 'base', null));
+  }
+  const rest = hp.maximum - entries.reduce((sum, e) => sum + e.value, 0);
+  if (rest !== 0) entries.push(entry(rules?.hpMode === 'rolled' ? 'Hit dice rolls and other changes' : 'Other changes', rest, 'base', null));
+  return entries;
 }
 
 // ── AC ────────────────────────────────────────────────────────────────────────
@@ -425,7 +463,9 @@ function buildSaveEntries(entity: Entity, ability: Ability): AuditEntry[] {
 
 function buildSkillEntries(entity: Entity, skill: SkillName): AuditEntry[] {
   const entries: AuditEntry[] = [];
-  const skillEntry = entity.skills.skills[skill];
+  // a pack's skill the character hasn't trained has no stored entry yet: use the vocabulary's ability, as the sheet does
+  const known = skillById(skill);
+  const skillEntry = entity.skills.skills[skill] ?? (known && { ability: known.ability, trained: false, expertise: false, bonus: null });
   if (!skillEntry) return entries;
 
   const effectiveStats = effectiveAbilityScores(entity);
@@ -483,15 +523,10 @@ function appendDmOverrides(entity: Entity, stat: string, entries: AuditEntry[], 
 // ── Type guards ───────────────────────────────────────────────────────────────
 
 const ABILITIES   = new Set<string>(['str', 'dex', 'con', 'int', 'wis', 'cha']);
-const SKILL_NAMES = new Set<string>([
-  'athletics', 'acrobatics', 'sleight_of_hand', 'stealth',
-  'arcana', 'history', 'investigation', 'nature', 'religion',
-  'animal_handling', 'insight', 'medicine', 'perception', 'survival',
-  'deception', 'intimidation', 'performance', 'persuasion',
-]);
 
 function isAbility(s: string): s is Ability     { return ABILITIES.has(s); }
-function isSkill(s: string): s is SkillName     { return SKILL_NAMES.has(s); }
+// a skill the vocabulary knows: the books' and the packs' (decision 5)
+function isSkill(s: string): s is SkillName     { return !!skillById(s); }
 
 // ── Entry factory ─────────────────────────────────────────────────────────────
 

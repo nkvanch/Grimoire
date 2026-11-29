@@ -13,23 +13,28 @@
 // silently pretending otherwise.
 import { useEffect, useState } from 'react';
 import { useRouter } from 'expo-router';
-import { useSessionRuntime, getSessionRuntime } from '../../src/session/runtime';
+import { useSessionRuntime } from '../../src/session/runtime';
+import { getSessionRuntime } from '../../src/store/sessionRuntime';
 import { CampaignPrep, CampaignPrepRules, DEFAULT_PREP_RULES, NoteCategory, PrepEncounter } from '../../src/session/prep';
-import { addNote, describeDuration, describeEffectComponent, describeNoteCategory, parseSignedInt, removeItem } from '../../src/session/prepEdit';
-import { describeChanges, describeRewardKind, describeSessionLogKind, formatContentId } from '../../src/session/roles';
-import { CharacterChange, RewardKind, SessionLogKind } from '../../src/session/types';
-import { vitalsPreview, hiddenCheckFromVitals, hiddenCheckLine, PassiveKind } from '../../src/session/liveAwareness';
+import { addNote, describeDuration, describeEffectComponent, describeNoteCategory, removeItem } from '../../src/session/prepEdit';
+import { describeChanges, describeRewardKind, describeSessionLogKind } from '../../src/session/roles';
+import { RewardKind, SessionLogKind } from '../../src/session/types';
+import { hiddenCheckFromVitals, hiddenCheckLine, PassiveKind } from '../../src/session/liveAwareness';
 import { LiveScreen, Section, Card, Btn, Chip, Field, Row, Badge, Muted, Body, NotCapable } from '../../src/components/live/LiveUi';
 import { RoomCodeCard } from '../../src/components/live/RoomCodeCard';
 import { codeFromAddress } from '../../src/components/live/LiveSessionStatus';
 import { Alert } from '../../src/utils/alert';
 import { QuickOverrideForm } from '../../src/components/live/QuickOverrideForm';
-import { ActiveEncounterPanel, SRD_CONDITIONS } from '../../src/components/live/ActiveEncounterPanel';
+import { ActiveEncounterPanel } from '../../src/components/live/ActiveEncounterPanel';
 import { PlayerPreviewPanel } from '../../src/components/live/PlayerPreviewPanel';
 import { EffectCard } from '../../src/components/live/EffectCard';
+import { PartySection } from '../../src/components/live/dm/PartySection';
+import { SessionPrepSection } from '../../src/components/live/dm/SessionPrepSection';
+import { TakeoverCard } from '../../src/components/live/TakeoverCard';
+import { usePartyPanelState } from '../../src/components/live/dm/usePartyPanelState';
+import { campaignRulesetNotice } from '../../src/engine/campaignLock';
 
 type Tab = 'dashboard' | 'encounter' | 'effects' | 'requests' | 'suggestions' | 'rewards' | 'notes';
-type FastAction = { participantId: string; kind: 'hp_damage' | 'hp_heal' | 'temp_hp' | 'max_hp' };
 const REWARD_KINDS: RewardKind[] = ['homebrew_feature', 'resource', 'proficiency', 'reward_tier', 'permanent_modifier', 'campaign_boon'];
 const SESSION_LOG_KINDS: SessionLogKind[] = ['major_event', 'encounter_outcome', 'npc_death', 'quest_outcome', 'reward', 'milestone', 'rule_change', 'custom_note'];
 const NOTE_CATEGORIES: NoteCategory[] = ['session', 'encounter', 'player', 'monster', 'reminder'];
@@ -43,11 +48,7 @@ export default function DmLiveScreen() {
   const [prep, setPrep] = useState<CampaignPrep | null>(null);
   const [targets, setTargets] = useState<string[]>([]);
   const [applyingFx, setApplyingFx] = useState<string | null>(null);
-  const [requestingTpl, setRequestingTpl] = useState<string | null>(null);
-  const [expandedChar, setExpandedChar] = useState<string | null>(null);
-  const [fastAction, setFastAction] = useState<FastAction | null>(null);
-  const [fastAmount, setFastAmount] = useState('');
-  const [fastType, setFastType] = useState('');
+  const party = usePartyPanelState();
   const [checkKind, setCheckKind] = useState<PassiveKind>('perception');
   const [checkValue, setCheckValue] = useState('');
   const [noteText, setNoteText] = useState('');
@@ -75,7 +76,6 @@ export default function DmLiveScreen() {
   // this and the bonus notes just stop showing until the DM starts an encounter again — disclosed,
   // not silently papered over.
   const [lastActivatedPrepEncounter, setLastActivatedPrepEncounter] = useState<PrepEncounter | null>(null);
-  const [addingCondition, setAddingCondition] = useState<string | null>(null);
 
   const linked = rt.view?.campaign?.campaignId ?? null;
 
@@ -128,55 +128,20 @@ export default function DmLiveScreen() {
   const rewards = Object.values(view?.rewards ?? {});
   const pendingRewards = rewards.filter(r => r.status === 'PENDING');
   const zeroHpPlayers = Object.values(view?.characters ?? {}).filter(c => c.summary.hp <= 0);
+  // a character on another rules version than the linked campaign: allowed, and the DM is told (the decision of 2026-11-25)
+  const otherVersion = Object.values(view?.characters ?? {})
+    .map(c => ({ id: c.participantId, name: c.summary.name, notice: campaignRulesetNotice(view?.campaign ?? {}, c) }))
+    .filter(c => c.notice);
+  // held content the linked campaign does not allow: still usable, and the DM is told (decision 8 of 2026-11-25)
+  const notAllowedHere = Object.values(view?.characters ?? {}).filter(c => (c.notAllowed?.length ?? 0) > 0);
 
-  const alertCount = pendingRequests.length + dueEffects.length + disconnectedPlayers.length + pendingSuggestions.length + pendingRewards.length + zeroHpPlayers.length;
+  const alertCount = pendingRequests.length + dueEffects.length + disconnectedPlayers.length + pendingSuggestions.length + pendingRewards.length + zeroHpPlayers.length + otherVersion.length + notAllowedHere.length;
 
-  // Fast-action change requests (DM_SCREEN_SPEC.md item 2) — same consent flow as every other
-  // CharacterChange: this sends a request, it does not apply anything unilaterally.
   const dmPeer = peer;    // narrowed non-null above; re-bound so nested arrow functions keep that narrowing
-  const openFastAction = (participantId: string, kind: FastAction['kind']) => {
-    setFastAction({ participantId, kind }); setFastAmount('');
-  };
-  const submitFastAction = () => {
-    if (!fastAction) return;
-    const n = parseSignedInt(fastAmount);
-    if (n === null || n === 0) { Alert.alert('Enter a number', 'Type a non-zero amount first.'); return; }
-    const target = fastAction.participantId;
-    let change: CharacterChange;
-    let label: string;
-    switch (fastAction.kind) {
-      case 'hp_damage': {
-        const who = view?.characters[target];
-        const type = fastType.trim().toLowerCase();
-        const pv = who ? vitalsPreview(who.summary, who.vitals, Math.abs(n), type || undefined) : null;
-        const dealt = pv ? pv.dealt : Math.abs(n);
-        if (dealt <= 0) { Alert.alert('No damage', `${pv?.note ?? 'Defenses'} means this hit does nothing.`); return; }
-        change = { kind: 'hp', delta: -dealt };
-        label = `${Math.abs(n)}${type ? ` ${type}` : ''} damage${dealt !== Math.abs(n) ? ` (${dealt} after defenses)` : ''}`;
-        break;
-      }
-      case 'hp_heal':   change = { kind: 'hp', delta: Math.abs(n) };  label = `Heal ${Math.abs(n)}`; break;
-      case 'temp_hp':   change = { kind: 'temp_hp', amount: Math.abs(n) }; label = `${Math.abs(n)} temp HP`; break;
-      case 'max_hp':    change = { kind: 'max_hp', delta: n }; label = `Max HP ${n > 0 ? '+' : ''}${n}`; break;
-    }
-    run(() => dmPeer.requestChange(target, label, [change]));
-    setFastAction(null); setFastAmount(''); setFastType('');
-  };
-  const quickKill = (participantId: string) => {
-    const current = view?.characters[participantId]?.summary.hp ?? null;
-    Alert.alert('Set to 0 HP?', `${nameOf(participantId)} will be sent a request to drop to 0 HP.`, [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Send request', style: 'destructive', onPress: () => {
-        run(() => dmPeer.requestChange(participantId, 'Set to 0 HP', [{ kind: 'hp', delta: current !== null ? -current : -9999 }]));
-      } },
-    ]);
-  };
-  const exhaustionStep = (participantId: string, delta: number) => {
-    run(() => dmPeer.requestChange(participantId, `Exhaustion ${delta > 0 ? '+1' : '-1'}`, [{ kind: 'exhaustion', delta }]));
-  };
 
   return (
     <LiveScreen title="DM" subtitle={view?.campaign ? `Campaign: ${view.campaign.name}` : 'No campaign linked yet'}>
+      <TakeoverCard />
       <Card testID="dm-status">
         <Row wrap>
           <Badge label={rt.status} tone={offline ? 'warn' : 'good'} />
@@ -210,6 +175,8 @@ export default function DmLiveScreen() {
               {pendingSuggestions.length > 0 && <Muted>• {pendingSuggestions.length} rule suggestion{pendingSuggestions.length === 1 ? '' : 's'} pending</Muted>}
               {pendingRewards.length > 0 && <Muted>• {pendingRewards.length} reward{pendingRewards.length === 1 ? '' : 's'} awaiting response</Muted>}
               {zeroHpPlayers.length > 0 && <Muted>• {zeroHpPlayers.map(c => c.summary.name).join(', ')} at 0 HP</Muted>}
+              {otherVersion.map(c => <Muted key={c.id}>• {c.name}: {c.notice}</Muted>)}
+              {notAllowedHere.map(c => <Muted key={`na-${c.participantId}`}>• {c.summary.name}: Not allowed in this campaign: {(c.notAllowed ?? []).map(r => r.name).join(', ')}</Muted>)}
             </Section>
           )}
 
@@ -220,6 +187,8 @@ export default function DmLiveScreen() {
               <Btn small label="+ Quick Override" onPress={() => setQuickOverrideOpen(true)} testID="dm-quick-override-open" />
             )}
           </Section>
+
+          <SessionPrepSection view={view} peer={dmPeer} offline={offline} />
 
           <Section title="Campaign" hint="Link one of your prepared campaigns to this Host's session. Nothing prepared becomes live by linking.">
             {campaigns.length === 0 && (
@@ -299,128 +268,7 @@ export default function DmLiveScreen() {
             </Section>
           )}
 
-          <Section title="Party">
-            {Object.values(view?.characters ?? {}).map(c => {
-              const expanded = expandedChar === c.participantId;
-              const theirRequests = requests.filter(r => r.targetId === c.participantId);
-              const theirEffects = peer.dmEffects().filter(({ effect }) => Object.values(effect.applications).some(a => a.targetId === c.participantId && a.state !== 'ENDED'));
-              const theirRewards = rewards.filter(r => r.targetId === c.participantId);
-              return (
-                <Card key={c.participantId} testID={`dm-party-${c.summary.name}`}>
-                  <Row wrap>
-                    <Body bold>{c.summary.name}</Body>
-                    <Badge label={view?.participants[c.participantId]?.connected ? 'online' : 'offline'} tone={view?.participants[c.participantId]?.connected ? 'good' : 'bad'} />
-                  </Row>
-                  <Muted>{nameOf(c.participantId)} · HP {c.summary.hp}/{c.summary.maxHp} · AC {c.summary.ac}</Muted>
-                  {c.vitals && (
-                    <>
-                      <Muted>
-                        Speed {c.vitals.speed}{c.vitals.tempHp > 0 ? ` · ${c.vitals.tempHp} temp HP` : ''}
-                        {c.vitals.exhaustion > 0 ? ` · Exhaustion ${c.vitals.exhaustion}` : ''}
-                        {c.vitals.concentration ? ` · Concentrating: ${formatContentId(c.vitals.concentration)}` : ''}
-                      </Muted>
-                      {(c.vitals.deathSaves.successes > 0 || c.vitals.deathSaves.failures > 0 || c.vitals.deathSaves.stable) && (
-                        <Muted>Death saves: {c.vitals.deathSaves.successes}✓ {c.vitals.deathSaves.failures}✗{c.vitals.deathSaves.stable ? ' (stable)' : ''}</Muted>
-                      )}
-                      {c.vitals.passives && (
-                        <Muted>Passive: Perception {c.vitals.passives.perception} · Investigation {c.vitals.passives.investigation} · Insight {c.vitals.passives.insight}</Muted>
-                      )}
-                      {c.vitals.defenses && (c.vitals.defenses.resistances.length + c.vitals.defenses.immunities.length + c.vitals.defenses.vulnerabilities.length + c.vitals.defenses.conditionImmunities.length > 0 || c.vitals.defenses.critsNegated) && (
-                        <Muted>
-                          {[
-                            c.vitals.defenses.resistances.length ? `Resists ${c.vitals.defenses.resistances.join(', ')}` : '',
-                            c.vitals.defenses.immunities.length ? `Immune ${c.vitals.defenses.immunities.join(', ')}` : '',
-                            c.vitals.defenses.vulnerabilities.length ? `Vulnerable ${c.vitals.defenses.vulnerabilities.join(', ')}` : '',
-                            c.vitals.defenses.conditionImmunities.length ? `Cannot be ${c.vitals.defenses.conditionImmunities.join(', ')}` : '',
-                            c.vitals.defenses.critsNegated ? 'Crits are normal hits' : '',
-                          ].filter(Boolean).join(' · ')}
-                        </Muted>
-                      )}
-                      {!!c.vitals.effects?.length && <Muted>Running: {c.vitals.effects.join(' · ')}</Muted>}
-                      {c.vitals.resources.length > 0 && (
-                        <Muted>{c.vitals.resources.map(r => `${r.name} ${r.current}/${r.maximum}`).join(' · ')}</Muted>
-                      )}
-                      {c.vitals.spellSlots && (
-                        <Muted>Slots: {Object.entries(c.vitals.spellSlots).map(([lvl, s]) => `${lvl}:${s.total - s.used}/${s.total}`).join(' ')}</Muted>
-                      )}
-                      {c.vitals.conditions.length > 0 && (
-                        <Row wrap>
-                          {c.vitals.conditions.map(cond => (
-                            <Chip key={cond} label={formatContentId(cond)} active
-                              onPress={() => run(() => dmPeer.requestChange(c.participantId, `Remove condition: ${formatContentId(cond)}`, [{ kind: 'condition_remove', conditionId: cond }]))}
-                              testID={`dm-condition-${c.summary.name}-${cond}`} />
-                          ))}
-                        </Row>
-                      )}
-                    </>
-                  )}
-                  {c.persona?.enabled && (
-                    <Row wrap>
-                      <Badge label="Cover identity active" tone="secret" />
-                      <Muted>Table sees: {c.persona.name} · HP {c.persona.hp}/{c.persona.maxHp} · AC {c.persona.ac}</Muted>
-                    </Row>
-                  )}
-
-                  {fastAction?.participantId === c.participantId ? (
-                    <Row wrap>
-                      {fastAction.kind === 'hp_damage' && (
-                        <Field label="Damage type (optional)" value={fastType} onChangeText={setFastType} testID={`dm-fast-type-${c.summary.name}`} />
-                      )}
-                      {fastAction.kind === 'hp_damage' && (() => {
-                        const n = parseSignedInt(fastAmount);
-                        if (n === null || n === 0) return null;
-                        const pv = vitalsPreview(c.summary, c.vitals, Math.abs(n), fastType.trim() || undefined);
-                        return <Muted>{pv.line}</Muted>;
-                      })()}
-                      <Field label="Amount" value={fastAmount} onChangeText={setFastAmount} keyboardType="numbers-and-punctuation" testID={`dm-fast-amount-${c.summary.name}`} />
-                      <Btn small label="Send" disabled={offline} onPress={submitFastAction} testID={`dm-fast-submit-${c.summary.name}`} />
-                      <Btn small kind="ghost" label="Cancel" onPress={() => setFastAction(null)} />
-                    </Row>
-                  ) : addingCondition === c.participantId ? (
-                    <Row wrap>
-                      {SRD_CONDITIONS.filter(cond => !c.vitals?.conditions.includes(cond)).map(cond => (
-                        <Chip key={cond} label={formatContentId(cond)}
-                          onPress={() => { run(() => dmPeer.requestChange(c.participantId, `Add condition: ${formatContentId(cond)}`, [{ kind: 'condition_add', conditionId: cond }])); setAddingCondition(null); }}
-                          testID={`dm-addcondition-${c.summary.name}-${cond}`} />
-                      ))}
-                      <Btn small kind="ghost" label="Cancel" onPress={() => setAddingCondition(null)} />
-                    </Row>
-                  ) : (
-                    <Row wrap>
-                      <Btn small kind="danger" label="Damage" disabled={offline} onPress={() => openFastAction(c.participantId, 'hp_damage')} testID={`dm-damage-${c.summary.name}`} />
-                      <Btn small label="Heal" disabled={offline} onPress={() => openFastAction(c.participantId, 'hp_heal')} testID={`dm-heal-${c.summary.name}`} />
-                      <Btn small kind="ghost" label="Temp HP" disabled={offline} onPress={() => openFastAction(c.participantId, 'temp_hp')} testID={`dm-temphp-${c.summary.name}`} />
-                      <Btn small kind="ghost" label="Max HP" disabled={offline} onPress={() => openFastAction(c.participantId, 'max_hp')} testID={`dm-maxhp-${c.summary.name}`} />
-                      <Btn small kind="ghost" label="Exh. +1" disabled={offline} onPress={() => exhaustionStep(c.participantId, 1)} testID={`dm-exh-up-${c.summary.name}`} />
-                      <Btn small kind="ghost" label="Exh. -1" disabled={offline} onPress={() => exhaustionStep(c.participantId, -1)} testID={`dm-exh-down-${c.summary.name}`} />
-                      <Btn small kind="danger" label="0 HP" disabled={offline} onPress={() => quickKill(c.participantId)} testID={`dm-kill-${c.summary.name}`} />
-                      <Btn small kind="ghost" label="Stabilize" disabled={offline} onPress={() => run(() => dmPeer.requestChange(c.participantId, 'Stabilize', [{ kind: 'stabilize' }]))} testID={`dm-stabilize-${c.summary.name}`} />
-                      <Btn small kind="ghost" label="Inspiration" disabled={offline} onPress={() => run(() => dmPeer.requestChange(c.participantId, 'Heroic Inspiration', [{ kind: 'heroic_inspiration' }]))} testID={`dm-inspiration-${c.summary.name}`} />
-                      <Btn small kind="ghost" label="+ Condition" disabled={offline} onPress={() => setAddingCondition(c.participantId)} testID={`dm-addcondition-open-${c.summary.name}`} />
-                      {!!c.vitals?.concentration && (
-                        <Btn small kind="ghost" label="Break Concentration" disabled={offline}
-                          onPress={() => run(() => dmPeer.requestChange(c.participantId, 'Break concentration', [{ kind: 'concentration_break' }]))} testID={`dm-concbreak-${c.summary.name}`} />
-                      )}
-                    </Row>
-                  )}
-
-                  <Btn small kind="ghost" label={expanded ? 'Hide details ▴' : 'Details ▾'} onPress={() => setExpandedChar(expanded ? null : c.participantId)} testID={`dm-expand-${c.summary.name}`} />
-                  {expanded && (
-                    <>
-                      <Muted>Only what this player's device reports is visible here — name/HP/AC plus the vitals above, if reported. The full character sheet stays on their device.</Muted>
-                      {theirEffects.length === 0 && theirRequests.length === 0 && theirRewards.length === 0 && <Muted>No active effects, requests, or rewards.</Muted>}
-                      {theirEffects.map(({ effectId, displayName, effect }) => (
-                        <Muted key={effectId}>Effect: {displayName} ({effect.definition.components.map(describeEffectComponent).join(', ') || 'no numeric change'})</Muted>
-                      ))}
-                      {theirRequests.map(r => <Muted key={r.id}>Request: {r.label} — {r.status.toLowerCase()}</Muted>)}
-                      {theirRewards.map(r => <Muted key={r.id}>Reward: {r.label} ({describeRewardKind(r.kind)}) — {r.status.toLowerCase()}</Muted>)}
-                    </>
-                  )}
-                </Card>
-              );
-            })}
-            {Object.keys(view?.characters ?? {}).length === 0 && <Muted>No character has reported in yet.</Muted>}
-          </Section>
+          <PartySection view={view} peer={dmPeer} requests={requests} rewards={rewards} nameOf={nameOf} offline={offline} run={run} party={party} />
 
           <Section title="Hidden check" hint="Compare a Stealth total or a DC against the party's passive scores without asking the table. Only you see this.">
             <Row wrap>

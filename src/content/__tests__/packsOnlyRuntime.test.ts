@@ -19,8 +19,8 @@ jest.mock('../feats/origin2024', () => jest.requireActual('../empty/origin2024')
 jest.mock('../rules/rulesReference2024Data', () => jest.requireActual('../empty/rulesReference2024Data'));
 jest.mock('../builtinHomebrew', () => jest.requireActual('../empty/builtinHomebrew'));
 
-import { BUNDLED_PACKS, installBundledPacks } from '../bundledPacks';
-import { PackStore, resetOfficialPackService, installedOfficialPacks } from '../officialPackService';
+import { BUNDLED_PACKS, installBundledPacks } from '../../packs/bundledPacks';
+import { PackStore, resetOfficialPackService, installedOfficialPacks } from '../../packs/officialPackService';
 import { clearOfficialPacks } from '../officialPacks';
 import { getOfficialContentProvider } from '../officialSource';
 import { globalContentDB } from '../classes/library';

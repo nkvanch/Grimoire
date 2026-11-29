@@ -25,12 +25,12 @@ export function InfusionPicker({
   onClose?:   () => void;
 }) {
   const [selected, setSelected] = useState<string[]>([]);
-  const known = entity.knownInfusionIds ?? [];
+  const knownIds = entity.knownInfusionIds;
   const level = entity.identity.level;
 
   const options = useMemo(
-    () => infusions().filter(i => i.minLevel <= level && !known.includes(i.id)),
-    [level, known],
+    () => infusions().filter(i => i.minLevel <= level && !(knownIds ?? []).includes(i.id)),
+    [level, knownIds],
   );
 
   function toggle(id: string) {

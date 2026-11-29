@@ -18,6 +18,9 @@ function nativeReady(): boolean {
 
 const NO_NATIVE = 'The networking module isn’t available in this build.';
 
+/** Whether this build can listen for others (host a room, or take one over). */
+export const canListen = (): boolean => nativeReady();
+
 export class LanServerTransport implements ServerTransport {
   private server: Server | null = null;
   constructor(private readonly port: number = SESSION_PORT) {}

@@ -8,6 +8,7 @@ import {
   Feature, ClassProgression, Grant, Ability,
 } from '../engine/types';
 import { applyStatModifiers, collectAllEffects } from '../engine/pipeline';
+import { skillAbility, skillName } from '../content/vocabulary';
 
 /** Caller-supplied name resolver — same shape as characterSheetPdf.ts's resolveName. */
 export type ResolveName = (kind: 'spell' | 'item' | 'race' | 'class' | 'background', id: string) => string;
@@ -25,16 +26,6 @@ const ABILITY_LABELS: Record<Ability, string> = {
 };
 const ABILITY_ORDER: Ability[] = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
 
-const SKILL_ABILITY: Record<string, Ability> = {
-  acrobatics: 'dex', animal_handling: 'wis', arcana: 'int', athletics: 'str',
-  deception: 'cha', history: 'int', insight: 'wis', intimidation: 'cha',
-  investigation: 'int', medicine: 'wis', nature: 'int', perception: 'wis',
-  performance: 'cha', persuasion: 'cha', religion: 'int', sleight_of_hand: 'dex',
-  stealth: 'dex', survival: 'wis',
-};
-function skillLabel(id: string): string {
-  return id.split('_').map(w => w[0].toUpperCase() + w.slice(1)).join(' ');
-}
 
 // ── Feature rendering ─────────────────────────────────────────────────────────
 
@@ -180,12 +171,13 @@ export function buildCharacterMarkdown(entity: Entity, resolveName: ResolveName)
     '## Skills',
     '',
     ...Object.entries(skills?.skills ?? {}).map(([id, s]) => {
-      const ability = SKILL_ABILITY[id] ?? 'dex';
+      // the vocabulary's ability (the books' and the packs', decision 5), else the one the entry was stored with
+      const ability: Ability = skillAbility(id) ?? (s as { ability?: Ability }).ability ?? 'dex';
       const trained = (s as any).trained;
       const expertise = (s as any).expertise;
       const bonus = Math.floor((stats[ability] - 10) / 2) + (trained ? profBonus * (expertise ? 2 : 1) : 0);
       const marker = expertise ? '◉' : trained ? '●' : '○';
-      return `- ${marker} **${skillLabel(id)}** (${ability.toUpperCase()}) ${bonus >= 0 ? '+' : ''}${bonus}`;
+      return `- ${marker} **${skillName(id)}** (${ability.toUpperCase()}) ${bonus >= 0 ? '+' : ''}${bonus}`;
     }),
     '',
     '## Equipment',

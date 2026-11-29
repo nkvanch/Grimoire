@@ -197,6 +197,7 @@ export default function MonsterBuilderScreen() {
       limitedUse: false,
     })));
     setTouchedTraitIds(new Set());
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- fills the form once per record: a store refresh must not wipe unsaved edits
   }, [editing?.id]);
 
   function handleTraitsChange(next: DraftTrait[]) {

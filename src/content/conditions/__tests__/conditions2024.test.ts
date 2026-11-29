@@ -7,7 +7,7 @@ import { collectAllEffects } from '../../../engine/pipeline';
 import { makeEmptyEntity, DEFAULT_RULES } from '../../../engine/defaults';
 import { useHomebrewStore } from '../../../store/homebrewStore';
 import { buildSrd51Pack, buildSrd521Pack, serializePack } from '../../packs/srdPacks';
-import { PackStore, installOfficialPack, resetOfficialPackService } from '../../officialPackService';
+import { PackStore, installOfficialPack, resetOfficialPackService } from '../../../packs/officialPackService';
 import { clearOfficialPacks } from '../../officialPacks';
 import { getOfficialContentProvider } from '../../officialSource';
 import { RulesetId } from '../../../engine/types';

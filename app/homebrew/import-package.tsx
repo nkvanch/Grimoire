@@ -6,8 +6,9 @@
 // commit. Never mutates the library before the user explicitly confirms —
 // same rule app/backup.tsx's own pickAndValidateBackup()/preview flow
 // already established for personal backups.
+import { useEncounterStore } from '../../src/store/encounterStore';
 import { PackDownloadPanel } from '../../src/components/PackDownloadPanel';
-import { PRIVATE_BUNDLED_HOMEBREW } from '../../src/content/privateBundledPacks';
+import { PRIVATE_BUNDLED_HOMEBREW } from '../../src/packs/privateBundledPacks';
 import { useState, useEffect, useMemo } from 'react';
 import { View, Text, StyleSheet, ActivityIndicator } from 'react-native';
 import { ScrollView } from '../../src/components/Lists';
@@ -17,20 +18,21 @@ import { useCharacterStore } from '../../src/store/characterStore';
 import { makeHomebrewLookup } from '../../src/store/homebrewLookup';
 import { pickAndValidatePackage, validatePackageText, PackageImportPreview } from '../../src/io/packageIO';
 import { OfficialPackImportCard } from '../../src/components/OfficialPackImportCard';
-import { installOfficialPack, OfficialPackPreview } from '../../src/content/officialPackService';
-import { sqlitePackStore } from '../../src/content/officialPackStore';
+import { installOfficialPack, OfficialPackPreview } from '../../src/packs/officialPackService';
+import { sqlitePackStore } from '../../src/packs/officialPackStore';
 import { isOfficialRef } from '../../src/content/officialRefs';
 import { planPackageImport, ConflictResolution, PackageConflict, flattenPackageContents } from '../../src/engine/packageConflicts';
 import { removedPackItemRefs, stillReferencedRefs } from '../../src/engine/packDiagnostics';
 import { groupPackContents, PACKAGE_TYPE_LABELS } from '../../src/engine/packageBuilder';
-import { recordInstalledPack, loadInstalledPacks, InstalledPack, PackItemRef } from '../../src/db/packRegistryRepo';
-import { loadAllEncounters } from '../../src/db/encounterRepo';
-import { PreparedEncounter } from '../../src/engine/types';
+import { recordInstalledPack, loadInstalledPacks } from '../../src/store/savedData';
+import type { InstalledPack, PackItemRef } from '../../src/engine/contentRecords';
 import { RULESETS } from '../../src/content/rulesets';
 import { Alert } from '../../src/utils/alert';
 import { useSafeGoBack } from '../../src/hooks/useSafeGoBack';
 import { ImportMode, initialImportMode, isUpdatingInstalledPack, updatingBannerText, importConfirmLabel } from '../../src/engine/packageImportFlow';
 import { Colors, Spacing, Radius, FontSize, FontWeight } from '../../src/theme';
+import { copiedCategoryIds, genericKey, genericRowType, planGenericImport } from '../../src/engine/genericDefinitions';
+import { GenericImportSection } from '../../src/components/GenericImportSection';
 
 const KNOWN_RULESET_IDS = new Set(Object.keys(RULESETS));
 
@@ -56,10 +58,9 @@ export default function ImportPackageScreen() {
   // later, if the user actually chooses Update Pack, for the
   // still-referenced-content check.
   const [installedPacks, setInstalledPacks] = useState<InstalledPack[]>([]);
-  const [encounters, setEncounters] = useState<PreparedEncounter[]>([]);
+  const encounters = useEncounterStore(s => s.encounters);
   useEffect(() => {
     loadInstalledPacks().then(setInstalledPacks).catch(e => console.error('[import-package] loadInstalledPacks failed:', e));
-    loadAllEncounters().then(setEncounters).catch(e => console.error('[import-package] loadAllEncounters failed:', e));
   }, []);
   // The already-installed pack this import would UPDATE (same packageId),
   // or null for a genuinely new package. Set alongside `preview`, cleared
@@ -76,6 +77,7 @@ export default function ImportPackageScreen() {
         KNOWN_RULESET_IDS,
         makeHomebrewLookup(homebrew),
         isOfficialRef,
+        homebrew.generic,
       );
       applyResult(result);
     } catch (e: any) {
@@ -89,7 +91,7 @@ export default function ImportPackageScreen() {
   async function handleDownloaded(text: string, name: string | null) {
     setResultMsg(null);
     try {
-      applyResult(await validatePackageText(text, name, KNOWN_RULESET_IDS, makeHomebrewLookup(homebrew), isOfficialRef));
+      applyResult(await validatePackageText(text, name, KNOWN_RULESET_IDS, makeHomebrewLookup(homebrew), isOfficialRef, homebrew.generic));
     } catch (e: any) {
       Alert.alert('That download couldn’t be imported', e?.message ?? 'Unknown error.');
     }
@@ -107,6 +109,7 @@ export default function ImportPackageScreen() {
         // silently overwrite" requirement.
         const initial = new Map<string, ConflictResolution>();
         for (const c of result.conflicts) initial.set(`${c.type}:${c.id}`, 'keep_local');
+        for (const c of result.generic.conflicts) initial.set(genericKey(c), 'keep_local');
         setResolutions(initial);
         const match = result.pack.packageId ? installedPacks.find(p => p.id === result.pack.packageId) ?? null : null;
         setUpdateTarget(match);
@@ -126,8 +129,7 @@ export default function ImportPackageScreen() {
       const ownedKeys = new Set(updateTarget.itemRefs.map(r => `${r.type}:${r.id}`));
       setResolutions(prev => {
         const next = new Map(prev);
-        for (const c of preview.conflicts) {
-          const key = `${c.type}:${c.id}`;
+        for (const key of [...preview.conflicts.map(c => `${c.type}:${c.id}`), ...preview.generic.conflicts.map(genericKey)]) {
           if (ownedKeys.has(key)) next.set(key, 'replace');
         }
         return next;
@@ -140,8 +142,9 @@ export default function ImportPackageScreen() {
   }
   function applyToAll(resolution: ConflictResolution) {
     if (!preview) return;
-    const next = new Map<string, ConflictResolution>();
+    const next = new Map<string, ConflictResolution>(resolutions);
     for (const c of preview.conflicts) next.set(`${c.type}:${c.id}`, resolution);
+    for (const c of preview.generic.conflicts) next.set(genericKey(c), resolution);
     setResolutions(next);
   }
 
@@ -172,7 +175,8 @@ export default function ImportPackageScreen() {
       // flow in app/backup.tsx still uses the older sequential pattern,
       // since restoring characters+homebrew together isn't in this
       // feature's scope to change).
-      await saveItems(toSave.map(entry => ({ type: entry.type, item: entry.item })));
+      const genericToSave = planGenericImport(preview.generic, key => resolutions.get(key));
+      await saveItems(toSave.map(entry => ({ type: entry.type, item: entry.item })), genericToSave);
 
       // Item 34: an Update Pack commit also has to reconcile what the NEW
       // package version dropped. "Removed" is computed against the
@@ -181,7 +185,10 @@ export default function ImportPackageScreen() {
       // wins, not that the author removed the content from their package.
       let removalNote = '';
       if (isUpdatingInstalledPack(updateChoice, updateTarget) && updateTarget) {
-        const newRefs = (preview.pack.contents ?? flattenPackageContents(preview.pack.homebrew).map(c => ({ type: c.type, id: c.item.id })));
+        const newRefs: Pick<PackItemRef, 'type' | 'id'>[] = [
+          ...(preview.pack.contents ?? flattenPackageContents(preview.pack.homebrew).map(c => ({ type: c.type, id: c.item.id }))),
+          ...preview.generic.incoming.map(d => ({ type: genericRowType(d.type), id: d.id })),
+        ];
         const removed = removedPackItemRefs(updateTarget.itemRefs, newRefs);
         const kept = stillReferencedRefs(removed, installedPacks, homebrew, characters, encounters);
         const keptKeys = new Set(kept.map(r => `${r.type}:${r.id}`));
@@ -199,13 +206,21 @@ export default function ImportPackageScreen() {
         const included = roleByOriginal.get(`${entry.type}:${entry.originalId}`);
         return included ? { type: entry.type, id: entry.finalId, included } : { type: entry.type, id: entry.finalId };
       });
+      itemRefs.push(...genericToSave.map(d => ({ type: genericRowType(d.type), id: d.id })));
       await recordInstalledPack(packId, packName, itemRefs, packMeta);
       const copiedCount = toSave.filter(e => e.resolution === 'copy').length;
       const replacedCount = toSave.filter(e => e.resolution === 'replace').length;
       const keptLocalCount = preview.conflicts.length - copiedCount - replacedCount;
-      const identicalCount = preview.identical.length;
+      // records of a category imported as a copy went with the copy: neither kept nor skipped (backlog 2/03)
+      const copiedCategories = copiedCategoryIds(preview.generic, key => resolutions.get(key));
+      const identicalCount = preview.identical.length + preview.generic.identical.filter(d => !copiedCategories.has(d.type)).length;
+      const keptGeneric = preview.generic.conflicts.filter(
+        c => !copiedCategories.has(c.type) && (resolutions.get(genericKey(c)) ?? 'keep_local') === 'keep_local',
+      ).length;
       setResultMsg(
-        `Imported ${toSave.length} item${toSave.length === 1 ? '' : 's'}` +
+        (toSave.length > 0 || genericToSave.length === 0 ? `Imported ${toSave.length} item${toSave.length === 1 ? '' : 's'}` : 'Imported') +
+        (genericToSave.length > 0 ? `${toSave.length > 0 ? ' and' : ''} ${genericToSave.length} record${genericToSave.length === 1 ? '' : 's'} of your own categories` : '') +
+        (keptGeneric > 0 ? `, ${keptGeneric} of your own record${keptGeneric === 1 ? '' : 's'} kept` : '') +
         (copiedCount > 0 ? `, ${copiedCount} as new copies` : '') +
         (replacedCount > 0 ? `, ${replacedCount} replaced` : '') +
         (keptLocalCount > 0 ? `, ${keptLocalCount} kept local (skipped)` : '') +
@@ -355,6 +370,14 @@ export default function ImportPackageScreen() {
               </>
             )}
           </View>
+
+          <GenericImportSection
+            sort={preview.generic}
+            known={homebrew.generic}
+            note={preview.validation.issues.find(i => i.code === 'package_unchecked_generic')?.message}
+            resolutions={resolutions}
+            onResolve={(key, r) => setResolutions(prev => new Map(prev).set(key, r))}
+          />
 
           {unsupportedRulesetIssues.length > 0 && (
             <View style={styles.warnSection}>

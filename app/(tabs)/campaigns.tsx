@@ -9,7 +9,7 @@
 // ============================================================================
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { View, Text } from 'react-native';
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 
 import { useCampaignStore }  from '../../src/store/campaignStore';
 import { useDeviceStore }   from '../../src/store/deviceStore';
@@ -20,6 +20,8 @@ import { PlayerActiveView } from '../../src/components/campaign/PlayerActiveView
 import { OpenCampaignModal } from '../../src/components/campaign/OpenCampaignModal';
 import { NoCampaignView } from '../../src/components/campaign/NoCampaignView';
 import { DmActiveView } from '../../src/components/campaign/DmActiveView';
+import { Pressable } from '../../src/components/AccessibleControls';
+import { Colors, FontSize, FontWeight } from '../../src/theme';
 
 // ── Campaigns Screen ──────────────────────────────────────────────────────────
 
@@ -30,6 +32,7 @@ export default function CampaignsScreen() {
   const session        = useDeviceStore(s => s.session);
   const setNickname    = useDeviceStore(s => s.setNickname);
   const { action }     = useLocalSearchParams<{ action?: string }>();
+  const router         = useRouter();
 
   const [createOpen,       setCreateOpen]       = useState(false);
   const [openExistingOpen, setOpenExistingOpen] = useState(false);
@@ -56,8 +59,12 @@ export default function CampaignsScreen() {
 
   return (
     <View style={styles.screen}>
-      <View style={styles.header}>
+      <View style={[styles.header, { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }]}>
         <Text style={styles.title}>Campaigns</Text>
+        {/* session preps a DM sent this device, or opened from a file (decision 3 of 2026-11-25) */}
+        <Pressable testID="campaigns-session-preps" accessibilityLabel="Session preps" onPress={() => router.push('/session-preps')}>
+          <Text style={{ color: Colors.gold, fontWeight: FontWeight.bold, fontSize: FontSize.sm }}>📨 Session preps</Text>
+        </Pressable>
       </View>
 
       {activeCampaign ? (

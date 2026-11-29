@@ -186,6 +186,7 @@ export default function ClassBuilderScreen() {
     // exact idPrefix buildHomebrewClass() below composes at save time, so
     // re-saving without changes round-trips to the same ids.
     setLevelChoicesList(hydrateLeveledChoices(editing.levelChoices, editing.id));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- fills the form once per record: a store refresh must not wipe unsaved edits
   }, [editing?.id]);
 
   // ── Helpers ────────────────────────────────────────────────────────────────
@@ -286,7 +287,6 @@ export default function ClassBuilderScreen() {
   // ── Build / Save ───────────────────────────────────────────────────────────
 
   function buildHomebrewClass(): CharClass {
-    const startLvl = parseInt(spellStartLevel, 10);
     // HOMEBREW-ID-COLLISION-1: see race-builder.tsx's identical fix for the
     // full explanation — auto-generated ids had no collision check against
     // official content.

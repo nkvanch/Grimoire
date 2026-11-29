@@ -5,8 +5,7 @@
 import type { Entity, Race, CharClass, Background, HomebrewSubclass } from '../engine/types';
 import { getClassLevels, formatClassLabel } from '../engine/multiclass';
 import { getSubclassEntryMerged } from './subclasses/subclassBrowse';
-import { getLanguageById } from './languages';
-import { getToolById } from './tools';
+import { languageById, toolById } from './vocabulary';
 
 export type IdentityLabels = {
   race: string;
@@ -25,7 +24,7 @@ export function prettyId(id: string): string {
 
 /** A stored proficiency key ("draconic", "calligraphers supplies", "longsword") as its display name. */
 export function proficiencyLabel(key: string): string {
-  return getLanguageById(key)?.name ?? getToolById(key.replace(/ /g, '_'))?.name ?? prettyId(key);
+  return languageById(key)?.name ?? toolById(key.replace(/ /g, '_'))?.name ?? prettyId(key);
 }
 
 export function resolveIdentityLabels(

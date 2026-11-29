@@ -342,6 +342,7 @@ export function projectState(state: LiveState, viewer: Viewer): ViewState {
     out.ruleSuggestions = clone(state.ruleSuggestions);
     out.characters = clone(state.characters);
     out.rewards = clone(state.rewards);
+    if (state.devices && Object.keys(state.devices).length > 0) out.devices = { ...state.devices };
   } else if (level === 'player') {
     for (const [id, enc] of Object.entries(state.encounters)) out.encounters[id] = encounterForPlayer(clone(enc));
     for (const [id, eff] of Object.entries(state.effects)) {

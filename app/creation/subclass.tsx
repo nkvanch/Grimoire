@@ -33,13 +33,15 @@ export default function SubclassScreen() {
   const activeChoice       = unresolvedChoice ?? [...allSubclassChoices].reverse().find(c => c.resolved);
 
   // Navigation guard — runs in an effect, never during render.
+  const hasDraft = !!draft;
+  const activeChoiceId = activeChoice?.id;
   useEffect(() => {
-    if (!draft) {
+    if (!hasDraft) {
       router.replace('/creation/name');
-    } else if (!activeChoice) {
+    } else if (!activeChoiceId) {
       router.replace('/creation/hub');
     }
-  }, [draft?.id, activeChoice?.id]);
+  }, [hasDraft, activeChoiceId, router]);
 
   // NESTED-HOMEBREW-1 / SAVE-AND-ADD-1: auto-select a subclass just
   // created via "+ Create New Homebrew Subclass" once its builder saves

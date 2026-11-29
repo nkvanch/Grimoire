@@ -14,15 +14,17 @@ import { View, Text, KeyboardAvoidingView, ActivityIndicator, StyleSheet, Platfo
 import { Pressable } from '../AccessibleControls';
 import { Modal } from '../AppModal';
 import { useRouter } from 'expo-router';
-import { useSessionRuntime, getSessionRuntime } from '../../session/runtime';
+import { useSessionRuntime } from '../../session/runtime';
+import { getSessionRuntime } from '../../store/sessionRuntime';
 import { useCharacterStore } from '../../store/characterStore';
-import { EntityAdapter } from '../../session/entityAdapter';
+import { EntityAdapter } from '../../store/sessionEntityAdapter';
 import { parseAddress, SESSION_PORT } from '../../session/lanTransport';
 import { decodeRoomCode } from '../../session/discovery';
 import { Capability, PeekResult } from '../../session/types';
 import { StoredIdentity } from '../../session/peer';
 import { checkCampaignCompatibility, CompatibilityIssue } from '../../engine/campaignCompatibility';
-import { loadInstalledPacks, InstalledPack } from '../../db/packRegistryRepo';
+import { loadInstalledPacks } from '../../store/savedData';
+import type { InstalledPack } from '../../engine/contentRecords';
 import { Chip, Field, Row, Muted, Card, Badge, Body, TrustedNetworkNotice } from './LiveUi';
 import { Alert, reportFailure } from '../../utils/alert';
 import { E2E_ENABLED } from '../../session/e2e';
@@ -102,6 +104,7 @@ export function HostModal({ visible, onClose, nickname, initialRole }: { visible
   const [resumable, setResumable] = useState(false);
   const [roomName, setRoomName] = useState('');
   const [maxParticipants, setMaxParticipants] = useState('');
+  const [onlyProtected, setOnlyProtected] = useState(false);
 
   useEffect(() => {
     if (!visible) return;
@@ -129,6 +132,7 @@ export function HostModal({ visible, onClose, nickname, initialRole }: { visible
         nickname: nickname.trim() || 'Host', extraCaps: extra, dmPolicy: autoDm ? 'auto-first' : 'manual', resume,
         roomName: roomName.trim() || null,
         maxParticipants: maxN !== null && Number.isFinite(maxN) && maxN > 0 ? Math.floor(maxN) : null,
+        onlyProtected,
         ...(adapter && characterId ? { character: adapter, characterId } : {}),
       });
       onClose();
@@ -157,6 +161,11 @@ export function HostModal({ visible, onClose, nickname, initialRole }: { visible
           <Field label="Room name (optional)" value={roomName} onChangeText={setRoomName} placeholder="Tuesday Table" testID="live-room-name" />
           <Field label="Max participants (optional)" value={maxParticipants} onChangeText={setMaxParticipants}
             placeholder="Uncapped" keyboardType="number-pad" testID="live-max-participants" />
+          <Row wrap>
+            <Chip label="Let any device join" active={!onlyProtected} onPress={() => setOnlyProtected(false)} testID="live-seal-optional" />
+            <Chip label="Only let in protected devices" active={onlyProtected} onPress={() => setOnlyProtected(true)} testID="live-seal-required" />
+          </Row>
+          {onlyProtected && <Muted>A device that does not protect its connection is turned away. This app and the desktop app protect theirs.</Muted>}
           {hostRole === 'host+player' && <CharacterPicker characters={characters} value={characterId} onChange={setCharacterId} />}
           <Pressable style={[m.primaryBtn, rt.busy && m.btnDisabled]} onPress={() => { void startHosting(false); }} disabled={rt.busy} testID="live-start-hosting">
             {rt.busy ? <ActivityIndicator color={Colors.bg} /> : <Text style={m.primaryBtnTxt}>Start hosting</Text>}

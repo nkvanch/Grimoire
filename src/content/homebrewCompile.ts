@@ -13,7 +13,8 @@ import { FEAT_CHOICE_PREFIX, RACE_CHOICE_PREFIX, BACKGROUND_CHOICE_PREFIX } from
 import type { CantripTierDraft } from '../engine/cantripScaling';
 import { tiersFromDraft } from '../engine/cantripScaling';
 import type { MonsterTemplate } from './monsters/types';
-import { buildTraitFeature, buildSubrace, SENSE_TYPES, MOVE_TYPES, SKILLS, type DraftSubrace } from './traitCompiler';
+import { buildTraitFeature, buildSubrace, SENSE_TYPES, MOVE_TYPES, type DraftSubrace } from './traitCompiler';
+import { skillName } from './vocabulary';
 
 /** The origin to save: trimmed, or undefined when there is nothing to record (components/homebrew/OriginFields.tsx's cleanOrigin). */
 export function cleanOriginOf(origin: ContentOrigin | undefined): ContentOrigin | undefined {
@@ -461,7 +462,7 @@ export function backgroundGeneratedFeatures(draft: Pick<BackgroundDraft, 'skills
   if (draft.skills.length > 0) {
     out.push({
       ...base, id: `${id}_skills`, name: 'Skill Proficiencies',
-      description: `You are proficient in ${draft.skills.map(s => SKILLS.find(x => x.id === s)?.label ?? s).join(' and ')}.`,
+      description: `You are proficient in ${draft.skills.map(s => skillName(s)).join(' and ')}.`,
       effects: draft.skills.map(s => ({ type: 'grant_proficiency' as const, target: `skill:${s}`, operation: 'add' as const, value: null, condition: null })),
     });
   }

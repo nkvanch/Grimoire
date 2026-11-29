@@ -1,4 +1,4 @@
-// Writes the catalog of downloadable packs the app reads (src/content/packDownload.ts) next to the pack files.
+// Writes the catalog of downloadable packs the app reads (src/packs/packDownload.ts) next to the pack files.
 //   npx tsx scripts/make-pack-catalog.ts <base-url> [--include-private]
 // <base-url> is where the pack files will be uploaded, e.g. https://github.com/<owner>/<repo>/releases/download/<tag>/ .
 // Only the CC-BY-4.0 SRD packs are listed unless --include-private is given: the private packs are not licensed for redistribution

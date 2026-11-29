@@ -5,15 +5,25 @@
 // ============================================================================
 import type { Race, Subrace, CharClass, HomebrewSubclass, Spell, Feature, Background, Item, Feat, Condition, SpellList } from './types';
 import type { MonsterTemplate } from '../content/monsters/types';
+import type { GenericRowType } from './genericDefinitions';
 
 export type ContentCacheType = 'race' | 'subrace' | 'class' | 'subclass' | 'spell' | 'background' | 'feature' | 'item' | 'feat' | 'monster' | 'condition' | 'spellList';
 export type HomebrewContent   = Race | Subrace | CharClass | HomebrewSubclass | Spell | Feature | Background | Item | Feat | MonsterTemplate | Condition | SpellList;
+/** The homebrew store's arrays, one per content type (store/homebrewLookup.ts builds lookups over them). */
+export type HomebrewArrays = {
+  races: HomebrewContent[]; subraces: HomebrewContent[]; classes: HomebrewContent[];
+  subclasses: HomebrewContent[]; spells: HomebrewContent[]; backgrounds: HomebrewContent[];
+  features: HomebrewContent[]; items: HomebrewContent[]; feats: HomebrewContent[];
+  monsters: HomebrewContent[]; conditions: HomebrewContent[]; spellLists: HomebrewContent[];
+};
 
 /** `included` records whether the package's author picked the entry ('selected') or it was pulled in
  *  automatically because something requires it ('dependency'). Optional: older registrations and packages
  *  without a manifest simply don't know, and are treated as selected. Stored inside the itemRefs JSON, so it
  *  needs no schema change and never affects content identity. */
-export type PackItemRef = { type: ContentCacheType; id: string; included?: 'selected' | 'dependency' };
+export type PackItemRef = { type: ContentCacheType | GenericRowType; id: string; included?: 'selected' | 'dependency' };
+/** A ref to a built-in kind of content, not to a record of the person's own categories ("generic:<category>"). */
+export const isBuiltInRef = <T extends { type: string }>(r: T): r is T & { type: ContentCacheType } => !r.type.startsWith('generic:');
 
 export type InstalledPack = {
   id:         string;

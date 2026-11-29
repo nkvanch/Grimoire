@@ -77,3 +77,16 @@ describe('Package builder selection (C, D)', () => {
     expect(st().step).toBe('select');
   });
 });
+
+describe('records of the person\'s own categories in the builder', () => {
+  it('are picked and unpicked by key, and an installed pack seeds them', () => {
+    st().toggleGeneric('generic:coc.occupation:dilettante');
+    expect(st().explicitGeneric).toEqual(['generic:coc.occupation:dilettante']);
+    st().toggleGeneric('generic:coc.occupation:dilettante');
+    expect(st().explicitGeneric).toEqual([]);
+    st().begin({ explicitGeneric: ['generic:schema:a', 'generic:schema:a'] });
+    expect(st().explicitGeneric).toEqual(['generic:schema:a']);
+    st().reset();
+    expect(st().explicitGeneric).toEqual([]);
+  });
+});

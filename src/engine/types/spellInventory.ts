@@ -247,6 +247,10 @@ export type ItemInstance = {
   baseArmor?: string;
   /** The magic bonus its owner chose for a record that covers several ("Armor, +1, +2, or +3"); see bonusChoices. */
   magicBonus?: number;
+  baseWeapon?: string;
+  /** The kind of a magic ammunition ("Weapon (Any Ammunition)"): an AMMUNITION_LAUNCHERS key, e.g. 'arrows'. Worn (equipped), its
+   *  bonus goes on the attacks of the weapons that fire it. See ammunitionKindChoices. */
+  ammoKind?: string;
 };
 
 export type InventoryBlock = {

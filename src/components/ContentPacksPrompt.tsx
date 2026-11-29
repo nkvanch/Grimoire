@@ -7,9 +7,9 @@ import { View, Text, StyleSheet, ActivityIndicator } from 'react-native';
 import { ScrollView } from './Lists';
 import { Pressable } from './AccessibleControls';
 import { Modal } from './AppModal';
-import { BUNDLED_PACKS, installBundledPacks } from '../content/bundledPacks';
-import { installedOfficialPacks } from '../content/officialPackService';
-import { sqlitePackStore } from '../content/officialPackStore';
+import { BUNDLED_PACKS, installBundledPacks } from '../packs/bundledPacks';
+import { installedOfficialPacks } from '../packs/officialPackService';
+import { sqlitePackStore } from '../packs/officialPackStore';
 import { Colors, Spacing, Radius, FontSize, FontWeight } from '../theme';
 import { reportFailure } from '../utils/alert';
 
@@ -24,11 +24,17 @@ export function ContentPacksPrompt({ visible, onClose, preselect = [] }: {
   function toggle(id: string) { setChosen(c => c.includes(id) ? c.filter(x => x !== id) : [...c, id]); }
   async function install(ids: string[]) {
     setBusy(true); setProblems([]);
-    // Yield a frame so the spinner shows before the (CPU-heavy) hash check starts.
-    await new Promise(r => setTimeout(r, 30));
-    const result = await installBundledPacks(ids, sqlitePackStore);
-    setBusy(false);
-    if (result.ok) onClose(true); else setProblems(result.problems);
+    try {
+      // Yield a frame so the spinner shows before the (CPU-heavy) hash check starts.
+      await new Promise(r => setTimeout(r, 30));
+      const result = await installBundledPacks(ids, sqlitePackStore);
+      if (result.ok) onClose(true); else setProblems(result.problems);
+    } catch (e) {
+      // a failed write must not leave the buttons disabled behind a spinner
+      setProblems([`Could not install: ${e instanceof Error ? e.message : String(e)}`]);
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (

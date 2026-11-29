@@ -18,9 +18,8 @@
 // invariant choiceEligibility.ts already enforces at resolution time.
 import { ChoiceDefinition, ChoiceOption, ChoiceReplacePolicy, SpellPickFilter } from '../engine/types';
 import { FeaturePoolOption, FeaturePoolOwner, definitionToFeaturePoolDraft, featurePoolDraftToDefinition, validateFeaturePoolDraft } from './featurePoolChoice';
-import { ALL_SKILL_OPTIONS } from './skills';
-import { ALL_TOOLS, TOOL_CATEGORY_ORDER } from './tools';
-import { ALL_LANGUAGES, LANGUAGE_CATEGORY_ORDER } from './languages';
+// the books' lists and the packs' (decision 5)
+import { allLanguages, allSkillOptions, allTools, languageGroups, toolGroups } from './vocabulary';
 
 // 'skill', 'asi' (ability improvement or feat, as the table's rule allows), 'spell' (from a spell list, with a level filter) and
 // 'feature_pool' (options that are traits: fighting styles, invocations) were added for the desktop's builder parity; each compiles to the
@@ -74,15 +73,15 @@ export function newDraftChoice(kind: AuthorableChoiceKind): DraftChoice {
 }
 
 export function registryFor(kind: AuthorableChoiceKind): RegistryEntry[] {
-  if (kind === 'expertise' || kind === 'skill') return ALL_SKILL_OPTIONS.map(o => ({ id: o.id, label: o.label }));
+  if (kind === 'expertise' || kind === 'skill') return allSkillOptions().map(o => ({ id: o.id, label: o.label }));
   if (!hasOptionPool(kind)) return [];
-  if (kind === 'tool') return ALL_TOOLS.map(t => ({ id: t.id, label: t.name, category: t.category }));
-  return ALL_LANGUAGES.map(l => ({ id: l.id, label: l.name, category: l.category }));
+  if (kind === 'tool') return allTools().map(t => ({ id: t.id, label: t.name, category: t.category }));
+  return allLanguages().map(l => ({ id: l.id, label: l.name, category: l.category }));
 }
 
 export function categoryOrderFor(kind: AuthorableChoiceKind): string[] {
-  if (kind === 'tool') return [...TOOL_CATEGORY_ORDER];
-  if (kind === 'language') return [...LANGUAGE_CATEGORY_ORDER];
+  if (kind === 'tool') return [...toolGroups()];
+  if (kind === 'language') return [...languageGroups()];
   return [];
 }
 

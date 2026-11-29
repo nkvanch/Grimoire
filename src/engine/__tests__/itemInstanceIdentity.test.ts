@@ -345,7 +345,6 @@ describe('item-identity closure — K. homebrew items', () => {
     equipped = recomputeDerived(equipped, DEFAULT_RULES, content);
     // Only A is equipped+attuned; B stays carried, unattuned, uninvolved.
     equipped = recomputeDerived(toggleAttunement(equipped, 'homebrew_ring_of_might', 'hb-a'), DEFAULT_RULES, content);
-    const baseStr = makeEmptyEntity('e1').stats.str;
     expect(equipped.derived.savingThrows.str).toBeDefined();
     const a = equipped.inventory.equipped.find(i => i.id === 'hb-a')!;
     const b = equipped.inventory.carried.find(i => i.id === 'hb-b')!;

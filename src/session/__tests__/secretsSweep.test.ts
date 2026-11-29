@@ -62,7 +62,7 @@ describe('nothing the DM keeps hidden reaches a player (LIVE-067, SESSION-002)',
   });
 
   it('Bob sees his own request and reward, and still nothing of the monster or of Alice\'s curse', async () => {
-    const { rig, bob } = await sessionWithSecrets();
+    const { rig } = await sessionWithSecrets();
     const wire = rig.net.receivedBy('bob').join('\n');
     expect(wire).toContain(PRIVATE_REQUEST);
     expect(wire).toContain(PRIVATE_REWARD);

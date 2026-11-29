@@ -24,7 +24,7 @@ function reconcileConOverrideHp(previous: Entity, next: Entity): Entity {
   } } };
 }
 
-function uuid(): string {
+export function uuid(): string {
   const s4 = () => Math.floor(Math.random() * 0x10000).toString(16).padStart(4, '0');
   return `${s4()}${s4()}-${s4()}-4${s4().slice(1)}-${s4()}-${s4()}${s4()}${s4()}`;
 }

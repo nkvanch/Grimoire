@@ -3,9 +3,12 @@
 // A Host-only device sees ONLY this. It gets no encounters, effects, requests or DM
 // material (see projectState's 'host' level), and no button here grants DM tools to itself.
 import { useRouter } from 'expo-router';
-import { useSessionRuntime, getSessionRuntime } from '../../src/session/runtime';
+import { useSessionRuntime } from '../../src/session/runtime';
+import { getSessionRuntime } from '../../src/store/sessionRuntime';
 import { LiveScreen, Section, Card, Btn, Row, Badge, Muted, Body, NotCapable } from '../../src/components/live/LiveUi';
 import { capabilityLabel } from '../../src/session/routing';
+import { GRANTABLE } from '../../src/session/roles';
+import { TakeoverCard } from '../../src/components/live/TakeoverCard';
 import { Alert } from '../../src/utils/alert';
 
 export default function HostScreen() {
@@ -18,9 +21,13 @@ export default function HostScreen() {
   }
 
   const participants = Object.values(rt.view?.participants ?? {});
+  const host = getSessionRuntime().currentHost;
+  // the roles a button sends: never `cohost`, which in the list would choose the co-host (the desktop's CONTRACTS.md, "The co-host")
+  const rolesOf = (caps: readonly string[]) => GRANTABLE.filter(c => caps.includes(c));
 
   return (
     <LiveScreen title="Host" subtitle={`Session revision ${rt.view?.revision ?? 0}`}>
+      <TakeoverCard />
       <Card testID="host-status">
         <Row wrap>
           <Badge label={rt.status} tone={rt.status === 'connected' ? 'good' : 'warn'} />
@@ -42,22 +49,26 @@ export default function HostScreen() {
               <Row wrap>
                 <Body bold>{p.nickname}{isMe ? ' (you)' : ''}</Body>
                 <Badge label={p.connected ? 'online' : 'offline'} tone={p.connected ? 'good' : 'bad'} />
-                {p.capabilities.map(c => <Badge key={c} label={c} />)}
+                {p.capabilities.map(c => <Badge key={c} label={c === 'cohost' ? 'co-host' : c} />)}
                 {p.requestedDm && <Badge label="wants DM" tone="warn" />}
               </Row>
               {!isMe && (
                 <Row wrap>
                   {p.requestedDm && !p.capabilities.includes('dm') && (
                     <Btn small label={`Approve ${p.nickname} as DM`} testID={`host-approve-dm-${p.nickname}`}
-                      onPress={() => peer.assignCapabilities(p.id, [...p.capabilities.filter(c => c !== 'host'), 'dm'])} />
+                      onPress={() => peer.assignCapabilities(p.id, [...rolesOf(p.capabilities), 'dm'])} />
                   )}
                   {p.capabilities.includes('dm') && (
                     <Btn small kind="ghost" label="Remove DM" testID={`host-remove-dm-${p.nickname}`}
-                      onPress={() => peer.assignCapabilities(p.id, p.capabilities.filter(c => c === 'player'))} />
+                      onPress={() => peer.assignCapabilities(p.id, rolesOf(p.capabilities).filter(c => c === 'player'))} />
                   )}
                   {!p.capabilities.includes('player') && (
                     <Btn small kind="ghost" label="Make player" testID={`host-make-player-${p.nickname}`}
-                      onPress={() => peer.assignCapabilities(p.id, [...p.capabilities.filter(c => c !== 'host'), 'player'])} />
+                      onPress={() => peer.assignCapabilities(p.id, [...rolesOf(p.capabilities), 'player'])} />
+                  )}
+                  {!p.capabilities.includes('cohost') && !!host?.cohostEligible(p.id) && (
+                    <Btn small kind="ghost" label="Make co-host" testID={`host-make-cohost-${p.nickname}`}
+                      onPress={() => peer.assignCapabilities(p.id, [...rolesOf(p.capabilities), 'cohost'])} />
                   )}
                 </Row>
               )}

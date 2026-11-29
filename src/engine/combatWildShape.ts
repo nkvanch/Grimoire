@@ -1,10 +1,11 @@
 import { findBeastForm } from '../content/runtimeRules';
-import { applyDamage } from './combatDamage';
+import { applyDamage, damageAfterDefenses } from './combatDamage';
 import { logDamage } from './damageLog';
 import { DEFAULT_RULES } from './defaults';
 import { collectAllEffects } from './collectEffects';
 import { recomputeDerived } from './pipeline';
-import { resolveResistance } from './resolver';
+import { ruleApplies } from './ruleset/operationRevision';
+import { DAMAGE_REDUCTION_FIRST_REVISION } from './ruleset/dnd5eOperations';
 import { WILD_SHAPE_CLASS_IDS } from './ruleset/dnd5e';
 import { Entity, CampaignRules } from './types';
 
@@ -131,15 +132,12 @@ export function applyWildShapeDamage(
 
   let resolvedDamage = damage;
   if (damageType) {
-    const response = resolveResistance(damageType, collectAllEffects(entity));
-    if (response === 'immunity') return entity;
-    // 5e RAW: multiple simultaneous reasons for resistance to the SAME hit
-    // still only halve it ONCE — never stacked. nonmagicalBPSApplies is a
-    // second, independent reason a hit might be resisted; folded into the
-    // SAME single halving as the general resistance check, not a second
-    // sequential halving.
-    if (response === 'resistance' || nonmagicalBPSApplies) resolvedDamage = Math.floor(damage / 2);
-    else if (response === 'vulnerability') resolvedDamage = damage * 2;
+    // 5e RAW: two reasons to resist the same hit (nonmagicalBPSApplies is the second) still halve it once. A flat reduction counts in a
+    // beast form too from wild_shape_damage revision 2; revision 1 took none.
+    const reduction = ruleApplies(entity, 'dnd5e.wild_shape_damage', DAMAGE_REDUCTION_FIRST_REVISION) ? 'first' : 'none';
+    const adjusted = damageAfterDefenses(damage, damageType, collectAllEffects(entity), reduction, nonmagicalBPSApplies);
+    if (adjusted === null) return entity;
+    resolvedDamage = adjusted;
   }
 
   const { hp } = entity.resources;

@@ -1773,7 +1773,6 @@ describe('isContextLegalForCastMode / needsPreparationOverride (UI legality deci
   });
 
   it('6. source-specific: real Wizard vs Sorcerer contexts for the same spell resolve independently', () => {
-    const spell = leveledSpell('detect_magic_ui_test', 1, { ritual: true });
     const e: Entity = {
       ...makeEmptyEntity('e1'),
       entitlements: [

@@ -26,8 +26,7 @@ import {
 } from '../../content/choiceDefinitionCompiler';
 import { TraitListEditor } from './TraitEditor';
 import type { ChoiceReplacePolicy } from '../../engine/types';
-import { TOOL_CATEGORY_LABELS } from '../../content/tools';
-import { LANGUAGE_CATEGORY_LABELS } from '../../content/languages';
+import { languageGroupLabels, toolGroupLabels } from '../../content/vocabulary';
 import { SafeBottomView } from '../SafeBottomView';
 import { Colors, Spacing, Radius, FontSize, FontWeight } from '../../theme';
 import { styles as traitStyles } from './traitEditorStyles';
@@ -51,7 +50,7 @@ const POOL_MODE_LABELS: Record<PoolMode, string> = {
 };
 
 function categoryLabelsFor(kind: AuthorableChoiceKind): Record<string, string> {
-  return kind === 'tool' ? TOOL_CATEGORY_LABELS : kind === 'language' ? LANGUAGE_CATEGORY_LABELS : {};
+  return kind === 'tool' ? toolGroupLabels() : kind === 'language' ? languageGroupLabels() : {};
 }
 
 function allPoolNote(kind: AuthorableChoiceKind): string {

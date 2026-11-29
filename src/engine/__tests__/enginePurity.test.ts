@@ -8,7 +8,7 @@ import * as path from 'path';
 import * as dnd5e from '../ruleset/dnd5e';
 
 const ENGINE = path.resolve(__dirname, '..');
-const FORBIDDEN = /(?:from\s+|require\(\s*)['"](?:react-native(?:[/'"]|$)|expo(?:-[\w-]+)?(?:[/'"]|$)|zustand|(?:\.\.\/)+(?:store|db|sync|io|components|session|platform)\/|(?:\.\.\/)+\.\.\/app\/)/;
+const FORBIDDEN = /(?:from\s+|require\(\s*)['"](?:react-native(?:[/'"]|$)|expo(?:-[\w-]+)?(?:[/'"]|$)|zustand|(?:\.\.\/)+(?:store|db|sync|io|components|session|platform|packs)\/|(?:\.\.\/)+\.\.\/app\/)/;
 
 function engineFiles(dir: string): string[] {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
@@ -49,7 +49,7 @@ describe('the rules engine is pure (ARCH-003)', () => {
         const spec = m[2] ?? m[3];
         if (!spec.startsWith('.')) { if (/^(react-native|expo|zustand)/.test(spec)) offending.push(`${chain(f)} => ${spec}`); continue; }
         for (const r of variants(f, spec)) {
-          if (/^(store|db|sync|io|components|session|platform)\/|^\.\.\/app\//.test(name(r))) offending.push(`${chain(f)} => ${name(r)}`);
+          if (/^(store|db|sync|io|components|session|platform|packs)\/|^\.\.\/app\//.test(name(r))) offending.push(`${chain(f)} => ${name(r)}`);
           else if (!via.has(r)) { via.set(r, f); queue.push(r); }
         }
       }

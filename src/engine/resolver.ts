@@ -40,7 +40,7 @@ export function classifyTarget(target: string): StrategyKind {
  * Core Orchestrator routing an array of active effects into their specific
  * validation loops based on the target configuration path.
  */
-export function resolveEffectsForTarget(target: string, effects: ActiveEffect[], rules: CampaignRules): number | AdvantageState {
+export function resolveEffectsForTarget(target: string, effects: ActiveEffect[], _rules: CampaignRules): number | AdvantageState {
   // CRITICAL: filter to only effects that target this specific stat before resolving.
   // Without this, resolveCombine sums ALL effects (e.g. all 6 Human +1 bonuses sum to +6 speed).
   const relevant = effects.filter(ae => ae.effect.target === target);

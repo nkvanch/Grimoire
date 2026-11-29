@@ -2,7 +2,7 @@
 import { makeEmptyEntity, DEFAULT_RULES } from '../defaults';
 import { recomputeDerived } from '../pipeline';
 import { generateActionCard } from '../actionCards';
-import { applyActionCardUse } from '../actionUse';
+import { applyActionCardUse, PAST_LIMITS_OVERRULE } from '../actionUse';
 import { migrateEntity } from '../multiclass';
 import { wildShapeLimits, eligibleWildShapeForms } from '../wildShapeForms';
 import { ALL_BEAST_FORMS } from '../../content/beastforms';
@@ -118,7 +118,7 @@ describe('the Wild Shape card', () => {
   it('is one card whose options are the forms the level allows', () => {
     const e = druid(4);
     const card = cardOf(e);
-    expect(card.activation.options!.map(o => o.transformFormId)).toEqual(ids(e));
+    expect(card.activation.options!.filter(o => !o.overruleReason).map(o => o.transformFormId)).toEqual(ids(e));
     expect(card.activation.actionType).toBe('action');
     const wolf = card.activation.options!.find(o => o.transformFormId === 'wolf')!;
     expect(wolf.label).toMatch(/Wolf \(CR 1\/4/);
@@ -151,6 +151,27 @@ describe('the Wild Shape card', () => {
     const out = applyActionCardUse(e, card, DEFAULT_RULES, eagle);
     expect(out).toBe(e);
     expect(e.resources.custom[0].current).toBe(2);
+  });
+  it('lists the forms past the limits after the allowed ones, each with why (Overrule, the decision of 2026-11-25)', () => {
+    const options = cardOf(druid(2)).activation.options!;
+    const firstPast = options.findIndex(o => o.overruleReason);
+    expect(firstPast).toBeGreaterThan(0);
+    expect(options.slice(firstPast).every(o => o.overruleReason)).toBe(true);
+    expect(options.find(o => o.transformFormId === 'giant_eagle')!.overruleReason).toBe('CR 1 is over your limit of CR 1/4.');
+    expect(cardOf(druid(4)).activation.options!.find(o => o.transformFormId === 'giant_eagle')!.overruleReason).toBe('CR 1 is over your limit of CR 1/2.');
+  });
+  it('takes a form past the limits only when overruled, and never something that is not a 2014 beast form', () => {
+    const e = druid(2);
+    const card = cardOf(e);
+    const eagle = card.activation.options!.find(o => o.transformFormId === 'giant_eagle')!;
+    const overruled = (option: typeof eagle) =>
+      applyActionCardUse(e, card, DEFAULT_RULES, option, undefined, undefined, undefined, {}, undefined, undefined, undefined, PAST_LIMITS_OVERRULE);
+    expect(applyActionCardUse(e, card, DEFAULT_RULES, eagle)).toBe(e);
+    const used = overruled(eagle);
+    expect(used.wildShapeState).toMatchObject({ active: true, formId: 'giant_eagle' });
+    expect(used.resources.custom[0].current).toBe(1);
+    expect(overruled({ id: 'form:x', label: 'X', transformFormId: 'air_elemental' })).toBe(e);
+    expect(overruled({ id: 'form:y', label: 'Y', transformFormId: 'no_such_form' })).toBe(e);
   });
   it('refuses to start a second form while already transformed', () => {
     const e = druid(2);

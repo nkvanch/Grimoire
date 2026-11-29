@@ -6,12 +6,13 @@
 // tests, which only cover describeChange/validChanges, never the entity mutation itself.
 import { makeEmptyEntity, DEFAULT_RULES } from '../../engine/defaults';
 import { applyChangesToEntity } from '../entityAdapter';
+import { conditionFeaturesFromContent } from '../../store/sessionEntityAdapter';
 import { Entity } from '../../engine/types';
 
 describe('applyChangesToEntity: condition_add / condition_remove', () => {
   it('adds a known condition (with its mechanical features resolved from content) and removes it again', () => {
     let e = makeEmptyEntity('e1');
-    e = applyChangesToEntity(e, [{ kind: 'condition_add', conditionId: 'poisoned' }], DEFAULT_RULES);
+    e = applyChangesToEntity(e, [{ kind: 'condition_add', conditionId: 'poisoned' }], DEFAULT_RULES, conditionFeaturesFromContent);
     expect(e.conditionMonitor.active.map(c => c.id)).toEqual(['poisoned']);
     expect(e.conditions.map(c => c.id)).toEqual(['poisoned']);
     // Poisoned's real SRD feature (disadvantage on attacks/ability checks) should have attached —

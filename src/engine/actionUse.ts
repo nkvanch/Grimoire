@@ -7,7 +7,7 @@ import { markActionSlotUsed, isDead } from './combat';
 import { applyAbilityEffects } from './combatAbilityEffects';
 import { startWildShape } from './combatWildShape';
 import { castConcentrationSpell } from './concentration';
-import { eligibleWildShapeForms } from './wildShapeForms';
+import { eligibleWildShapeForms, wildShapeFormsPastLimits } from './wildShapeForms';
 import { recordPendingOutcomes } from './outcomes';
 import { legalSpellPaymentOptions, commitSpellPayment, SpellPaymentOption, hasLegalSpellPayment } from './spellPayment';
 import { recomputeDerived } from './pipeline';
@@ -129,9 +129,12 @@ import { EXTRA_ACTION_FEATURE_IDS } from './ruleset/dnd5e';
  * Overrule (the desktop's ADR-015): a stop in the rules the person may go past, each with the meaning the desktop gives "anyway":
  * - no_slot: the spell is cast and no slot is spent;
  * - spent_resource: the ability is used and what is left is spent, never below none;
- * - action_used: the turn's action, bonus action or reaction already used stays used.
+ * - action_used: the turn's action, bonus action or reaction already used stays used;
+ * - beast_form_limit: Wild Shape takes a beast form past the Druid's CR or speed limits (the person's decision of 2026-11-25).
  */
-export type CardOverrule = 'no_slot' | 'spent_resource' | 'action_used';
+export type CardOverrule = 'no_slot' | 'spent_resource' | 'action_used' | 'beast_form_limit';
+/** The overrule an option marked `overruleReason` (a form past the limits) is taken with. */
+export const PAST_LIMITS_OVERRULE: ReadonlySet<CardOverrule> = new Set<CardOverrule>(['beast_form_limit']);
 const ECONOMY: Record<string, string> = { action: 'Action', bonus_action: 'Bonus Action', reaction: 'Reaction' };
 
 /** The stops in the way of using `card` that a person may overrule. Empty when nothing stands, or when something stands that cannot be
@@ -238,7 +241,11 @@ export function applyActionCardUse(
   // character already in a beast form cannot start another (the use would spend the resource and change nothing).
   if (chosenOption?.transformFormId) {
     if (entity.wildShapeState?.active) return entity;
-    if (!eligibleWildShapeForms(entity).some(f => f.id === chosenOption.transformFormId)) return entity;
+    const formId = chosenOption.transformFormId;
+    const within = eligibleWildShapeForms(entity).some(f => f.id === formId);
+    // Overrule lifts only the limits: the form must still be a 2014 beast form this Druid could take at some level.
+    const overruled = !within && !!overrule?.has('beast_form_limit') && wildShapeFormsPastLimits(entity).some(p => p.form.id === formId);
+    if (!within && !overruled) return entity;
   }
 
   // Item-identity closure (pass 2, finding D3/D4): a card generated from a

@@ -39,6 +39,14 @@ export async function getLocalIp(): Promise<string | null> {
   }
 }
 
+/** Addresses a device has on the network it makes itself: an Android hotspot (older), Windows Mobile Hotspot, a Linux NetworkManager
+ *  hotspot. A phone on its own hotspot usually has no address at all here (expo-network reads only the Wi-Fi client's). */
+const OWN_HOTSPOT_ADDRESSES = ['192.168.43.1', '192.168.137.1', '10.42.0.1'];
+
+export function isOwnHotspotAddress(ip: string): boolean {
+  return OWN_HOTSPOT_ADDRESSES.includes(ip);
+}
+
 /**
  * Room-code alphabet: 32 characters, deliberately excluding the pairs people
  * misread across a table — no 0/O, no 1/I/L. Encoding a 32-bit IPv4 address

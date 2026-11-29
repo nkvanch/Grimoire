@@ -147,7 +147,7 @@ describe('pickAndValidatePackage: a first-party content pack', () => {
     const picked = await pickAndValidatePackage(new Set(['dnd5e-2014']), () => undefined);
 
     expect(picked).toMatchObject({ kind: 'official', preview: { ok: true, action: 'install', manifest: { id: 'grimoire.srd.5.1' } } });
-    const { installedOfficialPacks } = require('../../content/officialPackService');
+    const { installedOfficialPacks } = require('../../packs/officialPackService');
     expect(installedOfficialPacks()).toEqual([]);
   });
 

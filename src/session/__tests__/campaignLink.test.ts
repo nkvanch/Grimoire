@@ -34,7 +34,7 @@ describe('dm.unlink_campaign', () => {
   it('does not disturb anything else already live — participants, encounters, characters stay intact', async () => {
     const rig = await newRig();
     const dm = await addDm(rig);
-    const alice = await addPlayer(rig, 'alice');
+    await addPlayer(rig, 'alice');
     await seedPrep(dm);
     await dm.peer.selectCampaign('camp-auto');
     await rig.settle();

@@ -12,6 +12,8 @@ import { Modal } from '../AppModal';
 import { Entity, CampaignRules, Feature } from '../../engine/types';
 import { replacePoolOption, replaceableOptions } from '../../engine/levelingPoolChoices';
 import { Colors, Spacing, Radius, FontSize, FontWeight } from '../../theme';
+import { CampaignRefusalNote } from '../CampaignRefusalNote';
+import { useCampaignRefusal } from '../../store/campaignPackPolicy';
 
 const TIMING_LABEL = { level_up: 'on level-up', rest: 'after a rest', long_rest: 'after a Long Rest' } as const;
 
@@ -20,6 +22,7 @@ export function replaceableChoices(entity: Entity) {
 }
 
 export function ReplaceChoicePanel({ entity, rules, onEntityUpdate }: { entity: Entity; rules: CampaignRules; onEntityUpdate: (e: Entity) => void }) {
+  const refusalOf = useCampaignRefusal(entity.id);
   const [target, setTarget] = useState<{ choiceId: string; optionId: string } | null>(null);
   const [pick, setPick] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -84,6 +87,7 @@ export function ReplaceChoicePanel({ entity, rules, onEntityUpdate }: { entity: 
                     accessibilityState={{ disabled: locked, selected: pick === cand.id }}>
                     <Text style={styles.pickName}>{cand.label}{pick === cand.id ? ' ✓' : ''}</Text>
                     {locked && <Text style={styles.blocked}>Requires: {cand.unmet.join(', ')}</Text>}
+                    <CampaignRefusalNote reason={feature ? refusalOf('feature', feature.id) : null} />
                     {!!feature?.description && <Text style={styles.pickDesc} numberOfLines={3}>{feature.description}</Text>}
                   </Pressable>
                 );

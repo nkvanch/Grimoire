@@ -22,7 +22,7 @@ export default function SpellcastingAbilityScreen() {
 
   useEffect(() => {
     if (!draft) router.replace('/creation/name');
-  }, [draft]);
+  }, [draft, router]);
 
   const pending = draft?.choices.find(c => c.definition.kind === 'spellcasting_ability' && !c.resolved);
 
@@ -30,7 +30,7 @@ export default function SpellcastingAbilityScreen() {
   // just go back to the hub rather than show an empty screen.
   useEffect(() => {
     if (draft && !pending) router.replace('/creation/hub');
-  }, [draft, pending]);
+  }, [draft, pending, router]);
 
   if (!draft || !pending) return null;
 

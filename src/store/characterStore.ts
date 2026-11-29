@@ -19,6 +19,7 @@ import { saveDraftState, clearDraftState } from '../db/draftRepo';
 import { spellRepo } from '../content/spellRepo';
 import { spellIdsOnEntity } from '../content/spellRepo.types';
 import { itemRepo } from '../content/itemRepo';
+import { withPinned } from '../content/pinnedOverlay';
 import { itemIdsOnEntity } from '../content/itemRepo.types';
 import { recomputeDerived } from '../engine/pipeline';
 import { useHomebrewStore } from './homebrewStore';
@@ -197,6 +198,7 @@ AppState.addEventListener('change', (state) => {
 });
 
 import { DEFAULT_RULES, withDefaultRuleset } from '../engine/defaults';
+import { withCurrentOperations } from '../engine/ruleset/dnd5ePinning';
 
 // ── Store ─────────────────────────────────────────────────────────────────────
 
@@ -394,7 +396,8 @@ export const useCharacterStore = create<CharacterStore>((set, get) => ({
       // already strips attackSequence on every row read; re-stripping here
       // is a safe no-op once already null, and guarantees the invariant
       // holds even if loadCharacters is ever fed entities from elsewhere.
-      const characters = preHydration.map(withDefaultRuleset).map(hydrateItemFeatures).map(hydrateMissingResources).map(stripTransientRuntimeState);
+      // withCurrentOperations: every character plays by the corrected rules (the person's decision, 2026-11-25); its content pins stay
+      const characters = preHydration.map(withDefaultRuleset).map(e => withCurrentOperations(e)).map(hydrateItemFeatures).map(hydrateMissingResources).map(stripTransientRuntimeState);
 
       // Warm the Tier-2 spell cache for every known/prepared/cantrip spell
       // across every loaded character, once, before the engine pipeline
@@ -484,6 +487,8 @@ export const useCharacterStore = create<CharacterStore>((set, get) => ({
       // from both memory and its persisted SQLite row.
       set({ draft: null });
       await clearDraftState();
+      // the character just made is the one Home offers to continue (found 2026-11-15: it still offered the one opened before)
+      void useLastCharacterStore.getState().markOpened(draft.id).catch(() => {});
       return true;
     } catch (e) {
       reportPersistOutcome('saveDraft', e);
@@ -515,7 +520,8 @@ export const useCharacterStore = create<CharacterStore>((set, get) => ({
         // unchanged via its own spread (every mutator in this codebase
         // spreads the input entity), so no explicit stamping is needed here.
         // content a pinned character takes on is named in its lock as part of the same change
-        updated = extendPinnedLock(updater(c));
+        // a step works on a pinned character with the versions it keeps (content/pinnedOverlay.ts), as its recompute does
+        updated = extendPinnedLock(withPinned(c, () => updater(c)));
         return updated;
       });
       if (!previous || !updated) return { characters: next };
@@ -696,6 +702,7 @@ export const useCharacterStore = create<CharacterStore>((set, get) => ({
       const entity = stripTransientRuntimeState(hydrateLegacyItemInstanceIds(rawEntity));
       await saveEntity(entity);
       set(state => ({ characters: [entity, ...state.characters.filter(c => c.id !== entity.id)] }));
+      void useLastCharacterStore.getState().markOpened(entity.id).catch(() => {});
       reportPersistOutcome('importCharacter', null);
       return true;
     } catch (error) {

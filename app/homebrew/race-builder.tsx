@@ -226,6 +226,7 @@ export default function RaceBuilderScreen() {
     // No draft (shouldn't happen for a race created by this builder, but
     // defensive for any other source) — the basics above still loaded, the
     // rest just starts blank rather than crashing.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- fills the form once per record: a store refresh must not wipe unsaved edits
   }, [editing?.id]);
 
   function addMovement() {

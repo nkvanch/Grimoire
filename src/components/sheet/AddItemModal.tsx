@@ -19,6 +19,8 @@ import { isNonSrd, NonSrdBadge } from '../NonSrdBadge';
 import { SortControl } from '../SortControl';
 import { addStyles } from './inventoryStyles';
 import { reportFailure } from '../../utils/alert';
+import { CampaignRefusalNote } from '../CampaignRefusalNote';
+import { useCampaignRefusal } from '../../store/campaignPackPolicy';
 
 export const ITEM_PICKER_SCREEN_KEY = 'item_picker';
 
@@ -119,7 +121,7 @@ function categorise(items: ItemIndexEntry[]): { cat: ItemCategory; items: ItemIn
 // ── Add Item Modal ─────────────────────────────────────────────────────────────
 
 export function AddItemModal({
-  visible, entityRulesetId, equippedIds, carriedIds, onAdd, onClose,
+  visible, entityRulesetId, equippedIds, carriedIds, onAdd, onClose, characterId,
 }: {
   visible:     boolean;
   /** LIVE-RULESET-2 (item 7): the character's entity.rulesetId, passed by
@@ -127,11 +129,14 @@ export function AddItemModal({
    *  for one. Base-filters the pool the same "untagged = shared" way every
    *  other content pool does. */
   entityRulesetId: Entity['rulesetId'];
+  /** The character the items go to: an item a campaign it is in does not allow is marked (decision 8 of 2026-11-25). */
+  characterId?: string;
   equippedIds: Set<string>;
   carriedIds:  Set<string>;
   onAdd:       (itemId: string) => void;
   onClose:     () => void;
 }) {
+  const refusalOf = useCampaignRefusal(characterId);
   const homebrewItems = useHomebrewStore(s => s.items);
   const saveHomebrew  = useHomebrewStore(s => s.saveItem);
   const homebrewItemIds = new Set(homebrewItems.map(i => i.id));
@@ -477,6 +482,7 @@ export function AddItemModal({
                       {item.cost !== '0 gp' && item.cost && (
                         <Text style={addStyles.itemCost}>{item.cost}</Text>
                       )}
+                      <CampaignRefusalNote reason={refusalOf('item', item.id)} />
                     </View>
                     <View style={addStyles.itemActions}>
                       {owned && (

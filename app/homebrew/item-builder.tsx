@@ -35,6 +35,7 @@ import { useCharacterStore } from '../../src/store/characterStore';
 import { makeEmptyEntity, DEFAULT_RULES } from '../../src/engine/defaults';
 import { mergeHomebrewDefinition } from '../../src/engine/homebrewRoundTrip';
 import { compileItemFeature, compileItemProperties, type ItemDraft } from '../../src/content/homebrewCompile';
+import { MASTERY_RULES, masteryInPropertiesText, setMasteryInPropertiesText, type MasteryProperty } from '../../src/content/weaponMastery';
 import { hydrateItemBuilder, serializeItemBuilder } from '../../src/engine/homebrewNestedSerializers';
 import { Colors, Spacing, Radius, FontSize, FontWeight } from '../../src/theme';
 import { PictureField } from '../../src/components/homebrew/PictureField';
@@ -171,6 +172,7 @@ export default function ItemBuilderScreen() {
     } else {
       setDescription(editing.features[0]?.description ?? '');
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- fills the form once per record: a store refresh must not wipe unsaved edits
   }, [editing?.id]);
 
   // STARTING-EQUIPMENT-2: prefill category/weaponClass/weaponRange/
@@ -418,6 +420,20 @@ export default function ItemBuilderScreen() {
               <Pressable style={[styles.chip, weaponRangeSel === 'ranged' && styles.chipActive]} onPress={() => { setMechanicsTouched(true); setWeaponRangeSel('ranged'); }}>
                 <Text style={[styles.chipTxt, weaponRangeSel === 'ranged' && styles.chipTxtActive]}>Ranged</Text>
               </Pressable>
+            </View>
+
+            <Text style={[styles.fieldLabel, { marginTop: Spacing.sm }]}>Weapon Mastery</Text>
+            <Text style={styles.hint}>The mastery property of this kind of weapon (2024 rules). Weapon Mastery offers it when a package adds a weapon type of the same name. Kept in Additional Properties as &quot;mastery: …&quot;.</Text>
+            <View style={styles.chipWrap}>
+              {[null, ...(Object.keys(MASTERY_RULES) as MasteryProperty[])].map(m => {
+                const on = masteryInPropertiesText(extraProps) === m;
+                return (
+                  <Pressable key={m ?? 'unset'} testID={`item-mastery-${m ?? 'unset'}`} style={[styles.chip, on && styles.chipActive]}
+                    onPress={() => { setMechanicsTouched(true); setExtraProps(setMasteryInPropertiesText(extraProps, m)); }}>
+                    <Text style={[styles.chipTxt, on && styles.chipTxtActive]}>{m ? m[0].toUpperCase() + m.slice(1) : 'Unset'}</Text>
+                  </Pressable>
+                );
+              })}
             </View>
 
             <Text style={[styles.fieldLabel, { marginTop: Spacing.sm }]}>Damage</Text>

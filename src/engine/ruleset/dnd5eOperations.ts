@@ -7,11 +7,15 @@
 // roots to what is worn, or to everything carried; what content names is followed only to a kind read without a qualifier.
 //
 // Revisions (both apps): revision 2 of level_up and character_creation queues the SRD spell choices a pack leaves out; revision 3 of level_up checks
-// the multiclass ability requirements, and revision 3 of character_creation begins a character from no hit points. Every revision below the current
-// one stays runnable.
+// the multiclass ability requirements, and revision 3 of character_creation begins a character from no hit points. The SRD corrections of 2026-11
+// (desktop first): revision 4 of level_up counts a 2024 half caster's levels half rounded up for multiclass slots; revision 2 of apply_damage and
+// wild_shape_damage takes a flat reduction before resistance, and in a beast form too; revision 2 of ability_score_improvement holds an improvement
+// to +2 in all and refuses one that raises nothing; revision 2 of short_rest heals a hit die with the character's own Constitution, overrides
+// included. Every revision below the current one stays runnable.
 //
-// Every operation is at the desktop's current revision. level_up also still runs revision 2, which is revision 3 without the multiclass ability
-// requirements (engine/multiclassPrerequisites.ts reads the pinned revision), so a character pinned at 2 is not held to a rule it never had.
+// Every operation is at the desktop's current revision. level_up also still runs revisions 2 and 3 (engine/multiclassPrerequisites.ts and
+// leveling.ts read the pinned revision), and the operations the corrections revised still run revision 1 (operationRevision.ts), so a character
+// pinned to an earlier revision is not held to a rule it never had.
 // ============================================================================
 import { operationRegistry, OperationInfo, OperationRegistry } from '../pinning/lock';
 
@@ -23,6 +27,10 @@ const FEATURES_AND_SPELLS = `${FEATURE_SOURCES} spell`;
 export const SPELL_GAP_FILL_REVISION = 2;
 export const HIT_POINT_START_REVISION = 3;
 export const MULTICLASS_PREREQUISITE_REVISION = 3;
+export const HALF_CASTER_ROUND_UP_REVISION = 4;
+export const DAMAGE_REDUCTION_FIRST_REVISION = 2;
+export const ASI_CHECKED_REVISION = 2;
+export const HIT_DIE_OWN_CON_REVISION = 2;
 
 const ROWS: [id: string, description: string, reads: string, revision?: number][] = [
   ['dnd5e.ability_modifier', "an ability score's modifier", ''],
@@ -30,17 +38,17 @@ const ROWS: [id: string, description: string, reads: string, revision?: number][
   ['dnd5e.hit_point_gain', 'the hit points a level gives', ''],
   ['dnd5e.derived_stats', 'armor class, saves, skills, speed and the other derived statistics', EFFECTS],
   ['dnd5e.damage_modifiers', 'resistance, immunity and vulnerability stacking', EFFECTS],
-  ['dnd5e.apply_damage', 'damage, temporary hit points and dropping to zero', EFFECTS],
+  ['dnd5e.apply_damage', 'damage, temporary hit points and dropping to zero', EFFECTS, DAMAGE_REDUCTION_FIRST_REVISION],
   ['dnd5e.apply_healing', 'healing, and what it does to death saves', ''],
   ['dnd5e.temp_hp', 'temporary hit points', ''],
-  ['dnd5e.wild_shape_damage', 'damage taken in a beast form', EFFECTS],
+  ['dnd5e.wild_shape_damage', 'damage taken in a beast form', EFFECTS, DAMAGE_REDUCTION_FIRST_REVISION],
   ['dnd5e.death_saves', 'recording and setting death saves', ''],
-  ['dnd5e.short_rest', 'a short rest and spending hit dice', FEATURE_SOURCES],
+  ['dnd5e.short_rest', 'a short rest and spending hit dice', FEATURE_SOURCES, HIT_DIE_OWN_CON_REVISION],
   ['dnd5e.long_rest', 'a long rest', FEATURE_SOURCES],
   ['dnd5e.dawn_recharge', 'resources that recharge at dawn or at the end of a turn', FEATURE_SOURCES],
-  ['dnd5e.level_up', 'taking a class level and what it grants', FEATURES_AND_SPELLS, MULTICLASS_PREREQUISITE_REVISION],
+  ['dnd5e.level_up', 'taking a class level and what it grants', FEATURES_AND_SPELLS, HALF_CASTER_ROUND_UP_REVISION],
   ['dnd5e.choice_resolution', 'making the choices a class, species or background offers', FEATURES_AND_SPELLS],
-  ['dnd5e.ability_score_improvement', 'ability score improvements and feats', FEATURE_SOURCES],
+  ['dnd5e.ability_score_improvement', 'ability score improvements and feats', FEATURE_SOURCES, ASI_CHECKED_REVISION],
   ['dnd5e.spell_slots', 'spending and restoring spell slots', ''],
   ['dnd5e.spell_access', 'which spells a character may cast or prepare', FEATURES_AND_SPELLS],
   ['dnd5e.equipment', 'equipping, attunement and the loadouts', `${FEATURE_SOURCES} item.carried`],
@@ -56,10 +64,11 @@ const ROWS: [id: string, description: string, reads: string, revision?: number][
 
 export const DND5E_OPERATIONS: OperationRegistry = operationRegistry(ROWS.map(([id, description, reads, revision = 1]): OperationInfo => ({
   id, description, current: revision,
-  // only the current revision: this app has one implementation of each operation, so it cannot run an older one exactly (the desktop app keeps
-  // older ones behind rule switches), except level_up 2, which is 3 with the multiclass requirement switched off; each runnable revision is
-  // verified by a probe (__tests__/operationVerification.test.ts)
-  available: id === 'dnd5e.level_up' ? [SPELL_GAP_FILL_REVISION, revision] : [revision],
+  // what this app can run: the current revision, the earlier level_up revisions from 2 (1 needs the spell-gap fill switched off, which this app
+  // cannot), and revision 1 of an operation the SRD corrections revised (a rule switch reads the pin); each is verified by a probe
+  // (__tests__/operationVerification.test.ts)
+  available: id === 'dnd5e.level_up' ? [SPELL_GAP_FILL_REVISION, MULTICLASS_PREREQUISITE_REVISION, revision]
+    : revision > 1 && id !== 'dnd5e.character_creation' ? [1, revision] : [revision],
   // a player's and a DM's manual overrides are done by hand: no revision can make them unavailable, so a character can always be played
   automatic: id !== 'dnd5e.free_edit',
   reads: reads.split(' ').filter(Boolean),

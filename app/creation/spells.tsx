@@ -49,9 +49,10 @@ export default function SpellsScreen() {
 
   // ── ALL hooks first — before any conditional return ──
   // Redirect to name if no draft — must be in useEffect, not render
+  const hasDraft = !!draft;
   useEffect(() => {
-    if (!draft) router.replace('/creation/name');
-  }, [draft?.id]);
+    if (!hasDraft) router.replace('/creation/name');
+  }, [hasDraft, router]);
 
   // CREATION-REVISIT-1: was filtered to only !resolved. For a class using
   // this ChoiceDefinition-based path (e.g. Wizard's cantrip/spellbook

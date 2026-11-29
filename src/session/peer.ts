@@ -13,9 +13,11 @@ import {
   Capability, CharacterAdapter, CharacterChange, ClientMessage, Op, OpBody, OpResult, ParticipantId,
   ServerMessage, ViewState, LiveEvent, ChangeRequest, LiveEffect, EffectApplication, SecretEffectMeta,
   EffectComponent, EffectDuration, EffectDefinitionInput, MonsterVisibility, PublicPersona, ReportedCharacter,
-  RewardKind, SessionLogKind, CombatantResource, EffectVisibility,
+  RewardKind, SessionLogKind, CombatantResource, EffectVisibility, Replica,
 } from './types';
+import { Announcement, Reach, readAnnouncement, readReplica } from './cohost';
 import { applyEvent } from './state';
+import { PACKETS_THIS_APP_READS } from './packets';
 import { ClientTransport, Connection, decodeFrame, encodeFrame } from './transport';
 import { KeyValueStore } from './kv';
 import { PrepService, SecretVault, toEffectInput, toLiveEncounterInput, toLivePolicyInput } from './prep';
@@ -44,7 +46,20 @@ export type PeerConfig = {
    *  harness.ts) never initializes a real db; omitted = no required-pack names resolved (empty list),
    *  never a runtime failure. */
   installedPacks?:       () => Promise<{ id: string; name: string }[]>;
+  /** This device's identity for hello (decision 3 of 2026-11-25): its id and long-lived public key. Omitted: hello carries neither. */
+  device?:               { deviceId: string; publicKey: string };
+  /** Takes a session prep a DM sealed to this device (decision 3 of 2026-11-25). Set: hello announces it reads "prep" packets. */
+  receivePrep?:          (from: ParticipantId, sealed: string) => void;
+  /** Opens a DM challenge sealed to this device's key (dmChallenge.ts). Set: hello announces it reads "dm_challenge" packets, and this
+   *  device answers one over a sealed connection whose room key is the room the challenge names. */
+  openDmChallenge?:      (box: string) => Promise<{ nonce: string; room: string } | null>;
+  /** This device can start a room taken over (decision 2 of 2026-11-25): hello announces it reads "replica" packets. Every peer reads
+   *  "cohost" ones, the announcement of where to go if the host is lost; a room picks a co-host only among those that read both. */
+  canTakeOver?:          boolean;
 };
+
+/** A follower sends again this many of its last applied actions in a room taken over: the replica can be a second behind them. */
+const RESEND_ANSWERED = 20;
 
 type PeerPersisted = {
   participantId:   ParticipantId;
@@ -95,19 +110,31 @@ export class SessionPeer {
   capabilities: Capability[] = [];
   view: ViewState | null = null;
   lastError: string | null = null;
+  /** The room said it does not read a packet this app sends ("unsupported-packet"): trying again cannot help, so the app does not retry
+   *  (the desktop treats it as final too) until the person asks to. */
+  refused = false;
   readonly results = new Map<string, OpResult>();
+  /** An action numbered again after a welcome (renumberPendingFrom): its first id, and the one it has now. */
+  private renamed = new Map<string, string>();
 
   private conn: Connection | null = null;
   private token: string | null = null;
   private opCounter = 0;
   private unacked: Op[] = [];
   private appliedRequests = new Set<string>();
+  /** The campaign policy (as JSON) the last character report was worked out against; a change reports again (decision 8). */
+  private reportedPolicy: string | undefined;
   private buffered = new Map<number, LiveEvent | null>();
   private resyncRequested = false;
   private listeners = new Set<() => void>();
   private saving: Promise<void> = Promise.resolve();
   private secretCache: Record<string, SecretEffectMeta> = {};
   private idCounter = 0;
+  /** The co-host's copy of the room (only while this device is co-host), and where the room said the co-host can be reached. */
+  replica: Replica | null = null;
+  announcement: Announcement | null = null;
+  /** The last answered actions, sent again in a room taken over (not kept across a restart of the app). */
+  private recent: Op[] = [];
 
   private constructor(readonly cfg: PeerConfig) {}
 
@@ -164,6 +191,7 @@ export class SessionPeer {
   async connect(): Promise<void> {
     if (this.status !== 'disconnected') return;
     this.status = 'connecting';
+    this.refused = false;
     this.notify();
     let conn: Connection;
     try {
@@ -186,6 +214,11 @@ export class SessionPeer {
       type: 'hello', participantId: this.cfg.participantId, token: this.token, nickname: this.cfg.nickname,
       requestedCapabilities: this.cfg.requestedCapabilities, characterId: this.cfg.characterId ?? null,
       lastRevision: this.revision,
+      packets: {
+        ...PACKETS_THIS_APP_READS, ...(this.cfg.receivePrep ? { prep: 1 } : {}), cohost: 1, ...(this.cfg.canTakeOver ? { replica: 1 } : {}),
+        ...(this.cfg.openDmChallenge ? { dm_challenge: 1 } : {}),
+      },
+      ...(this.cfg.device ? { deviceId: this.cfg.device.deviceId, devicePublicKey: this.cfg.device.publicKey } : {}),
     });
   }
 
@@ -217,6 +250,9 @@ export class SessionPeer {
           this.results.clear();
           this.buffered.clear();
         }
+        // The room says which number it takes next from this app (a room that reads packet tables does): what this app kept can be ahead
+        // of it (an action built while the connection was down and lost with the app), and the room would wait for it for good.
+        if (typeof msg.nextSeq === 'number' && Number.isInteger(msg.nextSeq) && msg.nextSeq >= 1) this.renumberPendingFrom(msg.nextSeq);
         this.token = msg.token;
         this.capabilities = msg.capabilities;
         this.status = 'connected';
@@ -242,8 +278,38 @@ export class SessionPeer {
         break;
       case 'error':
         this.lastError = msg.message;
+        if (msg.code === 'unsupported-packet') this.refused = true;
         this.notify();
         break;
+      case 'prep':
+        // sealed to this device; opening and keeping it is the receiver's (the room kept nothing of it)
+        if (msg.format === 1 && typeof msg.sealed === 'string' && typeof msg.from === 'string') this.cfg.receivePrep?.(msg.from, msg.sealed);
+        break;
+      case 'replica': {
+        // kept only by the co-host, and only one of the contract's shape (else the one before it stays)
+        const r = msg.format === 1 && this.capabilities.includes('cohost') ? readReplica(msg.replica) : null;
+        if (r && r.state.sessionId === this.view?.sessionId) this.replica = r;
+        break;
+      }
+      case 'dm_challenge': {
+        // the campaign's DM device: answered only sealed, and only for the room this connection proved; anything else, nothing said
+        const room = conn.sealed ? conn.roomKey : undefined;
+        if (msg.format !== 1 || typeof msg.box !== 'string' || !room || !this.cfg.openDmChallenge) break;
+        void this.cfg
+          .openDmChallenge(msg.box)
+          .then(c => {
+            if (c && c.room === room && this.conn === conn) this.sendMsg({ type: 'dm_answer', format: 1, nonce: c.nonce });
+          })
+          .catch(() => undefined);
+        break;
+      }
+      case 'cohost': {
+        // only one signed by the key this connection proved, for this session
+        const a = this.view && conn.roomKey ? readAnnouncement(msg, this.view.sessionId, conn.roomKey) : null;
+        if (a === 'forget') this.announcement = null;
+        else if (a) this.announcement = a;
+        break;
+      }
     }
   }
 
@@ -292,6 +358,9 @@ export class SessionPeer {
 
   private onResult(result: OpResult): void {
     this.results.set(result.opId, result);
+    // only applied ones go again after a takeover: a refused one had no effect, and sent again it could be taken after all
+    const op = this.unacked.find(o => o.opId === result.opId);
+    if (op && result.status === 'applied') this.recent = [...this.recent, op].slice(-RESEND_ANSWERED);
     this.unacked = this.unacked.filter(o => o.opId !== result.opId);
     this.persist();
     this.notify();
@@ -326,7 +395,58 @@ export class SessionPeer {
   /** Ops queued but not yet acknowledged (survives restart). */
   get pendingOps(): readonly Op[] { return this.unacked; }
 
-  resultOf(opId: string): OpResult | undefined { return this.results.get(opId); }
+  resultOf(opId: string): OpResult | undefined { return this.results.get(this.renamed.get(opId) ?? opId); }
+
+  /** Actions numbered from the room's next number up are numbered again from it, in order. One below it was taken by the room (its
+   *  answer may have been lost) and keeps its id, so the room answers it as a duplicate and does not apply it twice. */
+  private renumberPendingFrom(roomNext: number): void {
+    const pending = [...this.unacked].sort((a, b) => a.seq - b.seq);
+    let seq = roomNext - 1;
+    this.unacked = pending.map(op => {
+      if (op.seq < roomNext) return op;
+      seq += 1;
+      if (op.seq === seq) return op;
+      const opId = `${this.cfg.participantId}:${seq}`;
+      this.renamed.set(op.opId, opId);
+      return { ...op, opId, seq };
+    });
+    this.opCounter = Math.max(seq, ...pending.filter(op => op.seq < roomNext).map(op => op.seq), roomNext - 1);
+  }
+
+  // ── The co-host and the takeover (decision 2 of 2026-11-25; the desktop's CONTRACTS.md) ──────────────────────────────────────
+
+  /** This device can take the room over (where it will listen, or null when it cannot be reached). Only while connected: a ready that
+   *  waited for a connection would be stale by then. */
+  cohostReady(reach: Reach | null): void {
+    if (this.status === 'connected') this.sendRaw({ kind: 'cohost.ready', ...(reach ?? {}) });
+  }
+
+  cohostUnready(): void {
+    if (this.status === 'connected') this.sendRaw({ kind: 'cohost.unready' });
+  }
+
+  /**
+   * Goes on in a room taken over, as the same participant: another transport (and token, for the device that took it over), the
+   * same numbering. The last answered actions go again with the unanswered ones: the room answers those it knows as duplicates and
+   * applies the rest once.
+   */
+  retarget(transport: ClientTransport, opts: { token?: string; storageKey?: string } = {}): void {
+    this.cfg.transport = transport;
+    if (opts.storageKey) this.cfg.storageKey = opts.storageKey;
+    if (opts.token) this.token = opts.token;
+    const waiting = new Set(this.unacked.map(o => o.opId));
+    this.unacked = [...this.recent.filter(o => !waiting.has(o.opId)), ...this.unacked].sort((a, b) => a.seq - b.seq);
+    this.recent = [];
+    this.replica = null;
+    this.announcement = null;
+    this.persist();
+  }
+
+  /** The DM puts back the fights and effects a room taken over by a player's device never had in full. */
+  restoreRoom(state: ViewState): string {
+    this.need('dm');
+    return this.sendRaw({ kind: 'dm.restore', state });
+  }
 
   // ── Host operations ────────────────────────────────────────────────────────
 
@@ -541,6 +661,12 @@ export class SessionPeer {
     return this.sendRaw({ kind: 'dm.unlink_campaign' });
   }
 
+  /** Sends a session prep sealed to one participant's device (decision 3 of 2026-11-25); the room relays it and keeps nothing. */
+  sendPrep(to: ParticipantId, sealed: string): string {
+    this.need('dm');
+    return this.sendRaw({ kind: 'dm.send_prep', to, sealed });
+  }
+
   /** Widens an already-applied effect to one more target (DM_SCREEN_SPEC.md item 8's "add
    *  target") — distinct from dm.apply_effect, which always creates a brand-new effect id. */
   addEffectTarget(effectId: string, targetId: ParticipantId): string {
@@ -605,9 +731,14 @@ export class SessionPeer {
     const ch = this.cfg.character;
     if (!ch) return null;
     this.need('player');
+    const policy = this.view?.campaign ?? null;
+    const notAllowed = ch.notAllowed?.(policy) ?? [];
+    this.reportedPolicy = JSON.stringify(policy);
     return this.sendRaw({
       kind: 'player.report_character', characterId: ch.characterId, revision: ch.getRevision(), summary: ch.summary(),
       ...(ch.vitals ? { vitals: ch.vitals() } : {}),
+      ...(ch.rulesetId?.() ? { rulesetId: ch.rulesetId() } : {}),
+      ...(notAllowed.length > 0 ? { notAllowed } : {}),
     });
   }
 
@@ -660,6 +791,7 @@ export class SessionPeer {
    * can neither lose nor duplicate an application.
    */
   private afterViewChange(): void {
+    if (!this.capabilities.includes('cohost')) this.replica = null;   // no longer co-host: the copy is forgotten
     const ch = this.cfg.character;
     if (!ch || !this.view) return;
     let applied = false;
@@ -671,10 +803,10 @@ export class SessionPeer {
       this.appliedRequests.add(r.id);
       applied = true;
     }
-    if (applied) {
-      this.persist();
-      if (this.status === 'connected' && this.capabilities.includes('player')) this.reportCharacter();
-    }
+    // a campaign linked or changed since the last report: report again, as what it does not allow may have changed (decision 8)
+    const policyChanged = this.reportedPolicy !== undefined && this.reportedPolicy !== JSON.stringify(this.view.campaign ?? null);
+    if (applied) this.persist();
+    if ((applied || policyChanged) && this.status === 'connected' && this.capabilities.includes('player')) this.reportCharacter();
   }
 
   /** For tests / diagnostics. */

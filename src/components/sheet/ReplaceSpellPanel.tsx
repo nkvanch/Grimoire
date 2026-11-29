@@ -14,6 +14,8 @@ import { spellRepo } from '../../content/spellRepo';
 import { candidateSpellsForChoice } from '../../content/spellChoiceFilter';
 import { extraClassSpellIds } from '../../engine/spellModifiers';
 import { Colors, Spacing, Radius, FontSize, FontWeight } from '../../theme';
+import { CampaignRefusalNote } from '../CampaignRefusalNote';
+import { useCampaignRefusal } from '../../store/campaignPackPolicy';
 
 const nameOf = (id: string) => spellRepo.getIndex().find(s => s.id === id)?.name ?? id;
 
@@ -22,6 +24,7 @@ export function replaceableSpellChoices(entity: Entity) {
 }
 
 export function ReplaceSpellPanel({ entity, rules, onEntityUpdate }: { entity: Entity; rules: CampaignRules; onEntityUpdate: (e: Entity) => void }) {
+  const refusalOf = useCampaignRefusal(entity.id);
   const [target, setTarget] = useState<{ choiceId: string; spellId: string } | null>(null);
   const [pick, setPick] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -72,6 +75,7 @@ export function ReplaceSpellPanel({ entity, rules, onEntityUpdate }: { entity: E
               {candidates.map(s => (
                 <Pressable key={s.id} onPress={() => setPick(s.id)} style={[styles.pick, pick === s.id && styles.pickOn]} accessibilityState={{ selected: pick === s.id }}>
                   <Text style={styles.pickName}>{s.name}{pick === s.id ? ' ✓' : ''}</Text>
+                  <CampaignRefusalNote reason={refusalOf('spell', s.id)} />
                 </Pressable>
               ))}
               {candidates.length === 0 && <Text style={styles.rule}>There is nothing else to swap to.</Text>}

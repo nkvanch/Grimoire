@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View, Text } from 'react-native';
 import { ScrollView } from '../Lists';
-import { campaignAdmission } from '../../engine/campaignLock';
+import { campaignRulesetNotice } from '../../engine/campaignLock';
 import { useCampaignStore } from '../../store/campaignStore';
 import { useCharacterStore } from '../../store/characterStore';
 import { identityLabelsFor } from '../../store/identityLabelsFor';
@@ -102,12 +102,12 @@ export function PlayerActiveView() {
             {characters.length === 0 ? (
               <Text style={styles.emptyNote}>You have no characters yet. Create one first.</Text>
             ) : (
-              characters.map(c => { const refusal = myChar?.id === c.id ? '' : campaignAdmission(activeCampaign, c); return (
-                <Pressable key={c.id} style={[styles.pickRow, !!refusal && { opacity: 0.5 }]} disabled={!!refusal} onPress={() => { void claim(c.id); }}>
+              characters.map(c => { const notice = campaignRulesetNotice(activeCampaign, c); return (
+                <Pressable key={c.id} style={styles.pickRow} onPress={() => { void claim(c.id); }}>
                   <View style={{ flex: 1 }}>
                     <Text style={styles.partyName}>{c.identity.name || 'Unnamed'}</Text>
                     <Text style={styles.partySub}>Lv {c.identity.level} · {identityLabelsFor(c).class || '—'}</Text>
-                    {!!refusal && <Text style={styles.partySub}>{refusal}</Text>}
+                    {!!notice && <Text style={styles.partySub}>⚠️ {notice}</Text>}
                   </View>
                   {myChar?.id === c.id && <Text style={styles.changeLink}>✓</Text>}
                 </Pressable>

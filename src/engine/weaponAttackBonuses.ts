@@ -1,7 +1,8 @@
 import { itemRepo } from '../content/itemRepo';
-import { isMartialWeapon } from '../content/items/itemBrowse';
+import { baseWeaponIdFromName, isMartialWeapon } from '../content/items/itemBrowse';
+import { packWeapons } from '../content/items/packWeapons';
 import { modifier } from './abilityMath';
-import { resolveItemDefinition, isItemMechanicallyActive, effectiveWeaponAttackFeatures, wornGearOf } from './itemMechanics';
+import { resolveItemDefinition, isItemMechanicallyActive, effectiveWeaponAttackFeatures, wornGearOf, withChosenBaseWeapon, AMMUNITION_LAUNCHERS } from './itemMechanics';
 import { getClassEntry } from './multiclass';
 import { MARTIAL_ARTS } from './ruleset/dnd5e';
 import { Entity, AttackBonus } from './types';
@@ -21,6 +22,9 @@ import { Entity, AttackBonus } from './types';
 function isProficientWithWeapon(entity: Entity, def: { name: string; properties: string[] }): boolean {
   const weaponProfs = entity.proficiencies.weapons.map(w => w.toLowerCase());
   if (weaponProfs.includes(def.name.toLowerCase())) return true;
+  const named = baseWeaponIdFromName(def.name);
+  const namedWeapon = named && (packWeapons().find(w => w.item.id === named)?.type.name ?? named.replace(/_/g, ' '));
+  if (namedWeapon && weaponProfs.includes(namedWeapon.toLowerCase())) return true;
   const martial = isMartialWeapon({
     id: '', name: def.name, weight: 0, cost: '', properties: def.properties,
     hasDamageEffect: true, weaponRange: null,
@@ -43,6 +47,16 @@ export const isAppliedFightingStyle = (name: string): boolean => (APPLIED_STYLES
 function hasFightingStyle(entity: Entity, style: typeof APPLIED_STYLES[number]): boolean {
   return entity.features.some(f => f.isActive !== false && (f.source.kind === 'class' || f.source.kind === 'subclass' || f.source.kind === 'feat')
     && styleOf(f.name) === style);
+}
+
+/** The best bonus of the worn magic ammunition a weapon fires (its kind chosen, AMMUNITION_LAUNCHERS), its chosen or named bonus. */
+function ammunitionBonus(entity: Entity, weaponName: string, homebrewItems: readonly import('./types').Item[]): number {
+  const name = weaponName.toLowerCase();
+  return Math.max(0, ...entity.inventory.equipped.filter(i => i.ammoKind && (AMMUNITION_LAUNCHERS[i.ammoKind] ?? []).some(l => name.includes(l)))
+    .map(i => {
+      const d = resolveItemDefinition(i.itemId, homebrewItems);
+      return isItemMechanicallyActive(i, d) ? i.magicBonus ?? parseInt(d?.name.match(/\+(\d)\b/)?.[1] ?? '0', 10) : 0;
+    }));
 }
 
 export function computeWeaponAttackBonuses(
@@ -68,9 +82,11 @@ export function computeWeaponAttackBonuses(
     // needs the same fallback lookup as characterStore.ts's
     // hydrateItemFeatures, or every homebrew weapon silently gets no
     // to-hit bonus computed for it here.
-    const def = itemRepo.getItemSync(inst.itemId)
+    const found = itemRepo.getItemSync(inst.itemId)
       ?? homebrewItems.find(i => i.id === inst.itemId);
-    if (!def) continue;
+    if (!found) continue;
+    // a magic weapon whose base the owner chose attacks with that weapon's properties (finesse, two-handed...) and proficiency
+    const { definition: def, base } = withChosenBaseWeapon(inst, found, homebrewItems);
 
     // Prefer the instance's own (possibly infusion-augmented) features,
     // same fallback actionCards.ts's card generator already uses — older
@@ -124,16 +140,18 @@ export function computeWeaponAttackBonuses(
     // proficiency list entitlements already flow into
     // entity.proficiencies.weapons (category tags 'simple'/'martial' plus
     // any specific named weapons a feature/race/background grants).
-    const isProficient = isProficientWithWeapon(entity, def);
+    const isProficient = isProficientWithWeapon(entity, base ?? def);
+    // worn magic ammunition of the kind this weapon fires adds its bonus ("Ammunition, +1, +2, or +3")
+    const ammoBonus = isRanged ? ammunitionBonus(entity, (base ?? def).name, homebrewItems) : 0;
 
     const attack: AttackBonus = {
       id:          inst.itemId,
       instanceId:  inst.id,
-      name:        def.name,
-      bonus:       (isProficient ? profBonus : 0) + mod + magicBonus + (archery && isRanged ? 2 : 0),
+      name:        base ? `${def.name} (${base.name})` : def.name,
+      bonus:       (isProficient ? profBonus : 0) + mod + magicBonus + ammoBonus + (archery && isRanged ? 2 : 0),
       type:        isRanged ? 'ranged' : 'melee',
       ability,
-      damageBonus: mod + magicBonus,
+      damageBonus: mod + magicBonus + ammoBonus,
       damageDice:  dice,
       damageType:  dmgType,
     };

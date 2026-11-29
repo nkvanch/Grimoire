@@ -1,7 +1,7 @@
 import { useState, useCallback } from 'react';
 import { itemRepo } from '../../../content/itemRepo';
 import { getInfusion } from '../../../content/runtimeRules';
-import { TimelineCategory } from '../../../db/timelineRepo';
+import type { TimelineCategory } from '../../../store/savedData';
 import { setFeatureMode } from '../../../engine/featureModes';
 import { infusionCapacity } from '../../../engine/infusionCapacity';
 import { asksForDamageType, CHOOSE_DAMAGE_TYPE } from '../../../engine/infusionRules';

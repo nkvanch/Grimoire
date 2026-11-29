@@ -3,7 +3,7 @@
 // built with EXPO_PUBLIC_E2E=1 (see src/session/e2e.ts). It seeds data; it never bypasses
 // role authorization, and it is not linked from any production screen.
 import { useState } from 'react';
-import { getSessionRuntime } from '../../src/session/runtime';
+import { getSessionRuntime } from '../../src/store/sessionRuntime';
 import { E2E_ENABLED } from '../../src/session/e2e';
 import { AUTOMATION_CAMPAIGN_ID, AUTOMATION_CAMPAIGN_NAME, applyAutomationFixture } from '../../src/session/fixtures';
 import { useCharacterStore } from '../../src/store/characterStore';

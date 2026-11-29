@@ -11,12 +11,12 @@ import { useCampaignStore } from '../../src/store/campaignStore';
 import { useBrowseStateStore } from '../../src/store/browseStateStore';
 import { usePendingSelectionStore } from '../../src/store/pendingSelectionStore';
 import { bannedContentIds } from '../../src/engine/packDiagnostics';
-import { loadInstalledPacks } from '../../src/db/packRegistryRepo';
+import { loadInstalledPacks } from '../../src/store/savedData';
 import { useSafeGoBack } from '../../src/hooks/useSafeGoBack';
 import { queueChoice } from '../../src/engine/levelingGrants';
 import { applyGrant } from '../../src/engine/levelingGrants';
 import { revokeEntitlementsFromSource, revokeEntitlementsFromChoice } from '../../src/engine/entitlements';
-import { ALL_LANGUAGES } from '../../src/content/languages';
+import { allLanguages } from '../../src/content/vocabulary';
 import { recomputeDerived, applyStatModifiers, collectAllEffects } from '../../src/engine/pipeline';
 import { Entity, Ability, Feature, RACE_CHOICE_PREFIX } from '../../src/engine/types';
 import { NonSrdBadge, isNonSrd } from '../../src/components/NonSrdBadge';
@@ -288,6 +288,7 @@ export default function RaceDetailScreen() {
 
   useEffect(() => {
     if (!race || !draft) safeGoBack();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- checked once on arrival: saving clears the draft while this screen is still in the stack
   }, []);
 
   // Clear a stale flex-ASI pick / ancestry pick if the player switches
@@ -385,7 +386,7 @@ export default function RaceDetailScreen() {
     }
     // ...and the languages every member of the race speaks. Entries that are not a language ("One extra language of
     // your choice") are the race's own queued choices above.
-    const spoken = ALL_LANGUAGES.filter(l => detail!.languages.some(n => n.toLowerCase() === l.name.toLowerCase())).map(l => l.id);
+    const spoken = allLanguages().filter(l => detail!.languages.some(n => n.toLowerCase() === l.name.toLowerCase())).map(l => l.id);
     if (spoken.length > 0) {
       updated = applyGrant(updated, { kind: 'proficiency', value: { languages: spoken } }, 0, undefined, { kind: 'race', id: race!.id });
     }

@@ -34,6 +34,8 @@ export type IssueCode =
   | 'package_missing_dependency' | 'package_unresolved_reference'
   | 'package_unsupported_ruleset' | 'package_corrupt'
   | 'package_incompatible_version' | 'package_duplicate_id'
+  // records of the person's own categories, kept as they came (engine/genericDefinitions.ts)
+  | 'package_unchecked_generic'
   // CHOICE-EXPANSION-1: Expertise/Tool/Language interactive choices.
   // unresolved_choice_kind fires for a pending ChoiceDefinition whose kind
   // has no picker UI (see TabFeatures.tsx's dispatch) — surfaces the gap as

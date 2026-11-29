@@ -1451,8 +1451,8 @@ describe('applyAsiToEntity', () => {
 
   it('applies the full increase with no clamp at all when maxAbilityScore is null (uncapped)', () => {
     const e = entityWithScores({ str: 30 });
-    const after = applyAsiToEntity(e, 'c1', { str: 5 }, { ...DEFAULT_RULES, maxAbilityScore: null });
-    expect(after.stats.str).toBe(35);
+    const after = applyAsiToEntity(e, 'c1', { str: 2 }, { ...DEFAULT_RULES, maxAbilityScore: null });
+    expect(after.stats.str).toBe(32);
   });
 
   it('clamps against EFFECTIVE score (base + racial/feat modifiers), not raw base', () => {

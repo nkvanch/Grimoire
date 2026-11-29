@@ -222,7 +222,7 @@ export function resolveConcentrationOutcome(entity: Entity, passed: boolean): En
 export function concentrationCheck(
   entity:      Entity,
   damageTaken: number,
-  rules:       CampaignRules = DEFAULT_RULES
+  _rules:      CampaignRules = DEFAULT_RULES
 ): Entity {
   if (!entity.spellcasting?.concentrating) return entity;
   const { passed } = rollConcentrationSave(entity, damageTaken);

@@ -8,6 +8,7 @@
 // ============================================================================
 import type { Item, Spell } from '../engine/types';
 import { getOfficialContentProvider, officialContentVersion } from './officialSource';
+import { pinnedRecord } from './pinnedOverlay';
 import type { SpellIndexEntry, SpellRepo } from './spellRepo.types';
 import { toItemIndexEntry } from './itemRepo.types';
 import type { ItemIndexEntry, ItemRepo } from './itemRepo.types';
@@ -57,6 +58,9 @@ export function withOfficialSpells(base: SpellRepo): SpellRepo {
     },
     ensureLoaded: ids => getOfficialContentProvider() ? Promise.resolve() : base.ensureLoaded(ids),
     getSpellSync(id, rulesetId) {
+      // the version a pinned character keeps, while it is computed (pinnedOverlay.ts)
+      const kept = pinnedRecord<Spell>('spell', id);
+      if (kept) return withOverlayTagsCached(kept);
       const provider = getOfficialContentProvider();
       return provider ? withOverlayTagsCached(provider.getSpell(id, rulesetId ?? undefined)) : base.getSpellSync(id, rulesetId);
     },
@@ -79,6 +83,8 @@ export function withOfficialItems(base: ItemRepo): ItemRepo {
     },
     ensureLoaded: ids => getOfficialContentProvider() ? Promise.resolve() : base.ensureLoaded(ids),
     getItemSync(id) {
+      const kept = pinnedRecord<Item>('item', id);
+      if (kept) return kept;
       const provider = getOfficialContentProvider();
       return provider ? provider.getItem(id) : base.getItemSync(id);
     },

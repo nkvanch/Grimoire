@@ -145,3 +145,120 @@ export function checkCampaignCompatibility(
 
   return issues;
 }
+
+/** One row of a player's report: held content the room's campaign does not allow (CONTRACTS.md, decision 8 of 2026-11-25). */
+export type NotAllowedRow = { type: string; id: string; name: string };
+export const NOT_ALLOWED_MAX = 64;
+// the desktop's order (CampaignContent.h roomPolicyIssues): species, background, classes and subclasses, spells, items
+const NOT_ALLOWED_ORDER: Record<string, number> = { race: 0, subrace: 0, background: 1, class: 2, subclass: 2, spell: 3, item: 4 };
+
+/**
+ * What a character holds that a room's campaign policy does not allow, as the desktop works it out: a subclass the campaign bans, or a
+ * record every installed pack carrying it is banned for (content no pack carries is never named). Each once, at most 64, each text cut
+ * to 200 characters; named by `nameOf`, else by its id. A notice for the DM, never a refusal (decision 8 of 2026-11-25).
+ */
+export function notAllowedRows(
+  entity: Entity,
+  policy: Pick<CampaignPolicy, 'bannedPackIds' | 'bannedSubclassIds'> | null | undefined,
+  installedPacks: readonly InstalledPack[],
+  nameOf: (type: string, id: string) => string | undefined,
+): NotAllowedRow[] {
+  const bannedPacks = new Set(policy?.bannedPackIds ?? []);
+  const bannedSubclasses = new Set(policy?.bannedSubclassIds ?? []);
+  if (bannedPacks.size === 0 && bannedSubclasses.size === 0) return [];
+  const refs = collectTypedContentRefs(entity)
+    .map((r, i) => ({ r, i }))
+    .sort((a, b) => (NOT_ALLOWED_ORDER[a.r.type] ?? 9) - (NOT_ALLOWED_ORDER[b.r.type] ?? 9) || a.i - b.i)
+    .map(x => x.r);
+  const seen = new Set<string>();
+  const out: NotAllowedRow[] = [];
+  for (const r of refs) {
+    const key = `${r.type}:${r.id}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const carriers = installedPacks.filter(p => p.itemRefs.some(x => x.type === r.type && x.id === r.id));
+    const banned = (r.type === 'subclass' && bannedSubclasses.has(r.id)) || (carriers.length > 0 && carriers.every(p => bannedPacks.has(p.id)));
+    if (!banned) continue;
+    out.push({ type: r.type, id: r.id.slice(0, 200), name: (nameOf(r.type, r.id) || r.id).slice(0, 200) });
+    if (out.length === NOT_ALLOWED_MAX) break;
+  }
+  return out;
+}
+
+/** The campaigns on this device as the offline notice needs them: who is in it and which packs it bans. */
+export type PolicyCampaign = {
+  id: string;
+  name: string;
+  characterIds: readonly string[];
+  bannedPackIds?: readonly string[];
+  bannedSubclassIds?: readonly string[];
+};
+/** Whether a campaign's package rules can find anything not allowed: a banned pack or a banned subclass. */
+export const hasPackageRules = (c: PolicyCampaign): boolean => (c.bannedPackIds?.length ?? 0) > 0 || (c.bannedSubclassIds?.length ?? 0) > 0;
+export type CampaignNotAllowed = { campaignId: string; name: string; rows: NotAllowedRow[] };
+
+/** For each campaign the character is in, what it holds that the campaign's package rules do not allow (decision 8, offline). */
+export function notAllowedByCampaign(
+  entity: Entity,
+  campaigns: readonly PolicyCampaign[],
+  installedPacks: readonly InstalledPack[],
+  nameOf: (type: string, id: string) => string | undefined,
+): CampaignNotAllowed[] {
+  return campaigns
+    .filter(c => c.characterIds.includes(entity.id) && hasPackageRules(c))
+    .map(c => ({
+      campaignId: c.id,
+      name: c.name,
+      rows: notAllowedRows(
+        entity,
+        { bannedPackIds: [...(c.bannedPackIds ?? [])], bannedSubclassIds: [...(c.bannedSubclassIds ?? [])] },
+        installedPacks,
+        nameOf,
+      ),
+    }))
+    .filter(c => c.rows.length > 0);
+}
+
+/** What a change of a character newly took that a campaign it is in does not allow, per campaign: each gets a session log line. */
+export function newlyNotAllowed(
+  before: Entity,
+  after: Entity,
+  campaigns: readonly PolicyCampaign[],
+  installedPacks: readonly InstalledPack[],
+  nameOf: (type: string, id: string) => string | undefined,
+): CampaignNotAllowed[] {
+  const had = new Map(notAllowedByCampaign(before, campaigns, installedPacks, nameOf).map(c => [c.campaignId, new Set(c.rows.map(r => `${r.type}:${r.id}`))]));
+  return notAllowedByCampaign(after, campaigns, installedPacks, nameOf)
+    .map(c => ({ ...c, rows: c.rows.filter(r => !had.get(c.campaignId)?.has(`${r.type}:${r.id}`)) }))
+    .filter(c => c.rows.length > 0);
+}
+
+/** The desktop's session log line for it (CharacterViewModelCreation.cpp). */
+export const tookNotAllowedLine = (characterName: string, contentName: string): string =>
+  `${characterName} took ${contentName}, which this campaign's package rules do not allow.`;
+
+/** The campaigns whose package rules apply to a character: those it is in, and the one it is being made for (creation's campaign). */
+export const campaignsFor = (characterId: string, campaigns: readonly PolicyCampaign[], forCampaignId?: string | null): PolicyCampaign[] =>
+  campaigns.filter(c => c.characterIds.includes(characterId) || (!!forCampaignId && c.id === forCampaignId));
+
+/**
+ * Why a record may not be taken under those campaigns' package rules, as the desktop says it before it is taken (CampaignContent.cpp
+ * contentPermission): 'Not allowed by "<campaign>": from <pack>, which <campaign> does not allow', when every installed pack carrying
+ * it is banned there. Content no pack carries is outside the rules. A notice, never a refusal: the option can still be taken.
+ */
+export function campaignRefusal(
+  type: string,
+  id: string,
+  campaigns: readonly PolicyCampaign[],
+  installedPacks: readonly InstalledPack[],
+): string | null {
+  const carriers = installedPacks.filter(p => p.itemRefs.some(r => r.type === type && r.id === id));
+  for (const c of campaigns) {
+    // a banned subclass, in the words of the desktop's room check (roomPolicyIssues)
+    if (type === 'subclass' && (c.bannedSubclassIds ?? []).includes(id)) return `Not allowed by "${c.name}": ${c.name} does not allow this subclass`;
+    const banned = new Set(c.bannedPackIds ?? []);
+    if (carriers.length > 0 && carriers.every(p => banned.has(p.id)))
+      return `Not allowed by "${c.name}": from ${carriers[0].name}, which ${c.name} does not allow`;
+  }
+  return null;
+}

@@ -140,6 +140,7 @@ export default function FeatBuilderScreen() {
       const reconstructed = hydrateLosslessChoices(editing.pendingChoices, FEAT_CHOICE_PREFIX);
       if (reconstructed.length > 0) setPendingChoices(reconstructed);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- fills the form once per record: a store refresh must not wipe unsaved edits
   }, [editing?.id]);
 
   function toggleAbilityOption(a: Ability) {

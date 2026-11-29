@@ -32,6 +32,11 @@ describe('Package types (N)', () => {
     expect(compositionLabel(aster)).toBe('1 race · 2 spells');
     expect(summarizeComposition(empty)).toEqual([]);
   });
+
+  it('counts records of the person\'s own categories together, after the built-in kinds', () => {
+    const own = { ...aster, itemRefs: [...aster.itemRefs, { type: 'generic:coc.occupation' as const, id: 'a' }, { type: 'generic:schema' as const, id: 'b' }] };
+    expect(compositionLabel(own)).toBe('1 race · 2 spells · 2 records of your own categories');
+  });
 });
 
 describe('Package status and filtering (E)', () => {
@@ -83,6 +88,21 @@ describe('Package detail', () => {
     expect(d.missingCount).toBe(1);
     expect(d.groups.find(g => g.type === 'monster')!.entries[0]).toMatchObject({ id: 'hound', missing: true });
     expect(d.rulesets).toEqual(['5.5e']);
+  });
+
+  it('lists records of the person\'s own categories by category label, and counts a missing one', () => {
+    const own = pack({ ...stormbound, id: 'p-own', itemRefs: [{ type: 'generic:coc.occupation', id: 'dilettante' }, { type: 'generic:coc.occupation', id: 'gone' }] });
+    const generic = [
+      { type: 'schema', id: 'coc.occupation', name: 'coc.occupation', record: { id: 'coc.occupation', label: 'Occupation' } },
+      { type: 'coc.occupation', id: 'dilettante', name: 'Dilettante', record: { id: 'dilettante' } },
+    ];
+    const d = buildPackDetail(own, lookup, undefined, generic);
+    expect(d.own).toEqual([{ label: 'Occupation', entries: [
+      { key: 'generic:coc.occupation:dilettante', id: 'dilettante', name: 'Dilettante', missing: false },
+      { key: 'generic:coc.occupation:gone', id: 'gone', name: 'gone', missing: true },
+    ] }]);
+    expect(d.missingCount).toBe(1);
+    expect(d.groups).toEqual([]);
   });
 
   it('reports dependencies the pack does not own', () => {

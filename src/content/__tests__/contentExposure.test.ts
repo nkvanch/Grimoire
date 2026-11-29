@@ -1,5 +1,6 @@
 import { isContentExposed, selectExposedContent } from '../contentExposure';
 import { CONTENT_TYPE_VISUALS } from '../compendiumBrowse';
+import { Colors } from '../../theme';
 
 const restricted = { id: 'restricted', name: 'Mace of Disruption', srd: false, type: 'item' as const };
 const srd = { id: 'srd', name: 'Club', srd: true, type: 'item' as const };
@@ -32,9 +33,9 @@ describe('Compendium content type visuals', () => {
   it('assigns a static accent and icon to every browsable type', () => {
     expect(Object.keys(CONTENT_TYPE_VISUALS)).toHaveLength(10);
     for (const visual of Object.values(CONTENT_TYPE_VISUALS)) {
-      expect(visual.accent).toMatch(/^#[0-9a-f]{6}$/i);
+      expect(Colors[visual.accent]).toMatch(/^#[0-9a-f]{6}$/i);
       expect(visual.icon).toBeTruthy();
     }
-    expect(CONTENT_TYPE_VISUALS.spell.accent).not.toBe(CONTENT_TYPE_VISUALS.monster.accent);
+    expect(Colors[CONTENT_TYPE_VISUALS.spell.accent]).not.toBe(Colors[CONTENT_TYPE_VISUALS.monster.accent]);
   });
 });

@@ -12,6 +12,8 @@ import { initializeEntitlementInputs, revokeEntitlementsFromChoice, revokeResour
 import { applyGrant, queueChoice, canAutoResolve } from './levelingGrants';
 import { applyHP } from './levelingHp';
 import { stripResolvedAsiStats } from './levelingAsiFeats';
+import { ruleApplies } from './ruleset/operationRevision';
+import { HALF_CASTER_ROUND_UP_REVISION } from './ruleset/dnd5eOperations';
 
 // ── Subclass selection ───────────────────────────────────────────────────────
 
@@ -286,7 +288,7 @@ export function levelUpClass(
     const definitions = finalClasses.map(c => {
       const definition = c.classId === targetClassId ? targetClass : classDefinitions.find(d => d.id === c.classId);
       if (!definition && finalClasses.length > 1) throw new Error('Missing class definition: ' + c.classId);
-      return { ...c, spellcastingStyle: definition?.spellcastingStyle };
+      return { ...c, spellcastingStyle: definition?.spellcastingStyle, rulesetId: definition?.rulesetId };
     });
     const oldClasses = getClassLevels(entity).filter(c => c.level > 0);
     // Compatibility with old single-pact saves whose pact pool occupied slots.
@@ -299,7 +301,7 @@ export function levelUpClass(
     const pactTable = pactClass ? pactSlotTableFor(pactClass.classId, pactClass.subclassId) ?? WARLOCK_SLOTS : null;
     let normalMax: SpellSlots;
     if (finalClasses.length > 1) {
-      const casterLevel = multiclassCasterLevel(definitions);
+      const casterLevel = multiclassCasterLevel(definitions, ruleApplies(entity, 'dnd5e.level_up', HALF_CASTER_ROUND_UP_REVISION));
       normalMax = casterLevel > 0 ? slotsForLevel(MULTICLASS_SPELLCASTER_SLOTS, casterLevel) : slotsFromCountArray(null);
     } else if (pactClass) {
       normalMax = slotsFromCountArray(null);

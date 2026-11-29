@@ -1,4 +1,4 @@
-import { checkCampaignCompatibility, CampaignPolicy } from '../campaignCompatibility';
+import { checkCampaignCompatibility, CampaignPolicy, notAllowedRows, notAllowedByCampaign, newlyNotAllowed, tookNotAllowedLine, campaignRefusal, campaignsFor } from '../campaignCompatibility';
 import { makeEmptyEntity } from '../defaults';
 import { Entity, asRulesetId } from '../types';
 import { InstalledPack } from '../../db/packRegistryRepo';
@@ -96,5 +96,96 @@ describe('checkCampaignCompatibility', () => {
     };
     const kinds = checkCampaignCompatibility(entity, policy, []).map(i => i.kind).sort();
     expect(kinds).toEqual(['banned_subclass', 'level_cap', 'missing_pack', 'ruleset_mismatch']);
+  });
+});
+
+describe('notAllowedRows (decision 8: held content the room campaign does not allow, for the report)', () => {
+  const packs: InstalledPack[] = [
+    { id: 'pack_forbidden', name: 'Forbidden', importedAt: 0, itemRefs: [{ type: 'item', id: 'cursed_blade' }, { type: 'item', id: 'shared_ring' }] },
+    { id: 'pack_ok', name: 'Fine', importedAt: 0, itemRefs: [{ type: 'item', id: 'shared_ring' }] },
+  ];
+  const names: Record<string, string> = { 'item:cursed_blade': 'Cursed Blade', 'subclass:champion': 'Champion' };
+  const nameOf = (type: string, id: string) => names[`${type}:${id}`];
+  const holding = (ids: string[], identity: Partial<Entity['identity']> = {}) =>
+    charAt(identity, { inventory: { carried: ids.map(itemId => ({ itemId }) as never), equipped: [] } as never });
+
+  it('names what every carrying pack is banned for, and a banned subclass, the subclass before the items, each once', () => {
+    const policy: CampaignPolicy = { ...NO_POLICY, bannedPackIds: ['pack_forbidden'], bannedSubclassIds: ['champion'] };
+    expect(notAllowedRows(holding(['cursed_blade', 'cursed_blade', 'shared_ring', 'longsword']), policy, packs, nameOf)).toEqual([
+      { type: 'subclass', id: 'champion', name: 'Champion' },
+      { type: 'item', id: 'cursed_blade', name: 'Cursed Blade' },
+    ]);
+  });
+  it('nothing with no policy, and an id when the name is not known', () => {
+    expect(notAllowedRows(holding(['cursed_blade']), null, packs, nameOf)).toEqual([]);
+    expect(notAllowedRows(holding(['cursed_blade']), { ...NO_POLICY, bannedPackIds: ['pack_forbidden'] }, packs, () => undefined)).toEqual([
+      { type: 'item', id: 'cursed_blade', name: 'cursed_blade' },
+    ]);
+  });
+  it('at most 64 rows', () => {
+    const many = Array.from({ length: 70 }, (_, i) => `bad_${i}`);
+    const big: InstalledPack[] = [{ id: 'p', name: 'P', importedAt: 0, itemRefs: many.map(id => ({ type: 'item' as const, id })) }];
+    expect(notAllowedRows(holding(many), { ...NO_POLICY, bannedPackIds: ['p'] }, big, () => undefined)).toHaveLength(64);
+  });
+});
+
+describe('offline: what a campaign the character is in does not allow (decision 8)', () => {
+  const packs: InstalledPack[] = [{ id: 'pack_forbidden', name: 'Forbidden', importedAt: 0, itemRefs: [{ type: 'item', id: 'cursed_blade' }] }];
+  const nameOf = (type: string, id: string) => (id === 'cursed_blade' ? 'Cursed Blade' : undefined);
+  const campaigns = [
+    { id: 'c1', name: 'Curse', characterIds: ['char_test'], bannedPackIds: ['pack_forbidden'] },
+    { id: 'c2', name: 'Open', characterIds: ['char_test'], bannedPackIds: [] },
+    { id: 'c3', name: 'Elsewhere', characterIds: ['someone'], bannedPackIds: ['pack_forbidden'] },
+  ];
+  const holding = (ids: string[]) => charAt({}, { inventory: { carried: ids.map(itemId => ({ itemId }) as never), equipped: [] } as never });
+
+  it('names, per campaign the character is in, what it does not allow', () => {
+    expect(notAllowedByCampaign(holding(['cursed_blade']), campaigns, packs, nameOf)).toEqual([
+      { campaignId: 'c1', name: 'Curse', rows: [{ type: 'item', id: 'cursed_blade', name: 'Cursed Blade' }] },
+    ]);
+  });
+  it('a change that takes it is found once; one that already held it is not', () => {
+    const before = holding([]);
+    const after = holding(['cursed_blade']);
+    expect(newlyNotAllowed(before, after, campaigns, packs, nameOf).map(c => [c.campaignId, c.rows.map(r => r.name)])).toEqual([['c1', ['Cursed Blade']]]);
+    expect(newlyNotAllowed(after, holding(['cursed_blade', 'longsword']), campaigns, packs, nameOf)).toEqual([]);
+    expect(tookNotAllowedLine('Aria', 'Cursed Blade')).toBe("Aria took Cursed Blade, which this campaign's package rules do not allow.");
+  });
+  it('a campaign that bans only a subclass names it, whether or not a pack carries it', () => {
+    const subclassOnly = [{ id: 'c4', name: 'No Thieves', characterIds: ['char_test'], bannedSubclassIds: ['thief'] }];
+    const rogue = (subclassId?: string) => charAt({ classes: [{ classId: 'rogue', level: 3, ...(subclassId ? { subclassId } : {}) }] } as never);
+    expect(notAllowedByCampaign(rogue('thief'), subclassOnly, [], () => 'Thief')).toEqual([
+      { campaignId: 'c4', name: 'No Thieves', rows: [{ type: 'subclass', id: 'thief', name: 'Thief' }] },
+    ]);
+    expect(newlyNotAllowed(rogue(), rogue('thief'), subclassOnly, [], () => 'Thief').map(c => c.campaignId)).toEqual(['c4']);
+    expect(notAllowedByCampaign(rogue('assassin'), subclassOnly, [], () => undefined)).toEqual([]);
+  });
+});
+
+describe('campaignRefusal (decision 8: an option marked before it is taken)', () => {
+  const packs: InstalledPack[] = [
+    { id: 'pack_forbidden', name: 'Forbidden', importedAt: 0, itemRefs: [{ type: 'feat', id: 'dark_gift' }, { type: 'item', id: 'ring' }] },
+    { id: 'pack_ok', name: 'Fine', importedAt: 0, itemRefs: [{ type: 'item', id: 'ring' }] },
+  ];
+  const campaigns = [
+    { id: 'c1', name: 'Curse', characterIds: ['aria'], bannedPackIds: ['pack_forbidden'] },
+    { id: 'c2', name: 'Other', characterIds: [], bannedPackIds: ['pack_forbidden'] },
+  ];
+  it("names the campaign and the pack, in the desktop's words; not for content another pack allows or no pack carries", () => {
+    const mine = campaignsFor('aria', campaigns);
+    expect(campaignRefusal('feat', 'dark_gift', mine, packs)).toBe('Not allowed by "Curse": from Forbidden, which Curse does not allow');
+    expect(campaignRefusal('item', 'ring', mine, packs)).toBeNull();
+    expect(campaignRefusal('feat', 'alert', mine, packs)).toBeNull();
+  });
+  it('marks a subclass a campaign bans, in the words of the room check, whether or not a pack carries it', () => {
+    const banning = [{ id: 'c4', name: 'No Thieves', characterIds: ['aria'], bannedSubclassIds: ['thief'] }];
+    expect(campaignRefusal('subclass', 'thief', banning, [])).toBe('Not allowed by "No Thieves": No Thieves does not allow this subclass');
+    expect(campaignRefusal('subclass', 'assassin', banning, [])).toBeNull();
+    expect(campaignRefusal('feat', 'thief', banning, [])).toBeNull();
+  });
+  it('applies the campaigns the character is in, and the one it is being made for', () => {
+    expect(campaignsFor('aria', campaigns).map(c => c.id)).toEqual(['c1']);
+    expect(campaignsFor('draft', campaigns, 'c2').map(c => c.id)).toEqual(['c2']);
+    expect(campaignsFor('draft', campaigns)).toEqual([]);
   });
 });

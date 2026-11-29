@@ -29,7 +29,7 @@ export function SpellRow({
       if (!cancelled) setDescription(spellRepo.getSpellSync(spell.id, rulesetId)?.description ?? '');
     });
     return () => { cancelled = true; };
-  }, [open, spell.id, description, isHomebrew]);
+  }, [open, spell.id, description, isHomebrew, rulesetId]);
 
   return (
     <View style={[styles.spellCard, selected && styles.spellCardSelected, disabled && styles.spellCardDisabled]}>

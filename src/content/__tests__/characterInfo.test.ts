@@ -53,3 +53,9 @@ it('an id that no content knows is shown readably, never blank', () => {
   const rows = byKey(characterInfoRows(e, db));
   expect([rows.race.value, rows.subrace.value, rows.background.value]).toEqual(['Sky Kin', 'Storm Born', 'Old Sailor']);
 });
+
+it('names the rule profile a character plays by, when it names one (a raised cap moves it onto its own)', () => {
+  const { provider, db } = dbOf('dnd5e-2014');
+  const e = createCharacter(provider, { id: 'r', name: 'Aria', classId: 'fighter', raceId: 'human', backgroundId: 'acolyte', stats: STATS, level: 4 }, DEFAULT_RULES);
+  expect(characterInfoRows(e, db, [], 'D&D 5e (2014), ability cap 22').find(r => r.key === 'rules')?.value).toBe('D&D 5e (2014), ability cap 22');
+});

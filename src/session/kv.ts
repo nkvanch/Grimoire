@@ -7,13 +7,8 @@
 // Values are always JSON round-tripped so aliasing bugs cannot hide in tests.
 // ============================================================================
 
-export interface KeyValueStore {
-  get<T>(key: string): Promise<T | null>;
-  set<T>(key: string, value: T): Promise<void>;
-  delete(key: string): Promise<void>;
-  /** Keys starting with `prefix`, sorted. */
-  keys(prefix: string): Promise<string[]>;
-}
+import type { KeyValueStore } from '../db/keyValueStore';
+export type { KeyValueStore };
 
 export class InMemoryKv implements KeyValueStore {
   private data = new Map<string, string>();

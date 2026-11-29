@@ -14,6 +14,8 @@ import { getClassLevels } from './multiclass';
 import { bumpedHitDie, hitDieTierFromEffects } from './hitDieTier';
 import { pactSlotTableFor } from '../content/classes/spellSlotTables';
 import { rollExpression } from './dice';
+import { ruleApplies } from './ruleset/operationRevision';
+import { HIT_DIE_OWN_CON_REVISION } from './ruleset/dnd5eOperations';
 
 // ── Entry point ───────────────────────────────────────────────────────────────
 
@@ -470,9 +472,11 @@ export function entityHitDieTier(entity: Entity, rules: CampaignRules = DEFAULT_
  *  physically-rolled `roll`; spendHitDie's in-app convenience supplies a
  *  random one. Neither path owns a separate consequence path. */
 function healFromSpentHitDie(entity: Entity, roll: number, hitDice: Entity['resources']['hitDice'], rules: CampaignRules): Entity {
-  // Use effective CON (race/feat bonuses included), consistent with HP calc.
+  // Revision 2: the Constitution modifier the hit point maximum follows (the character's own, a DM's override included: hp.conModApplied,
+  // pipeline followConModifier). Revision 1: the effects alone (race and feat bonuses), overrides left out.
   const effectiveStats = applyStatModifiers(entity.stats, collectAllEffects(entity));
-  const conMod = modifier(effectiveStats.con);
+  const conMod = ruleApplies(entity, 'dnd5e.short_rest', HIT_DIE_OWN_CON_REVISION)
+    ? entity.resources.hp.conModApplied ?? modifier(effectiveStats.con) : modifier(effectiveStats.con);
   const heal   = Math.max(1, roll + conMod);
 
   const newCurrent = Math.min(
@@ -509,7 +513,13 @@ export function spendHitDie(
   entity:   Entity,
   rules:    CampaignRules = DEFAULT_RULES,
   dieSize?: number,
+  /** Overrule (the decision of 2026-11-25): with none left, a die (`dieSize`, else the character's own) still heals; the count stays at 0. */
+  overrule = false,
 ): Entity {
+  if (overrule && entity.resources.hitDice.remaining <= 0) {
+    const die = bumpedHitDie(dieSize ?? entity.resources.hitDice.die, entityHitDieTier(entity, rules));
+    return healFromSpentHitDie(entity, Math.floor(Math.random() * die) + 1, entity.resources.hitDice, rules);
+  }
   if (entity.resources.hitDice.remaining <= 0) return entity;
   const spent = spendFromHitDicePools(entity.resources.hitDice, dieSize);
   if (!spent) return entity; // ambiguous (2+ pools, no explicit choice) or an invalid/exhausted dieSize — refuse, never guess
@@ -531,7 +541,10 @@ export function spendHitDieManual(
   tableRoll:  number,
   rules:      CampaignRules = DEFAULT_RULES,
   dieSize?:   number,
+  /** Overrule: see spendHitDie. */
+  overrule = false,
 ): Entity {
+  if (overrule && entity.resources.hitDice.remaining <= 0) return healFromSpentHitDie(entity, tableRoll, entity.resources.hitDice, rules);
   if (entity.resources.hitDice.remaining <= 0) return entity;
   const spent = spendFromHitDicePools(entity.resources.hitDice, dieSize);
   if (!spent) return entity;

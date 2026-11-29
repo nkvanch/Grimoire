@@ -11,7 +11,7 @@ import { endAttackSequence } from '../../engine/combat';
 import { endWildShape } from '../../engine/combatWildShape';
 import { collectAllEffects } from '../../engine/pipeline';
 import { getTriggeredFeatures } from '../../engine/actionCardAvailability';
-import { applyActionCardUse, type CardOverrule } from '../../engine/actionUse';
+import { applyActionCardUse, type CardOverrule, PAST_LIMITS_OVERRULE } from '../../engine/actionUse';
 import type { SpellPaymentOption } from '../../engine/spellPayment';
 import { useSpellPayment } from './SpellPaymentChooser';
 import { doubleDiceCount, withDamageDieRule } from '../../engine/dice';
@@ -190,7 +190,8 @@ function TriggeredFeaturesSection({ entity }: { entity: Entity }) {
 interface Props {
   entity:       Entity;
   rules?:       CampaignRules;
-  onEntityUpdate?: (updated: Entity) => void;
+  /** `label`: the history entry's text when the use is not an ordinary one (an overruled one). */
+  onEntityUpdate?: (updated: Entity, label?: string) => void;
   /** Closure item 16 — the one authoritative End Turn entry point, shared
    *  verbatim with the Character and Spells tabs (see app/sheet/[id].tsx's
    *  handleEndTurn). Optional only so this component doesn't hard-require
@@ -387,23 +388,25 @@ function TabActionsInner({ entity, rules, onEntityUpdate, onEndTurn }: Props) {
     });
   }, [entity, rules, onEntityUpdate, requestPayment, cardContent]);
 
-  const handleChooseOption = useCallback((option: ActivationOption) => {
+  // `overrule`: an option past the limits taken by Overrule (ActivationOptionModal's onChooseOverruled).
+  const handleChooseOption = useCallback((option: ActivationOption, overrule?: ReadonlySet<CardOverrule>) => {
     const pending = pendingUse;
     setPendingUse(null);
     if (!pending) return;
     const { card, bypassSpellPreparation, selectedSpellCastingContext, bypassIncapacitated, castMode } = pending;
     if (!onEntityUpdate || !rules) return;
+    const label = overrule ? `Used ${card.name}: ${option.label} (overruled)` : undefined;
     if (castMode === 'ritual') {
-      const updated = applyActionCardUse(entity, card, rules, option, undefined, bypassSpellPreparation, selectedSpellCastingContext, cardContent, bypassIncapacitated, castMode);
+      const updated = applyActionCardUse(entity, card, rules, option, undefined, bypassSpellPreparation, selectedSpellCastingContext, cardContent, bypassIncapacitated, castMode, undefined, overrule);
       if (updated === entity) return;
-      onEntityUpdate(updated);
+      onEntityUpdate(updated, label);
       setActiveCard(card);
       return;
     }
     requestPayment(card, option, payment => {
-      const updated = applyActionCardUse(entity, card, rules, option, payment, bypassSpellPreparation, selectedSpellCastingContext, cardContent, bypassIncapacitated);
+      const updated = applyActionCardUse(entity, card, rules, option, payment, bypassSpellPreparation, selectedSpellCastingContext, cardContent, bypassIncapacitated, undefined, undefined, overrule);
       if (updated === entity) return;
-      onEntityUpdate(updated);
+      onEntityUpdate(updated, label);
       setActiveCard(card);
     });
   }, [entity, rules, onEntityUpdate, pendingUse, requestPayment, cardContent]);
@@ -414,7 +417,7 @@ function TabActionsInner({ entity, rules, onEntityUpdate, onEndTurn }: Props) {
     const run = (payment?: SpellPaymentOption) => {
       const updated = applyActionCardUse(entity, card, rules, undefined, payment, undefined, undefined, cardContent, undefined, undefined, undefined, overrule);
       if (updated === entity) { Alert.alert('Not done', `${card.name} is blocked by something that cannot be overruled.`); return; }
-      onEntityUpdate(updated);
+      onEntityUpdate(updated, `Used ${card.name} (overruled)`);
       setActiveCard(card);
     };
     if (overrule.has('no_slot') || card.activation.resourceCost?.resourceId !== 'spell_slots') run();
@@ -516,6 +519,7 @@ function TabActionsInner({ entity, rules, onEntityUpdate, onEndTurn }: Props) {
         entity={entity}
         card={pendingUse?.card ?? null}
         onChoose={handleChooseOption}
+        onChooseOverruled={opt => handleChooseOption(opt, PAST_LIMITS_OVERRULE)}
         onClose={() => setPendingUse(null)}
         bypassIncapacitated={pendingUse?.bypassIncapacitated}
       />

@@ -10,7 +10,8 @@
 // ============================================================================
 import { View, Text } from 'react-native';
 import { useRouter } from 'expo-router';
-import { useSessionRuntime, getSessionRuntime } from '../../session/runtime';
+import { useSessionRuntime } from '../../session/runtime';
+import { getSessionRuntime } from '../../store/sessionRuntime';
 import { destinationsFor, DESTINATION_PATH, DESTINATION_LABEL } from '../../session/routing';
 import { PublicParticipant } from '../../session/types';
 import { encodeRoomCode } from '../../session/discovery';
@@ -21,7 +22,7 @@ import { reportFailure } from '../../utils/alert';
 
 function rolesOf(p: PublicParticipant): string {
   if (p.capabilities.length === 0) return p.requestedDm ? 'waiting for DM approval' : 'waiting for a role';
-  return p.capabilities.join(' + ');
+  return p.capabilities.map(c => (c === 'cohost' ? 'co-host' : c)).join(' + ');
 }
 
 /**

@@ -21,7 +21,7 @@ import { Entity, CampaignRules, Background, Ability, SkillName } from '../../eng
 import { swapBackground } from '../../engine/levelingBackground';
 import { simulate } from '../../engine/simulate';
 import { buildFeatureGrantRows } from './featureGrantRows';
-import { SKILL_LABELS } from './skillLabels';
+import { skillName } from '../../content/vocabulary';
 import { useHomebrewStore } from '../../store/homebrewStore';
 import { backgroundSkillGrants, backgroundSortOptions } from '../../content/backgrounds/backgroundBrowse';
 import { sortByOption, OfficialFilter, matchesOfficialFilter } from '../../content/contentQuery';
@@ -126,7 +126,7 @@ export function ChangeBackgroundModal({ visible, entity, rules, onConfirm, onCan
     const isHomebrewOf = (b: Background) => homebrewBackgrounds.some(hb => hb.id === b.id);
     const sortOptions = backgroundSortOptions(isHomebrewOf);
     const availableSkills = Array.from(new Set(backgrounds.flatMap(backgroundSkillGrants)))
-      .sort().map(s => ({ id: s, label: SKILL_LABELS[s] ?? s }));
+      .sort().map(s => ({ id: s, label: skillName(s) }));
     const availableTools = Array.from(new Set(backgrounds.flatMap(b => b.toolProficiencies ?? [])))
       .sort().map(t => ({ id: t, label: t }));
     const q = search.trim().toLowerCase();
@@ -138,7 +138,7 @@ export function ChangeBackgroundModal({ visible, entity, rules, onConfirm, onCan
     ), sortOptions, sort);
     const activeFilterChips = [
       ...(officialFilter !== 'all' ? [{ key: 'official', label: officialFilter === 'official' ? 'Official' : 'Homebrew', onClear: () => setOfficialFilter('all') }] : []),
-      ...Array.from(skillFilter).map(s => ({ key: `skill_${s}`, label: SKILL_LABELS[s] ?? s, onClear: () => setSkillFilter(prev => { const n = new Set(prev); n.delete(s); return n; }) })),
+      ...Array.from(skillFilter).map(s => ({ key: `skill_${s}`, label: skillName(s), onClear: () => setSkillFilter(prev => { const n = new Set(prev); n.delete(s); return n; }) })),
       ...Array.from(toolFilter).map(t => ({ key: `tool_${t}`, label: t, onClear: () => setToolFilter(prev => { const n = new Set(prev); n.delete(t); return n; }) })),
     ];
     function clearAllFilters() { setOfficialFilter('all'); setSkillFilter(new Set()); setToolFilter(new Set()); }
@@ -284,7 +284,7 @@ export function ChangeBackgroundModal({ visible, entity, rules, onConfirm, onCan
                     onPress={() => setSkillChecklist(prev => ({ ...prev, [skill]: !keep }))}
                   >
                     <Text style={styles.checklistCheckbox}>{keep ? '☑' : '☐'}</Text>
-                    <Text style={styles.checklistLabel}>{SKILL_LABELS[skill]}</Text>
+                    <Text style={styles.checklistLabel}>{skillName(skill)}</Text>
                     <Text style={styles.checklistState}>{keep ? 'kept' : 'untrained'}</Text>
                   </Pressable>
                 );

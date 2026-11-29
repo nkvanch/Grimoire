@@ -8,7 +8,7 @@ import { View, Text, StyleSheet } from 'react-native';
 import { ScrollView } from '../../src/components/Lists';
 import { Pressable } from '../../src/components/AccessibleControls';
 import { useState, useEffect } from 'react';
-import { useRouter, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { getSubclassEntryMerged, subclassFeaturesByLevel, subclassProgressionTable } from '../../src/content/subclasses/subclassBrowse';
 import { useHomebrewStore } from '../../src/store/homebrewStore';
 import { useSafeGoBack } from '../../src/hooks/useSafeGoBack';
@@ -19,7 +19,6 @@ import { SafeBottomView } from '../../src/components/SafeBottomView';
 import { RecordDetailPicture } from '../../src/components/RecordPicture';
 
 export default function SubclassDetailScreen() {
-  const router = useRouter();
   const safeGoBack = useSafeGoBack('/(tabs)');
   const { classId, subclassId } = useLocalSearchParams<{ classId: string; subclassId: string }>();
   const homebrewSubclasses = useHomebrewStore(s => s.subclasses);
@@ -31,6 +30,7 @@ export default function SubclassDetailScreen() {
 
   useEffect(() => {
     if (!sub) safeGoBack();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- checked once on arrival, like the other detail screens
   }, []);
 
   if (!sub) return null;

@@ -4,6 +4,8 @@ import { revokeResourceSource, revokeEntitlementsFromChoice, recomputeResourceMa
 import { applyGrant, queueChoice } from './levelingGrants';
 import { recomputeDerived } from './pipeline';
 import { Entity, CampaignRules, Ability, Feature, ChoiceDefinition, ResourceGrant } from './types';
+import { ruleApplies } from './ruleset/operationRevision';
+import { ASI_CHECKED_REVISION } from './ruleset/dnd5eOperations';
 
 // ── reconcileConHp ─────────────────────────────────────────────────────────────
 
@@ -91,14 +93,21 @@ export function stripResolvedAsiStats(entity: Entity): Entity {
  * Resolves an ASI choice by raising base ability scores (capped at the rules
  * maximum), marking the choice resolved, applying the retroactive CON→HP rule,
  * and recomputing derived stats. Used by both creation and in-play level-up.
+ * Revision 2 (the SRD, as the desktop app): more than +2 in all, or a negative amount, is refused, and so is an improvement that would raise
+ * nothing (every ability named at the cap); a refusal returns the character unchanged, the choice still open.
  */
 export function applyAsiToEntity(
   entity:    Entity,
   choiceId:  string,
   increases: Partial<Record<Ability, number>>,
   rules:     CampaignRules,
+  /** Overrule (the person's decision of 2026-11-25): the ability cap does not hold for this improvement. */
+  overruleCap = false,
 ): Entity {
-  const maxScore = rules.maxAbilityScore ?? Infinity;
+  const checked = ruleApplies(entity, 'dnd5e.ability_score_improvement', ASI_CHECKED_REVISION);
+  const asked = Object.values(increases).map(n => n ?? 0);
+  if (checked && (asked.some(n => n < 0) || asked.reduce((a, b) => a + b, 0) > 2)) return entity;
+  const maxScore = overruleCap ? Infinity : rules.maxAbilityScore ?? Infinity;
   // Cap against EFFECTIVE scores (base + racial/feat effects), not base stats.
   // A Mountain Dwarf with base STR 18 is effectively 20 — no headroom left.
   const effective = applyStatModifiers(entity.stats, collectAllEffects(entity));
@@ -112,6 +121,7 @@ export function applyAsiToEntity(
       applied[ab]  = inc;
     }
   }
+  if (checked && Object.keys(applied).length === 0) return entity;
   const label = (Object.entries(applied) as [Ability, number][])
     .map(([ab, n]) => `${ab}+${n}`)
     .join(',') || 'no_change';

@@ -250,7 +250,7 @@ describe('dm.add_effect_target', () => {
   });
 
   it('adding a target to a public effect is visible to every other player via the ordinary incremental event', async () => {
-    const { rig, dm, alice, bob, cara } = await table();
+    const { rig, dm, cara } = await table();
     const { effectId } = await dm.peer.applyPreparedEffect('camp-auto', 'fx-blessing', ['alice']);
     await rig.settle();
     dm.peer.addEffectTarget(effectId, 'bob');

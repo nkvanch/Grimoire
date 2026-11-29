@@ -6,8 +6,10 @@ import { MOVE_TYPE_LABELS } from '../MovementModal';
 import { SENSE_LABELS } from '../SensesModal';
 import { styles } from '../tabCharacterStyles';
 
-export function AttacksSection({ weapons, derived, setMovementOpen, setSensesOpen }: {
+export function AttacksSection({ weapons, derived, setMovementOpen, setSensesOpen, flankingNote }: {
   weapons: { itemId: string; name: string; attackBonus: number; damage: string; isRanged: boolean; }[];
+  /** The table's flanking rule (houseRules.ts flankingNote), shown under the attacks; null for the book's. */
+  flankingNote?: string | null;
   derived: DerivedStats;
   setMovementOpen: Dispatch<SetStateAction<boolean>>;
   setSensesOpen: Dispatch<SetStateAction<boolean>>;
@@ -37,6 +39,7 @@ export function AttacksSection({ weapons, derived, setMovementOpen, setSensesOpe
             </View>
           ))
         )}
+        {flankingNote && weapons.length > 0 && <Text style={styles.emptyNote}>{flankingNote}</Text>}
       </View>
 
       {/* Movement types — fly/swim/climb/burrow, visible in combat too since

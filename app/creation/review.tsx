@@ -46,9 +46,10 @@ export default function ReviewScreen() {
   const [saving,    setSaving]    = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
 
+  const hasDraft = !!draft;
   useEffect(() => {
-    if (!draft) router.replace('/creation/name');
-  }, [draft?.id]);
+    if (!hasDraft) router.replace('/creation/name');
+  }, [hasDraft, router]);
 
   // Early return AFTER all hooks have been called.
   if (!draft) return null;

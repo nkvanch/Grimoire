@@ -152,6 +152,7 @@ export default function SubclassBuilderScreen() {
     setLevelFeatures(draftFeaturesFromEntries(editing.entries));
     setLevelChoicesList(hydrateLeveledChoices(editing.entries.map(e => ({ level: e.level, choices: e.choices })), editing.id));
     setTouchedFeatureIds(new Set());
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- fills the form once per record: a store refresh must not wipe unsaved edits
   }, [editing?.id]);
 
   const parentClass = classId ? allClasses.find(c => c.id === classId) ?? null : null;

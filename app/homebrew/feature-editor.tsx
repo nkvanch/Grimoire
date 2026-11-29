@@ -117,6 +117,7 @@ export default function FeatureEditorScreen() {
     setDescription(editing.description);
     setEffects(editing.effects);
     setPassive(editing.passive);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- fills the form once per record: a store refresh must not wipe unsaved edits
   }, [editing?.id]);
 
   function buildFeature(): Feature {

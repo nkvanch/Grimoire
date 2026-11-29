@@ -41,7 +41,7 @@ describe('the lock a D&D character keeps', () => {
     expect(lock.definitions).toEqual(expect.objectContaining({ 'class:wizard': expect.stringMatching(/^sha256:[0-9a-f]{64}$/), 'race:human': expect.any(String), 'background:acolyte': expect.any(String) }));
     expect(lock.definitions['spell:magic_missile']).toMatch(/^sha256:/);
     expect(Object.keys(lock.operations)).toHaveLength(27);
-    expect(lock.operations['dnd5e.level_up']).toBe(3);
+    expect(lock.operations['dnd5e.level_up']).toBe(4);
     // a revision is the hash of the record's canonical JSON, as the pack has it
     const wizardRecord = (packs()[1].homebrew!.classes as unknown as Record<string, unknown>[]).find(c => c.id === 'wizard')!;
     expect(lock.definitions['class:wizard']).toBe(revisionKeyOf(canonicalJson(wizardRecord)));

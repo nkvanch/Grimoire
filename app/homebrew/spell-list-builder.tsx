@@ -61,6 +61,7 @@ export default function SpellListBuilderScreen() {
     setClassId(editing.classId ?? null);
     setSpellIds(editing.spellIds);
     setRulesetId(editing.rulesetId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- fills the form once per record: a store refresh must not wipe unsaved edits
   }, [editing?.id]);
 
   const classes = useMemo(() => getMergedContentDB(rulesetId).classes, [getMergedContentDB, rulesetId]);

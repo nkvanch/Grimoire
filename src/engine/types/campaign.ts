@@ -36,6 +36,8 @@ export type SessionLogEntry = {
    *  started — "who was expected," not a live minute-by-minute attendance
    *  log (the app has no per-player join/leave tracking). */
   attendedCharacterIds?: string[];
+  /** "note" or "milestone", as the desktop's log entries say (CONTRACTS.md 3a); none on entries written before it was kept. */
+  kind?: string;
 };
 
 export type Quest = {
@@ -70,6 +72,9 @@ export type Campaign = {
    * every existing campaign parses unchanged and is fully unrestricted.
    */
   bannedPackIds?: string[];
+  /** Subclass ids this campaign does not allow (decision 8 of 2026-11-25, the desktop's campaign rules `bannedSubclassIds`): a notice,
+   *  never a refusal, as banned packs are. */
+  bannedSubclassIds?: string[];
   /**
    * The content packs (ids and minimum versions) this campaign's ruleset needs, recorded when the campaign is made or its
    * ruleset changes, so a player who joins can be told what they have not installed. See content/requiredPacks.ts.
@@ -80,6 +85,7 @@ export type Campaign = {
   /** The ruleset this campaign is built for. Optional — undefined means no restriction, same
    *  "unset = unrestricted" convention as everywhere else a RulesetId is optional in this file. */
   rulesetId?:     RulesetId;
-  /** The revision `rulesetId` had when it was chosen (LIFE-004): the campaign is locked to that ruleset, and a later revision can be told apart. */
+  /** The revision `rulesetId` had when it was chosen (LIFE-004), so a later revision can be told apart. Not a lock: a character of another
+   *  ruleset is allowed, shown and the DM told (the decision of 2026-11-25; engine/campaignLock.ts). */
   rulesetRevision?: string;
 };

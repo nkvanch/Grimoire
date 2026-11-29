@@ -15,6 +15,9 @@ export interface SocketLike {
 
 let connSeq = 0;
 
+/** The desktop's frame limit (SessionHost.h kMaxFrameBytes): a frame, or a part of one still arriving, past it ends the connection. */
+export const MAX_FRAME_CHARS = 4 * 1024 * 1024;
+
 export class SocketConnection implements Connection {
   readonly id = `sock${++connSeq}`;
   private buffer = '';
@@ -27,6 +30,11 @@ export class SocketConnection implements Connection {
       this.buffer += typeof chunk === 'string' ? chunk : chunk.toString();
       const { frames, remainder } = splitFrames(this.buffer);
       this.buffer = remainder;
+      if (remainder.length > MAX_FRAME_CHARS || frames.some(f => f.length > MAX_FRAME_CHARS)) {
+        this.buffer = '';
+        this.close();
+        return;
+      }
       for (const f of frames) this.frameCb?.(f);
     });
     socket.on('close', () => this.fireClose());

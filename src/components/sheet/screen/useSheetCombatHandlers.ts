@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { TimelineCategory } from '../../../db/timelineRepo';
+import type { TimelineCategory } from '../../../store/savedData';
 import { applyDamage, applyHealing } from '../../../engine/combatDamage';
 import { applyWildShapeDamage } from '../../../engine/combatWildShape';
 import { endConcentration } from '../../../engine/concentration';

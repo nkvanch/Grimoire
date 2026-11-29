@@ -28,10 +28,8 @@ import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useCharacterStore } from '../../src/store/characterStore';
 import { applyExpertiseChoiceToEntity, applyToolChoiceToEntity, applyLanguageChoiceToEntity, effectiveRequiredCount, withExpertiseChoiceGrantStripped, withProficiencyChoiceGrantStripped } from '../../src/engine/levelingProficiencyChoices';
 import { eligibleExpertiseOptions, eligibleToolOptions, eligibleLanguageOptions } from '../../src/engine/choiceEligibility';
-import { ALL_SKILL_OPTIONS } from '../../src/content/skills';
+import { allSkillOptions, languageGroupLabels, languageGroups, toolGroupLabels, toolGroups } from '../../src/content/vocabulary';
 import { RepeatedChoicePicker, RepeatedChoiceOption } from '../../src/components/RepeatedChoicePicker';
-import { TOOL_CATEGORY_LABELS, TOOL_CATEGORY_ORDER } from '../../src/content/tools';
-import { LANGUAGE_CATEGORY_LABELS, LANGUAGE_CATEGORY_ORDER } from '../../src/content/languages';
 import { View, Text, StyleSheet } from 'react-native';
 import { Colors, Spacing, FontSize, FontWeight } from '../../src/theme';
 import { Alert } from '../../src/utils/alert';
@@ -57,7 +55,9 @@ const KIND_CONFIG: Record<Kind, {
   },
   tool: {
     heading: 'Choose Tool Proficiency',
-    groupLabels: TOOL_CATEGORY_LABELS, groupOrder: TOOL_CATEGORY_ORDER,
+    // read when shown: the books' groups and the packs' (decision 5)
+    get groupLabels() { return toolGroupLabels(); },
+    get groupOrder() { return toolGroups(); },
     eligible: eligibleToolOptions,
     emptyMessage: "No eligible tools right now — you may already be proficient with everything in this choice's pool.",
     commitLabel: n => `Grant Proficiency in ${n} Tool${n !== 1 ? 's' : ''} →`,
@@ -65,7 +65,8 @@ const KIND_CONFIG: Record<Kind, {
   },
   language: {
     heading: 'Choose Languages',
-    groupLabels: LANGUAGE_CATEGORY_LABELS, groupOrder: LANGUAGE_CATEGORY_ORDER,
+    get groupLabels() { return languageGroupLabels(); },
+    get groupOrder() { return languageGroups(); },
     eligible: eligibleLanguageOptions,
     emptyMessage: "No eligible languages right now — you may already know everything in this choice's pool.",
     commitLabel: n => `Learn ${n} Language${n !== 1 ? 's' : ''} →`,
@@ -90,8 +91,8 @@ function mergeStaleSelections(legalOptions: RepeatedChoiceOption[], selections: 
   const known = new Set(legalOptions.map(o => o.id));
   const stale = selections
     .filter(id => !known.has(id))
-    .map(id => ALL_SKILL_OPTIONS.find(s => s.id === id))
-    .filter((s): s is typeof ALL_SKILL_OPTIONS[number] => s !== undefined)
+    .map(id => allSkillOptions().find(s => s.id === id))
+    .filter((s): s is ReturnType<typeof allSkillOptions>[number] => s !== undefined)
     .map(s => ({ id: s.id, label: s.label, sublabel: 'No longer eligible' }));
   return stale.length === 0 ? legalOptions : [...legalOptions, ...stale];
 }

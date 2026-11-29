@@ -6,6 +6,7 @@ import { getProgressionForClass, mergeSubclassIntoProgression } from '../../cont
 import { spellRepo } from '../../content/spellRepo';
 import { spellIdsOnEntity } from '../../content/spellRepo.types';
 import { getSubclassEntryMerged } from '../../content/subclasses/subclassBrowse';
+import { withPinned, withPinnedList } from '../../content/pinnedOverlay';
 import { modifier } from '../../engine/abilityMath';
 import { effectiveAbilityScores } from '../../engine/derivedStats';
 import { levelUp, levelUpClass } from '../../engine/leveling';
@@ -25,6 +26,8 @@ import { LevelUpPreviewModal } from './LevelUpPreviewModal';
 import { MulticlassProgressionPlannerModal } from './MulticlassProgressionPlannerModal';
 import { ProgressionPlannerModal } from './ProgressionPlannerModal';
 import { styles } from './tabCharacterStyles';
+import { CampaignRefusalNote } from '../CampaignRefusalNote';
+import { useCampaignRefusal } from '../../store/campaignPackPolicy';
 
 // ── Table-first rolled-HP gate ────────────────────────────────────────────────
 // Shared by both the single-class and multiclass branches of LevelUpSection
@@ -117,6 +120,7 @@ export function LevelUpSection({
 }: {
   entity: Entity; rules: CampaignRules; onEntityUpdate: (u: Entity) => void; onLeveled: (u: Entity) => void;
 }) {
+  const refusalOf = useCampaignRefusal(entity.id);
   const homebrewSubclasses = useHomebrewStore(s => s.subclasses);
   const getMergedContentDB = useHomebrewStore(s => s.getMergedContentDB);
   const [addClassOpen, setAddClassOpen] = useState(false);
@@ -163,7 +167,9 @@ export function LevelUpSection({
   // correctly wins — feeds resolveProgression below, which governs actual
   // level-up mechanics (audit finding CONTENT-1/2/3/4 — this previously
   // spread official first, so .find() always returned the official entry).
-  const allClasses = getMergedContentDB().classes;
+  // a pinned character levels up with the class and subclass versions it keeps (content/pinnedOverlay.ts)
+  const allClasses = withPinned(entity, () => [...withPinnedList('class', getMergedContentDB().classes)]);
+  const subclassesKept = withPinned(entity, () => [...withPinnedList('subclass', homebrewSubclasses)]);
   const maxLevel    = rules.maxLevel ?? 20;
 
   function classLabel(id: string) {
@@ -176,7 +182,7 @@ export function LevelUpSection({
     // Once a subclass has been chosen (see SubclassPicker/applySubclassToEntity),
     // future level-ups must apply ITS entries too, not just the base class's.
     if (progression && subclassId) {
-      const subEntry = getSubclassEntryMerged(classId, subclassId, homebrewSubclasses);
+      const subEntry = getSubclassEntryMerged(classId, subclassId, subclassesKept);
       if (subEntry) progression = mergeSubclassIntoProgression(progression, subEntry.progression);
     }
     return progression;
@@ -328,6 +334,7 @@ Overrule takes the class anyway.`, [
           onPress={() => pressLevelUpClass(c.classId)}
         >
           <Text style={styles.levelUpBtnTxt}>⬆ Level Up {classLabel(c.classId)} (→ {c.level + 1})</Text>
+          <CampaignRefusalNote reason={refusalOf('class', c.classId)} />
         </Pressable>
       ))}
 
@@ -378,6 +385,7 @@ Overrule takes the class anyway.`, [
                 onPress={() => pressAddClass(c)}
               >
                 <Text style={styles.addClassRowTxt}>{c.name}</Text>
+                <CampaignRefusalNote reason={refusalOf('class', c.id)} />
                 {lacksFor(c.id).map(l => <Text key={l.classId} style={styles.addClassLack}>{l.message}</Text>)}
               </Pressable>
             ))}

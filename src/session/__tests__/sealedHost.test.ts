@@ -90,6 +90,22 @@ describe('a phone host seals its room', () => {
     expect(peek.sessionId ?? peek).toBeTruthy();
     expect((await join(net, 'alice', true)).status).toBe('connected');
   });
+
+  it('a plain peek is answered and nothing after it: a hello on the same connection does not join plain', async () => {
+    const { net, host } = await room('required');
+    const conn = await settled(net, net.client('mallory').connect());
+    const got: string[] = [];
+    let closed = false;
+    conn.onFrame(f => got.push(f));
+    conn.onClose(() => { closed = true; });
+    conn.send(JSON.stringify({ type: 'peek' }));
+    for (let i = 0; i < 5; i++) await net.settle();
+    conn.send(JSON.stringify({ type: 'hello', participantId: 'mallory', token: null, nickname: 'M', requestedCapabilities: ['dm'], characterId: null, lastRevision: 0 }));
+    for (let i = 0; i < 10; i++) await net.settle();
+    expect(got.map(f => JSON.parse(f).type)).toEqual(['peek_result']);
+    expect(closed).toBe(true);
+    expect(host.debugState().participants.mallory).toBeUndefined();
+  });
 });
 
 describe('a lost welcome does not lock a player out (resume key)', () => {

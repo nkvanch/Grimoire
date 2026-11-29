@@ -32,7 +32,7 @@ function DiceRollerModal({ visible, onClose }: { visible: boolean; onClose: () =
       setError('');
       const r = rollExpression(expr.trim() || '1d20', label.trim() || undefined);
       setResult(r);
-    } catch (e) {
+    } catch {
       setError('Invalid expression. Try: 1d20, 2d6+3, 4d6kh3');
     }
   }

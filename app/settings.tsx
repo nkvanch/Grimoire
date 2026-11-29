@@ -12,7 +12,7 @@ import { useSafeGoBack } from '../src/hooks/useSafeGoBack';
 import { Colors, Spacing, Radius, FontSize, FontWeight } from '../src/theme';
 import { SHEET_THEMES, DEFAULT_SHEET_THEME, type SheetTheme } from '../src/io/characterSheetPdf';
 import { savedSheetTheme, SHEET_THEME_KEY } from '../src/io/exportShare';
-import { setMeta } from '../src/db/appMetaRepo';
+import { setMeta } from '../src/store/savedData';
 
 export default function SettingsScreen() {
   const router = useRouter();

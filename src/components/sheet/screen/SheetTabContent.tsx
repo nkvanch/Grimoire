@@ -39,15 +39,15 @@ export function SheetTabContent({
   handleSpendSlot: (tier: string, kind?: SpellPaymentOption["kind"]) => void;
   handleRestoreSlot: (tier: string, kind?: SpellPaymentOption["kind"]) => void;
   handleEndConcentration: (spellName: string) => void;
-  onCombatEntityUpdate: (updated: Entity) => void;
+  onCombatEntityUpdate: (updated: Entity, label?: string) => void;
   handleEndTurn: () => void;
   onExplorationEntityUpdate: (updated: Entity) => void;
   handleSaveExplorationNotes: (notes: string) => void;
-  onActionsEntityUpdate: (updated: Entity) => void;
+  onActionsEntityUpdate: (updated: Entity, label?: string) => void;
   onSpellsEntityUpdate: (updated: Entity, label?: string) => void;
   onAbilitiesEntityUpdate: (updated: Entity) => void;
   freeEditAllowed: boolean;
-  onFeaturesEntityUpdate: (updated: Entity) => void;
+  onFeaturesEntityUpdate: (updated: Entity, label?: string) => void;
   handleEquip: (itemId: string, instanceId?: string) => Promise<void>;
   handleUnequip: (itemId: string, instanceId?: string) => Promise<void>;
   handleAddItem: (itemId: string) => Promise<void>;

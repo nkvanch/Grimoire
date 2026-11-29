@@ -11,7 +11,8 @@ import { View, Text, StyleSheet, ActivityIndicator } from 'react-native';
 import { ScrollView } from '../Lists';
 import { Pressable } from '../AccessibleControls';
 import { Modal } from '../AppModal';
-import { loadTimeline, TimelineEntry, TimelineCategory } from '../../db/timelineRepo';
+import { loadTimeline } from '../../store/savedData';
+import type { TimelineEntry, TimelineCategory } from '../../store/savedData';
 import { SessionLogEntry } from '../../engine/types';
 import { Colors, Spacing, Radius, FontSize, FontWeight } from '../../theme';
 

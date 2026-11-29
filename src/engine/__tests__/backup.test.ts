@@ -128,8 +128,8 @@ describe('validatePackContents — embedded character features', () => {
 
 describe('validateGrimoirePack and custom categories from the desktop app', () => {
   const pack = { formatVersion: 1, packType: 'content-pack', characters: [] };
-  it('refuses a file that carries genericDefinitions, rather than dropping them', () => {
-    expect(validateGrimoirePack({ ...pack, genericDefinitions: [{ type: 'schema', id: 'x' }] })).toMatch(/desktop app/);
+  it('accepts a file that carries genericDefinitions (kept since 2026-11-25; their entries are checked where they are read)', () => {
+    expect(validateGrimoirePack({ ...pack, genericDefinitions: [{ type: 'schema', id: 'x', record: { id: 'x' } }] })).toBeNull();
   });
   it('accepts an empty or absent genericDefinitions', () => {
     expect(validateGrimoirePack(pack)).toBeNull();

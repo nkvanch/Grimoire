@@ -13,6 +13,7 @@ import {
   Ability, SkillName, SenseType, Feature, FeatureSource, Effect, ResourceGrant,
   DraftTrait, Subrace, StatBonusTarget, TraitEffectKind, FeatureActivation, AbilityEffect, Rider, ResourceUpgrade
 } from '../engine/types';
+import { allSkills } from './vocabulary';
 
 export const ABILITIES: Ability[] = ['str','dex','con','int','wis','cha'];
 export const SENSE_TYPES: { key: SenseType; label: string }[] = [
@@ -24,18 +25,8 @@ export const MOVE_TYPES: { key: MoveType; label: string }[] = [
   { key: 'fly', label: 'Fly' }, { key: 'swim', label: 'Swim' },
   { key: 'climb', label: 'Climb' }, { key: 'burrow', label: 'Burrow' },
 ];
-// The 18 standard 5e skills — same list/labels used in the character sheet PDF export.
-export const SKILLS: { id: SkillName; label: string }[] = [
-  { id: 'athletics', label: 'Athletics' }, { id: 'acrobatics', label: 'Acrobatics' },
-  { id: 'sleight_of_hand', label: 'Sleight of Hand' }, { id: 'stealth', label: 'Stealth' },
-  { id: 'arcana', label: 'Arcana' }, { id: 'history', label: 'History' },
-  { id: 'investigation', label: 'Investigation' }, { id: 'nature', label: 'Nature' },
-  { id: 'religion', label: 'Religion' }, { id: 'animal_handling', label: 'Animal Handling' },
-  { id: 'insight', label: 'Insight' }, { id: 'medicine', label: 'Medicine' },
-  { id: 'perception', label: 'Perception' }, { id: 'survival', label: 'Survival' },
-  { id: 'deception', label: 'Deception' }, { id: 'intimidation', label: 'Intimidation' },
-  { id: 'performance', label: 'Performance' }, { id: 'persuasion', label: 'Persuasion' },
-];
+/** Every skill the vocabulary knows, the books' and the packs' (decision 5). */
+export const traitSkills = (): { id: SkillName; label: string }[] => allSkills().map(s => ({ id: s.id as SkillName, label: s.name }));
 export const ACTION_TYPES = [
   { key: 'action' as const, label: 'Action' },
   { key: 'bonus_action' as const, label: 'Bonus Action' },

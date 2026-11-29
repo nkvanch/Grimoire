@@ -4,10 +4,10 @@
 // the real engine pipeline — see src/engine/demoCharacter.ts).
 // docs/ROADMAP_1.0.md Phase 3.3.
 import { useState } from 'react';
-import { View, Text, StyleSheet, useWindowDimensions, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, ActivityIndicator } from 'react-native';
 import { Pressable } from '../src/components/AccessibleControls';
 import { useRouter } from 'expo-router';
-import { setMeta } from '../src/db/appMetaRepo';
+import { setMeta } from '../src/store/savedData';
 import { useCharacterStore } from '../src/store/characterStore';
 import { buildDemoCharacter } from '../src/engine/demoCharacter';
 import { spellRepo } from '../src/content/spellRepo';
@@ -35,7 +35,6 @@ const PANELS = [
 
 export default function OnboardingScreen() {
   const router = useRouter();
-  const { width } = useWindowDimensions();
   const [panel, setPanel] = useState(0);
   const [buildingDemo, setBuildingDemo] = useState(false);
 

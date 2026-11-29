@@ -1,6 +1,6 @@
-import { Dispatch, SetStateAction } from 'react';
+import { Dispatch, SetStateAction, useState } from 'react';
 import { View, Text } from 'react-native';
-import { Identity, Entity, DerivedStats, ResourceBlock, Issue } from '../../../engine/types';
+import { Identity, Entity, DerivedStats, ResourceBlock, Issue, CampaignRules } from '../../../engine/types';
 import { UndoEntry } from '../../../store/characterStore';
 import { identityLabelsFor } from '../../../store/identityLabelsFor';
 import { VersionNotes } from '../../../store/pinningService';
@@ -8,13 +8,14 @@ import { Colors } from '../../../theme';
 import { Pressable } from '../../AccessibleControls';
 import { Modal } from '../../AppModal';
 import { RecordIcon } from '../../RecordPicture';
+import { AuditModal } from '../AuditModal';
 import { MenuAction } from './MenuAction';
 import { styles } from './sheetScreenStyles';
 
 export function SheetHeader({
   goBack, identity, setRenameOpen, undoStack, id, undo, redoStack, redo, setHeaderMenuOpen, setInfoOpen, entity, hpColor, headerHpCurrent,
   headerHpMax, wildShaped, derived, resources, headerMenuOpen, setHistoryOpen, setRulesetChangeOpen, freeEditAllowed, setFreeEditOpen,
-  versions, setVersionsOpen, exporting, setExportSheetOpen, issues, setIssuesOpen,
+  versions, setVersionsOpen, exporting, setExportSheetOpen, issues, setIssuesOpen, rules, isDm, campaignId, deviceId, onEntityUpdate,
 }: {
   goBack: () => void;
   identity: Identity;
@@ -44,7 +45,14 @@ export function SheetHeader({
   setExportSheetOpen: Dispatch<SetStateAction<boolean>>;
   issues: Issue[];
   setIssuesOpen: Dispatch<SetStateAction<boolean>>;
+  rules: CampaignRules;
+  isDm: boolean;
+  campaignId: string;
+  deviceId: string;
+  onEntityUpdate: (updated: Entity) => void;
 }) {
+  // HP, AC and Speed open the same breakdown as the Combat tab's stat boxes
+  const [audit, setAudit] = useState<{ stat: string; label: string } | null>(null);
   return (
     <>
       {/* Header — name + always-visible HP / AC / Speed */}
@@ -69,23 +77,25 @@ export function SheetHeader({
           </Pressable>
           <View style={styles.statPills}>
             {/* HP */}
-            <View style={[styles.statPill, { borderColor: hpColor + '88' }]}>
+            {/* a beast form's HP is the beast's own: nothing to break down */}
+            <Pressable style={[styles.statPill, { borderColor: hpColor + '88' }]} disabled={!!wildShaped} onPress={() => setAudit({ stat: 'maxHp', label: 'Maximum HP' })}
+              accessibilityRole="button" accessibilityLabel={`HP ${headerHpCurrent} of ${headerHpMax}`} accessibilityHint="Shows how the maximum HP is worked out">
               <Text style={[styles.statPillValue, { color: hpColor }]}>
                 {headerHpCurrent}
                 <Text style={styles.statPillMax}>/{headerHpMax}</Text>
               </Text>
               <Text style={styles.statPillLabel}>{wildShaped ? 'BEAST HP' : 'HP'}</Text>
-            </View>
+            </Pressable>
             {/* AC */}
-            <View style={styles.statPill}>
+            <Pressable style={styles.statPill} onPress={() => setAudit({ stat: 'ac', label: 'AC' })} accessibilityRole="button" accessibilityLabel={`AC ${derived.ac}`} accessibilityHint="Shows how the AC is worked out">
               <Text style={styles.statPillValue}>{derived.ac}</Text>
               <Text style={styles.statPillLabel}>AC</Text>
-            </View>
+            </Pressable>
             {/* Speed */}
-            <View style={styles.statPill}>
+            <Pressable style={styles.statPill} onPress={() => setAudit({ stat: 'speed', label: 'Speed' })} accessibilityRole="button" accessibilityLabel={`Speed ${derived.speed} feet`} accessibilityHint="Shows how the speed is worked out">
               <Text style={styles.statPillValue}>{derived.speed}</Text>
               <Text style={styles.statPillLabel}>ft</Text>
-            </View>
+            </Pressable>
             {/* Temp HP badge — only when active */}
             {resources.hp.temp > 0 && (
               <View style={[styles.statPill, { borderColor: Colors.blue + '88' }]}>
@@ -98,6 +108,9 @@ export function SheetHeader({
           </View>
         </View>
       </View>
+
+      <AuditModal entity={entity} stat={audit?.stat ?? null} label={audit?.label ?? ''} rules={rules} isDm={isDm && audit?.stat !== 'maxHp'}
+        campaignId={campaignId} deviceId={deviceId} onUpdate={onEntityUpdate} onClose={() => setAudit(null)} />
 
       <Modal visible={headerMenuOpen} transparent animationType="fade" onRequestClose={()=>setHeaderMenuOpen(false)}><Pressable style={styles.menuBackdrop} onPress={()=>setHeaderMenuOpen(false)}><View style={styles.headerMenu}>
         <MenuAction icon="ⓘ" label="Character info" onPress={()=>{setHeaderMenuOpen(false);setInfoOpen(true)}} />

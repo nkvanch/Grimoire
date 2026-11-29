@@ -6,7 +6,7 @@
 // kind, and updatedAt for efficient list/filter queries.
 // ============================================================================
 import { withRequiredPacks } from '../content/requiredPacks';
-import { installedOfficialPacks } from '../content/officialPackService';
+import { installedOfficialPacks } from '../content/installedPacks';
 import { Entity, stripTransientRuntimeState } from '../engine/types';
 import { getDb } from './db';
 import { migrateEntity } from '../engine/multiclass';

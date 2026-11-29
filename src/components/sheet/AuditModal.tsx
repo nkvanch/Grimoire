@@ -67,7 +67,7 @@ export function AuditModal({
   }
   const [mode, setMode] = useState<'technical' | 'plain'>('technical');
 
-  const trail    = stat ? explainValue(entity, stat) : null;
+  const trail    = stat ? explainValue(entity, stat, rules) : null;
   const hasOv    = stat ? hasActiveOverride(entity, stat) : false;
   const total    = trail?.total ?? 0;
   const entries  = trail?.entries ?? [];

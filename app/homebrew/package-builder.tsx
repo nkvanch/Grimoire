@@ -37,6 +37,7 @@ import { Alert } from '../../src/utils/alert';
 import { useSafeGoBack } from '../../src/hooks/useSafeGoBack';
 import { Colors, Spacing, Radius, FontSize, FontWeight } from '../../src/theme';
 import { NAME_INPUT } from '../../src/components/nameInput';
+import { categoryLabel, displayName, genericKey, planGenericExport, type GenericDefinition } from '../../src/engine/genericDefinitions';
 
 const NO_OWNERSHIP = new Map<string, { packId: string; packName: string }>();
 
@@ -54,10 +55,11 @@ export default function PackageBuilderScreen() {
   const monsters    = useHomebrewStore(s => s.monsters);
   const conditions  = useHomebrewStore(s => s.conditions);
   const spellLists  = useHomebrewStore(s => s.spellLists);
+  const generic     = useHomebrewStore(s => s.generic);
   const getMergedContentDB = useHomebrewStore(s => s.getMergedContentDB);
 
-  const { explicit, step, name, version, author, description, search, category } = usePackageBuilderStore();
-  const { toggle, remove, setStep, setField, setCategory, reset } = usePackageBuilderStore.getState();
+  const { explicit, explicitGeneric, step, name, version, author, description, search, category } = usePackageBuilderStore();
+  const { toggle, remove, toggleGeneric, setStep, setField, setCategory, reset } = usePackageBuilderStore.getState();
   const [exporting, setExporting] = useState(false);
 
   const homebrew = useMemo(
@@ -87,7 +89,21 @@ export default function PackageBuilderScreen() {
 
   const plan = useMemo(() => computePackagePlan(explicit, lookup), [explicit, lookup]);
   const dependencyKeys = useMemo(() => new Set(plan.dependencies.map(refKey)), [plan]);
-  const warnings = useMemo(() => reviewWarnings(plan, isOfficialRef), [plan]);
+  // records of the person's own categories: picked by key, with the category definitions they need added automatically
+  const genericPlan = useMemo(() => planGenericExport(explicitGeneric, generic), [explicitGeneric, generic]);
+  const selectedCount = plan.counts.selected + genericPlan.selected.length;
+  const dependencyCount = plan.counts.dependencies + genericPlan.dependencies.length;
+  const visibleGeneric = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    const named = generic.map(d => ({ d, name: displayName(d, generic) }));
+    return category === 'all' ? named.filter(x => !q || x.name.toLowerCase().includes(q)).sort((a, b) => a.name.localeCompare(b.name)).map(x => x.d) : [];
+  }, [generic, search, category]);
+  const warnings = useMemo(() => [
+    ...reviewWarnings(plan, isOfficialRef),
+    ...(genericPlan.missing.length > 0
+      ? [{ kind: 'missing_selected' as const, message: `${genericPlan.missing.length} selected record${genericPlan.missing.length === 1 ? '' : 's'} of your own categories no longer exist here. They will not be exported.` }]
+      : []),
+  ], [plan, genericPlan]);
   const external = useMemo(() => externalizedReferences(plan, isOfficialRef), [plan]);
 
   // Hardware Back steps from Review back to Select instead of leaving the screen.
@@ -103,7 +119,7 @@ export default function PackageBuilderScreen() {
   }, [step, setStep, goBack]);
 
   async function handleExport(action: ExportAction) {
-    if (!name.trim() || plan.counts.selected === 0 || exporting) return;
+    if (!name.trim() || selectedCount === 0 || exporting) return;
     setExporting(true);
     try {
       const { homebrew: payload, contents } = buildPackagePayload(plan, lookup);
@@ -113,7 +129,8 @@ export default function PackageBuilderScreen() {
         description: description.trim() || undefined,
         packageVersion: version.trim() || undefined,
       };
-      await exportPackage(payload, contents, meta, null, action);
+      const own: GenericDefinition[] = [...genericPlan.dependencies.map(({ requiredBy: _r, ...d }) => d), ...genericPlan.selected];
+      await exportPackage(payload, contents, meta, null, action, undefined, own);
       reset();
       goBack();
     } catch (e: unknown) {
@@ -132,9 +149,9 @@ export default function PackageBuilderScreen() {
           <Text style={s.title}>Select Content</Text>
           <View style={{ width: 60 }} />
         </View>
-        <Text style={s.selectedCount} testID="package-builder-selected-count">Selected {plan.counts.selected}</Text>
-        {plan.counts.dependencies > 0 && (
-          <Text style={s.depHint}>+ {plan.counts.dependencies} required, added automatically</Text>
+        <Text style={s.selectedCount} testID="package-builder-selected-count">Selected {selectedCount}</Text>
+        {dependencyCount > 0 && (
+          <Text style={s.depHint}>+ {dependencyCount} required, added automatically</Text>
         )}
 
         <View style={s.controls}>
@@ -168,10 +185,34 @@ export default function PackageBuilderScreen() {
           keyExtractor={e => `${e.type}:${e.item.id}`}
           initialNumToRender={14}
           windowSize={9}
+          ListHeaderComponent={visibleGeneric.length > 0 ? (
+            <View style={{ gap: Spacing.xs }} testID="package-builder-own">
+              <Text style={s.section}>YOUR OWN CATEGORIES</Text>
+              {visibleGeneric.map(d => {
+                const key = genericKey(d);
+                const picked = explicitGeneric.includes(key);
+                const auto = !picked && genericPlan.dependencies.some(x => genericKey(x) === key);
+                return (
+                  <Pressable key={key} style={[s.row, picked && s.rowPicked]} testID={`package-select-row-${key}`} onPress={() => toggleGeneric(key)}>
+                    <View style={[s.checkbox, picked && s.checkboxChecked]}>{picked && <Text style={s.checkMark}>✓</Text>}</View>
+                    <View style={{ flex: 1, gap: 2 }}>
+                      <Text style={s.rowName} numberOfLines={2}>{displayName(d, generic)}</Text>
+                      <View style={s.badgeRow}>
+                        <View style={s.typeBadge}><Text style={s.typeBadgeTxt}>{categoryLabel(d.type, generic)}</Text></View>
+                        {auto && <Text style={s.autoBadge}>🔗 included automatically</Text>}
+                      </View>
+                    </View>
+                  </Pressable>
+                );
+              })}
+            </View>
+          ) : null}
           ListEmptyComponent={
-            <Text style={s.empty}>
-              {entries.length === 0 ? 'No Homebrew content yet. Create some on the Homebrew tab, then come back to package it.' : 'No homebrew matches your search or filter.'}
-            </Text>
+            entries.length === 0 && generic.length > 0 ? null : visible.length === 0 && visibleGeneric.length > 0 ? null : (
+              <Text style={s.empty}>
+                {entries.length === 0 ? 'No Homebrew content yet. Create some on the Homebrew tab, then come back to package it.' : 'No homebrew matches your search or filter.'}
+              </Text>
+            )
           }
           renderItem={({ item: e }: { item: LibraryEntry }) => {
             const ref = { type: e.type, id: e.item.id };
@@ -193,8 +234,8 @@ export default function PackageBuilderScreen() {
         />
 
         <View style={s.footer}>
-          <Pressable style={[s.footerBtn, plan.counts.selected === 0 && s.disabled]} disabled={plan.counts.selected === 0} testID="package-builder-review" onPress={() => setStep('review')}>
-            <Text style={s.footerBtnTxt}>Review Package ({plan.counts.selected})</Text>
+          <Pressable style={[s.footerBtn, selectedCount === 0 && s.disabled]} disabled={selectedCount === 0} testID="package-builder-review" onPress={() => setStep('review')}>
+            <Text style={s.footerBtnTxt}>Review Package ({selectedCount})</Text>
           </Pressable>
         </View>
       </View>
@@ -204,7 +245,7 @@ export default function PackageBuilderScreen() {
   // ── Step 2: Review ────────────────────────────────────────────────────────
   const selectedGroups = groupByType(plan.selected);
   const dependencyGroups = groupByType(plan.dependencies);
-  const canExport = !!name.trim() && plan.counts.selected > 0 && !exporting;
+  const canExport = !!name.trim() && selectedCount > 0 && !exporting;
 
   return (
     <View style={s.screen} testID="package-builder-review-screen">
@@ -230,12 +271,12 @@ export default function PackageBuilderScreen() {
         <TextInput style={[s.input, s.inputMulti]} value={description} onChangeText={v => setField('description', v)} multiline placeholderTextColor={Colors.textDim} />
 
         <View style={s.counts} testID="package-review-counts">
-          <View style={s.countCell}><Text style={s.countNum} testID="package-count-selected">{plan.counts.selected}</Text><Text style={s.countLbl}>Selected by you</Text></View>
-          <View style={s.countCell}><Text style={s.countNum} testID="package-count-dependencies">{plan.counts.dependencies}</Text><Text style={s.countLbl}>Required dependencies</Text></View>
-          <View style={s.countCell}><Text style={s.countNum} testID="package-count-total">{plan.counts.total}</Text><Text style={s.countLbl}>Total exported</Text></View>
+          <View style={s.countCell}><Text style={s.countNum} testID="package-count-selected">{selectedCount}</Text><Text style={s.countLbl}>Selected by you</Text></View>
+          <View style={s.countCell}><Text style={s.countNum} testID="package-count-dependencies">{dependencyCount}</Text><Text style={s.countLbl}>Required dependencies</Text></View>
+          <View style={s.countCell}><Text style={s.countNum} testID="package-count-total">{selectedCount + dependencyCount}</Text><Text style={s.countLbl}>Total exported</Text></View>
         </View>
 
-        <Text style={s.section}>SELECTED BY YOU ({plan.counts.selected})</Text>
+        <Text style={s.section}>SELECTED BY YOU ({selectedCount})</Text>
         {selectedGroups.map(g => (
           <View key={g.type} style={s.group}>
             <Text style={s.groupTitle}>{PACKAGE_TYPE_LABELS[g.type][g.entries.length === 1 ? 0 : 1]}</Text>
@@ -249,13 +290,26 @@ export default function PackageBuilderScreen() {
             ))}
           </View>
         ))}
+        {genericPlan.selected.length > 0 && (
+          <View style={s.group} testID="package-review-own">
+            <Text style={s.groupTitle}>Your own categories</Text>
+            {genericPlan.selected.map(d => (
+              <View key={genericKey(d)} style={s.entryRow}>
+                <Text style={s.entryName}>✓ {displayName(d, generic)} ({categoryLabel(d.type, generic)})</Text>
+                <Pressable hitSlop={8} testID={`package-remove-${genericKey(d)}`} accessibilityLabel={`Remove ${displayName(d, generic)}`} onPress={() => toggleGeneric(genericKey(d))}>
+                  <Text style={s.removeTxt}>✕</Text>
+                </Pressable>
+              </View>
+            ))}
+          </View>
+        )}
         <Pressable style={s.addBtn} testID="package-builder-add" onPress={() => setStep('select')}>
           <Text style={s.addBtnTxt}>+ Add Content</Text>
         </Pressable>
 
-        {plan.dependencies.length > 0 && (
+        {dependencyCount > 0 && (
           <>
-            <Text style={s.section}>INCLUDED AUTOMATICALLY ({plan.counts.dependencies})</Text>
+            <Text style={s.section}>INCLUDED AUTOMATICALLY ({dependencyCount})</Text>
             <Text style={s.note}>Required for the selected content to work. They can't be removed without removing what needs them.</Text>
             {dependencyGroups.map(g => (
               <View key={g.type} style={s.group}>
@@ -268,6 +322,17 @@ export default function PackageBuilderScreen() {
                 ))}
               </View>
             ))}
+            {genericPlan.dependencies.length > 0 && (
+              <View style={s.group}>
+                <Text style={s.groupTitle}>Categories</Text>
+                {genericPlan.dependencies.map(d => (
+                  <View key={genericKey(d)} style={s.entryCol}>
+                    <Text style={s.entryName}>🔗 {displayName(d, generic)}</Text>
+                    <Text style={s.requiredBy}>required by {d.requiredBy.join(', ')}</Text>
+                  </View>
+                ))}
+              </View>
+            )}
           </>
         )}
 

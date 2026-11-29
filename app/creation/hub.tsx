@@ -132,7 +132,7 @@ export default function HubScreen() {
 
   useEffect(() => {
     if (!draft) router.replace('/creation/name');
-  }, [draft]);
+  }, [draft, router]);
 
   if (!draft) return null;
 

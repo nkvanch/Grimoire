@@ -5,7 +5,6 @@
 import { View, Text, StyleSheet, Linking } from 'react-native';
 import { ScrollView } from '../src/components/Lists';
 import { Pressable } from '../src/components/AccessibleControls';
-import { useRouter } from 'expo-router';
 import Constants from 'expo-constants';
 import { useSafeGoBack } from '../src/hooks/useSafeGoBack';
 import { Colors, Spacing, Radius, FontSize, FontWeight } from '../src/theme';
@@ -16,8 +15,7 @@ const VERSION = Constants.expoConfig?.version ?? 'unknown';
 const BUILD = Constants.expoConfig?.android?.versionCode;
 
 export default function AboutScreen() {
-  const router = useRouter();
-  const safeGoBack = useSafeGoBack('/(tabs)');
+    const safeGoBack = useSafeGoBack('/(tabs)');
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>

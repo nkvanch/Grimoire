@@ -158,17 +158,14 @@ describe('campaignStore', () => {
       expect(saveCampaignSpy).toHaveBeenCalledTimes(1);
     });
 
-    it('a campaign locked to a ruleset refuses a character of another one, and changes nothing (LIFE-004)', async () => {
+    it('a campaign of one ruleset admits a character of another (the decision of 2026-11-25: allowed, shown, the DM told)', async () => {
       jest.spyOn(campaignRepo, 'loadCampaign').mockResolvedValue(makeCampaign({ rulesetId: 'dnd5e-2024' as never, rulesetRevision: '1' }));
       const old = makeEmptyEntity('char2014', 'character');
       useCharacterStore.setState({ characters: [{ ...old, rulesetId: 'dnd5e-2014' as never }, { ...old, id: 'char2024', rulesetId: 'dnd5e-2024' as never }] });
       useCampaignStore.setState({ isDm: false });
 
-      await expect(useCampaignStore.getState().assignCharacterToCampaign('char2014', 'camp1'))
-        .rejects.toThrow('This campaign is locked to dnd5e-2024, and this character is dnd5e-2014.');
-      expect(saveCampaignSpy).not.toHaveBeenCalled();
-      await useCampaignStore.getState().assignCharacterToCampaign('char2024', 'camp1');
-      expect(saveCampaignSpy).toHaveBeenCalledWith(expect.objectContaining({ characterIds: ['char2024'] }));
+      await useCampaignStore.getState().assignCharacterToCampaign('char2014', 'camp1');
+      expect(saveCampaignSpy).toHaveBeenCalledWith(expect.objectContaining({ characterIds: ['char2014'] }));
       useCharacterStore.setState({ characters: [] });
     });
   });

@@ -7,21 +7,30 @@
 // It does NOT own and never receives: campaign preparation, DM notes,
 // unrevealed encounters, secret-effect identity, prepared templates.
 //
-// Authorization is enforced here for every op. Nothing in a message can claim
+// Authorization is enforced here for every op (the per-op checks live with each
+// op's handler in hostOps/). Nothing in a message can claim
 // a capability; capabilities live only in this registry, keyed by participant
 // id and authenticated by a per-participant token.
 // ============================================================================
 import {
-  Capability, ClientMessage, ServerMessage, Op, OpBody, OpResult, LiveState, LiveEvent, LiveEventBody,
-  emptyLiveState, PublicParticipant, ParticipantId, EffectApplication, EffectDefinition, AuditEntry,
-  ChangeRequest, LiveEncounter, ReportedCharacter, CharacterChange, RuleSuggestion, RuleSuggestionStatus,
-  STANDARD_MONSTER_VISIBILITY, MONSTER_VISIBILITY_PRESETS, MonsterVisibility, PublicPersona, Reward, RewardStatus,
-  SessionLogEntry,
+  Capability, ClientMessage, ServerMessage, Op, OpResult, LiveState, LiveEvent, LiveEventBody,
+  emptyLiveState, PublicParticipant, ParticipantId, AuditEntry, OpBody, Replica,
 } from './types';
-import { applyEvent, projectEvent, projectState, publicCombatantName, Viewer } from './state';
+import { applyEvent, projectEvent, projectState, Viewer } from './state';
 import { Connection, ServerTransport, decodeFrame, encodeFrame } from './transport';
-import { isAuthorized, sanitizeRequested, validChanges, describeChanges, GRANTABLE } from './roles';
-import { isObj, str, int, validMonsterVisibility, validVitals, rewardKind, optStr, sessionLogKind, logText, STATS } from './hostValidation';
+import { isAuthorized, sanitizeRequested, GRANTABLE } from './roles';
+import { isObj, str, int } from './hostValidation';
+import { Audit, OpHost } from './hostOps/opHost';
+import { PACKETS_THIS_APP_READS, MAX_OPS_HELD_AHEAD, readPacketTable } from './packets';
+import { encounterOp } from './hostOps/encounter';
+import { effectOp } from './hostOps/effects';
+import { changeRequestOp } from './hostOps/changeRequests';
+import { rewardOp } from './hostOps/rewards';
+import { characterOp } from './hostOps/character';
+import { campaignOp } from './hostOps/campaign';
+import { roomOp } from './hostOps/room';
+import { fromBase64 } from './sealed';
+import { CohostKeeper, readRestore, tokenProof } from './cohost';
 
 export type DmPolicy = 'manual' | 'auto-first' | 'never';
 
@@ -32,6 +41,11 @@ export type HostPersisted = {
   resumeKeys?: Record<ParticipantId, string>;
   ledger:    Record<ParticipantId, OpResult[]>;
   nextSeq:   Record<ParticipantId, number>;
+  /** Who entered, in order (the host first); older snapshots have none and use the participants' order. */
+  entryOrder?: ParticipantId[];
+  /** A room taken over: the proofs of the old room's tokens not yet seen again, and the DMs who may still restore what they had. */
+  tokenProofs?: Record<ParticipantId, string>;
+  restorable?: ParticipantId[];
 };
 
 export type HostOptions = {
@@ -50,9 +64,24 @@ export type HostOptions = {
   /** Called after every state change; used for Host-restart persistence. */
   persist?:     (p: HostPersisted) => void;
   restoreFrom?: HostPersisted;
+  /** The host's own device makes the network (its hotspot): losing it loses the network, so no one can be co-host. */
+  hostIsNetwork?: () => boolean;
+  /** Signs with the room's Ed25519 key (base64), for the co-host announcement; absent: no one is told where the co-host is. */
+  signCohost?: (message: Uint8Array) => string;
+  /** Sent with the announcement: how long followers wait for this host before going to the co-host (a phone that may sleep: 15). */
+  cohostGraceSeconds?: number;
+  /** Start as the room taken over from this replica (CONTRACTS.md, "The takeover"): its state, numbering and answers; nobody connected,
+   *  nobody host or co-host until registerLocalHost; an old token is let in when its SHA-256 matches the replica's proof. */
+  takeover?: Replica;
 };
 
-type Entry = { conn: Connection | null };
+/** `reads`: the packet table the participant's hello announced (what it reads above the baseline); none: nothing above it. */
+type Entry = { conn: Connection | null; reads?: Record<string, number> };
+
+/** The largest sealed prep the room relays (the desktop's CONTRACTS.md: 3,000,000 characters, so a sealed frame stays under 4 MB). */
+export const MAX_PREP_BOX_CHARS = 3_000_000;
+/** In a room taken over, how far a participant's first action may be ahead of the replica's numbering (CONTRACTS.md, "The takeover"). */
+const TAKEOVER_SKIP = 8;
 
 export class SessionHost {
   private state: LiveState;
@@ -71,6 +100,27 @@ export class SessionHost {
   private bound = new Map<Connection, ParticipantId>();
   private server: ServerTransport | null = null;
   private tokenCounter = 0;
+  private entryOrder: ParticipantId[] = [];
+  private deviceIds: Record<ParticipantId, string> = {};
+  private tokenProofs: Record<ParticipantId, string> = {};
+  /** In a room taken over: who held DM in the replica, each allowed one dm.restore. */
+  private restorable = new Set<ParticipantId>();
+  /** In a room taken over: participants whose first new action has not come yet (not kept across a restart of the room). */
+  private firstAfterTakeover = new Set<ParticipantId>();
+  /** The co-host (decision 2 of 2026-11-25): its rule, its replica and its announcement live in cohost.ts. */
+  private readonly cohost: CohostKeeper;
+  /** The op handlers in hostOps/ reach this host only through this. */
+  private readonly ops: OpHost = {
+    state: () => this.state,
+    commit: (body, actorId, audit) => this.commit(body, actorId, audit),
+    now: () => this.now(),
+    sendSnapshot: pid => this.sendSnapshot(pid),
+    resyncAll: () => {
+      for (const [pid, entry] of this.entries) {
+        if (entry.conn) this.sendSnapshot(pid);
+      }
+    },
+  };
 
   constructor(opts: HostOptions) {
     this.now = opts.now ?? (() => Date.now());
@@ -78,6 +128,23 @@ export class SessionHost {
     this.newToken = opts.newToken ?? (() => `t${++this.tokenCounter}_${Math.random().toString(36).slice(2, 12)}`);
     this.ledgerLimit = opts.ledgerLimit ?? 500;
     this.persist = opts.persist;
+    this.cohost = new CohostKeeper({
+      state: () => this.state,
+      now: () => this.now(),
+      link: pid => {
+        const e = this.entries.get(pid);
+        return e?.conn ? { sealed: e.conn.sealed === true, reads: e.reads ?? {} } : null;
+      },
+      commit: (body, audit) => { this.commit(body, null, audit); },
+      send: (pid, msg) => {
+        const c = this.entries.get(pid)?.conn;
+        if (c) this.send(c, msg);
+      },
+      secrets: () => ({ tokens: this.tokens, ledger: this.ledger, nextSeq: this.nextSeq, entryOrder: this.entryOrder, deviceIds: this.deviceIds }),
+      hostIsNetwork: opts.hostIsNetwork ?? (() => false),
+      ...(opts.signCohost ? { sign: opts.signCohost } : {}),
+      ...(opts.cohostGraceSeconds ? { graceSeconds: opts.cohostGraceSeconds } : {}),
+    });
     if (opts.restoreFrom) {
       const r = JSON.parse(JSON.stringify(opts.restoreFrom)) as HostPersisted;
       this.state = r.state;
@@ -85,11 +152,30 @@ export class SessionHost {
       this.resumeKeys = r.resumeKeys ?? {};
       this.ledger = r.ledger;
       this.nextSeq = r.nextSeq;
+      this.entryOrder = r.entryOrder ?? Object.keys(r.state.participants);
+      this.tokenProofs = r.tokenProofs ?? {};
+      this.restorable = new Set(r.restorable ?? []);
       // No connections survive a process restart.
       for (const p of Object.values(this.state.participants)) {
         p.connected = false;
         this.entries.set(p.id, { conn: null });
       }
+    } else if (opts.takeover) {
+      const r = JSON.parse(JSON.stringify(opts.takeover)) as Replica;
+      for (const p of Object.values(r.state.participants)) {
+        p.connected = false;
+        if (p.capabilities.includes('dm')) this.restorable.add(p.id);
+        this.firstAfterTakeover.add(p.id);
+        p.capabilities = p.capabilities.filter(c => c !== 'host' && c !== 'cohost');
+        this.entries.set(p.id, { conn: null });
+      }
+      this.state = { ...r.state, revision: r.revision };
+      this.tokenProofs = r.tokenProofs;
+      this.nextSeq = r.nextSeq;
+      // a re-sent action the old room answered is answered again from these, and not applied twice
+      this.ledger = Object.fromEntries(Object.entries(r.answered).map(([id, list]) => [id, list.map(a => ({ ...a, revision: r.revision }))]));
+      this.entryOrder = r.entryOrder;
+      this.deviceIds = r.deviceIds;
     } else {
       this.state = emptyLiveState(opts.sessionId, opts.roomName ?? null, opts.maxParticipants ?? null);
     }
@@ -103,6 +189,7 @@ export class SessionHost {
   }
 
   stop(): void {
+    this.cohost.stop();
     this.server?.close();
     this.server = null;
   }
@@ -112,7 +199,9 @@ export class SessionHost {
     const caps: Capability[] = ['host', ...extra.filter(c => GRANTABLE.includes(c))];
     const token = this.tokens[id] ?? this.newToken();
     this.tokens[id] = token;
+    delete this.tokenProofs[id];
     this.entries.set(id, this.entries.get(id) ?? { conn: null });
+    if (!this.entryOrder.includes(id)) this.entryOrder.unshift(id);
     const existing = this.state.participants[id];
     const participant: PublicParticipant = {
       id, nickname, capabilities: caps, connected: existing?.connected ?? false,
@@ -141,6 +230,7 @@ export class SessionHost {
   toPersisted(): HostPersisted {
     return JSON.parse(JSON.stringify({
       state: this.state, tokens: this.tokens, resumeKeys: this.resumeKeys, ledger: this.ledger, nextSeq: this.nextSeq,
+      entryOrder: this.entryOrder, tokenProofs: this.tokenProofs, restorable: [...this.restorable],
     })) as HostPersisted;
   }
 
@@ -167,6 +257,7 @@ export class SessionHost {
       this.commit({ t: 'participant_upsert', participant: { ...p, connected: false } }, pid,
         { kind: 'participant', text: `${p.nickname} disconnected`, scope: 'all' });
     }
+    this.cohost.apply();
   }
 
   private onFrame(conn: Connection, frame: string): void {
@@ -176,7 +267,7 @@ export class SessionHost {
       return;
     }
     // Unauthenticated, pre-hello — never registers a participant or grants anything.
-    if (msg.type === 'peek') { this.onPeek(conn); return; }
+    if (msg.type === 'peek') { this.onPeek(conn, msg); return; }
     if (msg.type === 'hello') { this.onHello(conn, msg); return; }
     const pid = this.bound.get(conn);
     if (!pid || this.entries.get(pid)?.conn !== conn) {
@@ -195,7 +286,8 @@ export class SessionHost {
   }
 
   private onHello(conn: Connection, msg: Extract<ClientMessage, { type: 'hello' }>): void {
-    if (!str(msg.participantId) || !str(msg.nickname)) {
+    const packets = readPacketTable(msg.packets);
+    if (!str(msg.participantId) || !str(msg.nickname) || packets === null || !validDeviceIdentity(msg)) {
       this.send(conn, { type: 'error', message: 'malformed hello' });
       return;
     }
@@ -207,6 +299,9 @@ export class SessionHost {
       ? msg.resumeKey : null;
 
     if (known) {
+      // in a room taken over, an old token is known only by its proof until it is seen again (CONTRACTS.md, "The takeover")
+      const byProof = !!msg.token && this.tokens[pid] === undefined && this.tokenProofs[pid] === tokenProof(msg.token);
+      if (byProof) { this.tokens[pid] = msg.token as string; delete this.tokenProofs[pid]; }
       const byToken = !!msg.token && msg.token === this.tokens[pid];
       // the app that never received its token (the welcome was lost) is let back in by its key, and given the token again
       const byResumeKey = !byToken && resumeKey !== null && this.resumeKeys[pid] === resumeKey;
@@ -219,7 +314,7 @@ export class SessionHost {
       token = this.tokens[pid];
       const old = this.entries.get(pid)?.conn;
       if (old && old !== conn) { this.bound.delete(old); old.close(); }
-      this.entries.set(pid, { conn });
+      this.entries.set(pid, { conn, reads: packets ?? {} });
       this.bound.set(conn, pid);
       // A returning participant may change what it asks for. Player is freely grantable; DM follows the
       // policy (never auto-granted over an existing DM); nothing is ever REMOVED by a hello.
@@ -264,19 +359,36 @@ export class SessionHost {
         characterId: typeof msg.characterId === 'string' ? msg.characterId : null,
         ...(requestedDm ? { requestedDm: true } : {}),
       };
-      this.entries.set(pid, { conn });
+      this.entries.set(pid, { conn, reads: packets ?? {} });
       this.bound.set(conn, pid);
+      this.entryOrder.push(pid);
       this.commit({ t: 'participant_upsert', participant }, pid,
         { kind: 'participant', text: `${msg.nickname} joined`, scope: 'all' }, conn);
     }
+    if (typeof msg.deviceId === 'string') this.deviceIds[pid] = msg.deviceId;
 
     const me = this.state.participants[pid];
+    // a device key new to the room: kept for the DM's view, and each connected DM is sent it in a fresh snapshot (CONTRACTS.md, decision 3)
+    const key = typeof msg.devicePublicKey === 'string' ? msg.devicePublicKey : null;
+    const newKey = key !== null && this.state.devices?.[pid] !== key;
+    if (newKey) this.state = { ...this.state, devices: { ...(this.state.devices ?? {}), [pid]: key } };
+    // actions that arrived ahead of a missing one on an earlier connection: the app sends again whatever was never answered
+    delete this.held[pid];
     this.send(conn, {
       type: 'welcome', participantId: pid, token, capabilities: me.capabilities,
       sessionId: this.state.sessionId, revision: this.state.revision,
       view: projectState(this.state, this.viewerOf(pid)),
+      // a peer that reads packet tables is told where this room's numbering of its actions stands, so it goes on from there
+      ...(packets ? { packets: PACKETS_THIS_APP_READS, nextSeq: this.nextSeq[pid] ?? 1 } : {}),
     });
+    if (newKey) {
+      for (const [other, p] of Object.entries(this.state.participants)) {
+        if (other !== pid && p.capabilities.includes('dm') && this.entries.get(other)?.conn) this.sendSnapshot(other);
+      }
+    }
     this.persistNow();
+    this.cohost.welcomed(pid);
+    this.cohost.apply();
   }
 
   /** Answers a room-info query without registering a participant — see ClientMessage's 'peek'. */
@@ -284,7 +396,8 @@ export class SessionHost {
     return Object.values(this.state.participants).filter(p => p.connected).length;
   }
 
-  private onPeek(conn: Connection): void {
+  private onPeek(conn: Connection, msg: Extract<ClientMessage, { type: 'peek' }>): void {
+    const reads = readPacketTable(msg.packets);
     const host = Object.values(this.state.participants).find(p => p.capabilities.includes('host'));
     this.send(conn, {
       type: 'peek_result',
@@ -299,6 +412,7 @@ export class SessionHost {
       // which is what "approval required" means to a prospective joiner.
       dmApprovalRequired: this.dmPolicy !== 'auto-first',
       ended: this.state.ended,
+      ...(reads ? { packets: PACKETS_THIS_APP_READS } : {}),   // a peek with a malformed table is answered as an old peek
     });
   }
 
@@ -319,7 +433,7 @@ export class SessionHost {
 
   private commit(
     body: LiveEventBody, actorId: ParticipantId | null,
-    audit: { kind: string; text: string; scope: AuditEntry['scope']; participantIds?: ParticipantId[]; refId?: string } | null,
+    audit: Audit | null,
     exceptConn?: Connection,
   ): LiveEvent {
     const revision = this.state.revision + 1;
@@ -341,7 +455,53 @@ export class SessionHost {
   }
 
   private persistNow(): void {
+    this.cohost.changed();
     this.persist?.(this.toPersisted());
+  }
+
+  /** The last co-host this room announced, kept after it is gone (an old host looks there for its room taken over). */
+  lastCohost(): CohostKeeper['lastAnnounced'] {
+    return this.cohost.lastAnnounced;
+  }
+
+  /** This device's own token in its room (an old host joins the room taken over with it; the new room knows it by its proof). */
+  tokenOf(pid: ParticipantId): string | undefined {
+    return this.tokens[pid];
+  }
+
+  /** Connected participants other than the host itself. */
+  connectedGuests(): number {
+    return Object.values(this.state.participants).filter(p => p.connected && !p.capabilities.includes('host')).length;
+  }
+
+  /** Whether a participant could be made co-host now (the host screen's "Make co-host"). */
+  cohostEligible(pid: ParticipantId): boolean {
+    return this.cohost.eligible(pid);
+  }
+
+  /** What the room does each second while anyone is ready to take over (tests call it with their own clock). */
+  tickCohost(): void {
+    this.cohost.tick();
+  }
+
+  /** dm.restore (CONTRACTS.md, "The takeover", point 5): in a room taken over, a DM of the old room puts back, once, the fights and
+   *  effects a player's device never had in full (readRestore says what and why). A state some view cannot be made from is refused: it
+   *  would break the room for everyone, and stay broken in what the room keeps. */
+  private restore(pid: ParticipantId, given: unknown, done: (status: OpResult['status'], reason?: string) => OpResult): OpResult {
+    if (!this.restorable.has(pid)) return done('rejected', 'not-restorable');
+    const parts = readRestore(given, this.state.sessionId);
+    if (!parts) return done('rejected', 'malformed');
+    const next: LiveState = { ...this.state, ...parts, revision: this.state.revision + 1 };
+    try {
+      for (const p of [...Object.values(next.participants), { id: '', capabilities: [] as Capability[] }]) projectState(next, { id: p.id, capabilities: p.capabilities });
+    } catch {
+      return done('rejected', 'malformed');
+    }
+    this.restorable.delete(pid);
+    this.state = next;
+    this.persistNow();
+    this.ops.resyncAll();   // each sees only its own view
+    return done('applied');
   }
 
   // ── Ops ────────────────────────────────────────────────────────────────────
@@ -357,13 +517,24 @@ export class SessionHost {
       this.send(conn, { type: 'result', result: { ...dup, duplicate: true } });
       return;
     }
-    const expected = this.nextSeq[pid] ?? 1;
+    let expected = this.nextSeq[pid] ?? 1;
+    // the replica can be a second behind: the numbers before a participant's first new action were answered by the old room and will
+    // not come, so the room goes on from it (by at most 8) instead of holding it for good
+    if (this.firstAfterTakeover.delete(pid) && op.seq > expected && op.seq - expected <= TAKEOVER_SKIP) {
+      expected = op.seq;
+      this.nextSeq[pid] = op.seq;
+    }
     if (op.seq < expected) {
       // A different opId reusing a consumed sequence number, or a ledger eviction.
       this.send(conn, { type: 'result', result: { opId: op.opId, status: 'rejected', reason: 'sequence-consumed', revision: this.state.revision } });
       return;
     }
     if (op.seq > expected) {
+      // held until the ones before it arrive, but only a few: on one connection frames come in order, so a number far ahead is not a late neighbour
+      if (op.seq - expected > MAX_OPS_HELD_AHEAD) {
+        this.send(conn, { type: 'result', result: { opId: op.opId, status: 'rejected', reason: 'sequence-gap', revision: this.state.revision } });
+        return;
+      }
       (this.held[pid] ??= new Map()).set(op.seq, op);      // wait for the gap to fill
       return;
     }
@@ -391,6 +562,19 @@ export class SessionHost {
     this.persistNow();
     const live = this.entries.get(pid)?.conn;
     this.send(live ?? conn, { type: 'result', result });
+    this.cohost.apply();
+  }
+
+  /** dm.send_prep (decision 3 of 2026-11-25, the desktop's CONTRACTS.md): the sealed prep goes to its target's connection and the room
+   *  keeps nothing of it: no state, no event, no audit line, nothing persisted. */
+  private relayPrep(pid: ParticipantId, body: Extract<OpBody, { kind: 'dm.send_prep' }>, done: (status: OpResult['status'], reason?: string) => OpResult): OpResult {
+    if (!str(body.to) || typeof body.sealed !== 'string' || body.sealed.length === 0 || body.sealed.length > MAX_PREP_BOX_CHARS) return done('rejected', 'malformed');
+    if (!this.state.participants[body.to]) return done('rejected', 'unknown-participant');
+    const target = this.entries.get(body.to);
+    if (!target?.conn) return done('rejected', 'not-connected');
+    if ((target.reads?.prep ?? 0) < 1) return done('rejected', 'prep-not-read');
+    this.send(target.conn, { type: 'prep', format: 1, from: pid, sealed: body.sealed });
+    return done('applied');
   }
 
   private execute(pid: ParticipantId, op: Op): OpResult {
@@ -404,606 +588,91 @@ export class SessionHost {
     if (this.state.ended) return done('rejected', 'session-ended');
 
     switch (body.kind) {
-      case 'dm.select_campaign': {
-        const p = body.policy;
-        if (!isObj(p) || !str(p.campaignId) || !str(p.name) || !Array.isArray(p.bannedPackIds)
-          || !Array.isArray(p.bannedSubclassIds) || !Array.isArray(p.requiredPacks)) return done('rejected', 'malformed');
-        this.commit({ t: 'campaign_linked', policy: p }, pid,
-          { kind: 'campaign', text: `Campaign "${p.name}" linked`, scope: 'all' });
-        return done('applied');
-      }
-
-      case 'dm.activate_encounter': {
-        const e = body.encounter;
-        if (!isObj(e) || !str(e.id) || !str(e.name) || !Array.isArray(e.combatants)) return done('rejected', 'malformed');
-        if (this.state.encounters[e.id]) return done('rejected', 'encounter-exists');
-        const enc: LiveEncounter = {
-          id: e.id, name: e.name, active: true,
-          // Respects the per-combatant visibility the input actually carries (CampaignPrep's
-          // configurable "default for new monsters" — DM_SCREEN_SPEC.md item 11 — resolved on the
-          // DM's device by prep.ts's toLiveEncounterInput) rather than silently forcing Standard
-          // regardless of what was requested; a malformed visibility object still falls back
-          // safely instead of rejecting the whole encounter over one bad field.
-          combatants: e.combatants.map(c => ({
-            id: String(c.id), name: String(c.name),
-            hpState: c.hpState === 'down' || c.hpState === 'bloodied' ? c.hpState : 'healthy',
-            visibility: validMonsterVisibility(c.visibility) ? c.visibility : { ...STANDARD_MONSTER_VISIBILITY },
-            ...(typeof c.ac === 'number' ? { ac: c.ac } : {}),
-          })),
-          turnOrder: [], currentTurnIndex: null, round: 1,
-        };
-        this.commit({ t: 'encounter_activated', encounter: enc }, pid,
-          { kind: 'encounter', text: `Encounter "${enc.name}" started`, scope: 'all', refId: enc.id });
-        return done('applied');
-      }
-
-      case 'dm.end_encounter': {
-        const enc = this.state.encounters[body.encounterId];
-        if (!enc || !enc.active) return done('rejected', 'no-active-encounter');
-        this.commit({ t: 'encounter_ended', encounterId: enc.id }, pid,
-          { kind: 'encounter', text: `Encounter "${enc.name}" ended`, scope: 'all', refId: enc.id });
-        return done('applied');
-      }
-
-      case 'dm.set_turn_order': {
-        const enc = this.state.encounters[body.encounterId];
-        if (!enc || !enc.active) return done('rejected', 'no-active-encounter');
-        const order = body.order;
-        if (!Array.isArray(order) || order.length === 0 || !order.every((id: unknown) => typeof id === 'string')) {
-          return done('rejected', 'malformed');
-        }
-        if (new Set(order).size !== order.length) return done('rejected', 'duplicate-entry');
-        const combatantIds = new Set(enc.combatants.map(c => c.id));
-        if (!order.every(id => combatantIds.has(id) || !!this.state.participants[id])) return done('rejected', 'unknown-entry');
-        this.commit({ t: 'turn_order_set', encounterId: enc.id, order }, pid,
-          { kind: 'encounter', text: `Turn order set for "${enc.name}"`, scope: 'all', refId: enc.id });
-        return done('applied');
-      }
-
+      case 'dm.activate_encounter':
+      case 'dm.end_encounter':
+      case 'dm.set_turn_order':
       case 'dm.next_turn':
-      case 'dm.previous_turn': {
-        const enc = this.state.encounters[body.encounterId];
-        if (!enc || !enc.active) return done('rejected', 'no-active-encounter');
-        if (enc.turnOrder.length === 0) return done('rejected', 'no-turn-order');
-        const forward = body.kind === 'dm.next_turn';
-        let idx = enc.currentTurnIndex;
-        let round = enc.round;
-        if (idx === null) {
-          idx = forward ? 0 : enc.turnOrder.length - 1;
-        } else if (forward) {
-          idx += 1;
-          if (idx >= enc.turnOrder.length) { idx = 0; round += 1; }
-        } else {
-          idx -= 1;
-          if (idx < 0) { idx = enc.turnOrder.length - 1; round = Math.max(1, round - 1); }
-        }
-        this.commit({ t: 'turn_advanced', encounterId: enc.id, currentTurnIndex: idx, round }, pid,
-          { kind: 'encounter', text: `Round ${round}, turn ${idx + 1}/${enc.turnOrder.length} in "${enc.name}"`, scope: 'all', refId: enc.id });
+      case 'dm.previous_turn':
+      case 'dm.add_combatant':
+      case 'dm.remove_combatant':
+      case 'dm.set_combatant_hp':
+      case 'dm.set_combatant_exact_hp':
+      case 'dm.set_combatant_conditions':
+      case 'dm.set_combatant_resources':
+      case 'dm.set_combatant_visibility':
+        return encounterOp(this.ops, pid, body, done);
+
+      case 'dm.apply_effect':
+      case 'dm.mark_due':
+      case 'dm.tick_rounds':
+      case 'dm.end_effect':
+      case 'dm.convert_effect_visibility':
+      case 'dm.add_effect_target':
+        return effectOp(this.ops, pid, body, done);
+
+      case 'dm.request_change':
+      case 'dm.cancel_request':
+      case 'player.respond':
+        return changeRequestOp(this.ops, pid, actor, body, done);
+
+      case 'dm.grant_reward':
+      case 'dm.cancel_reward':
+      case 'player.respond_reward':
+        return rewardOp(this.ops, pid, actor, body, done);
+
+      case 'player.report_character':
+      case 'player.set_persona':
+        return characterOp(this.ops, pid, body, done);
+
+      case 'dm.select_campaign':
+      case 'dm.unlink_campaign':
+      case 'player.suggest_rule':
+      case 'dm.resolve_rule_suggestion':
+        return campaignOp(this.ops, pid, body, done);
+
+      case 'dm.send_prep':
+        return this.relayPrep(pid, body, done);
+
+      // nothing goes into the room's history but a change of co-host
+      case 'cohost.ready':
+        return this.cohost.ready(pid, body) === 'malformed' ? done('rejected', 'malformed') : done('applied');
+      case 'cohost.unready':
+        this.cohost.unready(pid);
         return done('applied');
-      }
 
-      case 'dm.add_combatant': {
-        const enc = this.state.encounters[body.encounterId];
-        if (!enc || !enc.active) return done('rejected', 'no-active-encounter');
-        const c = body.combatant;
-        if (!isObj(c) || !str(c.id) || !str(c.name)) return done('rejected', 'malformed');
-        if (enc.combatants.some(x => x.id === c.id)) return done('rejected', 'combatant-exists');
-        // A monster added mid-encounter gets the campaign's configured default too (DM_SCREEN_
-        // SPEC.md item 11), same as one present when the encounter activated.
-        const defaultPreset = this.state.campaign?.monsterHpVisibilityDefault ?? 'standard';
-        const combatant = {
-          id: c.id, name: c.name,
-          hpState: c.hpState === 'down' || c.hpState === 'bloodied' ? c.hpState : 'healthy' as const,
-          visibility: { ...MONSTER_VISIBILITY_PRESETS[defaultPreset] },
-          ...(typeof c.ac === 'number' ? { ac: c.ac } : {}),
-        };
-        this.commit({ t: 'combatant_added', encounterId: enc.id, combatant }, pid,
-          { kind: 'encounter', text: `${publicCombatantName(combatant)} joined "${enc.name}"`, scope: 'all', refId: enc.id });
-        return done('applied');
-      }
-
-      case 'dm.remove_combatant': {
-        const enc = this.state.encounters[body.encounterId];
-        if (!enc || !enc.active) return done('rejected', 'no-active-encounter');
-        const target = enc.combatants.find(c => c.id === body.combatantId);
-        if (!target) return done('rejected', 'unknown-combatant');
-        this.commit({ t: 'combatant_removed', encounterId: enc.id, combatantId: target.id }, pid,
-          { kind: 'encounter', text: `${publicCombatantName(target)} left "${enc.name}"`, scope: 'all', refId: enc.id });
-        return done('applied');
-      }
-
-      case 'dm.set_combatant_hp': {
-        const enc = this.state.encounters[body.encounterId];
-        if (!enc || !enc.active) return done('rejected', 'no-active-encounter');
-        const target = enc.combatants.find(c => c.id === body.combatantId);
-        if (!target) return done('rejected', 'unknown-combatant');
-        if (body.hpState !== 'healthy' && body.hpState !== 'bloodied' && body.hpState !== 'down') return done('rejected', 'malformed');
-        this.commit({ t: 'combatant_hp_state_set', encounterId: enc.id, combatantId: target.id, hpState: body.hpState }, pid,
-          { kind: 'encounter', text: `${publicCombatantName(target)} is now ${body.hpState}`, scope: 'all', refId: enc.id });
-        return done('applied');
-      }
-
-      case 'dm.set_combatant_exact_hp': {
-        const enc = this.state.encounters[body.encounterId];
-        if (!enc || !enc.active) return done('rejected', 'no-active-encounter');
-        const target = enc.combatants.find(c => c.id === body.combatantId);
-        if (!target) return done('rejected', 'unknown-combatant');
-        if (!int(body.current) || !int(body.max) || body.current < 0 || body.max < 1 || body.current > body.max) return done('rejected', 'malformed');
-        this.commit({ t: 'combatant_exact_hp_set', encounterId: enc.id, combatantId: target.id, current: body.current, max: body.max }, pid,
-          { kind: 'encounter', text: `${target.name}'s exact HP set to ${body.current}/${body.max}`, scope: 'dm', refId: enc.id });
-        return done('applied');
-      }
-
-      case 'dm.set_combatant_conditions': {
-        const enc = this.state.encounters[body.encounterId];
-        if (!enc || !enc.active) return done('rejected', 'no-active-encounter');
-        const target = enc.combatants.find(c => c.id === body.combatantId);
-        if (!target) return done('rejected', 'unknown-combatant');
-        if (!Array.isArray(body.conditions) || body.conditions.length > 20 || !body.conditions.every(c => str(c))) return done('rejected', 'malformed');
-        this.commit({ t: 'combatant_conditions_set', encounterId: enc.id, combatantId: target.id, conditions: body.conditions }, pid,
-          { kind: 'encounter', text: `${target.name}'s conditions updated`, scope: 'dm', refId: enc.id });
-        return done('applied');
-      }
-
-      case 'dm.set_combatant_resources': {
-        const enc = this.state.encounters[body.encounterId];
-        if (!enc || !enc.active) return done('rejected', 'no-active-encounter');
-        const target = enc.combatants.find(c => c.id === body.combatantId);
-        if (!target) return done('rejected', 'unknown-combatant');
-        if (!Array.isArray(body.resources) || body.resources.length > 20 || !body.resources.every(r =>
-          isObj(r) && str(r.id) && str(r.name) && int(r.current) && int(r.maximum)
-          && r.current >= 0 && r.maximum >= 1 && r.current <= r.maximum)) {
-          return done('rejected', 'malformed');
-        }
-        this.commit({ t: 'combatant_resources_set', encounterId: enc.id, combatantId: target.id, resources: body.resources }, pid,
-          { kind: 'encounter', text: `${target.name}'s resources updated`, scope: 'dm', refId: enc.id });
-        return done('applied');
-      }
-
-      case 'dm.set_combatant_visibility': {
-        const enc = this.state.encounters[body.encounterId];
-        if (!enc || !enc.active) return done('rejected', 'no-active-encounter');
-        const target = enc.combatants.find(c => c.id === body.combatantId);
-        if (!target) return done('rejected', 'unknown-combatant');
-        if (!validMonsterVisibility(body.visibility)) return done('rejected', 'malformed');
-        const visibility: MonsterVisibility = { ...body.visibility };
-        this.commit({ t: 'combatant_visibility_set', encounterId: enc.id, combatantId: target.id, visibility }, pid,
-          { kind: 'encounter', text: `${target.name}'s visibility changed`, scope: 'dm', refId: enc.id });
-        // The event alone only carries the new flags, not whatever field values just became
-        // newly visible (or need to stop being shown) — a Player's replica never stored a
-        // gated field's value while it was hidden, and hiding it again doesn't erase a value
-        // already known from before. A full resync brings every connected viewer back in line
-        // with "what SHOULD currently be visible," correct in both directions.
-        for (const [otherId, entry] of this.entries) {
-          if (entry.conn) this.sendSnapshot(otherId);
-        }
-        return done('applied');
-      }
-
-      case 'dm.apply_effect': return this.applyEffect(pid, op, body);
-
-      case 'dm.mark_due': {
-        const hit = this.findApp(body.applicationId);
-        if (!hit || hit.app.state !== 'ACTIVE') return done('rejected', 'not-active');
-        this.commit({ t: 'applications_due', applicationIds: [hit.app.id] }, pid,
-          this.effectAudit(hit.def, [hit.app.targetId], 'is due to end', 'effect_due'));
-        return done('applied');
-      }
-
-      case 'dm.tick_rounds': {
-        if (!int(body.rounds) || body.rounds < 1 || body.rounds > 1000) return done('rejected', 'malformed');
-        const ticked: { applicationId: string; remaining: number }[] = [];
-        const due: string[] = [];
-        for (const eff of Object.values(this.state.effects)) {
-          for (const app of Object.values(eff.applications)) {
-            if (app.state !== 'ACTIVE' || app.remaining === null) continue;
-            const remaining = Math.max(0, app.remaining - body.rounds);
-            ticked.push({ applicationId: app.id, remaining });
-            if (remaining === 0) due.push(app.id);
-          }
-        }
-        if (ticked.length === 0) return done('rejected', 'nothing-to-tick');
-        this.commit({ t: 'applications_due', applicationIds: due, ticked }, pid,
-          { kind: 'effect_tick', text: `${body.rounds} round(s) passed; ${due.length} effect(s) due to end`, scope: 'dm' });
-        return done('applied');
-      }
-
-      case 'dm.end_effect': {
-        const eff = this.state.effects[body.effectId];
-        if (!eff) return done('rejected', 'unknown-effect');
-        let ids: string[];
-        if (body.applicationId !== undefined) {
-          const app = eff.applications[body.applicationId];
-          if (!app) return done('rejected', 'unknown-application');
-          if (app.state === 'ENDED') return done('rejected', 'already-ended');
-          ids = [app.id];
-        } else {
-          ids = Object.values(eff.applications).filter(a => a.state !== 'ENDED').map(a => a.id);
-          if (ids.length === 0) return done('rejected', 'already-ended');
-        }
-        const targets = ids.map(id => eff.applications[id].targetId);
-        this.commit({ t: 'applications_ended', applicationIds: ids }, pid,
-          this.effectAudit(eff.definition, targets, ids.length === Object.keys(eff.applications).length ? 'ended for everyone' : 'ended', 'effect_end'));
-        return done('applied');
-      }
-
-      case 'dm.request_change': return this.requestChange(pid, op, body);
-
-      case 'dm.cancel_request': {
-        const r = this.state.requests[body.requestId];
-        if (!r) return done('rejected', 'unknown-request');
-        if (r.status !== 'PENDING') return done('rejected', 'already-resolved');
-        this.commit({ t: 'request_resolved', requestId: r.id, status: 'CANCELLED', finalApplied: null, playerModified: null, acknowledgedStale: false }, pid,
-          { kind: 'request', text: `DM cancelled request "${r.label}"`, scope: 'participants', participantIds: [r.targetId], refId: r.id });
-        return done('applied');
-      }
-
-      case 'player.respond': return this.respond(pid, actor, op, body);
-
-      case 'player.report_character': {
-        if (!str(body.characterId) || !int(body.revision) || body.revision < 0 || !isObj(body.summary)) return done('rejected', 'malformed');
-        const s = body.summary;
-        if (!str(s.name) || typeof s.hp !== 'number' || typeof s.maxHp !== 'number' || typeof s.ac !== 'number') return done('rejected', 'malformed');
-        if (body.vitals !== undefined && !validVitals(body.vitals)) return done('rejected', 'malformed');
-        const prev = this.state.characters[pid];
-        if (prev && (body.revision < prev.revision)) return done('rejected', 'stale-report');
-        if (prev && prev.revision === body.revision && prev.characterId === body.characterId
-          && JSON.stringify(prev.summary) === JSON.stringify(body.summary)
-          && JSON.stringify(prev.vitals) === JSON.stringify(body.vitals)) return done('applied', 'no-op');
-        const character: ReportedCharacter = {
-          participantId: pid, characterId: body.characterId, revision: body.revision,
-          summary: { name: s.name, hp: s.hp, maxHp: s.maxHp, ac: s.ac },
-          // Preserve an existing persona across an ordinary character report (HP changing, etc.)
-          // — this op has nothing to do with Public Persona, so it must never silently clear one.
-          ...(prev?.persona ? { persona: prev.persona } : {}),
-          ...(body.vitals ? { vitals: body.vitals } : {}),
-        };
-        this.commit({ t: 'character_reported', character }, pid, null);
-        return done('applied');
-      }
-
-      case 'player.set_persona': {
-        const prev = this.state.characters[pid];
-        if (!prev) return done('rejected', 'no-character-reported');
-        const p = body.persona;
-        if (!isObj(p) || typeof p.enabled !== 'boolean' || !str(p.name)
-          || typeof p.hp !== 'number' || typeof p.maxHp !== 'number' || typeof p.ac !== 'number') {
-          return done('rejected', 'malformed');
-        }
-        const persona: PublicPersona = { enabled: p.enabled, name: p.name, hp: p.hp, maxHp: p.maxHp, ac: p.ac };
-        this.commit({ t: 'persona_set', participantId: pid, persona }, pid, null);
-        return done('applied');
-      }
-
-      case 'player.suggest_rule': {
-        // DM_SCREEN_SPEC.md item 11's "rule suggestions enabled" toggle — ENFORCED (default true:
-        // a campaign linked before this field existed, or with no campaign at all, still allows it).
-        if (this.state.campaign?.ruleSuggestionsEnabled === false) return done('rejected', 'rule-suggestions-disabled');
-        if (!str(body.suggestionId) || !str(body.rule) || !str(body.proposedValue)) return done('rejected', 'malformed');
-        if (typeof body.note !== 'string' || body.note.length > 2000) return done('rejected', 'malformed');
-        if (this.state.ruleSuggestions[body.suggestionId]) return done('rejected', 'suggestion-exists');
-        const suggestion: RuleSuggestion = {
-          id: body.suggestionId, playerId: pid, rule: body.rule, proposedValue: body.proposedValue, note: body.note,
-          status: 'PENDING', dmResponse: null,
-          createdAtRevision: this.state.revision + 1, resolvedAtRevision: null,
-        };
-        this.commit({ t: 'rule_suggestion_created', suggestion }, pid,
-          { kind: 'rule_suggestion', text: `${this.nick(pid)} suggested a rule change: "${suggestion.rule}"`, scope: 'participants', participantIds: [pid] });
-        return done('applied');
-      }
-
-      case 'dm.resolve_rule_suggestion': {
-        const sug = this.state.ruleSuggestions[body.suggestionId];
-        if (!sug) return done('rejected', 'unknown-suggestion');
-        if (sug.status !== 'PENDING') return done('rejected', 'already-resolved');
-        if (body.decision !== 'accept' && body.decision !== 'modify' && body.decision !== 'reject') return done('rejected', 'malformed');
-        if (body.decision === 'modify' && !str(body.dmResponse)) return done('rejected', 'malformed');
-        const status: RuleSuggestionStatus = body.decision === 'accept' ? 'ACCEPTED' : body.decision === 'modify' ? 'MODIFIED' : 'REJECTED';
-        const dmResponse = body.decision === 'modify' ? body.dmResponse! : null;
-        this.commit({ t: 'rule_suggestion_resolved', suggestionId: sug.id, status, dmResponse }, pid,
-          { kind: 'rule_suggestion', text: `DM ${body.decision === 'accept' ? 'accepted' : body.decision === 'modify' ? 'modified' : 'rejected'} "${sug.rule}"`, scope: 'participants', participantIds: [sug.playerId] });
-        return done('applied');
-      }
-
-      case 'dm.grant_reward': {
-        if (!str(body.rewardId) || !str(body.targetId) || !rewardKind(body.rewardKind) || !str(body.label)) return done('rejected', 'malformed');
-        if (body.description !== undefined && !optStr(body.description)) return done('rejected', 'malformed');
-        if (body.tierTrack !== undefined && body.tierTrack !== null && !str(body.tierTrack)) return done('rejected', 'malformed');
-        if (this.state.rewards[body.rewardId]) return done('rejected', 'reward-exists');
-        const target = this.state.participants[body.targetId];
-        if (!target || !target.capabilities.includes('player')) return done('rejected', 'unknown-target');
-        const reward: Reward = {
-          id: body.rewardId, requesterId: pid, targetId: body.targetId, kind: body.rewardKind,
-          label: body.label, description: body.description ?? null, tierTrack: body.tierTrack ?? null,
-          status: 'PENDING', playerNote: null, supersededBy: null,
-          createdAtRevision: this.state.revision + 1, resolvedAtRevision: null,
-        };
-        this.commit({ t: 'reward_granted', reward }, pid,
-          { kind: 'reward', text: `DM granted ${this.nick(target.id)} a reward: "${reward.label}"`, scope: 'participants', participantIds: [target.id], refId: reward.id });
-        // DM_SCREEN_SPEC.md item 13's "applies immediately" branch of the Permanent DM Rewards
-        // policy (item 11) — ENFORCED, closing the gap Reward's own doc comment in types.ts
-        // explicitly named ("this wire format doesn't carry [a policy field]... disclosed, not
-        // silently assumed"). Default false (require Player approval, the PENDING status above).
-        if (this.state.campaign?.permanentRewardsAutomatic === true) {
-          const audienceScope = { scope: 'participants' as const, participantIds: [target.id], refId: reward.id };
-          this.commit({ t: 'reward_resolved', rewardId: reward.id, status: 'ACCEPTED', playerNote: null }, pid,
-            { kind: 'reward', text: `"${reward.label}" applied automatically (campaign policy)`, ...audienceScope });
-          this.supersedePriorTier(reward, pid, audienceScope);
-        }
-        return done('applied');
-      }
-
-      case 'dm.cancel_reward': {
-        const r = this.state.rewards[body.rewardId];
-        if (!r) return done('rejected', 'unknown-reward');
-        if (r.status !== 'PENDING') return done('rejected', 'already-resolved');
-        this.commit({ t: 'reward_resolved', rewardId: r.id, status: 'CANCELLED', playerNote: null }, pid,
-          { kind: 'reward', text: `DM withdrew the reward "${r.label}"`, scope: 'participants', participantIds: [r.targetId], refId: r.id });
-        return done('applied');
-      }
-
-      case 'player.respond_reward': return this.respondReward(pid, actor, op, body);
-
-      case 'dm.add_session_log': {
-        if (!str(body.entryId) || !sessionLogKind(body.logKind) || !logText(body.text)) return done('rejected', 'malformed');
-        if (this.state.sessionLog.some(e => e.id === body.entryId)) return done('rejected', 'entry-exists');
-        const entry: SessionLogEntry = {
-          id: body.entryId, kind: body.logKind, text: body.text, actorId: pid,
-          at: this.now(), createdAtRevision: this.state.revision + 1,
-        };
-        // No audit scope entitles a Host-only viewer to this ('session_log' isn't in HOST_AUDIT_
-        // KINDS) — matches sessionLog itself being withheld from that level in state.ts.
-        this.commit({ t: 'session_log_added', entry }, pid, { kind: 'session_log', text: `Session log: ${entry.text}`, scope: 'all' });
-        return done('applied');
-      }
-
-      case 'dm.convert_effect_visibility': {
-        const eff = this.state.effects[body.effectId];
-        if (!eff) return done('rejected', 'unknown-effect');
-        if (body.visibility !== 'public' && body.visibility !== 'target' && body.visibility !== 'secret') return done('rejected', 'bad-visibility');
-        const id = body.identity;
-        if (!isObj(id) || !optStr(id.name) || !optStr(id.description) || !optStr(id.source)) return done('rejected', 'malformed');
-        if (body.visibility === 'secret' && (id.name !== null || id.description !== null || id.source !== null)) {
-          return done('rejected', 'secret-metadata-not-allowed');
-        }
-        if (body.visibility !== 'secret' && id.name === null) return done('rejected', 'malformed');
-        this.commit({ t: 'effect_visibility_converted', effectId: eff.definition.id, visibility: body.visibility, name: id.name, description: id.description, source: id.source }, pid,
-          { kind: 'effect_convert', text: `${id.name ?? eff.definition.id} is now ${body.visibility}`, scope: 'dm', refId: eff.definition.id });
-        // Converting visibility can change WHO is entitled to see this effect at all (e.g. public
-        // -> secret means non-targets must stop seeing it entirely; secret -> public means
-        // everyone should start seeing identity they never had) — a narrow event can't express
-        // that for a replica that has nothing, or too much, already. Full resync for everyone,
-        // same fix as dm.set_combatant_visibility above.
-        for (const [otherId, entry] of this.entries) {
-          if (entry.conn) this.sendSnapshot(otherId);
-        }
-        return done('applied');
-      }
-
-      case 'dm.unlink_campaign': {
-        if (!this.state.campaign) return done('rejected', 'no-campaign-linked');
-        const name = this.state.campaign.name;
-        this.commit({ t: 'campaign_unlinked' }, pid, { kind: 'campaign', text: `Campaign "${name}" unlinked from this room`, scope: 'all' });
-        return done('applied');
-      }
-
-      case 'dm.add_effect_target': {
-        const eff = this.state.effects[body.effectId];
-        if (!eff) return done('rejected', 'unknown-effect');
-        const target = this.state.participants[body.targetId];
-        if (!target || !target.capabilities.includes('player')) return done('rejected', 'unknown-target');
-        const already = Object.values(eff.applications).some(a => a.targetId === body.targetId && a.state !== 'ENDED');
-        if (already) return done('rejected', 'already-targeted');
-        const def = eff.definition;
-        const application: EffectApplication = {
-          id: `${def.id}:${body.targetId}`, effectId: def.id, targetId: body.targetId, state: 'ACTIVE',
-          remaining: def.duration.unit === 'rounds' ? def.duration.remaining : null,
-          appliedAtRevision: this.state.revision + 1, endedAtRevision: null,
-        };
-        this.commit({ t: 'effect_target_added', effectId: def.id, application }, pid,
-          this.effectAudit(def, [body.targetId], 'added as a target of', 'effect_apply'));
-        // The added target may never have seen this effect before (e.g. a 'target'-visibility
-        // effect they weren't originally part of) — their replica would have nothing to attach
-        // the new application to from the narrow event alone. A full resync is cheap and correct
-        // regardless; same lesson as Monster Visibility's dm.set_combatant_visibility.
-        this.sendSnapshot(body.targetId);
-        return done('applied');
-      }
+      case 'dm.restore':
+        return this.restore(pid, body.state, done);
 
       case 'host.assign_capabilities': {
         const target = this.state.participants[body.participantId];
-        if (!target) return done('rejected', 'unknown-participant');
+        const choosesCohost = Array.isArray(body.capabilities) && (body.capabilities as unknown[]).includes('cohost');
         const wanted = sanitizeRequested(body.capabilities);
-        const caps: Capability[] = [...(target.capabilities.includes('host') ? ['host' as Capability] : []), ...wanted];
-        const next: PublicParticipant = { ...target, capabilities: caps };
-        delete next.requestedDm;
-        this.commit({ t: 'participant_upsert', participant: next }, pid,
-          { kind: 'roles', text: `${target.nickname} is now ${caps.join(' + ') || 'observer'}`, scope: 'all' });
-        this.sendSnapshot(target.id);          // their view level may have changed
-        return done('applied');
+        const roles = target?.capabilities.filter(c => GRANTABLE.includes(c)) ?? [];
+        // choosing the co-host alone changes no role, so it adds no "is now" line
+        const rolesSame = !!target && !target.requestedDm && roles.length === wanted.length && wanted.every(c => roles.includes(c));
+        const result = choosesCohost && rolesSame ? done('applied') : roomOp(this.ops, pid, body, done);
+        if (choosesCohost && result.status === 'applied') this.cohost.choice = body.participantId;
+        return result;
       }
 
-      case 'host.end_session': {
-        this.commit({ t: 'session_ended' }, pid, { kind: 'session', text: 'Session ended', scope: 'all' });
-        return done('applied');
-      }
+      case 'dm.add_session_log':
+      case 'host.end_session':
+        return roomOp(this.ops, pid, body, done);
 
       default:
         return done('rejected', 'unknown-op');
     }
   }
+}
 
-  // ── Op helpers ─────────────────────────────────────────────────────────────
-
-  private findApp(applicationId: string): { def: EffectDefinition; app: EffectApplication } | null {
-    for (const eff of Object.values(this.state.effects)) {
-      const app = eff.applications[applicationId];
-      if (app) return { def: eff.definition, app };
-    }
-    return null;
-  }
-
-  private nick(id: ParticipantId): string {
-    return this.state.participants[id]?.nickname ?? id;
-  }
-
-  private effectAudit(def: EffectDefinition, targets: ParticipantId[], verb: string, kind: string) {
-    const names = targets.map(t => this.nick(t)).join(', ');
-    if (def.visibility === 'secret') {
-      return { kind, text: `Secret effect ${def.id} ${verb} (${names})`, scope: 'dm' as const, refId: def.id };
-    }
-    const label = def.name ?? def.id;
-    if (def.visibility === 'target') {
-      return { kind, text: `${label} ${verb} (${names})`, scope: 'participants' as const, participantIds: targets, refId: def.id };
-    }
-    return { kind, text: `${label} ${verb} (${names})`, scope: 'all' as const, refId: def.id };
-  }
-
-  private applyEffect(pid: ParticipantId, op: Op, body: Extract<OpBody, { kind: 'dm.apply_effect' }>): OpResult {
-    const done = (status: OpResult['status'], reason?: string): OpResult =>
-      ({ opId: op.opId, status, ...(reason ? { reason } : {}), revision: this.state.revision });
-    const e = body.effect;
-    if (!isObj(e) || !str(e.id) || !Array.isArray(body.targets) || body.targets.length === 0) return done('rejected', 'malformed');
-    if (this.state.effects[e.id]) return done('rejected', 'effect-exists');
-    if (e.visibility !== 'public' && e.visibility !== 'target' && e.visibility !== 'secret') return done('rejected', 'bad-visibility');
-    if (!optStr(e.name) || !optStr(e.description) || !optStr(e.source)) return done('rejected', 'malformed');
-    if (e.visibility === 'secret' && (e.name !== null || e.description !== null || e.source !== null)) {
-      return done('rejected', 'secret-metadata-not-allowed');
-    }
-    if (!Array.isArray(e.components)) return done('rejected', 'malformed');
-    for (const c of e.components) {
-      if (!isObj(c) || !STATS.includes(String(c.stat)) || c.operation !== 'add'
-        || typeof c.value !== 'number' || !Number.isFinite(c.value)) return done('rejected', 'bad-component');
-    }
-    const d = e.duration;
-    if (!isObj(d) || (d.unit !== 'manual' && d.unit !== 'rounds')) return done('rejected', 'bad-duration');
-    if (d.unit === 'rounds' && (!int(d.total) || !int(d.remaining) || d.total < 1 || d.remaining < 0 || d.remaining > d.total)) {
-      return done('rejected', 'bad-duration');
-    }
-    const targets = [...new Set(body.targets)];
-    for (const t of targets) {
-      const p = this.state.participants[t];
-      if (!p || !p.capabilities.includes('player')) return done('rejected', 'unknown-target');
-    }
-    const revision = this.state.revision + 1;
-    const definition: EffectDefinition = {
-      id: e.id, name: e.name, description: e.description, source: e.source,
-      visibility: e.visibility, components: e.components.map(c => ({ stat: c.stat, operation: c.operation, value: c.value })),
-      duration: d.unit === 'manual' ? { unit: 'manual' } : { unit: 'rounds', total: d.total, remaining: d.remaining },
-    };
-    const applications: EffectApplication[] = targets.map(t => ({
-      id: `${definition.id}:${t}`, effectId: definition.id, targetId: t, state: 'ACTIVE',
-      remaining: definition.duration.unit === 'rounds' ? definition.duration.remaining : null,
-      appliedAtRevision: revision, endedAtRevision: null,
-    }));
-    this.commit({ t: 'effect_applied', definition, applications }, pid,
-      this.effectAudit(definition, targets, 'applied', 'effect_apply'));
-    return done('applied');
-  }
-
-  private requestChange(pid: ParticipantId, op: Op, body: Extract<OpBody, { kind: 'dm.request_change' }>): OpResult {
-    const done = (status: OpResult['status'], reason?: string): OpResult =>
-      ({ opId: op.opId, status, ...(reason ? { reason } : {}), revision: this.state.revision });
-    if (!str(body.requestId) || !str(body.targetId) || !int(body.baseRevision) || body.baseRevision < 0
-      || !str(body.label) || !validChanges(body.changes)) return done('rejected', 'malformed');
-    if (this.state.requests[body.requestId]) return done('rejected', 'request-exists');
-    const target = this.state.participants[body.targetId];
-    if (!target || !target.capabilities.includes('player')) return done('rejected', 'unknown-target');
-    const request: ChangeRequest = {
-      id: body.requestId, requesterId: pid, targetId: body.targetId,
-      characterId: this.state.characters[body.targetId]?.characterId ?? target.characterId,
-      label: body.label, baseRevision: body.baseRevision,
-      original: JSON.parse(JSON.stringify(body.changes)) as CharacterChange[],
-      status: 'PENDING', createdAtRevision: this.state.revision + 1, resolvedAtRevision: null,
-      finalApplied: null, playerModified: null, acknowledgedStale: false, staleAgainst: null,
-    };
-    this.commit({ t: 'request_created', request }, pid,
-      { kind: 'request', text: `DM requested "${request.label}": ${describeChanges(request.original)}`,
-        scope: 'participants', participantIds: [target.id], refId: request.id });
-    return done('applied');
-  }
-
-  private respond(pid: ParticipantId, actor: PublicParticipant, op: Op, body: Extract<OpBody, { kind: 'player.respond' }>): OpResult {
-    const done = (status: OpResult['status'], reason?: string): OpResult =>
-      ({ opId: op.opId, status, ...(reason ? { reason } : {}), revision: this.state.revision });
-    const req = this.state.requests[body.requestId];
-    if (!req) return done('rejected', 'unknown-request');
-    if (req.targetId !== pid) return done('forbidden', 'not-your-request');
-    if (req.status !== 'PENDING') return done('rejected', 'already-resolved');
-    if (body.decision !== 'accept' && body.decision !== 'reject' && body.decision !== 'modify') return done('rejected', 'malformed');
-    const audienceScope = { scope: 'participants' as const, participantIds: [req.targetId], refId: req.id };
-
-    if (body.decision === 'reject') {
-      this.commit({ t: 'request_resolved', requestId: req.id, status: 'REJECTED', finalApplied: null, playerModified: null, acknowledgedStale: false }, pid,
-        { kind: 'request', text: `${actor.nickname} rejected "${req.label}"`, ...audienceScope });
-      return done('applied');
-    }
-
-    if (!int(body.currentRevision)) return done('rejected', 'malformed');
-    const isStale = body.currentRevision !== req.baseRevision;
-    if (isStale && body.acknowledgeStale !== true) {
-      if (req.staleAgainst !== body.currentRevision) {
-        this.commit({ t: 'request_stale_flag', requestId: req.id, staleAgainst: body.currentRevision }, pid,
-          { kind: 'request', text: `"${req.label}" is stale: character changed since it was requested`, ...audienceScope });
-      }
-      return done('stale', 'character-changed');
-    }
-
-    if (body.decision === 'modify') {
-      if (!validChanges(body.modified)) return done('rejected', 'malformed');
-      const modified = JSON.parse(JSON.stringify(body.modified)) as CharacterChange[];
-      this.commit({ t: 'request_resolved', requestId: req.id, status: 'MODIFIED', finalApplied: modified, playerModified: modified, acknowledgedStale: isStale }, pid,
-        { kind: 'request',
-          text: `DM requested ${describeChanges(req.original)}; ${actor.nickname} modified it to ${describeChanges(modified)} and accepted${isStale ? ' (acknowledged the character had changed)' : ''}`,
-          ...audienceScope });
-      return done('applied');
-    }
-
-    const finalApplied = JSON.parse(JSON.stringify(req.original)) as CharacterChange[];
-    this.commit({ t: 'request_resolved', requestId: req.id, status: 'ACCEPTED', finalApplied, playerModified: null, acknowledgedStale: isStale }, pid,
-      { kind: 'request', text: `${actor.nickname} accepted "${req.label}": ${describeChanges(finalApplied)}${isStale ? ' (acknowledged the character had changed)' : ''}`, ...audienceScope });
-    return done('applied');
-  }
-
-  private respondReward(pid: ParticipantId, actor: PublicParticipant, op: Op, body: Extract<OpBody, { kind: 'player.respond_reward' }>): OpResult {
-    const done = (status: OpResult['status'], reason?: string): OpResult =>
-      ({ opId: op.opId, status, ...(reason ? { reason } : {}), revision: this.state.revision });
-    const reward = this.state.rewards[body.rewardId];
-    if (!reward) return done('rejected', 'unknown-reward');
-    if (reward.targetId !== pid) return done('forbidden', 'not-your-reward');
-    if (reward.status !== 'PENDING') return done('rejected', 'already-resolved');
-    if (body.decision !== 'accept' && body.decision !== 'reject' && body.decision !== 'modify') return done('rejected', 'malformed');
-    if (body.note !== undefined && (typeof body.note !== 'string' || body.note.length > 2000)) return done('rejected', 'malformed');
-    const audienceScope = { scope: 'participants' as const, participantIds: [reward.targetId], refId: reward.id };
-
-    if (body.decision === 'reject') {
-      this.commit({ t: 'reward_resolved', rewardId: reward.id, status: 'REJECTED', playerNote: body.note ?? null }, pid,
-        { kind: 'reward', text: `${actor.nickname} declined the reward "${reward.label}"`, ...audienceScope });
-      return done('applied');
-    }
-
-    if (body.decision === 'modify' && !str(body.note)) return done('rejected', 'malformed');
-    const status: RewardStatus = body.decision === 'modify' ? 'MODIFIED' : 'ACCEPTED';
-    const playerNote = body.decision === 'modify' ? body.note! : (body.note ?? null);
-    this.commit({ t: 'reward_resolved', rewardId: reward.id, status, playerNote }, pid,
-      { kind: 'reward', text: `${actor.nickname} accepted the reward "${reward.label}"${status === 'MODIFIED' ? ' (with their own note)' : ''}`, ...audienceScope });
-
-    this.supersedePriorTier(reward, pid, audienceScope);
-    return done('applied');
-  }
-
-  /** Tiered rewards replace the previous tier in the same track (DM_SCREEN_SPEC.md item 13) — the
-   *  OLD tier is kept, only marked SUPERSEDED, never deleted (see Reward's own doc comment for why
-   *  "preserve spent uses" stays a DM-carried note rather than a tracked number). Shared by both
-   *  the Player's own accept/modify and dm.grant_reward's auto-apply path (permanentRewardsAutomatic). */
-  private supersedePriorTier(reward: Reward, pid: ParticipantId, audienceScope: { scope: 'participants'; participantIds: ParticipantId[]; refId: string }): void {
-    if (reward.kind !== 'reward_tier' || !reward.tierTrack) return;
-    const prior = Object.values(this.state.rewards).find(r =>
-      r.id !== reward.id && r.targetId === reward.targetId && r.kind === 'reward_tier' &&
-      r.tierTrack === reward.tierTrack && (r.status === 'ACCEPTED' || r.status === 'MODIFIED'));
-    if (prior) {
-      this.commit({ t: 'reward_superseded', rewardId: prior.id, supersededBy: reward.id }, pid,
-        { kind: 'reward', text: `"${reward.label}" supersedes the previous ${reward.tierTrack} tier`, ...audienceScope });
-    }
+/** hello's device identity (decision 3 of 2026-11-25, the desktop's CONTRACTS.md): each optional; when present, deviceId is a text of
+ *  1 to 200 characters and devicePublicKey the base64 of a 32-byte key. Anything else is a malformed hello. */
+function validDeviceIdentity(msg: { deviceId?: unknown; devicePublicKey?: unknown }): boolean {
+  if (msg.deviceId !== undefined && !(typeof msg.deviceId === 'string' && msg.deviceId.length >= 1 && msg.deviceId.length <= 200)) return false;
+  if (msg.devicePublicKey === undefined) return true;
+  try {
+    return typeof msg.devicePublicKey === 'string' && fromBase64(msg.devicePublicKey).length === 32;
+  } catch {
+    return false;
   }
 }

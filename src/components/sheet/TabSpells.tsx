@@ -153,7 +153,6 @@ function TabSpellsInner({ entity, rules, onEntityUpdate, onEndTurn, onRestoreSlo
     prepared:      [] as string[],
     concentrating: null as string | null,
   };
-  const { identity } = entity;
 
   // Add a spell/cantrip to the character. Initialises the spellcasting block
   // if the entity didn't have one. Cantrips (level 0) go to .cantrips; leveled
@@ -444,7 +443,7 @@ function TabSpellsInner({ entity, rules, onEntityUpdate, onEndTurn, onRestoreSlo
   // ── Prepared toggle (prepared casters only) ──────────────────────────────
 
   // Preparing past a class's limit (leveling.ts preparedSpellCount) asks first and is allowed: a warning, not a rule the app keeps.
-  function prepareWithinLimit(spellId: string, classId: string | null, spellName: string, go: () => void) {
+  const prepareWithinLimit = useCallback((spellId: string, classId: string | null, spellName: string, go: () => void) => {
     const ownClass = classId
       ?? entity.entitlements?.find(e => e.kind === 'spell_access' && e.sourceKind === 'class' && e.key === spellId)?.sourceId
       ?? (getClassLevels(entity).length === 1 ? getClassLevels(entity)[0].classId : null);
@@ -454,7 +453,7 @@ function TabSpellsInner({ entity, rules, onEntityUpdate, onEndTurn, onRestoreSlo
     Alert.alert(`Prepare ${spellName} anyway?`,
       `${className} can prepare ${count.limit} spells at this level and already has ${count.prepared} prepared. The rules allow no more; your table may.`,
       [{ text: 'Cancel', style: 'cancel' }, { text: 'Prepare anyway', onPress: go }]);
-  }
+  }, [entity]);
 
   const togglePrepared = useCallback((spellId: string) => {
     if (!entity.spellcasting) return;
@@ -468,7 +467,7 @@ function TabSpellsInner({ entity, rules, onEntityUpdate, onEndTurn, onRestoreSlo
       spellcasting: { ...entity.spellcasting!, prepared: newPrepared },
     }, alreadyPrepared ? `Unprepared ${spellName}` : `Prepared ${spellName}`);
     if (alreadyPrepared) apply(); else prepareWithinLimit(spellId, null, spellName, apply);
-  }, [entity, onEntityUpdate, spellMap]);
+  }, [entity, onEntityUpdate, spellMap, prepareWithinLimit]);
 
   // Removing a spell after creation (engine/leveling.ts forgetSpell); asked first, it cannot be undone except by adding it again.
   function confirmForget(spellId: string) {

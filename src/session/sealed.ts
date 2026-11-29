@@ -20,8 +20,8 @@ const HANDSHAKE_LABEL = 'grimoire-session-secure-1/handshake';
 const RESUME_LABEL = 'grimoire-session-resume-1';
 const HANDSHAKE_WAIT_MS = 6000;
 
-const utf8 = (s: string): Uint8Array => new TextEncoder().encode(s);
-const concat = (...parts: Uint8Array[]): Uint8Array => {
+export const utf8 = (s: string): Uint8Array => new TextEncoder().encode(s);
+export const concat = (...parts: Uint8Array[]): Uint8Array => {
   const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
   let at = 0;
   for (const p of parts) { out.set(p, at); at += p.length; }
@@ -137,6 +137,10 @@ export interface SealedOptions {
   randomBytes: (n: number) => Uint8Array;
   /** Refuse a room that does not seal, and send it nothing of ours (no name, no token). */
   onlyProtected?: boolean;
+  /** A room taken over (decision 2 of 2026-11-25): the key the old room's signed announcement gave. The room must prove exactly it (no
+   *  "key changed" stop for this connection); it is kept for the address only when nothing is kept there yet, so a later join by room
+   *  code is checked against it; a room that does not seal is refused. */
+  expectKey?: string;
   waitMs?: number;
 }
 
@@ -155,7 +159,8 @@ class SealedConnection implements Connection {
    *  key is the client's; the room's side has none. */
   constructor(private readonly inner: Connection,
               private readonly ends: { sendKey: Uint8Array; sendDirection: Direction; receiveKey: Uint8Array; receiveDirection: Direction },
-              private readonly resumeKey: string | null) {
+              private readonly resumeKey: string | null,
+              readonly roomKey?: string) {
     this.id = inner.id;
     inner.onFrame(raw => this.receive(raw));
     inner.onClose(() => this.fireClose());
@@ -204,14 +209,14 @@ class SealedConnection implements Connection {
 }
 
 /**
- * Wraps another client transport. A room that does not read `secure_hello` answers with an error (the phone app's host does); the client
+ * Wraps another client transport. A room that does not read `secure_hello` answers with an error (an older app's host does); the client
  * then goes on plain, unless it only joins protected rooms or the room used to seal.
  */
 export class SealedClientTransport implements ClientTransport {
   constructor(private readonly inner: ClientTransport, private readonly options: SealedOptions) {}
 
   async connect(): Promise<Connection> {
-    const { kv, address, randomBytes, onlyProtected, waitMs = HANDSHAKE_WAIT_MS } = this.options;
+    const { kv, address, randomBytes, onlyProtected, expectKey, waitMs = HANDSHAKE_WAIT_MS } = this.options;
     const kept = await kv.get<KeptRoom>(roomKeyOf(address));
     const conn = await this.inner.connect();
 
@@ -231,6 +236,7 @@ export class SealedClientTransport implements ClientTransport {
 
     if (!welcome || welcome.type !== 'secure_welcome') {
       // a room that cannot seal. It could also be someone answering in its place.
+      if (expectKey !== undefined) { conn.close(); throw new Error('The room that took over did not prove it is the one announced.'); }
       if (kept) { conn.close(); throw new RoomKeyChangedError(address, null); }
       if (onlyProtected) { conn.close(); throw new RoomNotProtectedError(); }
       conn.onFrame(() => undefined);
@@ -249,15 +255,17 @@ export class SealedClientTransport implements ClientTransport {
     }
 
     const roomKeyText = toBase64(roomKey);
-    if (kept && kept.key !== roomKeyText) { conn.close(); throw new RoomKeyChangedError(address, roomKeyText); }
+    if (expectKey !== undefined && expectKey !== roomKeyText) { conn.close(); throw new Error('The room that took over did not prove it is the one announced.'); }
+    if (expectKey === undefined && kept && kept.key !== roomKeyText) { conn.close(); throw new RoomKeyChangedError(address, roomKeyText); }
 
     const keys = deriveKeys(x25519.getSharedSecret(secret, roomPublic), publicKey, roomPublic);
-    if (!kept) await kv.set<KeptRoom>(roomKeyOf(address), { key: roomKeyText });   // trust on first use
+    // trust on first use; a proven announced key is kept only where nothing is kept yet, and never replaces what this device keeps
+    if (!kept) await kv.set<KeptRoom>(roomKeyOf(address), { key: roomKeyText });
 
     let appSecret = await kv.get<string>(SECRET_KEY);
     if (!appSecret) { appSecret = toBase64(randomBytes(32)); await kv.set(SECRET_KEY, appSecret); }
     return new SealedConnection(conn, { sendKey: keys.clientToRoom, sendDirection: 0, receiveKey: keys.roomToClient, receiveDirection: 1 },
-      resumeKeyFor(fromBase64(appSecret), roomKey));
+      resumeKeyFor(fromBase64(appSecret), roomKey), roomKeyText);
   }
 }
 
@@ -279,12 +287,14 @@ export async function hostRoomSeed(kv: KeyValueStore, randomBytes: (n: number) =
   return seed;
 }
 
-/** A plain connection whose first frame was already read (to see whether it was a secure_hello): it is handed on first. */
+/** A plain connection whose first frame was already read (to see whether it was a secure_hello): it is handed on first. `peekOnly`: a
+ *  plain peek in a room that only lets in protected devices is answered, and any frame after it ends the connection, so a hello sent
+ *  after a peek on the same connection cannot join plain. */
 class ReplayFirstFrame implements Connection {
   readonly id: string;
-  constructor(private readonly inner: Connection, private readonly first: string) { this.id = inner.id; }
+  constructor(private readonly inner: Connection, private readonly first: string, private readonly peekOnly = false) { this.id = inner.id; }
   send(frame: string): void { this.inner.send(frame); }
-  onFrame(cb: (frame: string) => void): void { this.inner.onFrame(cb); cb(this.first); }
+  onFrame(cb: (frame: string) => void): void { this.inner.onFrame(this.peekOnly ? () => this.inner.close() : cb); cb(this.first); }
   onClose(cb: () => void): void { this.inner.onClose(cb); }
   close(): void { this.inner.close(); }
 }
@@ -338,6 +348,6 @@ export class SealedServerTransport implements ServerTransport {
       conn.close();
       return;
     }
-    onConnection(new ReplayFirstFrame(conn, frame));
+    onConnection(new ReplayFirstFrame(conn, frame, mode === 'required'));
   }
 }

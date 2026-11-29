@@ -10,6 +10,7 @@ import { Platform } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import { DeviceSession } from '../engine/types';
 import { getDb } from './db';
+import { getSessionKv } from './sessionDocRepo';
 
 const SECURE_STORE_KEY = 'dnd_device_id';
 
@@ -98,4 +99,27 @@ export async function updateSession(
     `UPDATE device_session SET ${fields.join(', ')} WHERE id = 1`,
     values as (string | number | null)[]
   );
+}
+
+const DEVICE_KEY_STORE = 'dnd_device_prep_key';
+
+/**
+ * The device's long-lived X25519 secret (base64 of 32 bytes), made once by `make` and kept with the app's identity: in SecureStore on
+ * the phone, as the device id is; on web, where there is none, in the session store. Its public half is the `devicePublicKey` a room is
+ * told in hello, so a DM can seal a session prep to this device (decision 3 of 2026-11-25; the desktop's CONTRACTS.md).
+ */
+export async function getOrCreateDeviceSecret(make: () => string): Promise<string> {
+  if (Platform.OS !== 'web') {
+    const kept = await SecureStore.getItemAsync(DEVICE_KEY_STORE);
+    if (kept) return kept;
+    const made = make();
+    await SecureStore.setItemAsync(DEVICE_KEY_STORE, made);
+    return made;
+  }
+  const kv = getSessionKv();
+  const kept = await kv.get<string>(DEVICE_KEY_STORE);
+  if (kept) return kept;
+  const made = make();
+  await kv.set(DEVICE_KEY_STORE, made);
+  return made;
 }

@@ -7,7 +7,8 @@ import { View, Text, StyleSheet, ActivityIndicator } from 'react-native';
 import { Pressable } from '../AccessibleControls';
 import { Modal } from '../AppModal';
 import { useHomebrewStore } from '../../store/homebrewStore';
-import { ContentCacheType, ContentVersionEntry } from '../../db/contentCacheRepo';
+import type { ContentVersionEntry } from '../../store/savedData';
+import type { ContentCacheType } from '../../engine/contentRecords';
 import { Alert } from '../../utils/alert';
 import { Colors, Spacing, Radius, FontSize, FontWeight } from '../../theme';
 

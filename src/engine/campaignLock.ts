@@ -1,13 +1,17 @@
 // ============================================================================
 // FILE: src/engine/campaignLock.ts
-// A campaign locked to a ruleset (contract LIFE-004 step 6, the desktop app's campaignAdmission in core/live/Campaign): the characters admitted
-// to its party must be of that ruleset. The revision the ruleset had when it was chosen is recorded beside it, so a later one can be told apart.
+// A campaign's rules version (contract LIFE-004 step 6; the desktop app's campaignAdmission in core/live/Campaign). It was a lock that
+// refused a character of another ruleset; by the person's decision of 2026-11-25 such a character is allowed, shown as being on another
+// version, and the DM is told (the live DM screen's "Needs attention", from the ruleset a player's report carries).
 // ============================================================================
+import { rulesetLabel } from '../content/rulesets';
+import type { RulesetId } from './types';
 
-/** Why a character may not join this campaign's party; '' when it may: the campaign is not locked, the character is of the locked ruleset, or it
- *  names none (there is nothing to compare, so it is not refused). */
-export function campaignAdmission(campaign: { rulesetId?: string }, character: { rulesetId?: string }): string {
-  const locked = campaign.rulesetId, theirs = character.rulesetId;
-  if (!locked || !theirs || theirs === locked) return '';
-  return `This campaign is locked to ${locked}, and this character is ${theirs}.`;
+const label = (id: string) => rulesetLabel(id as RulesetId) ?? id;
+
+/** '' when the character is on the campaign's rules version, or either names none (nothing to compare); otherwise what to show. */
+export function campaignRulesetNotice(campaign: { rulesetId?: string }, character: { rulesetId?: string }): string {
+  const ours = campaign.rulesetId, theirs = character.rulesetId;
+  if (!ours || !theirs || theirs === ours) return '';
+  return `Another rules version: the campaign plays ${label(ours)}, this character ${label(theirs)}.`;
 }

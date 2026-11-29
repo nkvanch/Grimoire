@@ -10,7 +10,6 @@ import { useRouter } from 'expo-router';
 import { useCampaignStore } from '../../src/store/campaignStore';
 import { Alert } from '../../src/utils/alert';
 import { useCharacterStore } from '../../src/store/characterStore';
-import { useCombatStore } from '../../src/store/combatStore';
 import { Entity } from '../../src/engine/types';
 import { dmFullStatVisibility } from '../../src/engine/houseRules';
 import { defenseSummary } from '../../src/engine/defenses';
@@ -18,12 +17,15 @@ import { HiddenCheckPanel } from '../../src/components/dm/HiddenCheckPanel';
 import { activeSession, startSession, endSession } from '../../src/engine/sessionLog';
 import { useSafeGoBack } from '../../src/hooks/useSafeGoBack';
 import { Colors, Spacing, Radius, FontSize, FontWeight } from '../../src/theme';
-import { campaignAdmission } from '../../src/engine/campaignLock';
+import { campaignRulesetNotice } from '../../src/engine/campaignLock';
+import { campaignNotAllowed, useInstalledPacks } from '../../src/store/campaignPackPolicy';
+import { prepFileFor, usePrepStore } from '../../src/store/sessionPrepStore';
+import { sharePrepFile } from '../../src/io/prepFileIO';
 
 // ── Party Character Card ──────────────────────────────────────────────────────
 
-function PartyCard({ entity, showFull, onPress, onPlay, lockIssue }: { entity: Entity; showFull: boolean; onPress: () => void; onPlay: () => void; lockIssue?: string }) {
-  const { identity, resources, derived, conditions, spellcasting, features, wildShapeState, conditionMonitor } = entity;
+function PartyCard({ entity, onPress, onPlay, lockIssue, notAllowed }: { entity: Entity; onPress: () => void; onPlay: () => void; lockIssue?: string; notAllowed?: string }) {
+  const { identity, resources, derived, conditions, spellcasting, wildShapeState, conditionMonitor } = entity;
 
   // While Wild Shaped, the HP bar shown to the DM should reflect the BEAST's
   // pool (what's actually at risk right now), not the player's real HP
@@ -71,6 +73,7 @@ function PartyCard({ entity, showFull, onPress, onPlay, lockIssue }: { entity: E
           </Text>
           {/* already in the party, and not of the ruleset the campaign is locked to (LIFE-004) */}
           {!!lockIssue && <Text style={styles.cardSub}>⚠️ {lockIssue}</Text>}
+          {!!notAllowed && <Text style={styles.cardSub}>⚠️ Not allowed here: {notAllowed}</Text>}
         </View>
         <View style={styles.cardBadges}>
           {isDead && (
@@ -136,8 +139,8 @@ function PartyCard({ entity, showFull, onPress, onPlay, lockIssue }: { entity: E
         <Text style={styles.hpTxt}>{hpCurrent}/{hpMax}{resources.hp.temp > 0 ? ` +${resources.hp.temp} temp` : ''}</Text>
       </View>
 
-      {/* Everything below is more than a DM could observe at a glance —
-          gated behind the dmFullStatVisibility house rule (book default: off). */}
+      {/* What the DM needs to run encounters, always shown (since 2026-10-10); the dmFullStatVisibility house rule
+          gates the full stat blocks in the character view, not this card. */}
       {(
         <>
           {/* Conditions + Concentration + Exhaustion */}
@@ -251,9 +254,10 @@ export default function DmDashboard() {
   const isDm           = useCampaignStore(s => s.isDm);
   const activeCampaign = useCampaignStore(s => s.activeCampaign);
   const updateCampaign = useCampaignStore(s => s.updateCampaign);
+  const installedPacks = useInstalledPacks(s => s.packs);
+  const lastExport = usePrepStore(s => s.lastExport);
   const characters     = useCharacterStore(s => s.characters);
   const rules          = useCharacterStore(s => s.rules);
-  const startCombat    = useCombatStore(s => s.startCombat);
   const showFull       = dmFullStatVisibility(rules);
   const [endSessionOpen, setEndSessionOpen] = useState(false);
   const [endSummary, setEndSummary] = useState('');
@@ -297,6 +301,29 @@ export default function DmDashboard() {
     router.push('/dm/encounter');
   }
 
+
+  /** Writes the campaign's prep to a file, full or blocked; "Update export" writes it again one revision higher. */
+  async function writePrep(view: 'full' | 'blocked') {
+    if (!activeCampaign) return;
+    try {
+      const file = await prepFileFor(activeCampaign.id, view);
+      if ('refused' in file) { Alert.alert('Not exported', file.refused); return; }
+      await sharePrepFile(file.text, file.filename);
+    } catch (e: unknown) {
+      Alert.alert('Not exported', (e as Error)?.message ?? 'Something went wrong.');
+    }
+  }
+  function exportPrep() {
+    Alert.alert(
+      'Export session prep',
+      'Full: whoever opens the file can read it. Blocked: the app keeps it locked until that device is this campaign\'s DM. The file is not encrypted either way.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Blocked', onPress: () => void writePrep('blocked') },
+        { text: 'Full', onPress: () => void writePrep('full') },
+      ],
+    );
+  }
   return (
     <View style={styles.screen}>
       {/* Header */}
@@ -381,8 +408,8 @@ export default function DmDashboard() {
             <PartyCard
               key={c.id}
               entity={c}
-              showFull={showFull}
-              lockIssue={campaignAdmission(activeCampaign!, c)}
+              lockIssue={campaignRulesetNotice(activeCampaign!, c)}
+              notAllowed={campaignNotAllowed(c, installedPacks).find(n => n.campaignId === activeCampaign!.id)?.rows.map(r => r.name).join(', ')}
               onPress={() => router.push(`/dm/character/${c.id}`)}
               onPlay={() => router.push(`/sheet/${c.id}`)}
             />
@@ -398,6 +425,15 @@ export default function DmDashboard() {
         <Pressable style={[styles.encounterBtn, styles.libraryBtn]} onPress={() => router.push('/dm/monsters')}>
           <Text style={styles.encounterBtnTxt}>🐉 Monster Library</Text>
         </Pressable>
+        {/* the campaign's prep as a .grimoire-prep file for another device (decision 3 of 2026-11-25) */}
+        <Pressable style={[styles.encounterBtn, styles.libraryBtn]} testID="dm-export-prep" onPress={() => exportPrep()}>
+          <Text style={styles.encounterBtnTxt}>📤 Export session prep</Text>
+        </Pressable>
+        {lastExport?.campaignId === activeCampaign?.id && (
+          <Pressable style={[styles.encounterBtn, styles.libraryBtn]} testID="dm-update-export" onPress={() => void writePrep(lastExport!.view)}>
+            <Text style={styles.encounterBtnTxt}>🔁 Update export ({lastExport!.view})</Text>
+          </Pressable>
+        )}
       </ScrollView>
     </View>
   );

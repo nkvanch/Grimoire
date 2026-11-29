@@ -23,11 +23,12 @@ import { recomputeDerived } from '../../src/engine/pipeline';
 import { playerEndTurn } from '../../src/engine/combat';
 import { shortRestMinutes, longRestHours } from '../../src/engine/houseRules';
 import { validateEntity } from '../../src/engine/validation';
+import { upgradeChanges, upgradeRefusal } from '../../src/engine/pinUpgrade';
 import { Entity, Item, ItemInstance, Issue } from '../../src/engine/types';
 import { itemRepo } from '../../src/content/itemRepo';
 import { spellRepo } from '../../src/content/spellRepo';
 import { spellIdsOnEntity } from '../../src/content/spellRepo.types';
-import { TimelineCategory } from '../../src/db/timelineRepo';
+import type { TimelineCategory } from '../../src/store/savedData';
 import { buildRestMutation } from '../../src/components/sheet/RestPreviewModal';
 import { exportCharacter, ExportFormat, ExportAction } from '../../src/io/exportShare';
 import { GlobalDiceRoller } from '../../src/components/GlobalDiceRoller';
@@ -42,6 +43,7 @@ import { useSheetCombatHandlers } from '../../src/components/sheet/screen/useShe
 import { SheetModals } from '../../src/components/sheet/screen/SheetModals';
 import { SheetHeader } from '../../src/components/sheet/screen/SheetHeader';
 import { SheetTabContent } from '../../src/components/sheet/screen/SheetTabContent';
+import { CampaignPolicyNote } from '../../src/components/CampaignPolicyNote';
 
 export default function CharacterSheetScreen() {
   const { isWide } = useLayout();
@@ -120,13 +122,13 @@ export default function CharacterSheetScreen() {
     if (!entity) return;
     setExporting(true);
     try {
-      await exportCharacter(entity, format, action);
+      await exportCharacter(entity, format, action, getMergedContentDB(), customRuleProfiles.find(p => p.id === entity.customRuleProfileId));
     } catch (e: any) {
       Alert.alert('Export failed', e?.message ?? 'Something went wrong.');
     } finally {
       setExporting(false);
     }
-  }, [entity]);
+  }, [entity, getMergedContentDB, customRuleProfiles]);
 
   // Free-edit a character's own data. Hidden only when a DM has explicitly
   // locked player edits via the house rule (the DM keeps the button). Being
@@ -154,11 +156,12 @@ export default function CharacterSheetScreen() {
   // (mutate) rather than re-derived per handler, so an unrelated HP/
   // resource/action mutation can never silently fall back to official-only
   // content for a homebrew character.
+  const rulesetId = entity?.rulesetId;
   const cardContent = useMemo(() => {
-    if (!entity) return {};
-    const db = getMergedContentDB(entity.rulesetId);
+    if (!rulesetId) return {};
+    const db = getMergedContentDB(rulesetId);
     return { classDefs: db.classes, homebrewSpells: db.spells, races: db.races, items: db.items };
-  }, [entity?.rulesetId, getMergedContentDB]);
+  }, [rulesetId, getMergedContentDB]);
 
   // `operations`: the automatic dnd5e operations the step runs (STEP_OPERATIONS); a pinned character whose versions cannot run them is left
   // unchanged and told why (LIFE-004). A step that passes none (free edit, typing a note) is never refused.
@@ -175,8 +178,10 @@ export default function CharacterSheetScreen() {
   const [renameOpen, setRenameOpen] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
   // built only while the page is open
-  const infoRows = useMemo(() => (entity && infoOpen ? characterInfoRows(entity, getMergedContentDB(entity.rulesetId), homebrewSubclasses) : []),
-    [entity, infoOpen, getMergedContentDB, homebrewSubclasses]);
+  const infoRows = useMemo(() => (entity && infoOpen
+    ? characterInfoRows(entity, getMergedContentDB(entity.rulesetId), homebrewSubclasses, customRuleProfiles.find(p => p.id === entity.customRuleProfileId)?.name)
+    : []),
+    [entity, infoOpen, getMergedContentDB, homebrewSubclasses, customRuleProfiles]);
   // theirs is changed in place; then this owned copy is moved onto it, keeping its spent uses.
   const [customizing, setCustomizing] = useState<{ instanceId: string; item: Item; makesCopy: boolean } | null>(null);
   const saveHomebrewItem = useHomebrewStore(s => s.saveItem);
@@ -208,12 +213,26 @@ export default function CharacterSheetScreen() {
   }, portraitUri ? 'Portrait set' : 'Portrait removed', 'other'), [mutate]);
   // read only while the menu or the panel is open: resolving the lock checks every kept revision
   const versions = useMemo(() => (entity && (headerMenuOpen || versionsOpen) ? versionNotes(entity) : null), [entity, headerMenuOpen, versionsOpen]);
+  // moving onto the installed versions is previewed first (MIG-018 step 5): the numbers that change, and a result the checks would refuse
+  const [pinPreview, setPinPreview] = useState<{ pinned: Entity; changes: string[]; refusal: string | null } | null>(null);
   const handlePinToInstalled = useCallback(() => {
     if (!entity) return;
     let pinned: Entity;
     try { pinned = pinToInstalled(entity); } catch (e: any) { Alert.alert('Not done', `The versions could not be kept: ${e?.message ?? e}`); return; }
-    mutate(() => pinned, 'Versions pinned', 'other');
-  }, [entity, mutate]);
+    const before = recomputeDerived(entity, rules, cardContent);
+    const after = recomputeDerived(pinned, rules, cardContent);
+    const db = getMergedContentDB(entity.rulesetId);
+    setPinPreview({
+      pinned,
+      changes: upgradeChanges(before, after),
+      refusal: upgradeRefusal(validateEntity(before, db, homebrewSubclasses), validateEntity(after, db, homebrewSubclasses)),
+    });
+  }, [entity, rules, cardContent, getMergedContentDB, homebrewSubclasses]);
+  const handleConfirmPin = useCallback(() => {
+    if (!pinPreview || pinPreview.refusal) return;
+    mutate(() => pinPreview.pinned, 'Versions pinned', 'other');
+    setPinPreview(null);
+  }, [pinPreview, mutate]);
 
   const {
     handleDamage, handleHeal, handleAddCondition, handleRemoveCondition, handleResourceChange, handleSpendSlot, handleRestoreSlot,
@@ -271,12 +290,12 @@ export default function CharacterSheetScreen() {
   // doesn't touch entity/rules at all). Hoisting them into useCallback,
   // keyed only on the already-stable `mutate`, makes them real stable
   // references so React.memo can actually skip re-rendering the tab.
-  const onCombatEntityUpdate      = useCallback((updated: Entity) => mutate(() => updated, 'Character progression', 'combat'), [mutate]);
+  const onCombatEntityUpdate      = useCallback((updated: Entity, label?: string) => mutate(() => updated, label ?? 'Character progression', 'combat'), [mutate]);
   const onExplorationEntityUpdate = useCallback((updated: Entity) => mutate(() => updated, 'Exploration action', 'other'), [mutate]);
-  const onActionsEntityUpdate     = useCallback((updated: Entity) => mutate(() => updated, 'Used action card', 'combat'), [mutate]);
+  const onActionsEntityUpdate     = useCallback((updated: Entity, label?: string) => mutate(() => updated, label ?? 'Used action card', 'combat'), [mutate]);
   const onSpellsEntityUpdate      = useCallback((updated: Entity, label?: string) => mutate(() => updated, label ?? 'Spellbook change', 'spells'), [mutate]);
   const onAbilitiesEntityUpdate   = useCallback((updated: Entity) => mutate(() => updated, 'Ability override', 'other'), [mutate]);
-  const onFeaturesEntityUpdate    = useCallback((updated: Entity) => mutate(() => updated, 'Edited features', 'features'), [mutate]);
+  const onFeaturesEntityUpdate    = useCallback((updated: Entity, label?: string) => mutate(() => updated, label ?? 'Edited features', 'features'), [mutate]);
   // Closure item 16: the ONE authoritative End Turn entry point — Character/
   // Actions/Spells tabs all call this same handler now instead of each
   // computing playerEndTurn() locally and routing the result through their
@@ -436,6 +455,11 @@ export default function CharacterSheetScreen() {
         setExportSheetOpen={setExportSheetOpen}
         issues={issues}
         setIssuesOpen={setIssuesOpen}
+        rules={rules}
+        isDm={isDm}
+        campaignId={campaignId}
+        deviceId={deviceId}
+        onEntityUpdate={onCombatEntityUpdate}
       />
 
       {/* Surfaces a failed local save instead of only logging it — a write
@@ -448,6 +472,7 @@ export default function CharacterSheetScreen() {
           <Text style={styles.persistErrorTxt}>⚠️ {lastPersistError}</Text>
         </View>
       )}
+      <CampaignPolicyNote entity={entity} />
 
       {/* Tab Content — wrapped in its own ErrorBoundary (architecture review
           C8, defense in depth): a structurally malformed character (e.g.
@@ -527,6 +552,9 @@ export default function CharacterSheetScreen() {
         versions={versions}
         versionsOpen={versionsOpen}
         handlePinToInstalled={handlePinToInstalled}
+        pinPreview={pinPreview}
+        handleConfirmPin={handleConfirmPin}
+        setPinPreview={setPinPreview}
         setVersionsOpen={setVersionsOpen}
         issuesOpen={issuesOpen}
         issues={issues}

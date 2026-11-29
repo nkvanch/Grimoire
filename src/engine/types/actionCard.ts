@@ -64,6 +64,8 @@ export type ActivationOption = {
   description?:  string;         // e.g. "+3d8 radiant damage"
   /** Choosing this option transforms into this Beast form (Wild Shape), revalidated against the character when it is used. */
   transformFormId?: string;
+  /** Set on an option past the character's limits (a Wild Shape form over its CR or speed limits): why. Taken only by Overrule. */
+  overruleReason?: string;
 };
 
 /** Describes what resource(s) an ability consumes when used. */

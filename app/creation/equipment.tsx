@@ -62,7 +62,7 @@ export default function EquipmentScreen() {
   // Redirect to name if no draft — must be in useEffect, not render
   useEffect(() => {
     if (!draft) router.replace('/creation/name');
-  }, [draft]);
+  }, [draft, router]);
 
   // CREATION-REVISIT-1: was filtered to only !resolved, so once equipment
   // was chosen this screen just showed "No equipment choices for this

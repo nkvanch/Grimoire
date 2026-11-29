@@ -5,9 +5,29 @@ import { deathSavesPersist } from './houseRules';
 import { recomputeDerived } from './pipeline';
 import { resolveResistance } from './resolver';
 import { suspendForDamage } from './suspension';
-import { Entity, CampaignRules } from './types';
+import { Entity, CampaignRules, ActiveEffect } from './types';
+import { ruleApplies } from './ruleset/operationRevision';
+import { DAMAGE_REDUCTION_FIRST_REVISION } from './ruleset/dnd5eOperations';
 
 // ── HP damage with temp HP absorption ────────────────────────────────────────
+
+/**
+ * One hit of a damage type after the defenses, or null when immune. A flat per-hit reduction ("reduces slashing damage it takes by 2 from each
+ * hit": an `add` on `damage_reduction:<type>`) comes before resistance or vulnerability, as the SRD orders it ('first', apply_damage and
+ * wild_shape_damage revision 2: 25, less 5, halved: 10); revision 1 took it after the halving ('after'), and a beast form took none ('none').
+ * `resisted`: a second reason the hit is halved (a form's resistance to nonmagical attacks); two reasons still halve it once.
+ */
+export function damageAfterDefenses(damage: number, damageType: string, effects: ActiveEffect[], reduction: 'first' | 'after' | 'none', resisted = false): number | null {
+  const response = resolveResistance(damageType, effects);
+  if (response === 'immunity') return null;
+  const flat = reduction === 'none' ? 0 : effects.reduce((sum, ae) =>
+    ae.effect.target === `damage_reduction:${damageType}` && ae.effect.operation === 'add' && typeof ae.effect.value === 'number'
+      ? sum + ae.effect.value : sum, 0);
+  let d = reduction === 'first' ? Math.max(0, damage - flat) : damage;
+  if (response === 'resistance' || resisted) d = Math.floor(d / 2);
+  else if (response === 'vulnerability') d = d * 2;
+  return reduction === 'after' ? Math.max(0, d - flat) : d;
+}
 
 /**
  * Applies damage to an entity.
@@ -27,17 +47,10 @@ export function applyDamage(
 
   let resolvedDamage = damage;
   if (damageType) {
-    const effects = collectAllEffects(entity);
-    const response = resolveResistance(damageType, effects);
-    if (response === 'immunity') return entity;
-    if (response === 'resistance') resolvedDamage = Math.floor(damage / 2);
-    else if (response === 'vulnerability') resolvedDamage = damage * 2;
-    // Flat per-hit reduction ("reduces slashing damage it takes by 2 from each hit" ): an `add` stat_modifier on target `damage_reduction:<type>`, taken off after
-    // resistance/vulnerability, never below 0.
-    const flat = effects.reduce((sum, ae) =>
-      ae.effect.target === `damage_reduction:${damageType}` && ae.effect.operation === 'add' && typeof ae.effect.value === 'number'
-        ? sum + ae.effect.value : sum, 0);
-    if (flat > 0) resolvedDamage = Math.max(0, resolvedDamage - flat);
+    const reduction = ruleApplies(entity, 'dnd5e.apply_damage', DAMAGE_REDUCTION_FIRST_REVISION) ? 'first' : 'after';
+    const adjusted = damageAfterDefenses(damage, damageType, collectAllEffects(entity), reduction);
+    if (adjusted === null) return entity;
+    resolvedDamage = adjusted;
   }
 
   const { hp } = entity.resources;

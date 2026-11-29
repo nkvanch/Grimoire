@@ -6,6 +6,11 @@ import { getDb } from './db';
 
 import type { ContentCacheType, HomebrewContent } from '../engine/contentRecords';
 export type { ContentCacheType, HomebrewContent } from '../engine/contentRecords';
+import type { GenericDefinition, GenericRowType } from '../engine/genericDefinitions';
+
+/** A row is a built-in kind of content, or a record of one of the person's own categories (type "generic:<category>"). */
+type StoredType = ContentCacheType | GenericRowType;
+type StoredContent = HomebrewContent | GenericDefinition;
 
 type ContentCacheRow = {
   id:      string;
@@ -35,8 +40,8 @@ export type ContentVersionEntry = {
  *  — no transaction handling of its own, callers own that. */
 async function upsertOne(
   db:      ReturnType<typeof getDb>,
-  type:    ContentCacheType,
-  content: HomebrewContent,
+  type:    StoredType,
+  content: StoredContent,
 ): Promise<void> {
   const id = `${type}:${(content as any).id}`;
   const existing = await db.getFirstAsync<ContentCacheRow>(
@@ -93,7 +98,7 @@ export async function saveHomebrewContent(
  * (builders' own Save buttons) are completely unaffected.
  */
 export async function saveHomebrewContentBatch(
-  items: { type: ContentCacheType; content: HomebrewContent }[],
+  items: { type: StoredType; content: StoredContent }[],
 ): Promise<void> {
   if (items.length === 0) return;
   const db = getDb();
@@ -173,21 +178,21 @@ export async function loadHomebrewByType(type: ContentCacheType): Promise<Homebr
 }
 
 /** Load all homebrew content (all types). */
-export async function loadAllHomebrew(): Promise<Partial<Record<ContentCacheType, HomebrewContent[]>>> {
+export async function loadAllHomebrew(): Promise<Partial<Record<StoredType, StoredContent[]>>> {
   const db   = getDb();
   const rows = await db.getAllAsync<ContentCacheRow>('SELECT * FROM content_cache');
-  const result: Partial<Record<ContentCacheType, HomebrewContent[]>> = {};
+  const result: Partial<Record<StoredType, StoredContent[]>> = {};
   for (const row of rows) {
     const parsed = parseContentRow(row);
     if (!parsed) continue;
-    const type = row.type as ContentCacheType;
+    const type = row.type as StoredType;
     if (!result[type]) result[type] = [];
     result[type].push(parsed);
   }
   return result;
 }
 
-export async function deleteHomebrewContent(type: ContentCacheType, id: string): Promise<void> {
+export async function deleteHomebrewContent(type: StoredType, id: string): Promise<void> {
   const db   = getDb();
   const key  = `${type}:${id}`;
   await db.runAsync('DELETE FROM content_cache WHERE id = ?', [key]);

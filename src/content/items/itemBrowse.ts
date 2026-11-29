@@ -19,6 +19,9 @@ import type { ItemIndexEntry } from '../itemRepo.types';
 import type { ItemFilterConstraint, Item } from '../../engine/types';
 import { SortOption, nameSortOptions, sourceSortOption } from '../contentQuery';
 import { getContentProvenance } from '../provenance';
+import { allWeaponTypes } from '../vocabulary';
+import { BASE_WEAPONS, type WeaponClass } from './baseWeapons';
+import { packWeapons } from './packWeapons';
 
 function propsLower(i: ItemIndexEntry): string[] {
   return i.properties.map(p => p.toLowerCase());
@@ -33,47 +36,7 @@ export function isMagic(i: ItemIndexEntry): boolean {
 
 // Canonical D&D 5e base weapons → { martial, ranged }. Magic weapons are typed
 // only "Magic Weapon", so we recover the class from the base-weapon name in
-type WeaponClass = { martial: boolean; ranged: boolean };
-const BASE_WEAPONS: Record<string, WeaponClass> = {
-  club: { martial: false, ranged: false },
-  dagger: { martial: false, ranged: false },
-  greatclub: { martial: false, ranged: false },
-  handaxe: { martial: false, ranged: false },
-  javelin: { martial: false, ranged: false },
-  'light hammer': { martial: false, ranged: false },
-  mace: { martial: false, ranged: false },
-  quarterstaff: { martial: false, ranged: false },
-  sickle: { martial: false, ranged: false },
-  spear: { martial: false, ranged: false },
-  yklwa: { martial: false, ranged: false },
-  'light crossbow': { martial: false, ranged: true },
-  dart: { martial: false, ranged: true },
-  shortbow: { martial: false, ranged: true },
-  sling: { martial: false, ranged: true },
-  battleaxe: { martial: true, ranged: false },
-  flail: { martial: true, ranged: false },
-  glaive: { martial: true, ranged: false },
-  greataxe: { martial: true, ranged: false },
-  greatsword: { martial: true, ranged: false },
-  halberd: { martial: true, ranged: false },
-  lance: { martial: true, ranged: false },
-  longsword: { martial: true, ranged: false },
-  maul: { martial: true, ranged: false },
-  morningstar: { martial: true, ranged: false },
-  pike: { martial: true, ranged: false },
-  rapier: { martial: true, ranged: false },
-  scimitar: { martial: true, ranged: false },
-  shortsword: { martial: true, ranged: false },
-  trident: { martial: true, ranged: false },
-  'war pick': { martial: true, ranged: false },
-  warhammer: { martial: true, ranged: false },
-  whip: { martial: true, ranged: false },
-  blowgun: { martial: true, ranged: true },
-  'hand crossbow': { martial: true, ranged: true },
-  'heavy crossbow': { martial: true, ranged: true },
-  longbow: { martial: true, ranged: true },
-  net: { martial: true, ranged: true },
-};
+
 const WEAPON_WORD_FALLBACK: Record<string, WeaponClass> = {
   sword: { martial: true, ranged: false },
   blade: { martial: true, ranged: false },
@@ -85,6 +48,10 @@ const WEAPON_WORD_FALLBACK: Record<string, WeaponClass> = {
 // not re-sorted on every classification call — see TabInventory.tsx's own
 // original comment for why this matters at ~891 items.
 const BASE_WEAPON_KEYS_BY_LENGTH = Object.keys(BASE_WEAPONS).sort((a, b) => b.length - a.length);
+/** The weapons a magic weapon with an open base can be (baseWeaponChoices): the table less the Net (it deals no damage) and the
+ *  Yklwa (not an SRD weapon), with their item ids. */
+export const BASE_WEAPON_CHOICES = Object.entries(BASE_WEAPONS).filter(([k]) => k !== 'net' && k !== 'yklwa')
+  .map(([k, c]) => ({ key: k, id: k.replace(/[^a-z0-9]+/g, '_'), ...c }));
 const WEAPON_WORD_FALLBACK_KEYS_BY_LENGTH = Object.keys(WEAPON_WORD_FALLBACK).sort((a, b) => b.length - a.length);
 
 export type ArmorWeight = 'heavy' | 'medium' | 'light';
@@ -100,8 +67,13 @@ const ARMOR_WORD_HINTS = ['armor', 'mail', 'plate', 'cuirass', 'breastplate', 'c
 /** Resolve the mundane base weapon id embedded in a magic weapon name. */
 export function baseWeaponIdFromName(name: string): string | null {
   const lower = name.toLowerCase();
-  const key = BASE_WEAPON_KEYS_BY_LENGTH.find(candidate => lower.includes(candidate))
-    ?? WEAPON_WORD_FALLBACK_KEYS_BY_LENGTH.find(candidate => lower.includes(candidate));
+  const book = BASE_WEAPON_KEYS_BY_LENGTH.find(candidate => lower.includes(candidate));
+  // a weapon a pack adds (decision 5) is its item ("Katana +1"); the longer name wins ("Elven Longsword" over "longsword")
+  const pack = packWeapons()
+    .filter(w => w.type.name.length > 0 && lower.includes(w.type.name.toLowerCase()))
+    .sort((a, b) => b.type.name.length - a.type.name.length)[0];
+  if (pack && (!book || pack.type.name.length > book.length)) return pack.item.id;
+  const key = book ?? WEAPON_WORD_FALLBACK_KEYS_BY_LENGTH.find(candidate => lower.includes(candidate));
   return key ? key.replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '') : null;
 }
 
@@ -113,6 +85,11 @@ export function classifyWeaponByName(i: ItemIndexEntry): WeaponClass | null {
   for (const base of BASE_WEAPON_KEYS_BY_LENGTH) {
     if (name.includes(base)) return BASE_WEAPONS[base];
   }
+  // a weapon type a pack adds (decision 5): an item named for it is that kind of weapon
+  const packType = allWeaponTypes()
+    .filter(w => w.name.length > 0 && name.includes(w.name.toLowerCase()))
+    .sort((a, b) => b.name.length - a.name.length)[0];
+  if (packType) return { martial: packType.martial, ranged: packType.ranged };
   for (const w of WEAPON_WORD_FALLBACK_KEYS_BY_LENGTH) {
     if (name.includes(w)) return WEAPON_WORD_FALLBACK[w];
   }

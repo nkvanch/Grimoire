@@ -6,7 +6,7 @@
 //  - an automatic step is refused when the character's pinned versions cannot run it (never a free edit or a manual step);
 //  - every change to a pinned character names any definition it took on since, keeping what the lock already names.
 // ============================================================================
-import { installedOfficialPacks } from '../content/officialPackService';
+import { installedOfficialPacks } from '../packs/officialPackService';
 import { pinningCatalog } from '../content/pinningCatalog';
 import { useHomebrewStore } from './homebrewStore';
 import { MemoryRevisionStore, RevisionStore } from '../engine/pinning/revisionStore';
@@ -15,6 +15,7 @@ import {
   currentLockFor, attachLock, checkOperationsFor, extendLockDefinitions, lockReport, resolvePinnedContent, pinnedLockOf, type PinningCatalog,
 } from '../engine/ruleset/dnd5ePinning';
 import type { Entity } from '../engine/types';
+import { registerPinnedResolver } from '../content/pinnedOverlay';
 
 // Until the durable store is open (or if it cannot be), revisions live as long as this session, as on the desktop.
 let store: RevisionStore = new MemoryRevisionStore();
@@ -40,6 +41,20 @@ export function installedCatalog(): PinningCatalog {
   cached = { packs, hb: lists, catalog };
   return catalog;
 }
+
+// A pinned character's numbers come from the versions it keeps (content/pinnedOverlay.ts). Found once per lock, catalog and store: the
+// lock object is carried unchanged through every change to the character, and a new one is written only when it changes.
+const kept = new WeakMap<object, { catalog: PinningCatalog; store: RevisionStore; records: ReadonlyMap<string, unknown> }>();
+registerPinnedResolver(entity => {
+  const pins = (entity as unknown as { pins?: unknown }).pins;
+  if (!pins || typeof pins !== 'object') return null;
+  const catalog = installedCatalog();
+  const hit = kept.get(pins);
+  if (hit && hit.catalog === catalog && hit.store === store) return hit.records;
+  const records = new Map(resolvePinnedContent(entity, catalog, store).records.map(r => [`${r.type}:${r.id}`, r.record] as const));
+  kept.set(pins, { catalog, store, records });
+  return records;
+});
 
 /** The character pinned to what is installed now, with the text of every definition kept. */
 export const pinToInstalled = (entity: Entity): Entity =>

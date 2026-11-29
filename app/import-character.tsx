@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { installedOfficialPacks } from '../src/content/officialPackService';
+import { installedOfficialPacks } from '../src/packs/officialPackService';
 import { packShortfalls, describeShortfall } from '../src/content/requiredPacks';
 import { View, Text, StyleSheet, ActivityIndicator } from 'react-native';
 import { Pressable } from '../src/components/AccessibleControls';

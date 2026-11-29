@@ -13,7 +13,7 @@ import { Entity } from './types';
 import { foldKnownBonuses } from './derivedStats';
 import { collectAllEffects } from './collectEffects';
 import {
-  WEAPON_MASTERY_TABLE, WeaponMasteryEntry, MasteryEligibility, MasteryProperty, isEligibleForMastery, masteryEntryFor,
+  masteryTable, WeaponMasteryEntry, MasteryEligibility, MasteryProperty, isEligibleForMastery, masteryEntryFor,
 } from '../content/weaponMastery';
 
 const RULE_PREFIX = 'weapon_mastery_rule:';
@@ -39,7 +39,7 @@ export function weaponMasteryRules(entity: Entity): MasteryEligibility[] {
 /** Every weapon the character may choose to master: eligible under at least one of their rules. */
 export function eligibleMasteryWeapons(entity: Entity): WeaponMasteryEntry[] {
   const rules = weaponMasteryRules(entity);
-  return WEAPON_MASTERY_TABLE.filter(w => rules.some(r => isEligibleForMastery(w, r)));
+  return masteryTable().filter(w => rules.some(r => isEligibleForMastery(w, r)));
 }
 
 /** The weapon ids the character currently masters: their picks, still eligible, within capacity. */

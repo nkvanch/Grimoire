@@ -13,7 +13,7 @@ import { takeRest } from '../../engine/rest';
 import { DEFAULT_RULES } from '../../engine/defaults';
 import { buildLayer1 } from '../../engine/actionCardLayers';
 import { Entity, RulesetId, CharClass, Feature } from '../../engine/types';
-import { PackStore, installOfficialPack, resetOfficialPackService } from '../officialPackService';
+import { PackStore, installOfficialPack, resetOfficialPackService } from '../../packs/officialPackService';
 import { clearOfficialPacks } from '../officialPacks';
 import { weaponMasteryCapacity } from '../../engine/weaponMastery';
 

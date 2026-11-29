@@ -14,9 +14,9 @@
 // a 'cancel'-style button first (no onPress, just dismiss) and one action
 // button second — so mapping to window.confirm's binary OK/Cancel is a
 // faithful translation, not a lossy approximation, for everything this
-// app actually calls. A hypothetical 3+-button alert would still degrade
-// reasonably (cancel vs. "the other button"), just not distinguish among
-// multiple non-cancel options — none exist in this codebase today.
+// app actually calls. An alert with more than one action (the ability cap's
+// "Raise the cap" and "Overrule") asks about each action in turn: OK takes
+// it, Cancel goes on to the next, and cancelling every one cancels.
 import { Alert as RNAlert, Platform } from 'react-native';
 
 type AlertButton = {
@@ -37,7 +37,18 @@ function alert(title: string, message?: string, buttons?: AlertButton[]): void {
     return;
   }
   const cancelBtn = buttons.find(b => b.style === 'cancel') ?? buttons[0];
-  const actionBtn = buttons.find(b => b !== cancelBtn) ?? buttons[buttons.length - 1];
+  const actions = buttons.filter(b => b !== cancelBtn);
+  if (actions.length > 1) {
+    for (const b of actions) {
+      if (window.confirm(`${text}\n\n${b.text ?? 'OK'}?`)) {
+        b.onPress?.();
+        return;
+      }
+    }
+    cancelBtn?.onPress?.();
+    return;
+  }
+  const actionBtn = actions[0] ?? buttons[buttons.length - 1];
   if (window.confirm(text)) {
     actionBtn?.onPress?.();
   } else {

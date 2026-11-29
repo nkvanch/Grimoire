@@ -9,7 +9,8 @@
 // new registered package type has one obvious place to be added; nothing here
 // invents semantics for types the registry does not record.
 import type { ContentCacheType, HomebrewContent } from './contentRecords';
-import type { InstalledPack } from './contentRecords';
+import { isBuiltInRef, type InstalledPack } from './contentRecords';
+import { displayName, genericKey, genericTypeOf, groupHeading, type GenericDefinition, type GenericRowType } from './genericDefinitions';
 import { collectContentDependencies, DependencyRef } from './contentDependencies';
 import type { Issue } from './types';
 import type { SortOption } from '../content/contentQuery';
@@ -35,19 +36,23 @@ export const CONTENT_TYPE_ORDER: ContentCacheType[] = [
   'race', 'subrace', 'class', 'subclass', 'background', 'feat', 'spell', 'spellList', 'item', 'feature', 'monster', 'condition',
 ];
 
-export type CompositionPart = { type: ContentCacheType; count: number };
+/** 'generic': records of the person's own categories, counted together. */
+export type CompositionPart = { type: ContentCacheType | 'generic'; count: number };
+const GENERIC_PLURAL: [string, string] = ['record of your own categories', 'records of your own categories'];
 
 /** Per-type counts of what a pack installed, in a stable display order. */
 export function summarizeComposition(pack: Pick<InstalledPack, 'itemRefs'>): CompositionPart[] {
   const counts = new Map<ContentCacheType, number>();
-  for (const ref of pack.itemRefs) counts.set(ref.type, (counts.get(ref.type) ?? 0) + 1);
-  return CONTENT_TYPE_ORDER.filter(t => counts.has(t)).map(t => ({ type: t, count: counts.get(t)! }));
+  for (const ref of pack.itemRefs.filter(isBuiltInRef)) counts.set(ref.type, (counts.get(ref.type) ?? 0) + 1);
+  const generic = pack.itemRefs.length - pack.itemRefs.filter(isBuiltInRef).length;
+  const parts: CompositionPart[] = CONTENT_TYPE_ORDER.filter(t => counts.has(t)).map(t => ({ type: t, count: counts.get(t)! }));
+  return generic > 0 ? [...parts, { type: 'generic', count: generic }] : parts;
 }
 
 /** "2 spells · 1 race" */
 export function compositionLabel(pack: Pick<InstalledPack, 'itemRefs'>): string {
   return summarizeComposition(pack)
-    .map(({ type, count }) => `${count} ${CONTENT_TYPE_PLURALS[type][count === 1 ? 0 : 1]}`)
+    .map(({ type, count }) => `${count} ${(type === 'generic' ? GENERIC_PLURAL : CONTENT_TYPE_PLURALS[type])[count === 1 ? 0 : 1]}`)
     .join(' · ');
 }
 
@@ -100,6 +105,8 @@ export type PackDetail = {
   groups: PackDetailGroup[];
   /** Content the pack's entries depend on that the pack itself doesn't own. */
   externalDeps: { type: ContentCacheType; id: string; name: string; missing: boolean }[];
+  /** Records of the person's own categories the pack installed, grouped by category label. */
+  own: { label: string; entries: { key: string; id: string; name: string; missing: boolean }[] }[];
   missingCount: number;
 };
 
@@ -113,6 +120,8 @@ export function buildPackDetail(
   pack: InstalledPack,
   lookup: (ref: DependencyRef) => HomebrewContent | undefined,
   official?: OfficialContentResolver,
+  /** The records of the person's own categories on this device. */
+  generic: readonly GenericDefinition[] = [],
 ): PackDetail {
   const rulesetSet = new Set<string>();
   const ownedKeys = new Set(pack.itemRefs.map(r => `${r.type}:${r.id}`));
@@ -120,7 +129,15 @@ export function buildPackDetail(
   const byType = new Map<ContentCacheType, PackDetailEntry[]>();
   let missingCount = 0;
 
-  for (const ref of pack.itemRefs) {
+  const own = new Map<string, { key: string; id: string; name: string; missing: boolean }[]>();
+  for (const ref of pack.itemRefs.filter(r => !isBuiltInRef(r))) {
+    const key = `${ref.type}:${ref.id}`;
+    const record = generic.find(d => genericKey(d) === key);
+    const label = groupHeading(genericTypeOf(ref.type as GenericRowType), generic);
+    own.set(label, [...(own.get(label) ?? []), { key, id: ref.id, name: record ? displayName(record, generic) : ref.id, missing: !record }]);
+    if (!record) missingCount++;
+  }
+  for (const ref of pack.itemRefs.filter(isBuiltInRef)) {
     const item = lookup({ type: ref.type, id: ref.id });
     const list = byType.get(ref.type) ?? [];
     list.push({ type: ref.type, id: ref.id, name: item?.name ?? ref.id, missing: !item, included: ref.included });
@@ -150,6 +167,7 @@ export function buildPackDetail(
       entries: byType.get(t)!.sort((a, b) => a.name.localeCompare(b.name)),
     })),
     externalDeps: Array.from(deps.values()),
+    own: [...own.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([label, entries]) => ({ label, entries: entries.sort((a, b) => a.name.localeCompare(b.name)) })),
     missingCount,
   };
 }

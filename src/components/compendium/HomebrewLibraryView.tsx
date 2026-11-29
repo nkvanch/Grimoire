@@ -18,8 +18,8 @@ import { useHomebrewStore } from '../../store/homebrewStore';
 import { useCharacterStore } from '../../store/characterStore';
 import { useBrowseStateStore } from '../../store/browseStateStore';
 import { Alert } from '../../utils/alert';
-import type { ContentCacheType, HomebrewContent } from '../../db/contentCacheRepo';
-import { InstalledPack, loadInstalledPacks, buildPackOwnershipIndex } from '../../db/packRegistryRepo';
+import { loadInstalledPacks, buildPackOwnershipIndex } from '../../store/savedData';
+import type { ContentCacheType, HomebrewContent, InstalledPack } from '../../engine/contentRecords';
 import { contentUsedBy } from '../../engine/packDiagnostics';
 import { exportHomebrewItem, ExportFormat, ExportAction } from '../../io/exportShare';
 import { ExportFormatSheet } from '../ExportFormatSheet';
@@ -55,6 +55,7 @@ export function HomebrewLibraryView() {
   const monsters    = useHomebrewStore(s => s.monsters);
   const conditions  = useHomebrewStore(s => s.conditions);
   const spellLists  = useHomebrewStore(s => s.spellLists);
+  const generic     = useHomebrewStore(s => s.generic);
   const deleteItem  = useHomebrewStore(s => s.deleteItem);
   const characters  = useCharacterStore(s => s.characters);
 
@@ -258,7 +259,7 @@ export function HomebrewLibraryView() {
         initialNumToRender={12}
         windowSize={9}
         ListEmptyComponent={
-          entries.length === 0 ? (
+          entries.length === 0 && generic.length > 0 ? null : entries.length === 0 ? (
             <View style={styles.emptyBox} testID="homebrew-empty">
               <Text style={styles.emptyTxt}>No Homebrew content yet.</Text>
               <Text style={styles.emptyHint}>Create content from the Homebrew tab.</Text>
@@ -296,6 +297,13 @@ export function HomebrewLibraryView() {
                   <Text style={styles.selectBarBtnTxt}>Create Package →</Text>
                 </Pressable>
               </View>
+            )}
+
+            {generic.length > 0 && (
+              <Pressable style={styles.ownLink} testID="homebrew-own-categories" onPress={() => router.push('/homebrew/own-categories')}>
+                <Text style={styles.ownLinkTxt}>Your own categories ({generic.length})</Text>
+                <Text style={styles.ownLinkTxt}>›</Text>
+              </Pressable>
             )}
 
             <TextInput
@@ -390,6 +398,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.sm, paddingVertical: 4,
   },
   selectBtnTxt: { fontSize: FontSize.xs, color: Colors.textSecondary, fontWeight: FontWeight.bold },
+  ownLink: {
+    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: Colors.surface,
+    borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.border, paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm,
+  },
+  ownLinkTxt: { fontSize: FontSize.sm, color: Colors.gold, fontWeight: FontWeight.bold },
   selectBar: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
     backgroundColor: Colors.gold + '18', borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.gold + '55',

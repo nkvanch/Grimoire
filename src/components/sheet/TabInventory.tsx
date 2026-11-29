@@ -334,6 +334,7 @@ function TabInventoryInner({
         <AddItemModal
           visible={addOpen}
           entityRulesetId={entity.rulesetId}
+          characterId={entity.id}
           equippedIds={equippedIds}
           carriedIds={carriedIds}
           onAdd={onAddItem}

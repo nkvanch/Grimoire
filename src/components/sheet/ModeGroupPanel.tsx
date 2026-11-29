@@ -26,7 +26,7 @@ interface Props {
 export function ModeGroupPanel({ entity, rules, onEntityUpdate }: Props) {
   const getDB = useHomebrewStore(s => s.getMergedContentDB);
   const homebrewSubclasses = useHomebrewStore(s => s.subclasses);
-  const groups = useMemo(() => modeGroupsForEntity(entity, getDB().classes), [entity.identity.classId, entity.identity.classes, getDB]);
+  const groups = useMemo(() => modeGroupsForEntity(entity, getDB().classes), [entity, getDB]);
   const [openGroup, setOpenGroup] = useState<string | null>(null);
   if (groups.length === 0) return null;
 

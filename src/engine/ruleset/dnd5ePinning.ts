@@ -116,6 +116,22 @@ export function pinnedLockOf(entity: Entity): DependencyLock | null {
   return lock;
 }
 
+/**
+ * The person's decision of 2026-11-25: a character pinned to an earlier revision of an operation is moved to the current one (the SRD
+ * corrections and the multiclass requirement), so every character plays by the corrected rules. Only the operations move, and only upward;
+ * the content a character was made with stays pinned as it was. The lock is rewritten from its own reading, so nothing else in it changes.
+ */
+export function withCurrentOperations(entity: Entity, operations: OperationRegistry = DND5E_OPERATIONS): Entity {
+  const raw = pinsOf(entity);
+  if (raw === undefined) return entity;
+  const read = lockFromJson(raw);
+  if ('error' in read) return entity;
+  const behind = operations.all.filter(o => (read.lock.operations[o.id] ?? o.current) < o.current);
+  if (behind.length === 0) return entity;
+  const moved = { ...read.lock.operations, ...Object.fromEntries(behind.map(o => [o.id, o.current])) };
+  return { ...entity, pins: lockToJson({ ...read.lock, operations: moved }) };
+}
+
 /** Writes the lock to the character. Replacing an existing lock is the caller's explicit decision. */
 export const attachLock = (entity: Entity, lock: DependencyLock): Entity => ({ ...entity, pins: lockToJson(lock) });
 

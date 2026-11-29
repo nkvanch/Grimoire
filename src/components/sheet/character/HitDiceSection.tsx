@@ -7,7 +7,7 @@ import { Colors } from '../../../theme';
 import { Pressable, TextInput } from '../../AccessibleControls';
 import { styles } from '../tabCharacterStyles';
 
-export function HitDiceSection({ resources, hitDieChoiceNeeded, hitDieEntry, spendableHitDice, selectedHitDieSize, setSelectedHitDieSize, entity, rules, effectiveHitDieSize, hitDieDraft, setHitDieDraft, submitHitDieEntry, setHitDieEntry, openHitDieEntry, handleRollHitDie, hitDieResult }: {
+export function HitDiceSection({ resources, hitDieChoiceNeeded, hitDieEntry, spendableHitDice, selectedHitDieSize, setSelectedHitDieSize, entity, rules, effectiveHitDieSize, hitDieDraft, setHitDieDraft, submitHitDieEntry, setHitDieEntry, openHitDieEntry, handleRollHitDie, hitDieResult, hitDieOverruled, overruleHitDie }: {
   resources: ResourceBlock;
   hitDieChoiceNeeded: boolean;
   hitDieEntry: boolean;
@@ -23,8 +23,12 @@ export function HitDiceSection({ resources, hitDieChoiceNeeded, hitDieEntry, spe
   setHitDieEntry: Dispatch<SetStateAction<boolean>>;
   openHitDieEntry: () => void;
   handleRollHitDie: () => void;
+  /** Overrule: one hit die may be spent with none left (the next spend only). */
+  hitDieOverruled: boolean;
+  overruleHitDie: () => void;
   hitDieResult: string | null;
 }) {
+  const blocked = (resources.hitDice.remaining <= 0 && !hitDieOverruled) || effectiveHitDieSize === null;
   return (
     <>
       {/* Hit Dice */}
@@ -89,22 +93,28 @@ export function HitDiceSection({ resources, hitDieChoiceNeeded, hitDieEntry, spe
           <View style={styles.hitDieRow}>
             {/* Primary — table-first: the die was already rolled physically. */}
             <Pressable
-              style={[styles.hitDieBtn, styles.hitDieUse, (resources.hitDice.remaining <= 0 || effectiveHitDieSize === null) && styles.useHitDieBtnDisabled]}
+              style={[styles.hitDieBtn, styles.hitDieUse, blocked && styles.useHitDieBtnDisabled]}
               onPress={openHitDieEntry}
-              disabled={resources.hitDice.remaining <= 0 || effectiveHitDieSize === null}
+              disabled={blocked}
             >
               <Text style={styles.hitDieUseTxt}>Use Hit Die</Text>
             </Pressable>
             {/* Secondary convenience — rolls, then the exact same mutation. */}
             <Pressable
-              style={[styles.hitDieBtn, styles.hitDieRoll, (resources.hitDice.remaining <= 0 || effectiveHitDieSize === null) && styles.useHitDieBtnDisabled]}
+              style={[styles.hitDieBtn, styles.hitDieRoll, blocked && styles.useHitDieBtnDisabled]}
               onPress={handleRollHitDie}
-              disabled={resources.hitDice.remaining <= 0 || effectiveHitDieSize === null}
+              disabled={blocked}
             >
               <Text style={styles.useHitDieTxt}>🎲 Roll in App</Text>
             </Pressable>
           </View>
         )}
+        {resources.hitDice.remaining <= 0 && !hitDieOverruled && (
+          <Pressable onPress={overruleHitDie} accessibilityRole="button" accessibilityHint="Lets you spend one hit die although none are left">
+            <Text style={styles.hitDieHint}>None left. Spend one anyway (Overrule)</Text>
+          </Pressable>
+        )}
+        {hitDieOverruled && <Text style={styles.hitDieHint}>Overruled: the next hit die is spent although none are left.</Text>}
         <Text style={styles.hitDieHint}>
           {hitDieChoiceNeeded ? 'Choose a die size above, then: ' : ''}Use: enter your table roll and heal.  Roll: app rolls and heals for you.
         </Text>

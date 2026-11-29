@@ -116,6 +116,7 @@ export default function SpellBuilderScreen() {
     setRitual(editing.ritual);
     setConcentration(editing.concentration);
     setSpellTypes(editing.spellType ?? []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- fills the form once per record: a store refresh must not wipe unsaved edits
   }, [editing?.id]);
 
   function toggleComponent(c: 'V' | 'S' | 'M') {

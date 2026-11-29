@@ -56,7 +56,7 @@ export default function CreationFeatsScreen() {
 
   useEffect(() => {
     if (!draft) router.replace('/creation/name');
-  }, [draft]);
+  }, [draft, router]);
 
   if (!draft) return null;
 

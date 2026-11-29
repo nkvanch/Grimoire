@@ -25,6 +25,9 @@ import { getMeta, setMeta } from '../db/appMetaRepo';
 import { BUILTIN_HOMEBREW, BUILTIN_HOMEBREW_IDS } from '../content/builtinHomebrew';
 import { globalContentDB } from '../content/classes/library';
 import { registerHomebrewConditions } from '../content/conditions/index';
+import { registerPackVocabulary, allWeaponTypes } from '../content/vocabulary';
+import { registerPackWeapons } from '../content/items/packWeapons';
+import { GenericDefinition, GenericRowType, genericKey, genericRowType, isGenericRowType } from '../engine/genericDefinitions';
 
 // ids of built-in items for fast lookup
 const BUILTIN_IDS = BUILTIN_HOMEBREW_IDS;
@@ -80,6 +83,8 @@ type HomebrewStore = {
   monsters:    MonsterTemplate[];
   conditions:  Condition[];
   spellLists:  SpellList[];
+  /** Records of the person's own categories (engine/genericDefinitions.ts), kept as they came. */
+  generic:     GenericDefinition[];
   isLoading:   boolean;
 
   /** Load all homebrew from SQLite and merge built-in homebrew. */
@@ -94,9 +99,9 @@ type HomebrewStore = {
    *  transaction (all-or-nothing) plus ONE in-memory state update (all
    *  items become visible in a single render, not one per item) — used by
    *  the package-import commit handler instead of looping saveItem(). */
-  saveItems: (items: { type: ContentCacheType; item: HomebrewContent }[]) => Promise<void>;
+  saveItems: (items: { type: ContentCacheType; item: HomebrewContent }[], generic?: GenericDefinition[]) => Promise<void>;
 
-  deleteItem: (type: ContentCacheType, id: string) => Promise<void>;
+  deleteItem: (type: ContentCacheType | GenericRowType, id: string) => Promise<void>;
 
   /** Fetch version history for one item (on-demand, not cached in the store). */
   loadVersionHistory: (type: ContentCacheType, id: string) => Promise<ContentVersionEntry[]>;
@@ -188,6 +193,7 @@ export const useHomebrewStore = create<HomebrewStore>((set, get) => ({
   monsters:    [],
   conditions:  [],
   spellLists:  [],
+  generic:     [],
   isLoading:   false,
 
   loadHomebrew: async () => {
@@ -214,6 +220,7 @@ export const useHomebrewStore = create<HomebrewStore>((set, get) => ({
         monsters:    withBuiltins(BUILTIN_HOMEBREW.monsters,   (all.monster  ?? []) as MonsterTemplate[],  deletedIds),
         conditions:  withBuiltins(BUILTIN_HOMEBREW.conditions, (all.condition ?? []) as Condition[],       deletedIds),
         spellLists:  (all.spellList  ?? []) as SpellList[],
+        generic:     Object.entries(all).filter(([type]) => isGenericRowType(type)).flatMap(([, rows]) => rows as GenericDefinition[]),
         isLoading:   false,
       });
     } catch (e) {
@@ -293,15 +300,28 @@ export const useHomebrewStore = create<HomebrewStore>((set, get) => ({
     set(state => applyOneItem(state, type, item));
   },
 
-  saveItems: async (items) => {
-    if (items.length === 0) return;
-    await saveHomebrewContentBatch(items.map(({ type, item }) => ({ type, content: item })));
+  saveItems: async (items, generic = []) => {
+    if (items.length === 0 && generic.length === 0) return;
+    await saveHomebrewContentBatch([
+      ...items.map(({ type, item }) => ({ type, content: item })),
+      ...generic.map(d => ({ type: genericRowType(d.type), content: d })),
+    ]);
     // One combined patch, one render — not items.length separate set() calls
     // (item 26: "refresh registry once" for a batch import).
-    set(state => items.reduce((acc, { type, item }) => ({ ...acc, ...applyOneItem(acc, type, item) }), state));
+    const saved = new Set(generic.map(genericKey));
+    set(state => items.reduce((acc, { type, item }) => ({ ...acc, ...applyOneItem(acc, type, item) }), {
+      ...state,
+      generic: generic.length > 0 ? [...state.generic.filter(d => !saved.has(genericKey(d))), ...generic] : state.generic,
+    }));
   },
 
   deleteItem: async (type, id) => {
+    if (isGenericRowType(type)) {
+      await deleteHomebrewContent(type, id);
+      const key = `${type}:${id}`;
+      set(state => ({ generic: state.generic.filter(d => genericKey(d) !== key) }));
+      return;
+    }
     if (BUILTIN_IDS.has(id)) {
       // Built-in: record deletion in app_meta so it stays gone across launches
       const deletedIds = await loadDeletedBuiltins();
@@ -363,9 +383,21 @@ export const useHomebrewStore = create<HomebrewStore>((set, get) => ({
 // Keep the engine-side homebrew condition lookup (content/conditions/index.ts) in step with the
 // store, so an ability that applies a homebrew condition by id attaches that condition's features.
 let lastConditions: Condition[] | null = null;
+let lastGeneric: GenericDefinition[] | null = null;
+let lastItems: Item[] | null = null;
 useHomebrewStore.subscribe(state => {
   if (state.conditions !== lastConditions) {
     lastConditions = state.conditions;
     registerHomebrewConditions(state.conditions);
+  }
+  // the skills, tools, languages and weapon types packs add (decision 5): offered wherever the books' are
+  const genericChanged = state.generic !== lastGeneric;
+  if (genericChanged) {
+    lastGeneric = state.generic;
+    registerPackVocabulary(state.generic);
+  }
+  if (genericChanged || state.items !== lastItems) {
+    lastItems = state.items;
+    registerPackWeapons(allWeaponTypes(), state.items);
   }
 });

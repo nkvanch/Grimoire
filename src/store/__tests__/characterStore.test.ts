@@ -5,6 +5,7 @@
 // and never blocks the synchronous state update) of the undo/redo +
 // mechanical timeline track.
 import { useCharacterStore } from '../characterStore';
+import { useLastCharacterStore } from '../lastCharacterStore';
 import { makeEmptyEntity, DEFAULT_RULES } from '../../engine/defaults';
 import { applyCondition, removeCondition } from '../../engine/conditions';
 import { Entity } from '../../engine/types';
@@ -470,6 +471,8 @@ describe('creation draft durability (re-audit A09, item 11)', () => {
     expect(useCharacterStore.getState().characters.map(c => c.id)).toEqual(['draft1']);
     expect(saveEntitySpy).toHaveBeenCalledWith({ ...draft, pins: expect.any(Object) }); // kept with its lock (LIFE-004)
     expect(clearDraftSpy).toHaveBeenCalled();
+    // Home's "Continue last character" offers the character just made, not the one opened before
+    expect(useLastCharacterStore.getState().lastCharacterId).toBe('draft1');
   });
 
   it('saveDraft() rolls back the optimistic characters-list change and leaves the draft intact when the durable write fails', async () => {
@@ -477,6 +480,7 @@ describe('creation draft durability (re-audit A09, item 11)', () => {
     const clearDraftSpy = jest.spyOn(draftRepo, 'clearDraftState').mockResolvedValue(undefined);
     const draft = testCharacter('draft1');
     reset([]);
+    useLastCharacterStore.setState({ lastCharacterId: null });
     useCharacterStore.setState({ draft });
 
     const result = await useCharacterStore.getState().saveDraft();
@@ -487,6 +491,7 @@ describe('creation draft durability (re-audit A09, item 11)', () => {
     expect(useCharacterStore.getState().lastPersistError).not.toBeNull();
     expect(saveEntitySpy).toHaveBeenCalledWith({ ...draft, pins: expect.any(Object) }); // kept with its lock (LIFE-004)
     expect(clearDraftSpy).not.toHaveBeenCalled(); // persisted draft row also left alone
+    expect(useLastCharacterStore.getState().lastCharacterId).not.toBe('draft1'); // a character that was not kept is not offered
   });
 
   it('saveDraft() is a no-op returning false when there is no draft', async () => {
@@ -542,7 +547,7 @@ describe('Extra Attack sequence closure (final single-issue closure): attackSequ
   });
 
   it('legitimate creation progress survives the strip untouched — only attackSequence is affected', async () => {
-    const saveEntitySpy = jest.spyOn(entityRepo, 'saveEntity').mockResolvedValue(undefined);
+    jest.spyOn(entityRepo, 'saveEntity').mockResolvedValue(undefined);
     jest.spyOn(draftRepo, 'clearDraftState').mockResolvedValue(undefined);
     reset([]);
     const richDraft: Entity = {

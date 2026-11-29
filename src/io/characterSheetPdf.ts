@@ -18,6 +18,7 @@ import * as Sharing from 'expo-sharing';
 import { Entity } from '../engine/types';
 import { applyStatModifiers, collectAllEffects } from '../engine/pipeline';
 import { SHEET_FONT_CSS } from './sheetFonts.generated';
+import { allSkills } from '../content/vocabulary';
 
 export type SheetTheme = 'illuminated' | 'astrolabe' | 'ledger';
 export const DEFAULT_SHEET_THEME: SheetTheme = 'illuminated';
@@ -62,14 +63,6 @@ const ABILITY_LABELS: Record<string, string> = {
 };
 const ABILITY_ORDER = ['str', 'dex', 'con', 'int', 'wis', 'cha'] as const;
 
-// Standard 5e skill → governing ability map (fixed by the rules, not per-character).
-const SKILL_ABILITY: Record<string, string> = {
-  acrobatics: 'dex', animal_handling: 'wis', arcana: 'int', athletics: 'str',
-  deception: 'cha', history: 'int', insight: 'wis', intimidation: 'cha',
-  investigation: 'int', medicine: 'wis', nature: 'int', perception: 'wis',
-  performance: 'cha', persuasion: 'cha', religion: 'int', sleight_of_hand: 'dex',
-  stealth: 'dex', survival: 'wis',
-};
 
 // What fits on page 1 beside everything else.
 const PAGE1_FEATURES = 5;
@@ -117,11 +110,11 @@ export function buildSheetModel(entity: Entity, resolveName: ResolveName, lookup
   });
 
   const skillState = (skills?.skills ?? {}) as Record<string, { trained?: boolean; expertise?: boolean } | undefined>;
-  const skillRows = Object.keys(SKILL_ABILITY).map(id => {
-    const ability = SKILL_ABILITY[id];
+  // every skill the vocabulary knows: the books' and the packs' (decision 5)
+  const skillRows = allSkills().map(({ id, name, ability }) => {
     const prof = !!skillState[id]?.trained;
     const expert = !!skillState[id]?.expertise;
-    return { name: words(id), ability: ability.toUpperCase(), mod: signed(modOf(num(stats[ability], 10)) + (prof ? profBonus * (expert ? 2 : 1) : 0)), prof, expert };
+    return { name, ability: ability.toUpperCase(), mod: signed(modOf(num(stats[ability], 10)) + (prof ? profBonus * (expert ? 2 : 1) : 0)), prof, expert };
   });
 
   const attacks = (derived.attackBonuses ?? []).map(a => ({

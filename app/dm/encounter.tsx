@@ -12,7 +12,6 @@ import { pinGate, STEP_OPERATIONS } from '../../src/store/pinningService';
 import { useCombatStore } from '../../src/store/combatStore';
 import { useCampaignStore } from '../../src/store/campaignStore';
 import { useCharacterStore } from '../../src/store/characterStore';
-import { useDeviceStore } from '../../src/store/deviceStore';
 import { useEncounterStore } from '../../src/store/encounterStore';
 import { useHomebrewStore } from '../../src/store/homebrewStore';
 import { applyWildShapeDamage, endWildShape } from '../../src/engine/combatWildShape';
@@ -45,7 +44,6 @@ export default function EncounterScreen() {
   const campaignRuleset = useCampaignStore(s => s.activeCampaign?.rulesetId);   // a 5.5e campaign applies the 2024 conditions
   const characters      = useCharacterStore(s => s.characters);
   const updateCharacter = useCharacterStore(s => s.updateCharacter);
-  const session         = useDeviceStore(s => s.session);
   const rules           = useCharacterStore(s => s.rules) ?? DEFAULT_RULES;
   const preparedEncounters = useEncounterStore(s => s.encounters);
   const saveEncounterDraft = useEncounterStore(s => s.saveEncounterDraft);

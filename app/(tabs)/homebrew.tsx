@@ -103,6 +103,10 @@ export default function HomebrewScreen() {
             <Pressable style={styles.linkBtn} testID="homebrew-open-packages" onPress={() => openInCompendium('packages')}>
               <Text style={styles.linkBtnTxt}>Compendium → Packages</Text>
             </Pressable>
+            {/* categories and games of the person's own, and their records (decisions 4 and 6 of 2026-11-25) */}
+            <Pressable style={styles.linkBtn} testID="homebrew-open-own-categories" onPress={() => router.push('/homebrew/own-categories')}>
+              <Text style={styles.linkBtnTxt}>Your own categories and games</Text>
+            </Pressable>
           </View>
         </View>
       </ScrollView>

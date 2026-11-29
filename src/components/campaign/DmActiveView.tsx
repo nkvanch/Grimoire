@@ -12,6 +12,7 @@ import { CampaignPacksNote } from '../CampaignPacksNote';
 import { HostModal } from '../live/LiveSessionStart';
 import { NotesSection, QuestsSection, SessionLogSection, CampaignContentSection, PartySection } from './CampaignSections';
 import { styles } from './campaignsStyles';
+import { BannedSubclassesSection } from './BannedSubclassesSection';
 
 // ── DM Active View ────────────────────────────────────────────────────────────
 
@@ -102,6 +103,10 @@ export function DmActiveView() {
       <CampaignContentSection
         bannedPackIds={activeCampaign.bannedPackIds ?? []}
         onUpdate={ids => save({ bannedPackIds: ids })}
+      />
+      <BannedSubclassesSection
+        bannedSubclassIds={activeCampaign.bannedSubclassIds ?? []}
+        onUpdate={ids => save({ bannedSubclassIds: ids })}
       />
       <PartySection characterIds={activeCampaign.characterIds} />
 

@@ -7,6 +7,7 @@ import { applyGrant } from './levelingGrants';
 import { recomputeDerived } from './pipeline';
 import { parseStartingItem } from './startingItems';
 import { Entity, CampaignRules, Ability, ItemFilterConstraint } from './types';
+import { skillAbility } from '../content/vocabulary';
 
 // ── resolveChoice ─────────────────────────────────────────────────────────────
 
@@ -80,7 +81,8 @@ export function resolveChoice(
     // provenance stays permanent, same conservative rule everywhere else).
     if (pending.definition.kind === "skill") {
       const skillName = option.value as string;
-      if (updated.skills.skills[skillName as keyof typeof updated.skills.skills]) {
+      // a skill the character has, or one the vocabulary knows (a pack's: recompute gives it its entry, decision 5)
+      if (updated.skills.skills[skillName as keyof typeof updated.skills.skills] || skillAbility(skillName)) {
         updated = grantEntitlement(updated, {
           kind: 'skill_proficiency', key: skillName,
           sourceKind: pending.sourceKind ?? 'manual', sourceId: pending.sourceId, choiceId: pending.id,

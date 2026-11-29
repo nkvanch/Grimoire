@@ -10,9 +10,8 @@
 // prop shape (id/label/sublabel?/group?) without importing a UI type into
 // the engine layer.
 import { Entity, ChoiceDefinition } from './types';
-import { ALL_SKILL_OPTIONS } from '../content/skills';
-import { ALL_TOOLS } from '../content/tools';
-import { ALL_LANGUAGES, SELECTABLE_LANGUAGE_CATEGORIES } from '../content/languages';
+// the books' lists plus the packs' (decision 5): content/vocabulary.ts
+import { allLanguages, allSkillOptions, allTools, selectableLanguageGroups } from '../content/vocabulary';
 
 export type EligibleOption = { id: string; label: string; sublabel?: string; group?: string };
 
@@ -25,7 +24,7 @@ function poolRestriction(pool: ChoiceDefinition['pool']): Set<string> | null {
 /** item 3: eligible = currently trained AND not already expert AND allowed by the source choice's own pool. */
 export function eligibleExpertiseOptions(entity: Entity, pool: ChoiceDefinition['pool']): EligibleOption[] {
   const restrictTo = poolRestriction(pool);
-  return ALL_SKILL_OPTIONS
+  return allSkillOptions()
     .filter(opt => {
       const entry = entity.skills.skills[opt.value];
       if (!entry?.trained || entry.expertise) return false;
@@ -38,7 +37,7 @@ export function eligibleExpertiseOptions(entity: Entity, pool: ChoiceDefinition[
 /** item 27: not already proficient with the same tool (no duplicates). */
 export function eligibleToolOptions(entity: Entity, pool: ChoiceDefinition['pool']): EligibleOption[] {
   const restrictTo = poolRestriction(pool);
-  return ALL_TOOLS
+  return allTools()
     .filter(t => !entity.proficiencies.tools.includes(t.id))
     .filter(t => !restrictTo || restrictTo.has(t.id))
     .map(t => ({ id: t.id, label: t.name, group: t.category }));
@@ -47,8 +46,9 @@ export function eligibleToolOptions(entity: Entity, pool: ChoiceDefinition['pool
 /** item 13: secret languages excluded from the default 'all'-sentinel pool, but selectable when a choice's own literal pool explicitly includes them. item 27: not already known. */
 export function eligibleLanguageOptions(entity: Entity, pool: ChoiceDefinition['pool']): EligibleOption[] {
   const restrictTo = poolRestriction(pool);
-  return ALL_LANGUAGES
-    .filter(l => restrictTo ? restrictTo.has(l.id) : SELECTABLE_LANGUAGE_CATEGORIES.includes(l.category))
+  const selectable = selectableLanguageGroups();
+  return allLanguages()
+    .filter(l => restrictTo ? restrictTo.has(l.id) : selectable.includes(l.category))
     .filter(l => !entity.proficiencies.languages.includes(l.id))
     .map(l => ({ id: l.id, label: l.name, sublabel: l.script ? `Script: ${l.script}` : undefined, group: l.category }));
 }

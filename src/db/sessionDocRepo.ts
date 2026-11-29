@@ -1,11 +1,11 @@
 // ============================================================================
 // FILE: src/db/sessionDocRepo.ts
 // SQLite-backed KeyValueStore for the Host/DM/Player session layer
-// (src/session/kv.ts defines the interface; InMemoryKv is the test double).
+// (src/db/keyValueStore.ts defines the interface; src/session/kv.ts InMemoryKv is the test double).
 // Web-safe: behaves as an empty in-memory store where SQLite is unavailable.
 // ============================================================================
 import { getDb } from './db';
-import { KeyValueStore } from '../session/kv';
+import { KeyValueStore } from './keyValueStore';
 
 type DocRow = { key: string; data: string };
 

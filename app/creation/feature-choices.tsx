@@ -21,10 +21,11 @@ export default function FeatureChoicesScreen() {
   const pending = draft ? pickableFeatureChoices(draft) : [];   // a pick with too few options left is left for the sheet
   const choice  = pending[0] ?? null;
 
+  const choiceId = choice?.id;
   useEffect(() => {
     if (!draft) router.replace('/creation/name');
-    else if (!choice) router.replace('/creation/hub');
-  }, [draft, choice?.id]);
+    else if (!choiceId) router.replace('/creation/hub');
+  }, [draft, choiceId, router]);
 
   if (!draft || !choice) return null;
 

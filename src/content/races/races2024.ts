@@ -151,7 +151,8 @@ export const raceDwarf2024: Race = {
 
 const E = mk('elf_2024');
 const ELF_AB: Ability = 'wis';
-const elfLineage = (id: string, name: string, blurb: string, desc: string, extra: Effect[], s3: string, s5: string): AncestryOption => ({
+// the level 3 and 5 spells are granted by elfLineageSpells below
+const elfLineage = (id: string, name: string, blurb: string, desc: string, extra: Effect[]): AncestryOption => ({
   id, name, blurb,
   feature: E.trait(`lineage_${id}`, `Elven Lineage: ${name}`,
     `${desc} At character levels 3 and 5 you learn a higher-level spell (see the level 3 and level 5 traits). The spellcasting ability you choose (Intelligence, Wisdom, or Charisma) is your spellcasting ability for these spells.`,
@@ -169,9 +170,9 @@ export const raceElf2024: Race = {
   ancestryChoice: {
     prompt: 'Elven Lineage: choose a lineage.',
     options: [
-      elfLineage('drow', 'Drow', 'Darkvision 120 ft., Dancing Lights, Faerie Fire (3), Darkness (5).', 'The range of your Darkvision increases to 120 feet. You also know the Dancing Lights cantrip.', [darkvision(120), cantrip('dancing_lights', ELF_AB, 'elf_2024_spell_ability')], 'faerie_fire', 'darkness'),
-      elfLineage('high_elf', 'High Elf', 'Prestidigitation, Detect Magic (3), Misty Step (5).', 'You know the Prestidigitation cantrip. Whenever you finish a Long Rest you can replace that cantrip with a different cantrip from the Wizard spell list.', [cantrip('prestidigitation', ELF_AB, 'elf_2024_spell_ability')], 'detect_magic', 'misty_step'),
-      elfLineage('wood_elf', 'Wood Elf', 'Speed 35 ft., Druidcraft, Longstrider (3), Pass without Trace (5).', 'Your Speed increases to 35 feet. You also know the Druidcraft cantrip.', [speed(35), cantrip('druidcraft', ELF_AB, 'elf_2024_spell_ability')], 'longstrider', 'pass_without_trace'),
+      elfLineage('drow', 'Drow', 'Darkvision 120 ft., Dancing Lights, Faerie Fire (3), Darkness (5).', 'The range of your Darkvision increases to 120 feet. You also know the Dancing Lights cantrip.', [darkvision(120), cantrip('dancing_lights', ELF_AB, 'elf_2024_spell_ability')]),
+      elfLineage('high_elf', 'High Elf', 'Prestidigitation, Detect Magic (3), Misty Step (5).', 'You know the Prestidigitation cantrip. Whenever you finish a Long Rest you can replace that cantrip with a different cantrip from the Wizard spell list.', [cantrip('prestidigitation', ELF_AB, 'elf_2024_spell_ability')]),
+      elfLineage('wood_elf', 'Wood Elf', 'Speed 35 ft., Druidcraft, Longstrider (3), Pass without Trace (5).', 'Your Speed increases to 35 feet. You also know the Druidcraft cantrip.', [speed(35), cantrip('druidcraft', ELF_AB, 'elf_2024_spell_ability')]),
     ],
   },
   features: [

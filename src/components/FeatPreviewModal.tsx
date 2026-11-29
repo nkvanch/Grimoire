@@ -14,7 +14,7 @@ import { Entity, Feat, Ability, SkillName, DerivedStats, DERIVED_NUMERIC_KEYS } 
 import { applyStatModifiers, collectAllEffects } from '../engine/pipeline';
 import { diffEffectSets } from '../engine/effectDiff';
 import { DERIVED_LABELS } from './sheet/derivedStatLabels';
-import { SKILL_LABELS } from './sheet/skillLabels';
+import { skillName } from '../content/vocabulary';
 import { Colors, Spacing, Radius, FontSize, FontWeight } from '../theme';
 
 const ABILITIES: Ability[] = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
@@ -42,10 +42,10 @@ export function buildFeatSummaryRows(before: Entity, after: Entity): Row[] {
   }
 
   for (const skill of Object.keys(after.skills.skills) as SkillName[]) {
-    const b = before.skills.skills[skill];
+    const b = before.skills.skills[skill] ?? { trained: false, expertise: false }; // a pack's skill: untrained before (decision 5)
     const a = after.skills.skills[skill];
-    if (!b.trained && a.trained) rows.push({ label: `${SKILL_LABELS[skill]}: proficient` });
-    else if (!b.expertise && a.expertise) rows.push({ label: `${SKILL_LABELS[skill]}: expertise` });
+    if (!b.trained && a.trained) rows.push({ label: `${skillName(skill)}: proficient` });
+    else if (!b.expertise && a.expertise) rows.push({ label: `${skillName(skill)}: expertise` });
   }
 
   for (const ab of ABILITIES) {

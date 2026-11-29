@@ -287,3 +287,17 @@ describe('stillReferencedRefs', () => {
     expect(stillReferencedRefs(removed, [], homebrew, [character])).toEqual([{ type: 'race', id: 'used_race' }]);
   });
 });
+
+describe('a pack that installed records of the person\'s own categories', () => {
+  const pack = makePack({ itemRefs: [{ type: 'generic:coc.occupation', id: 'dilettante' }] });
+  it('finds them among the generic records, and reports one that is gone', () => {
+    const present = { ...emptyHomebrew(), generic: [{ type: 'coc.occupation', id: 'dilettante' }] };
+    expect(diagnosePack(pack, [pack], present, [])).toEqual([]);
+    expect(diagnosePack(pack, [pack], emptyHomebrew(), [])).toContainEqual(
+      expect.objectContaining({ code: 'pack_broken_reference', affectedId: 'dilettante' }));
+  });
+  it('a pack update that drops one only removes it when nothing uses it (characters never do)', () => {
+    expect(removedPackItemRefs(pack.itemRefs, [])).toEqual(pack.itemRefs);
+    expect(stillReferencedRefs(pack.itemRefs, [pack], emptyHomebrew(), [makeEmptyEntity('c1')])).toEqual([]);
+  });
+});

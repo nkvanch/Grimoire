@@ -12,9 +12,11 @@ import { SessionPeer, PeerStatus, peerStorageKey, loadStoredIdentity, StoredIden
 import { PrepService, SecretVault } from './prep';
 import { KeyValueStore } from './kv';
 import { ClientTransport, Connection, ServerTransport } from './transport';
-import { Capability, CharacterAdapter, ViewState, ParticipantId, PeekResult } from './types';
+import { Capability, CharacterAdapter, ViewState, ParticipantId, PeekResult, Replica } from './types';
 import { peekRoom } from './roomPeek';
-import { SealedClientTransport, SealedServerTransport, hostRoomSeed, RoomKeyChangedError, RoomNotProtectedError, trustRoomKey as trustKey } from './sealed';
+import { projectState } from './state';
+import type { Announcement } from './cohost';
+import { RoomKeyChangedError, RoomNotProtectedError, trustRoomKey as trustKey } from './sealed';
 import { loadInstalledPacks } from '../db/packRegistryRepo';
 import type { ActiveComponents } from './effectBridge';
 
@@ -37,11 +39,16 @@ export type RuntimeState = {
   sealed:       boolean;                  // the joined connection is sealed (protected from listeners and tampering)
   unprotected:  number;                   // hosting: connected devices whose connection is not sealed
   keyChange:    boolean;                  // the room's key changed, or it stopped sealing: the person decides whether to trust it
+  /** After a takeover by a player's device (decision 2): the DM is asked before putting back what it hid. */
+  restoreOffer: boolean;
+  /** Hosting: the co-host took this room over while this device was away; the person can join it there as who they were. */
+  takenOver:    { address: string; port: number; nickname: string; roomPublicKey: string } | null;
 };
 
 const INITIAL: RuntimeState = {
   mode: 'idle', busy: false, error: null, address: null, roomCode: null, participantId: null,
   nickname: '', capabilities: [], status: 'disconnected', view: null, version: 0, sealed: false, unprotected: 0, keyChange: false,
+  restoreOffer: false, takenOver: null,
 };
 
 export const useSessionRuntime = create<RuntimeState>(() => INITIAL);
@@ -58,13 +65,28 @@ export type RuntimeDeps = {
   remoteClient:       (host: string, port: number) => ClientTransport;
   /** Wraps the transport other devices join on, so the room seals their connections (src/session/sealed.ts). The Host's own loopback
    *  link is not wrapped. */
-  sealServer?:        (server: ServerTransport) => Promise<ServerTransport>;
+  /** `onlyProtected`: a device that does not seal is turned away (the sealed transport's `required` mode); otherwise it is let in plain. */
+  sealServer?:        (server: ServerTransport, onlyProtected: boolean) => Promise<ServerTransport>;
   /** Same room, with the sealed handshake first (src/session/sealed.ts). Peeking stays on remoteClient: a peek is public and plain. */
-  sealedClient?:      (host: string, port: number) => ClientTransport;
-  /** The local IP other devices should use, or null when offline. */
-  localAddress:       () => Promise<{ host: string; code: string | null } | null>;
+  /** `expectKey`: a room taken over, which must prove the key the old room announced (sealed.ts). */
+  sealedClient?:      (host: string, port: number, expectKey?: string) => ClientTransport;
+  /** This device's room key (decision 2 of 2026-11-25): it signs the co-host announcement when hosting, and a room this device takes
+   *  over has it. Absent (a build that cannot host): the device never offers to take a room over. */
+  roomKey?:           () => Promise<{ publicKey: string; sign: (message: Uint8Array) => string }>;
+  /** This device's identity for hello (decision 3 of 2026-11-25): its id and long-lived public key. Absent or failing: hello carries neither. */
+  deviceIdentity?:    () => Promise<{ deviceId: string; publicKey: string } | null>;
+  /** Takes a session prep sealed to this device (decision 3 of 2026-11-25): opens and keeps it. Absent: the device does not read preps. */
+  receivePrep?:       (from: ParticipantId, sealed: string) => void;
+  /** Opens a DM challenge sealed to this device's key (dmChallenge.ts), so a room linked to its campaign can seat it as DM. Absent: the
+   *  device does not read dm_challenge and stays on the host's click. */
+  openDmChallenge?:   (box: string) => Promise<{ nonce: string; room: string } | null>;
+  /** The local IP other devices should use, or null when offline. `ownNetwork`: this device makes that network (its hotspot). */
+  localAddress:       () => Promise<{ host: string; code: string | null; ownNetwork?: boolean } | null>;
   port:               number;
   newId:              () => string;
+  /** A participant's token, from a secure random source: the co-host's replica carries SHA-256 proofs of them, which only a token
+   *  too long to guess keeps from being checked offline. Absent (tests): made from newId. */
+  newToken?:          () => string;
   /** Applies the player's own active effect components to their real character. */
   effectSink?:        (characterId: string, active: ActiveComponents[]) => void;
   /** Calls `cb` (debounced by the implementation) when the character's DM-visible state changes. Returns an unsubscribe. */
@@ -81,7 +103,11 @@ function combineServers(...servers: ServerTransport[]): ServerTransport {
 }
 
 const KEY_DEVICE = 'session.device.participantId';
+/** A phone host may only be away for a moment (screen off, app switched), so followers wait longer before going to the co-host. */
+const PHONE_HOST_GRACE_SECONDS = 15;
 const KEY_HOST_SNAPSHOT = 'session.host.snapshot';
+/** A device that can take the room over says so this often (the room lets a ready lapse after 30 s). */
+const COHOST_RENEW_MS = 10_000;
 
 export class SessionRuntime {
   private host: SessionHost | null = null;
@@ -95,6 +121,16 @@ export class SessionRuntime {
   private bridgedCharacter: string | null = null;
   private announced = false;
   private stopWatch: (() => void) | null = null;
+  // the co-host and the takeover (decision 2 of 2026-11-25)
+  private readyTimer: ReturnType<typeof setInterval> | null = null;
+  private graceTimer: ReturnType<typeof setTimeout> | null = null;
+  private foreground = true;
+  private lastStatus: PeerStatus = 'disconnected';
+  private guestsWere = 0;
+  /** What a DM had before a takeover, and whether it goes back by itself, decided only from what this device knows (CONTRACTS.md, "The
+   *  takeover", point 5): never from what the new room says about itself, which a room could make up. */
+  private restore: { view: ViewState; trusted: boolean; host: ParticipantId | null } | null = null;
+  private pendingRestore: ViewState | null = null;
 
   constructor(private readonly deps: RuntimeDeps) {}
 
@@ -103,6 +139,11 @@ export class SessionRuntime {
   get vault(): SecretVault { return new SecretVault(this.deps.kv); }
   get currentPeer(): SessionPeer | null { return this.peer; }
   get currentHost(): SessionHost | null { return this.host; }
+
+  /** This device's identity for hello, or null when it cannot be read (hello then carries none: an optional member). */
+  private async device(): Promise<{ deviceId: string; publicKey: string } | null> {
+    return (await this.deps.deviceIdentity?.().catch(() => null)) ?? null;
+  }
 
   /** Stable per-device participant id (a device may hold different capabilities in different sessions). */
   async deviceParticipantId(): Promise<ParticipantId> {
@@ -133,37 +174,47 @@ export class SessionRuntime {
      *  a resume (the restored room keeps whatever it was originally started with). */
     roomName?:        string | null;
     maxParticipants?: number | null;
+    /** "Only let in protected devices": a joiner that does not seal its connection is turned away. */
+    onlyProtected?:   boolean;
   }): Promise<void> {
     if (this.peer || this.host) await this.leave();
     this.setBusy(true);
     try {
       const participantId = await this.deviceParticipantId();
       const snapshot = opts.resume ? await this.deps.kv.get<HostPersisted>(KEY_HOST_SNAPSHOT) : null;
+      const addr = await this.deps.localAddress();
+      // no address, or this device's own hotspot: losing it loses the network, so no one can take the room over (the co-host)
+      const ownNetwork = addr === null || addr.ownNetwork === true;
+      const roomKey = await this.deps.roomKey?.();
       const host = new SessionHost({
         sessionId: `sess_${this.deps.newId()}`,
         dmPolicy: opts.dmPolicy ?? 'manual',
         roomName: opts.roomName, maxParticipants: opts.maxParticipants,
-        newToken: () => `tok_${this.deps.newId()}_${this.deps.newId()}`,
+        newToken: () => this.newToken(),
         persist: p => { void this.deps.kv.set(KEY_HOST_SNAPSHOT, p); },
+        hostIsNetwork: () => ownNetwork,
+        cohostGraceSeconds: PHONE_HOST_GRACE_SECONDS,
+        ...(roomKey ? { signCohost: roomKey.sign } : {}),
         ...(snapshot ? { restoreFrom: snapshot } : {}),
       });
-      const local = this.deps.localLink();
-      const remote = this.deps.remoteServer();
-      await host.start(combineServers(local.server, this.deps.sealServer ? await this.deps.sealServer(remote) : remote));
+      const localClient = await this.openRoom(host, opts.onlyProtected === true);
       const token = host.registerLocalHost(participantId, opts.nickname, opts.extraCaps ?? []);
+      const device = await this.device();
       const peer = await SessionPeer.create({
         participantId, nickname: opts.nickname, requestedCapabilities: [],
-        initialToken: token, transport: local.client, kv: this.deps.kv,
+        initialToken: token, transport: localClient, kv: this.deps.kv,
         storageKey: `session.peer.${participantId}@local`,
         prep: new PrepService(this.deps.kv), vault: new SecretVault(this.deps.kv),
         newId: p => `${p}_${this.deps.newId()}`, installedPacks: loadInstalledPacks,
+        ...(device ? { device } : {}),
+        ...(this.deps.receivePrep ? { receivePrep: this.deps.receivePrep } : {}),
+        ...(this.deps.openDmChallenge ? { openDmChallenge: this.deps.openDmChallenge } : {}),
         ...(opts.character ? { character: opts.character, characterId: opts.characterId ?? opts.character.characterId } : {}),
       });
       this.host = host;
       this.attach(peer, 'hosting');
       this.wantConnected = false;                // loopback never needs backoff
       await peer.connect();
-      const addr = await this.deps.localAddress();
       useSessionRuntime.setState({
         address: addr ? `${addr.host}:${this.deps.port}` : null,
         roomCode: addr?.code ?? null, nickname: opts.nickname, participantId, error: null,
@@ -199,24 +250,33 @@ export class SessionRuntime {
     wants:       Capability[];
     character?:  CharacterAdapter;
     characterId?: string | null;
+    /** Who this device was in a room taken over (its token there), and the key that room must prove. */
+    token?:      string;
+    expectKey?:  string;
   }): Promise<void> {
     if (this.peer || this.host) await this.leave();
     this.setBusy(true);
     const port = opts.port ?? this.deps.port;
     try {
       const participantId = await this.deviceParticipantId();
+      const device = await this.device();
       const peer = await SessionPeer.create({
         participantId, nickname: opts.nickname, requestedCapabilities: opts.wants,
-        transport: (this.deps.sealedClient ?? this.deps.remoteClient)(opts.host, port), kv: this.deps.kv,
-        storageKey: peerStorageKey(participantId, opts.host, port),
+        transport: this.deps.sealedClient ? this.deps.sealedClient(opts.host, port, opts.expectKey) : this.deps.remoteClient(opts.host, port),
+        kv: this.deps.kv, storageKey: peerStorageKey(participantId, opts.host, port),
+        canTakeOver: !!this.deps.roomKey, ...(opts.token ? { initialToken: opts.token } : {}),
         prep: new PrepService(this.deps.kv), vault: new SecretVault(this.deps.kv),
         newId: p => `${p}_${this.deps.newId()}`, installedPacks: loadInstalledPacks,
+        ...(device ? { device } : {}),
+        ...(this.deps.receivePrep ? { receivePrep: this.deps.receivePrep } : {}),
+        ...(this.deps.openDmChallenge ? { openDmChallenge: this.deps.openDmChallenge } : {}),
         ...(opts.character ? { character: opts.character, characterId: opts.characterId ?? opts.character.characterId } : {}),
       });
       this.attach(peer, 'joined');
       useSessionRuntime.setState({ nickname: opts.nickname, participantId, address: `${opts.host}:${port}`, error: null });
       this.wantConnected = true;
       this.retries = 0;
+      if (this.deps.roomKey) this.readyTimer = setInterval(() => void this.sayReady(), COHOST_RENEW_MS);
       await peer.connect();
     } catch (e) {
       this.onConnectError(e);
@@ -226,7 +286,7 @@ export class SessionRuntime {
   }
 
   private scheduleRetry(): void {
-    if (!this.wantConnected || !this.peer || this.retryTimer) return;
+    if (!this.wantConnected || !this.peer || this.retryTimer || this.peer.refused) return;   // a refusal is final: its message stays
     if (this.retries >= 40) {   // ~10 minutes of capped (15 s) retries, then wait for a manual Reconnect
       useSessionRuntime.setState({ error: 'Could not reach the Host. Check the address and that you are on the same network, then rejoin.' });
       return;
@@ -278,6 +338,12 @@ export class SessionRuntime {
   async leave(): Promise<void> {
     this.wantConnected = false;
     if (this.retryTimer) { clearTimeout(this.retryTimer); this.retryTimer = null; }
+    if (this.readyTimer) { clearInterval(this.readyTimer); this.readyTimer = null; }
+    this.clearGrace();
+    this.restore = null;
+    this.pendingRestore = null;
+    this.guestsWere = 0;
+    this.lastStatus = 'disconnected';
     this.unsubscribe?.();
     this.unsubscribe = null;
     if (this.bridgedCharacter) this.deps.effectSink?.(this.bridgedCharacter, []);   // leaving ends session effects on the sheet
@@ -302,7 +368,179 @@ export class SessionRuntime {
     await this.leave();
   }
 
+  // ── The co-host and the takeover (decision 2 of 2026-11-25; the desktop's CONTRACTS.md, "The takeover") ──────────────────────
+
+  /** The app came to the front or went to the background (src/store/sessionRuntime.ts). In the background a phone cannot take a room
+   *  over, so it says so at once; in front it says it can again, and a host looks whether its room was taken over while it was away. */
+  setForeground(active: boolean): void {
+    this.foreground = active;
+    if (!active) {
+      if (this.deps.roomKey && !this.host) this.peer?.cohostUnready();
+      return;
+    }
+    void this.sayReady();
+    void this.checkTakenOver();
+  }
+
+  /** This device can take the room over, and where it will listen: only in front, connected sealed, holding a role. */
+  private async sayReady(): Promise<void> {
+    const p = this.peer;
+    if (!p || this.host || !this.deps.roomKey || !this.foreground || p.status !== 'connected' || !p.sealed) return;
+    if (!p.capabilities.includes('dm') && !p.capabilities.includes('player')) return;
+    const [addr, key] = await Promise.all([this.deps.localAddress(), this.deps.roomKey()]);
+    p.cohostReady(addr ? { address: addr.host, port: this.deps.port, roomPublicKey: key.publicKey } : null);
+  }
+
+  private startGrace(peer: SessionPeer): void {
+    const ann = peer.announcement;
+    if (this.graceTimer || !ann) return;
+    this.graceTimer = setTimeout(() => { this.graceTimer = null; void this.afterGrace(peer); }, ann.graceSeconds * 1000);
+  }
+
+  private clearGrace(): void {
+    if (this.graceTimer) { clearTimeout(this.graceTimer); this.graceTimer = null; }
+  }
+
+  /** The host did not come back within its grace: the co-host starts the room from its copy, everyone else follows it there. */
+  private async afterGrace(peer: SessionPeer): Promise<void> {
+    const ann = peer.announcement;
+    // a room that refused this app is there: nothing to take over
+    if (this.peer !== peer || this.host || peer.status === 'connected' || peer.refused || !ann) return;
+    if (peer.status === 'connecting') {   // a try at the old host is under way: look again when it is over
+      this.graceTimer = setTimeout(() => { this.graceTimer = null; void this.afterGrace(peer); }, 1000);
+      return;
+    }
+    const me = ann.participantId === peer.participantId;
+    if (me && !peer.replica) return;   // named co-host without a copy: nothing to start the room from
+    if (peer.view && peer.capabilities.includes('dm')) {
+      // this device takes the room over, or follows the announced key to a co-host that held DM in its own view before
+      const heldDm = peer.view.participants[ann.participantId]?.capabilities.includes('dm') === true;
+      this.restore = { view: peer.view, trusted: me || heldDm, host: ann.participantId };
+    }
+    try {
+      if (me) await this.takeOver(peer, peer.replica!);
+      else this.follow(peer, ann);
+    } catch (e) {
+      useSessionRuntime.setState({ error: `Could not take the room over: ${(e as Error).message}` });
+    }
+  }
+
+  private async takeOver(peer: SessionPeer, replica: Replica): Promise<void> {
+    const [key, addr] = await Promise.all([this.deps.roomKey!(), this.deps.localAddress()]);
+    const host = new SessionHost({
+      sessionId: replica.state.sessionId, takeover: replica, dmPolicy: 'manual', newToken: () => this.newToken(),
+      persist: p => { void this.deps.kv.set(KEY_HOST_SNAPSHOT, p); },
+      hostIsNetwork: () => addr === null || addr.ownNetwork === true,
+      cohostGraceSeconds: PHONE_HOST_GRACE_SECONDS, signCohost: key.sign,
+    });
+    // only protected connections: this device does not know whether the old room let in others, and followers come sealed anyway
+    const localClient = await this.openRoom(host, true);
+    const token = host.registerLocalHost(peer.participantId, peer.cfg.nickname, peer.capabilities.filter(c => c === 'dm' || c === 'player'));
+    this.host = host;
+    this.wantConnected = false;
+    if (this.readyTimer) { clearInterval(this.readyTimer); this.readyTimer = null; }
+    if (this.retryTimer) { clearTimeout(this.retryTimer); this.retryTimer = null; }
+    peer.retarget(localClient, { token, storageKey: `session.peer.${peer.participantId}@local` });
+    this.attach(peer, 'hosting');
+    useSessionRuntime.setState({ address: addr ? `${addr.host}:${this.deps.port}` : null, roomCode: addr?.code ?? null });
+    await peer.connect();
+  }
+
+  private follow(peer: SessionPeer, ann: Announcement): void {
+    if (!this.deps.sealedClient) return;
+    peer.retarget(this.deps.sealedClient(ann.address, ann.port, ann.roomPublicKey),
+      { storageKey: peerStorageKey(peer.participantId, ann.address, ann.port) });
+    useSessionRuntime.setState({ address: `${ann.address}:${ann.port}` });
+    this.retries = 0;
+    if (this.retryTimer) { clearTimeout(this.retryTimer); this.retryTimer = null; }
+    peer.connect().catch(e => this.onConnectError(e));
+  }
+
+  /** After a takeover the DM puts back what it had by itself only when this device took the room over, or it reached the co-host by the
+   *  announced key and that co-host held DM before; otherwise that device would get all the DM hid, so the person is asked first. */
+  private offerRestore(peer: SessionPeer): void {
+    const r = this.restore;
+    if (!r || peer.status !== 'connected' || peer.view?.sessionId !== r.view.sessionId || !peer.capabilities.includes('dm')) return;
+    this.restore = null;
+    // the new room's view can only make it ask: a host other than the one expected, or more than one
+    const hosts = Object.values(peer.view.participants).filter(p => p.capabilities.includes('host')).map(p => p.id);
+    if (r.trusted && hosts.length === 1 && hosts[0] === r.host) {
+      peer.restoreRoom(r.view);
+    } else {
+      this.pendingRestore = r.view;
+      useSessionRuntime.setState({ restoreOffer: true });
+    }
+  }
+
+  /** The DM chose to give the device that took over what it hid. */
+  restoreAnyway(): void {
+    if (this.pendingRestore && this.peer?.capabilities.includes('dm')) this.peer.restoreRoom(this.pendingRestore);
+    this.keepHidden();
+  }
+
+  keepHidden(): void {
+    this.pendingRestore = null;
+    useSessionRuntime.setState({ restoreOffer: false });
+  }
+
+  /** Hosting: every guest gone at once may be a takeover; look a little later, once the co-host has had time to start the room. */
+  private watchGuests(): void {
+    const n = this.host?.connectedGuests() ?? 0;
+    if (n === 0 && this.guestsWere > 0 && this.host?.lastCohost()) {
+      for (const ms of [10_000, 30_000]) setTimeout(() => void this.checkTakenOver(), ms);
+    }
+    this.guestsWere = n;
+  }
+
+  /** Hosting with no guests: does the co-host this room announced answer for this session? Then the person is offered to join there. */
+  private async checkTakenOver(): Promise<void> {
+    const host = this.host;
+    const last = host?.lastCohost();
+    if (!host || !last || host.connectedGuests() > 0 || useSessionRuntime.getState().takenOver) return;
+    try {
+      const peek = await peekRoom(this.deps.remoteClient(last.address, last.port));
+      const state = host.debugState();
+      if (this.host !== host || peek.sessionId !== state.sessionId || peek.ended) return;
+      const nickname = state.participants[last.participantId]?.nickname ?? last.participantId;
+      useSessionRuntime.setState({ takenOver: { address: last.address, port: last.port, nickname, roomPublicKey: last.roomPublicKey } });
+    } catch { /* not answering: not taken over */ }
+  }
+
+  /** The old host joins the room its co-host took over, as the participant it was; a DM then puts back what it had (by itself only when
+   *  the co-host held DM in this device's own room). */
+  async joinTakenOver(): Promise<void> {
+    const host = this.host;
+    const peer = this.peer;
+    const t = useSessionRuntime.getState().takenOver;
+    if (!host || !peer || !t) return;
+    const state = host.debugState();
+    const me = peer.participantId;
+    const token = host.tokenOf(me);
+    const nickname = peer.cfg.nickname;
+    const cohost = host.lastCohost()?.participantId ?? null;
+    await this.deps.kv.delete(KEY_HOST_SNAPSHOT);
+    await this.leave();
+    if (state.participants[me]?.capabilities.includes('dm')) {
+      // the co-host held DM in this device's own room: it reaches it by the announced key (join's expectKey below)
+      const trusted = cohost !== null && state.participants[cohost]?.capabilities.includes('dm') === true;
+      this.restore = { view: projectState(state, { id: me, capabilities: ['dm'] }), trusted, host: cohost };
+    }
+    await this.join({ host: t.address, port: t.port, nickname, wants: [], ...(token ? { token } : {}), expectKey: t.roomPublicKey });
+  }
+
   // ── Internals ──────────────────────────────────────────────────────────────
+
+  private newToken(): string {
+    return this.deps.newToken ? this.deps.newToken() : `tok_${this.deps.newId()}_${this.deps.newId()}`;
+  }
+
+  /** Starts a room's servers: this device's own loopback, and the network others join on (sealed when the app seals). */
+  private async openRoom(host: SessionHost, onlyProtected: boolean): Promise<ClientTransport> {
+    const local = this.deps.localLink();
+    const remote = this.deps.remoteServer();
+    await host.start(combineServers(local.server, this.deps.sealServer ? await this.deps.sealServer(remote, onlyProtected) : remote));
+    return local.client;
+  }
 
   private attach(peer: SessionPeer, mode: RuntimeMode): void {
     this.peer = peer;
@@ -316,8 +554,12 @@ export class SessionRuntime {
       }));
       this.bridgeEffects(peer);
       this.announceCharacter(peer);
-      if (mode === 'joined' && peer.status === 'disconnected') this.scheduleRetry();
+      if (mode === 'joined' && peer.status === 'disconnected') { this.scheduleRetry(); this.startGrace(peer); }
       if (mode === 'joined' && peer.status === 'connected') { this.retries = 0; }
+      if (peer.status === 'connected' && this.lastStatus !== 'connected') { this.clearGrace(); void this.sayReady(); }
+      this.lastStatus = peer.status;
+      this.offerRestore(peer);
+      if (mode === 'hosting') this.watchGuests();
     };
     this.unsubscribe = peer.subscribe(mirror);
     mirror();
@@ -355,73 +597,4 @@ export class SessionRuntime {
   private setBusy(busy: boolean): void {
     useSessionRuntime.setState({ busy });
   }
-}
-
-// ── Singleton wiring for the real app ─────────────────────────────────────────
-
-let singleton: SessionRuntime | null = null;
-
-/** Lazily builds the production runtime (LAN sockets + SQLite). */
-export function getSessionRuntime(): SessionRuntime {
-  if (!singleton) {
-    // Required lazily so importing this module in tests never pulls native modules.
-    const lan = require('./lanTransport') as typeof import('./lanTransport');
-    const loop = require('./loopbackTransport') as typeof import('./loopbackTransport');
-    const disc = require('./discovery') as typeof import('./discovery');
-    const repo = require('../db/sessionDocRepo') as typeof import('../db/sessionDocRepo');
-    singleton = new SessionRuntime({
-      kv: repo.getSessionKv(),
-      remoteServer: () => new lan.LanServerTransport(lan.SESSION_PORT),
-      localLink: () => { const n = new loop.LoopbackNetwork(); return { server: n.server(), client: n.client() }; },
-      remoteClient: (host, port) => new lan.LanClientTransport(host, port),
-      sealServer: async server => new SealedServerTransport(server, {
-        roomSeed: await hostRoomSeed(repo.getSessionKv(), n => (require('expo-crypto') as typeof import('expo-crypto')).getRandomBytes(n)),
-        randomBytes: n => (require('expo-crypto') as typeof import('expo-crypto')).getRandomBytes(n),
-      }),
-      sealedClient: (host, port) => new SealedClientTransport(new lan.LanClientTransport(host, port), {
-        kv: repo.getSessionKv(), address: `${host}:${port}`,
-        randomBytes: n => (require('expo-crypto') as typeof import('expo-crypto')).getRandomBytes(n),
-      }),
-      localAddress: async () => {
-        const ip = await disc.getLocalIp();
-        return ip ? { host: ip, code: disc.encodeRoomCode(ip) } : null;
-      },
-      port: lan.SESSION_PORT,
-      newId: () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
-      watchCharacter: (characterId, cb) => {
-
-        const { useCharacterStore } = require('../store/characterStore') as typeof import('../store/characterStore');
-        const sig = (e: { resources: { hp: { current: number; maximum: number } }; derived: { ac: number } } | undefined): string =>
-          e ? `${e.resources.hp.current}/${e.resources.hp.maximum}/${e.derived.ac}` : '';
-        let timer: ReturnType<typeof setTimeout> | null = null;
-        const unsub = useCharacterStore.subscribe((state, prev) => {
-          const a = state.characters.find(c => c.id === characterId);
-          const b = prev.characters.find(c => c.id === characterId);
-          if (sig(a) === sig(b)) return;
-          if (timer) clearTimeout(timer);
-          timer = setTimeout(cb, 600);
-        });
-        return () => { if (timer) clearTimeout(timer); unsub(); };
-      },
-      effectSink: (characterId, active) => {
-
-        const { useCharacterStore } = require('../store/characterStore') as typeof import('../store/characterStore');
-
-        const bridge = require('./effectBridge') as typeof import('./effectBridge');
-        const store = useCharacterStore.getState();
-        const entity = store.characters.find(c => c.id === characterId);
-        if (!entity) return;
-        const desired = bridge.overridesFor(characterId, active);
-        const current = entity.dmOverrides.filter(o => o.id.startsWith(bridge.SESSION_OVERRIDE_PREFIX));
-        if (bridge.signature(current) === bridge.signature(desired)) return;
-        store.updateCharacter(characterId, e => bridge.withSessionOverrides(e, desired, store.rules), 'Session effects', 'other');
-      },
-    });
-  }
-  return singleton;
-}
-
-/** Test hook. */
-export function setSessionRuntimeForTests(rt: SessionRuntime | null): void {
-  singleton = rt;
 }

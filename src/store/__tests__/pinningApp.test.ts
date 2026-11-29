@@ -7,16 +7,20 @@ import { createCharacter } from '../../content/provider/createCharacter';
 import { DEFAULT_RULES } from '../../engine/defaults';
 import { MemoryRevisionStore } from '../../engine/pinning/revisionStore';
 import { pinnedLockOf } from '../../engine/ruleset/dnd5ePinning';
-import type { Entity, RulesetId } from '../../engine/types';
+import type { Entity, Item, RulesetId } from '../../engine/types';
+import { recomputeDerived } from '../../engine/pipeline';
+import { resolveItemDefinition } from '../../engine/itemMechanics';
+import { upgradeChanges, upgradeRefusal } from '../../engine/pinUpgrade';
 import * as entityRepo from '../../db/entityRepo';
 import * as draftRepo from '../../db/draftRepo';
 
 let mockInstalled: InstalledPack[] = [];
-jest.mock('../../content/officialPackService', () => ({
-  ...jest.requireActual('../../content/officialPackService'),
+jest.mock('../../packs/officialPackService', () => ({
+  ...jest.requireActual('../../packs/officialPackService'),
   installedOfficialPacks: () => mockInstalled,
 }));
 import { useCharacterStore } from '../characterStore';
+import { useHomebrewStore } from '../homebrewStore';
 import { setRevisionStoreForTest, STEP_OPERATIONS, versionNotes, pinToInstalled } from '../pinningService';
 
 const srd = (): InstalledPack => JSON.parse(JSON.stringify(buildSrd51Pack()));
@@ -89,4 +93,69 @@ it('the sheet tells what differs, and moving onto the mockInstalled versions is 
   const moved = pinToInstalled(kept);
   expect(versionNotes(moved).differences).toEqual([]);
   expect(versionNotes({ ...kept, pins: undefined })).toEqual({ pinned: false, lockedAt: null, differences: [] });
+});
+
+it('a pinned character is worked out from the versions it keeps, until the person moves it onto the installed ones', async () => {
+  const katana = (dice: string): Item =>
+    ({
+      id: 'hb_katana', name: 'Katana', weight: 3, cost: '—', properties: ['finesse', 'martial melee'],
+      features: [{
+        id: 'hb_katana_f', name: 'Katana', description: '', source: { kind: 'item', refId: 'hb_katana' }, level: null, effects: [], actions: [],
+        choices: [], passive: false, activation: { actionType: 'action', resourceCost: null, range: '5 feet', target: 'single', requiresSave: null },
+        abilityEffects: [{ type: 'damage', dice, damageType: 'slashing' }],
+      }],
+    }) as unknown as Item;
+  useHomebrewStore.setState({ items: [katana('1d10')] } as never);
+  const f = fighter();
+  const kept = await keep({ ...f, inventory: { ...f.inventory, equipped: [{ id: 'k1', itemId: 'hb_katana', quantity: 1, attuned: false, features: [] }] } });
+  const dice = (e: Entity) =>
+    recomputeDerived(e, DEFAULT_RULES, { items: useHomebrewStore.getState().items }).derived.attackBonuses.find(a => a.instanceId === 'k1')?.damageDice;
+  expect(dice(kept)).toBe('1d10');
+
+  useHomebrewStore.setState({ items: [katana('1d12')] } as never); // the item edited after the character was kept
+  expect(dice(kept)).toBe('1d10');
+  expect(versionNotes(kept).differences).toEqual([expect.stringMatching(/item:hb_katana/)]);
+  expect(dice(pinToInstalled(kept))).toBe('1d12');
+  expect(dice({ ...kept, pins: undefined })).toBe('1d12'); // a character that is not pinned uses what is installed
+});
+
+it("a step on a pinned character works with the versions it keeps, as the character's recompute does", async () => {
+  const katana = (dice: string): Item =>
+    ({ id: 'hb_katana', name: 'Katana', weight: 3, cost: '—', properties: ['martial melee'], features: [{ id: 'f', abilityEffects: [{ type: 'damage', dice }] }] }) as unknown as Item;
+  useHomebrewStore.setState({ items: [katana('1d10')] } as never);
+  const f = fighter();
+  const kept = await keep({ ...f, inventory: { ...f.inventory, equipped: [{ id: 'k1', itemId: 'hb_katana', quantity: 1, attuned: false, features: [] }] } });
+  useHomebrewStore.setState({ items: [katana('1d12')] } as never);
+  const seen: unknown[] = [];
+  useCharacterStore.getState().updateCharacter(kept.id, c => {
+    seen.push(resolveItemDefinition('hb_katana', useHomebrewStore.getState().items)?.features[0].abilityEffects?.[0]);
+    return c;
+  });
+  expect(seen).toEqual([expect.objectContaining({ dice: '1d10' })]);
+});
+
+it('the move onto the installed versions is previewed: the numbers that change, and a result the checks would newly refuse', async () => {
+  const katana = (dice: string): Item =>
+    ({
+      id: 'hb_katana', name: 'Katana', weight: 3, cost: '—', properties: ['martial melee'],
+      features: [{
+        id: 'f', name: 'Katana', description: '', source: { kind: 'item', refId: 'hb_katana' }, level: null, effects: [], actions: [], choices: [],
+        passive: false, activation: { actionType: 'action', resourceCost: null, range: '5 feet', target: 'single', requiresSave: null },
+        abilityEffects: [{ type: 'damage', dice, damageType: 'slashing' }],
+      }],
+    }) as unknown as Item;
+  useHomebrewStore.setState({ items: [katana('1d10')] } as never);
+  const f = fighter();
+  const kept = await keep({ ...f, inventory: { ...f.inventory, equipped: [{ id: 'k1', itemId: 'hb_katana', quantity: 1, attuned: false, features: [] }] } });
+  useHomebrewStore.setState({ items: [katana('1d12')] } as never);
+  const content = { items: useHomebrewStore.getState().items };
+  const before = recomputeDerived(kept, DEFAULT_RULES, content);
+  const after = recomputeDerived(pinToInstalled(kept), DEFAULT_RULES, content);
+  expect(upgradeChanges(before, after)).toEqual([expect.stringMatching(/^Katana: \+\d to hit, 1d10\+\d slashing → \+\d to hit, 1d12\+\d slashing$/)]);
+  expect(upgradeChanges(before, before)).toEqual([]);
+
+  const gone = { severity: 'error', code: 'missing_item', message: 'Item "x" is not in the library.', affectedId: 'x' } as never;
+  const already = { severity: 'error', code: 'missing_race', message: 'old', affectedId: 'r' } as never;
+  expect(upgradeRefusal([already], [already])).toBeNull(); // refused before the move too: not the move's doing
+  expect(upgradeRefusal([already], [already, gone])).toBe('Item "x" is not in the library.');
 });

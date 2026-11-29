@@ -17,6 +17,7 @@ import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
 import ImportPackageScreen from '../../app/homebrew/import-package';
 import { buildUnderstudyPack, buildBreadthPack } from '../../demo/sample-packs/samplePacks';
+import { sortGenericImport, type GenericDefinition } from '../engine/genericDefinitions';
 
 const texts = (r: TestRenderer.ReactTestRenderer): string[] => {
   const out: string[] = [];
@@ -36,9 +37,9 @@ function pressText(r: TestRenderer.ReactTestRenderer, label: string) {
   return act(async () => { await btn.props.onPress(); });
 }
 
-async function openPreview(pack: ReturnType<typeof buildUnderstudyPack>) {
+async function openPreview(pack: ReturnType<typeof buildUnderstudyPack>, generic = sortGenericImport([], [])) {
   mockPick.mockResolvedValueOnce({
-    pack, validation: { blocking: [], blockingIssues: [], issues: [] }, conflicts: [], identical: [], suggestedName: pack.name ?? 'Pack',
+    pack, validation: { blocking: [], blockingIssues: [], issues: [] }, conflicts: [], identical: [], generic, suggestedName: pack.name ?? 'Pack',
   });
   let r!: TestRenderer.ReactTestRenderer;
   await act(async () => { r = TestRenderer.create(<ImportPackageScreen />); await Promise.resolve(); });
@@ -97,5 +98,25 @@ describe('the same pack is already installed', () => {
     await pressText(r, 'Install As Separate Copy');
     expect(joined(r)).not.toContain('Updating installed pack');
     expect(texts(r)).toContain('Import All');
+  });
+});
+
+describe('records of the person\'s own categories in the preview', () => {
+  const occupation: GenericDefinition = { type: 'schema', id: 'coc.occupation', name: 'coc.occupation', record: { id: 'coc.occupation', label: 'Occupation' } };
+  const dilettante: GenericDefinition = { type: 'coc.occupation', id: 'dilettante', name: 'Dilettante', record: { id: 'dilettante', name: 'Dilettante' } };
+
+  it('lists them under their category, and offers Keep Local, Replace or Import As Copy for one that differs', async () => {
+    const mine = { ...dilettante, name: 'My Dilettante', record: { id: 'dilettante', name: 'My Dilettante' } };
+    const r = await openPreview({ ...buildUnderstudyPack(), packageId: 'pkg_own' }, sortGenericImport([occupation, dilettante], [mine]));
+    expect(texts(r).join('')).toContain('YOUR OWN CATEGORIES (2)');
+    expect(texts(r)).toEqual(expect.arrayContaining(['Categories', 'Occupation']));
+    expect(texts(r).join('')).toMatch(/Local: "My Dilettante" +→ +Incoming: "Dilettante"/);
+    expect(texts(r)).toEqual(expect.arrayContaining(['Keep Local', 'Replace']));
+    expect(texts(r)).toContain('Import As Copy'); // a copy under a new id, as the desktop does
+  });
+
+  it('passes the device\'s own records to the validator, so it can tell new from changed', async () => {
+    await openPreview({ ...buildUnderstudyPack(), packageId: 'pkg_own' });
+    expect(Array.isArray(mockPick.mock.calls[0][3])).toBe(true);
   });
 });

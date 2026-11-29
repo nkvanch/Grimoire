@@ -6,14 +6,14 @@ import { useHomebrewStore } from '../homebrewStore';
 
 jest.mock('../../db/contentCacheRepo', () => {
   const actual = jest.requireActual('../../db/contentCacheRepo');
-  return { ...actual, saveHomebrewContentBatch: jest.fn() };
+  return { ...actual, saveHomebrewContentBatch: jest.fn(), deleteHomebrewContent: jest.fn() };
 });
 
 const spell = (id: string) => ({ id, name: id, level: 1, school: 'Evocation', castingTime: '1 action', range: '30 feet', duration: 'Instant', description: '', ritual: false, concentration: false, classes: [] }) as never;
 const race = () => ({ id: 'r', name: 'R', features: [] }) as never;
 
 beforeEach(() => {
-  useHomebrewStore.setState({ races: [], spells: [], monsters: [], conditions: [], items: [], feats: [] } as never);
+  useHomebrewStore.setState({ races: [], spells: [], monsters: [], conditions: [], items: [], feats: [], generic: [] } as never);
   (repo.saveHomebrewContentBatch as jest.Mock).mockReset();
 });
 
@@ -39,5 +39,33 @@ describe('package import atomicity', () => {
     expect(useHomebrewStore.getState().spells.map(s => s.id)).toEqual(['a', 'b']);
     expect(useHomebrewStore.getState().races.map(r => r.id)).toEqual(['r']);
     expect(repo.saveHomebrewContentBatch).toHaveBeenCalledTimes(1); // one transaction, not one per entry
+  });
+});
+
+describe('records of the person\'s own categories in the same batch', () => {
+  const occupation = { type: 'schema', id: 'coc.occupation', name: 'Occupation', record: { id: 'coc.occupation', label: 'Occupation' } };
+  const dilettante = { type: 'coc.occupation', id: 'dilettante', name: 'Dilettante', record: { id: 'dilettante', name: 'Dilettante' } };
+
+  it('are written in the one transaction, as "generic:<category>" rows, and replace a record with the same key', async () => {
+    (repo.saveHomebrewContentBatch as jest.Mock).mockResolvedValue(undefined);
+    useHomebrewStore.setState({ generic: [{ ...dilettante, name: 'Old' }] } as never);
+    await useHomebrewStore.getState().saveItems([{ type: 'race', item: race() }], [occupation, dilettante]);
+    expect(repo.saveHomebrewContentBatch).toHaveBeenCalledTimes(1);
+    expect((repo.saveHomebrewContentBatch as jest.Mock).mock.calls[0][0].map((r: { type: string }) => r.type))
+      .toEqual(['race', 'generic:schema', 'generic:coc.occupation']);
+    expect(useHomebrewStore.getState().generic).toEqual([occupation, dilettante]);
+  });
+
+  it('a failing batch keeps none of them', async () => {
+    (repo.saveHomebrewContentBatch as jest.Mock).mockRejectedValue(new Error('disk full'));
+    await expect(useHomebrewStore.getState().saveItems([], [occupation])).rejects.toThrow('disk full');
+    expect(useHomebrewStore.getState().generic).toEqual([]);
+  });
+
+  it('one is deleted by its "generic:<category>" type, never as a built-in', async () => {
+    useHomebrewStore.setState({ generic: [occupation, dilettante] } as never);
+    await useHomebrewStore.getState().deleteItem('generic:coc.occupation', 'dilettante');
+    expect(repo.deleteHomebrewContent).toHaveBeenCalledWith('generic:coc.occupation', 'dilettante');
+    expect(useHomebrewStore.getState().generic).toEqual([occupation]);
   });
 });

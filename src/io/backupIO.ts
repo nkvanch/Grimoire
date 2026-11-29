@@ -7,11 +7,12 @@
 // never transmits it anywhere.
 import { downloadTextFile, pickTextFileInBrowser } from './browserFiles';
 import { withRequiredPacks } from '../content/requiredPacks';
-import { installedOfficialPacks } from '../content/officialPackService';
+import { installedOfficialPacks } from '../packs/officialPackService';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import * as DocumentPicker from 'expo-document-picker';
 import { migrateEntity } from '../engine/multiclass';
+import { uuid } from '../engine/dmOverride';
 import { Platform } from 'react-native';
 import Constants from 'expo-constants';
 import { Entity } from '../engine/types';
@@ -21,6 +22,8 @@ import {
 } from '../engine/backup';
 import { ExportAction, saveTextViaSAF } from './exportShare';
 import { EntityMeta } from '../db/entityRepo';
+import { GenericDefinition, backupGenericList, genericDefinitionProblems, readGenericDefinitions } from '../engine/genericDefinitions';
+import { checkGenericImport } from '../engine/genericImport';
 
 /**
  * Returns the display names of characters this pack would overwrite with an
@@ -36,6 +39,37 @@ export function findStaleCharacterOverwrites(pack: GrimoirePack, localMeta: Enti
   return pack.characters
     .filter(c => (localById.get(c.id)?.updatedAt ?? 0) > pack.createdAt)
     .map(c => c.identity.name || c.id);
+}
+
+export type RestoreChoice = 'replace' | 'copy';
+
+/**
+ * Decision 7 (2026-11-25), as the desktop restores: a backup's character already on this device replaces it, or, when the person
+ * chooses, comes in as a copy with a fresh random id and " (copy)" after its name (not stacked). `added` lists what this restore
+ * added (new characters and copies, never one that was here before), for "Delete what this restore added".
+ */
+export function planCharacterRestore(
+  incoming: readonly Entity[],
+  localIds: ReadonlySet<string>,
+  choices: Readonly<Record<string, RestoreChoice>>,
+  newId: () => string = uuid,
+): { save: Entity[]; added: string[] } {
+  const save: Entity[] = [];
+  const added: string[] = [];
+  for (const e of incoming) {
+    if (!localIds.has(e.id)) {
+      save.push(e);
+      added.push(e.id);
+    } else if (choices[e.id] === 'copy') {
+      const id = newId();
+      const name = e.identity.name.endsWith(' (copy)') ? e.identity.name : `${e.identity.name} (copy)`;
+      save.push({ ...e, id, identity: { ...e.identity, name } });
+      added.push(id);
+    } else {
+      save.push(e);
+    }
+  }
+  return { save, added };
 }
 
 const HOMEBREW_CATEGORIES = [
@@ -83,12 +117,15 @@ export async function exportBackup(
   characters: Entity[],
   homebrew:   GrimoirePackHomebrew,
   deviceId:   string | null,
+  /** Records of the person's own categories: all of them, so a restore loses none. */
+  generic:    GenericDefinition[] = [],
 ): Promise<void> {
   const pack = createBackupPack(
     characters.map(c => (c.kind === 'character' ? withRequiredPacks(c, installedOfficialPacks()) : c)),
     homebrew,
     deviceId,
     Constants.expoConfig?.version ?? '1.0.0',
+    generic,
   );
 
   const json     = JSON.stringify(pack, null, 2);
@@ -147,6 +184,8 @@ export type ImportPreview = {
   pack:            GrimoirePack;
   characterCount:  number;
   homebrewCount:   number;
+  /** Records of the person's own categories (pack.genericDefinitions). */
+  genericCount:    number;
   /** The picked file's own name, extension stripped — used as the default
    *  display name if this import gets registered as an installed pack
    *  (content-pack imports only, see app/backup.tsx). Never part of the
@@ -161,11 +200,26 @@ export type ImportPreview = {
  * even in this minimal v1 form: never import silently.
  * Returns null if the user cancels the picker.
  */
-export function prepareImportedPack(data: unknown): GrimoirePack {
+export function prepareImportedPack(data: unknown, localGeneric: readonly GenericDefinition[] = []): GrimoirePack {
   const problem = validateGrimoirePack(data);
   if (problem) throw new Error(problem);
+  // the person's own categories: a desktop backup keeps them under `desktop`, a phone's at the top level
+  const genericList = backupGenericList(data);
+  const genericProblems = genericDefinitionProblems(genericList);
+  if (genericProblems.length > 0) throw new Error(`This backup's own categories can't be read:\n${genericProblems.slice(0, 5).join('\n')}`);
   const parsedPack = data as GrimoirePack;
-  const pack: GrimoirePack = { ...parsedPack, characters: parsedPack.characters.map(migrateEntity) };
+  const generic = readGenericDefinitions(genericList);
+  // each record against its category, as a package import checks it (and the desktop checks a backup's)
+  const checked = checkGenericImport(generic, localGeneric).problems;
+  if (checked.length > 0) {
+    const more = checked.length > 5 ? `\n…and ${checked.length - 5} more.` : '';
+    throw new Error(`This backup's own categories can't be restored as they are:\n${checked.slice(0, 5).join('\n')}${more}`);
+  }
+  const pack: GrimoirePack = {
+    ...parsedPack,
+    characters: parsedPack.characters.map(migrateEntity),
+    ...(generic.length > 0 ? { genericDefinitions: generic } : {}),
+  };
   const contentProblems = validatePackContents(pack);
   if (contentProblems.length > 0) {
     const shown = contentProblems.slice(0, 5).join('\n');
@@ -175,7 +229,7 @@ export function prepareImportedPack(data: unknown): GrimoirePack {
   return pack;
 }
 
-export async function pickAndValidateBackup(): Promise<ImportPreview | null> {
+export async function pickAndValidateBackup(localGeneric: readonly GenericDefinition[] = []): Promise<ImportPreview | null> {
   let content: string;
   let pickedName: string | null = null;
   if (Platform.OS === 'web') {
@@ -199,13 +253,14 @@ export async function pickAndValidateBackup(): Promise<ImportPreview | null> {
     throw new Error('That file isn\u2019t valid JSON \u2014 is it really a .grimoire-pack file?');
   }
 
-  const pack = prepareImportedPack(data);
+  const pack = prepareImportedPack(data, localGeneric);
 
   const rawName = pickedName ?? 'Imported Pack';
   return {
     pack,
     characterCount: pack.characters.length,
     homebrewCount:  countHomebrew(pack.homebrew),
+    genericCount:   pack.genericDefinitions?.length ?? 0,
     suggestedName:  rawName.replace(/\.grimoire-pack$/i, ''),
   };
 }

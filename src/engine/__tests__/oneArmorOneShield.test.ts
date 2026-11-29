@@ -13,7 +13,7 @@ import type { Entity, Item } from '../types';
 
 const provider = packContentProvider([JSON.parse(JSON.stringify(buildSrd51Pack())) as InstalledPack], 'dnd5e-2014' as never);
 // made-up items, so the test needs no catalog (and the public tree, which has a smaller one, runs it as it is)
-const item = (id: string, name: string, properties: string[]): Item => ({ id, name, weight: 0, cost: '—', properties, features: [] } as unknown as Item);
+const item = (id: string, name: string, properties: string[]): Item => (({ id, name, weight: 0, cost: '—', properties, features: [] }));
 const ITEMS = [item('chain_mail', 'Test Chain Mail', ['heavy armor', 'ac 16']), item('plate', 'Test Plate', ['heavy armor', 'ac 18']),
   item('leather_armor', 'Test Leather Armor', ['light armor']), item('shield', 'Test Shield', ['shield']),
   item('snakehide_belt', 'Snakehide Belt', ['magic item'])];

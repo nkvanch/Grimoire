@@ -14,6 +14,7 @@ import { MonsterTemplate } from '../content/monsters/types';
 import { ContentCacheType } from './contentRecords';
 import { validateContent, validateFeature, validateEntityShape } from './homebrewValidator';
 import { migrateEntity } from './multiclass';
+import type { GenericDefinition } from './genericDefinitions';
 
 export const GRIMOIRE_PACK_FORMAT_VERSION = 1;
 // HOMEBREW-PACKAGE-1: the CONTENT (not envelope) schema version — bumped
@@ -116,6 +117,9 @@ export type GrimoirePack = {
    *  without deep-scanning. */
   contents?:            PackageContentRef[];
   media?:                PackageMediaAsset[];
+  /** Records of the person's own categories (engine/genericDefinitions.ts), the desktop's format. Kept out of `homebrew`, whose
+   *  unknown members an import refuses. Written only when there are some. */
+  genericDefinitions?:   GenericDefinition[];
 };
 
 export function createBackupPack(
@@ -123,6 +127,7 @@ export function createBackupPack(
   homebrew:   GrimoirePackHomebrew,
   deviceId:   string | null,
   appVersion: string,
+  generic:    GenericDefinition[] = [],
 ): GrimoirePack {
   return {
     formatVersion: GRIMOIRE_PACK_FORMAT_VERSION,
@@ -132,6 +137,7 @@ export function createBackupPack(
     deviceId,
     characters,
     homebrew,
+    ...(generic.length > 0 ? { genericDefinitions: generic } : {}),
   };
 }
 
@@ -177,6 +183,7 @@ export function createPackageContentPack(
   meta:       PackageMeta,
   deviceId:   string | null,
   appVersion: string,
+  generic:    GenericDefinition[] = [],
 ): GrimoirePack {
   const compatibleRulesets = Array.from(new Set(contents.map(c => c.rulesetId).filter((r): r is NonNullable<typeof r> => !!r)));
   return {
@@ -197,6 +204,7 @@ export function createPackageContentPack(
     compatibleRulesets,
     contents,
     media:          [],
+    ...(generic.length > 0 ? { genericDefinitions: generic } : {}),
   };
 }
 
@@ -223,12 +231,7 @@ export function validateGrimoirePack(data: unknown): string | null {
   if (!Array.isArray(p.characters)) {
     return 'Missing characters list — this file may be corrupted.';
   }
-  // The desktop app carries content of the person's own categories here. This version can neither keep nor re-export it, so it refuses
-  // instead of importing the rest and losing that part (docs/PHONE_APP_GENERIC_DEFINITIONS_RISK.md, option 2).
-  const generic = (data as { genericDefinitions?: unknown }).genericDefinitions;
-  if (Array.isArray(generic) && generic.length > 0) {
-    return 'This file has content of custom categories made on the desktop app, which this version cannot keep. Import it on the desktop app instead.';
-  }
+  // `genericDefinitions` (the person's own categories) is kept since 2026-11-25; its entries are checked where it is read.
   return null;
 }
 

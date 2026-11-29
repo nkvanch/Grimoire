@@ -8,8 +8,9 @@
 
 // ── Roles ────────────────────────────────────────────────────────────────────
 
-/** Independent capabilities. A participant holds any subset. */
-export type Capability = 'host' | 'dm' | 'player';
+/** Independent capabilities. A participant holds any subset. `cohost` is never asked for or granted by hand alone: the room's rule
+ *  gives it to at most one participant ready to take the room over (decision 2 of 2026-11-25; the desktop's CONTRACTS.md, "The co-host"). */
+export type Capability = 'host' | 'dm' | 'player' | 'cohost';
 
 export type ParticipantId = string;
 
@@ -110,6 +111,11 @@ export interface CharacterAdapter {
   summary(): CharacterSummary;
   /** Optional — a real character reports it, the test FakeCharacter may not. */
   vitals?(): CharacterVitals;
+  /** Optional: the character's ruleset, reported so the DM is told of one on another version than the campaign (the decision of 2026-11-25). */
+  rulesetId?(): string | undefined;
+  /** Optional: what the character holds that the room's campaign policy does not allow (decision 8 of 2026-11-25), reported so the DM
+   *  is told. Never a refusal. */
+  notAllowed?(policy: CampaignPolicy | null): NotAllowedRow[];
   /** Applies persistent changes; must bump the revision. Returns the new revision. */
   applyChanges(changes: CharacterChange[], requestId: string): number;
 }
@@ -442,6 +448,10 @@ export type ReportedCharacter = {
   persona?:      PublicPersona;
   /** See CharacterVitals's own doc comment — DM-dashboard-only, never sent to a peer player. */
   vitals?:       CharacterVitals;
+  /** The character's ruleset as its player reported it; DM-only like vitals (not in a peer's projection). */
+  rulesetId?:    string;
+  /** Held content the room's campaign does not allow, as its player's app worked it out; DM-only like vitals (CONTRACTS.md). */
+  notAllowed?:   NotAllowedRow[];
   /** What a PEER sees about this character's state (PublicStatus). Present only on the projected copy a peer receives. */
   status?:       PublicStatus;
 };
@@ -451,7 +461,7 @@ export type ReportedCharacter = {
 // here since it's also part of this layer's own wire shapes (LiveState.campaign, the
 // dm.select_campaign op, the campaign_linked event, and the unauthenticated 'peek' reply).
 export type { CampaignPolicy } from '../engine/campaignCompatibility';
-import type { CampaignPolicy } from '../engine/campaignCompatibility';
+import type { CampaignPolicy, NotAllowedRow } from '../engine/campaignCompatibility';
 
 export type LiveState = {
   sessionId:       string;
@@ -474,6 +484,9 @@ export type LiveState = {
   rewards:         Record<string, Reward>;
   sessionLog:      SessionLogEntry[];
   audit:           AuditEntry[];
+  /** Each participant's device key, as its hello gave it (decision 3 of 2026-11-25, the desktop's CONTRACTS.md): only in a DM's view,
+   *  so the DM can seal a session prep to it, and left out while no device has given one. */
+  devices?:        Record<ParticipantId, string>;
 };
 
 export function emptyLiveState(sessionId: string, roomName: string | null = null, maxParticipants: number | null = null): LiveState {
@@ -576,7 +589,7 @@ export type OpBody =
   | { kind: 'dm.cancel_request';     requestId: string }
   | { kind: 'player.respond';        requestId: string; decision: 'accept' | 'reject' | 'modify';
       modified?: CharacterChange[]; currentRevision: number; acknowledgeStale?: boolean }
-  | { kind: 'player.report_character'; characterId: string; revision: number; summary: CharacterSummary; vitals?: CharacterVitals }
+  | { kind: 'player.report_character'; characterId: string; revision: number; summary: CharacterSummary; vitals?: CharacterVitals; rulesetId?: string; notAllowed?: NotAllowedRow[] }
   | { kind: 'player.set_persona';    persona: PublicPersona }
   | { kind: 'player.suggest_rule';   suggestionId: string; rule: string; proposedValue: string; note: string }
   | { kind: 'dm.resolve_rule_suggestion'; suggestionId: string; decision: 'accept' | 'modify' | 'reject'; dmResponse?: string }
@@ -585,12 +598,32 @@ export type OpBody =
   | { kind: 'dm.cancel_reward';     rewardId: string }
   | { kind: 'player.respond_reward'; rewardId: string; decision: 'accept' | 'reject' | 'modify'; note?: string }
   | { kind: 'dm.add_session_log';   entryId: string; logKind: SessionLogKind; text: string }
+  /** A session prep sealed to the target device (decision 3 of 2026-11-25, the desktop's CONTRACTS.md): relayed, never kept. */
+  | { kind: 'dm.send_prep';        to: ParticipantId; sealed: string }
   | { kind: 'dm.convert_effect_visibility'; effectId: string; visibility: EffectVisibility;
       identity: { name: string | null; description: string | null; source: string | null } }
   | { kind: 'dm.unlink_campaign' }
   | { kind: 'dm.add_effect_target'; effectId: string; targetId: ParticipantId }
   | { kind: 'host.assign_capabilities'; participantId: ParticipantId; capabilities: Capability[] }
-  | { kind: 'host.end_session' };
+  | { kind: 'host.end_session' }
+  /** Any participant: it can take the room over (renewed every 10 s; lapses after 30 s), or no longer can. A device that can take over
+   *  says where it will listen and the room key it will have (all three or none). */
+  | { kind: 'cohost.ready'; address?: string; port?: number; roomPublicKey?: string }
+  | { kind: 'cohost.unready' }
+  /** After a takeover by a player's device: the DM puts back the room as it had it (all but participants, session and revision). */
+  | { kind: 'dm.restore'; state: LiveState };
+
+/** The desktop's CONTRACTS.md, "The replica": the room as the co-host's own view shows it, and what a new host needs to know who is who
+ *  and which actions it already answered. Proofs are lowercase SHA-256 hex, never the tokens or keys. */
+export type Replica = {
+  state:        LiveState;
+  tokenProofs:  Record<ParticipantId, string>;
+  deviceIds:    Record<ParticipantId, string>;
+  entryOrder:   ParticipantId[];
+  nextSeq:      Record<ParticipantId, number>;
+  answered:     Record<ParticipantId, { opId: string; status: OpStatus; reason?: string }[]>;
+  revision:     number;
+};
 
 export type Op = {
   opId:          string;
@@ -615,14 +648,22 @@ export type ClientMessage =
   | { type: 'hello'; participantId: ParticipantId; token: string | null; nickname: string;
       requestedCapabilities: Capability[]; characterId: string | null; lastRevision: number;
       /** Sent inside a sealed hello only: lets the app back in when the room registered it but the welcome (with its token) was lost. */
-      resumeKey?: string }
+      resumeKey?: string;
+      /** What the sender reads above the baseline (packets.ts); a room answers it with its own table and its `nextSeq`. */
+      packets?: Record<string, number>;
+      /** Device identity (decision 3 of 2026-11-25, the desktop's CONTRACTS.md): this device's id (text, 1 to 200 characters) and its
+       *  long-lived X25519 public key (base64 of 32 bytes), so a DM can seal a session prep to it. Never shown to a player or in a peek. */
+      deviceId?: string;
+      devicePublicKey?: string }
   | { type: 'op'; op: Op }
   | { type: 'resync' }
+  /** The campaign's DM device answering a room's dm_challenge (the desktop's CONTRACTS.md, "The campaign's DM device"). */
+  | { type: 'dm_answer'; format: 1; nonce: string }
   /** Room-info query that does NOT join — no participantId/hello, no registry entry, no
    *  authority granted. Lets the Join flow show a confirmation screen (Host identity, attached
    *  campaign, participant count, whether DM approval is required) before the user commits to a
    *  role. See host.ts's onPeek and session/roomPeek.ts for the one-shot client helper. */
-  | { type: 'peek' };
+  | { type: 'peek'; packets?: Record<string, number> };
 
 /** A viewer-specific projection of the live state. */
 export type ViewState = LiveState;
@@ -642,13 +683,27 @@ export type PeekResult = {
   maxParticipants:    number | null;
   dmApprovalRequired: boolean;
   ended:              boolean;
+  /** The room's packet table, only to a peek that sent one (packets.ts). */
+  packets?:           Record<string, number>;
 };
 
 export type ServerMessage =
   | { type: 'welcome'; participantId: ParticipantId; token: string; capabilities: Capability[];
-      sessionId: string; revision: number; view: ViewState }
+      sessionId: string; revision: number; view: ViewState;
+      /** Only to a peer that sent a packet table: the room's table, and the action number it takes next from this participant. */
+      packets?: Record<string, number>; nextSeq?: number }
   | { type: 'snapshot'; revision: number; view: ViewState }
   | { type: 'event'; revision: number; event: LiveEvent | null }   // null = tick (not visible to you)
   | { type: 'result'; result: OpResult }
-  | { type: 'error'; message: string }
+  /** `code` "unsupported-packet": the room does not read a packet this app sent (`packet` names it); trying again cannot help. */
+  | { type: 'error'; message: string; code?: string; packet?: string }
+  /** A session prep relayed from a DM (decision 3 of 2026-11-25): only to its target, sealed to that device's key. */
+  | { type: 'prep'; format: 1; from: ParticipantId; sealed: string }
+  /** To a joiner that claims the linked campaign's DM device: a nonce and the room's key, sealed to the campaign's stored device key. */
+  | { type: 'dm_challenge'; format: 1; box: string }
+  /** What the co-host keeps so it can take the room over: only to the co-host, only sealed. */
+  | { type: 'replica'; format: 1; replica: Replica }
+  /** Where the co-host can be reached, signed by the room's key (cohost.ts); participantId null: there is none, forget the last. */
+  | { type: 'cohost'; format: 1; participantId: ParticipantId | null; sessionId?: string; address?: string; port?: number;
+      roomPublicKey?: string; signature?: string; graceSeconds?: number }
   | ({ type: 'peek_result' } & PeekResult);

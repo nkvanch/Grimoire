@@ -2,7 +2,8 @@
 // PLAYER view of a live session: your character, DM change requests (accept / modify / reject),
 // the effects you are subject to, and the table's public state. Requires the player capability.
 import { useState } from 'react';
-import { useSessionRuntime, getSessionRuntime } from '../../src/session/runtime';
+import { useSessionRuntime } from '../../src/session/runtime';
+import { getSessionRuntime } from '../../src/store/sessionRuntime';
 import { describeChanges, describeRewardKind, describeSessionLogKind, formatContentId } from '../../src/session/roles';
 import { describeEffectComponent, parseSignedInt } from '../../src/session/prepEdit';
 import { ChangeRequest, CharacterChange, PublicPersona } from '../../src/session/types';

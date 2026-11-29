@@ -110,6 +110,7 @@ export default function SubraceBuilderScreen() {
         .filter((d): d is DraftChoice => d !== null);
       if (reconstructed.length > 0) setPendingChoices(reconstructed);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- fills the form once per record: a store refresh must not wipe unsaved edits
   }, [editing?.id]);
 
   const parentRace = parentId ? allRaces.find(r => r.id === parentId) ?? null : null;

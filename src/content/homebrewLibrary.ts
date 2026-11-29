@@ -2,8 +2,7 @@
 // Pure model behind Compendium → Homebrew (the Homebrew LIBRARY). Extracted
 // unchanged in behavior from the old Library panel on the Homebrew tab so it
 // can be unit-tested and reused; creation flows are not part of this module.
-import type { ContentCacheType, HomebrewContent } from '../db/contentCacheRepo';
-import type { HomebrewArrays } from '../store/homebrewLookup';
+import type { ContentCacheType, HomebrewContent, HomebrewArrays } from '../engine/contentRecords';
 import { getContentProvenance } from './provenance';
 import type { SortOption } from './contentQuery';
 

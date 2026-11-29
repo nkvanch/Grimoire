@@ -29,7 +29,8 @@
 //                            taps "Remove Pack" — which saved characters
 //                            reference this pack's content right now.
 import { Entity, Issue, PreparedEncounter } from './types';
-import { InstalledPack, PackItemRef } from './contentRecords';
+import { InstalledPack, PackItemRef, isBuiltInRef } from './contentRecords';
+import { genericKey } from './genericDefinitions';
 import { ContentCacheType, HomebrewContent } from './contentRecords';
 import { getClassLevels } from './multiclass';
 import { spellIdsOnEntity } from '../content/spellRepo.types';
@@ -57,15 +58,19 @@ export type HomebrewContentSlice = {
   monsters:    { id: string; rulesetId?: string }[];
   conditions:  { id: string; rulesetId?: string }[];
   spellLists:  { id: string; rulesetId?: string }[];
+  /** Records of the person's own categories; a pack's ref to one is "generic:<category>". */
+  generic?:    { type: string; id: string; rulesetId?: string }[];
 };
 
-const CONTENT_TYPE_TO_STORE_KEY: Record<ContentCacheType, keyof HomebrewContentSlice> = {
+type BuiltInSliceKey = Exclude<keyof HomebrewContentSlice, 'generic'>;
+const CONTENT_TYPE_TO_STORE_KEY: Record<ContentCacheType, BuiltInSliceKey> = {
   race: 'races', subrace: 'subraces', class: 'classes', subclass: 'subclasses',
   spell: 'spells', background: 'backgrounds', feature: 'features', item: 'items',
   feat: 'feats', monster: 'monsters', condition: 'conditions', spellList: 'spellLists',
 };
 
-function resolveRef(ref: PackItemRef, homebrew: HomebrewContentSlice) {
+export function resolveRef(ref: PackItemRef, homebrew: HomebrewContentSlice) {
+  if (!isBuiltInRef(ref)) return homebrew.generic?.find(d => genericKey(d) === `${ref.type}:${ref.id}`);
   return homebrew[CONTENT_TYPE_TO_STORE_KEY[ref.type]].find(i => i.id === ref.id);
 }
 
@@ -167,7 +172,7 @@ export function diagnosePack(
   // unrelated pieces of content that just happened to share an id.
   const packIds = new Set(pack.itemRefs.map(r => r.id)); // untyped fallback, choice selections only — see collectTypedContentRefs's own comment
   const packRefsByType = new Map<ContentCacheType, Set<string>>();
-  for (const ref of pack.itemRefs) {
+  for (const ref of pack.itemRefs.filter(isBuiltInRef)) {
     if (!packRefsByType.has(ref.type)) packRefsByType.set(ref.type, new Set());
     packRefsByType.get(ref.type)!.add(ref.id);
   }
@@ -224,7 +229,7 @@ export function diagnosePack(
   // (the same dependency-closure walker export/import already builds on)
   // rather than a second bespoke reference-walker.
   const packRefKeys = new Set(pack.itemRefs.map(r => `${r.type}:${r.id}`));
-  for (const [type, key] of Object.entries(CONTENT_TYPE_TO_STORE_KEY) as [ContentCacheType, keyof HomebrewContentSlice][]) {
+  for (const [type, key] of Object.entries(CONTENT_TYPE_TO_STORE_KEY) as [ContentCacheType, BuiltInSliceKey][]) {
     for (const item of homebrew[key]) {
       // Skip content this SAME pack owns — a pack's own internal references
       // (e.g. its own Subclass → its own Class) aren't a removal hazard,
@@ -305,7 +310,7 @@ export function contentUsedBy(
 /** Every itemRef the OLD installed pack owned that the NEW package version
  *  no longer includes — pure {type,id} set difference, the first step in
  *  detecting what a pack update would remove. */
-export function removedPackItemRefs(oldRefs: PackItemRef[], newRefs: { type: ContentCacheType; id: string }[]): PackItemRef[] {
+export function removedPackItemRefs(oldRefs: PackItemRef[], newRefs: { type: PackItemRef['type']; id: string }[]): PackItemRef[] {
   const newKeys = new Set(newRefs.map(r => `${r.type}:${r.id}`));
   return oldRefs.filter(r => !newKeys.has(`${r.type}:${r.id}`));
 }

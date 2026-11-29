@@ -4,7 +4,7 @@
 // SRD 5.2.1 content pack and read back from whichever installed official packs have one. Reference text only (nothing here is
 // computed), so it needs no engine support and no ruleset check beyond the pack being installed.
 // ============================================================================
-import { installedOfficialPacks } from '../officialPackService';
+import { installedOfficialPacks } from '../installedPacks';
 import { GLOSSARY_2024, TOOLBOX_2024, EQUIPMENT_RULES_2024, RuleEntry } from './rulesReference2024Data';
 
 export type { RuleEntry };

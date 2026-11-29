@@ -17,7 +17,7 @@ import { getProgressionForClass } from '../classes/progressions';
 import { mergeSubclassIntoProgression } from '../classes/progressions';
 import { candidateSpellsForChoice } from '../spellChoiceFilter';
 import { extraClassSpellIds } from '../../engine/spellModifiers';
-import { ALL_LANGUAGES } from '../languages';
+import { allLanguages } from '../vocabulary';
 import type { AbilityScores, CampaignRules, Entity, Subrace } from '../../engine/types';
 import type { ContentProvider } from './contentProvider';
 
@@ -76,7 +76,7 @@ export function createCharacter(provider: ContentProvider, spec: CharacterSpec, 
     for (const resource of spec.subrace.resources ?? []) entity = applyGrant(entity, { kind: 'resource', value: resource }, 0, undefined, { kind: 'subrace', id: spec.subrace.id });
   }
   // The languages every member of the species speaks (race.languages, by name; the species screen's selectRace grants the same).
-  const spoken = ALL_LANGUAGES.filter(l => (race.languages ?? []).some(n => n.toLowerCase() === l.name.toLowerCase())).map(l => l.id);
+  const spoken = allLanguages().filter(l => (race.languages ?? []).some(n => n.toLowerCase() === l.name.toLowerCase())).map(l => l.id);
   if (spoken.length > 0) entity = applyGrant(entity, { kind: 'proficiency', value: { languages: spoken } }, 0, undefined, { kind: 'race', id: race.id });
   for (const choice of [...(race.pendingChoices ?? []), ...(spec.subrace?.pendingChoices ?? [])]) entity = queueChoice(entity, choice, 0);
 

@@ -18,7 +18,7 @@ import { playerEndTurn } from '../../combat';
 import { applyWildShapeDamage, startWildShape, endWildShape } from '../../combatWildShape';
 import { applyTempHP } from '../../combatDamage';
 import { applyDamage, applyHealing, recordDeathSave } from '../../combatDamage';
-import { takeRest, takeDawn } from '../../rest';
+import { takeRest, takeDawn, spendHitDieManual } from '../../rest';
 import { levelUp } from '../../leveling';
 import { resolveChoice } from '../../levelingResolveChoice';
 import { swapBackground } from '../../levelingBackground';
@@ -34,6 +34,8 @@ import { applyCharacterOverride } from '../../characterOverride';
 import { applyDmOverride } from '../../dmOverride';
 import { STANDARD_POINT_BUY, pointBuySpent, validatePointBuy } from '../../pointBuy';
 import { DND5E_OPERATIONS } from '../dnd5eOperations';
+import { pinnedAt } from '../operationRevision';
+import { multiclassCasterLevel } from '../../../content/classes/spellSlotTables';
 import { multiclassLacks, multiclassRequirementApplies } from '../../multiclassPrerequisites';
 import type { CampaignRules, Entity, Feature, RulesetId } from '../../types';
 
@@ -69,6 +71,12 @@ class Trace {
 }
 
 const hp = (e: Entity) => e.resources.hp;
+// a flat reduction of 5 to slashing damage, and resistance to it
+const withShell = (e: Entity): Entity => ({ ...e, features: [...e.features, {
+  id: 'probe_shell', name: 'Shell', description: '', source: { kind: 'feat', refId: 'probe_shell' }, level: null, actions: [], choices: [], passive: true, isActive: true,
+  effects: [{ type: 'stat_modifier', target: 'damage_reduction:slashing', operation: 'add', value: 5, condition: null },
+    { type: 'grant_resistance', target: 'slashing', operation: 'resistance', value: null, condition: null }],
+} as unknown as Entity['features'][number]] });
 const dying = (e: Entity): Entity => ({ ...e, resources: { ...e.resources, hp: { ...hp(e), current: 0 } } });
 
 const PROBES: Record<string, (revision: number) => string> = {
@@ -90,11 +98,14 @@ const PROBES: Record<string, (revision: number) => string> = {
     const t = make(P2014, 'fighter', 3, 'tiefling');
     return new Trace().changed('fire resisted, cold not', hp(applyDamage(t, 10, RULES, 'cold')), hp(applyDamage(t, 10, RULES, 'fire'))).finish();
   },
-  'dnd5e.apply_damage': () => {
-    const f = applyTempHP(make(P2014, 'fighter', 3), 4, RULES);
+  'dnd5e.apply_damage': revision => {
+    const f = pinnedAt(applyTempHP(make(P2014, 'fighter', 3), 4, RULES), 'dnd5e.apply_damage', revision);
     const hit = applyDamage(f, 9, RULES);
     const down = applyDamage(f, 200, RULES);
-    return new Trace().changed('hit', hp(f), hp(hit)).add('down', [hp(down), down.resources.deathSaves]).finish();
+    const t = new Trace().changed('hit', hp(f), hp(hit)).add('down', [hp(down), down.resources.deathSaves]);
+    // revision 2: a flat reduction before resistance (25, less 5, halved: 10)
+    if (revision >= 2) t.add('reduced first', hp(applyDamage(withShell(f), 25, RULES, 'slashing')));
+    return t.finish();
   },
   'dnd5e.apply_healing': () => {
     const d = recordDeathSave(dying(make(P2014, 'fighter', 3)), 'failure', RULES);
@@ -106,10 +117,13 @@ const PROBES: Record<string, (revision: number) => string> = {
     const a = applyTempHP(f, 5, RULES), b = applyTempHP(a, 3, RULES), c = applyTempHP(b, 8, RULES);
     return new Trace().changed('first', hp(f), hp(a)).add('lower', hp(b)).add('higher', hp(c)).finish();
   },
-  'dnd5e.wild_shape_damage': () => {
-    const d = startWildShape(make(P2014, 'druid', 2), BEAST_FORMS_2014[0].id, RULES);
+  'dnd5e.wild_shape_damage': revision => {
+    const d = pinnedAt(startWildShape(make(P2014, 'druid', 2), BEAST_FORMS_2014[0].id, RULES), 'dnd5e.wild_shape_damage', revision);
     const hit = applyWildShapeDamage(d, 3, RULES), over = applyWildShapeDamage(d, (d.wildShapeState?.beastHp ?? 0) + 4, RULES);
-    return new Trace().changed('hit', d.wildShapeState, hit.wildShapeState).add('over', [over.wildShapeState, hp(over)]).finish();
+    const t = new Trace().changed('hit', d.wildShapeState, hit.wildShapeState).add('over', [over.wildShapeState, hp(over)]);
+    // revision 2: the form takes the flat reduction too
+    if (revision >= 2) t.add('reduced in form', applyWildShapeDamage(withShell(d), 4, RULES, 'slashing').wildShapeState);
+    return t.finish();
   },
   'dnd5e.death_saves': () => {
     let d = dying(make(P2014, 'fighter', 3));
@@ -117,10 +131,16 @@ const PROBES: Record<string, (revision: number) => string> = {
     for (const o of ['success', 'failure', 'success', 'success'] as const) { const next = recordDeathSave(d, o, RULES); t.changed(o, d.resources.deathSaves, next.resources.deathSaves); d = next; }
     return t.finish();
   },
-  'dnd5e.short_rest': () => {
-    const w = commitSpellPayment(applyDamage(make(P2014, 'warlock', 3), 8, RULES), { kind: 'pact', tier: '2' } as never);
+  'dnd5e.short_rest': revision => {
+    const w = pinnedAt(commitSpellPayment(applyDamage(make(P2014, 'warlock', 3), 8, RULES), { kind: 'pact', tier: '2' } as never), 'dnd5e.short_rest', revision);
     const rested = takeRest(w, 'short', RULES);
-    return new Trace().changed('rest', [hp(w), w.spellcasting, w.resources], [hp(rested), rested.spellcasting, rested.resources]).finish();
+    const t = new Trace().changed('rest', [hp(w), w.spellcasting, w.resources], [hp(rested), rested.spellcasting, rested.resources]);
+    // revision 2: a hit die heals with the character's own Constitution, a DM's override included
+    if (revision >= 2) {
+      const tough = recomputeDerived(applyDmOverride(w, { stat: 'con', operation: 'set', value: 20, label: 'DM', expiresOn: 'manual' } as never, RULES), RULES);
+      t.add('own con', hp(spendHitDieManual(tough, 4, RULES)));
+    }
+    return t.finish();
   },
   'dnd5e.long_rest': () => {
     const w = commitSpellPayment(applyDamage(make(P2014, 'wizard', 3), 8, RULES), { kind: 'normal', tier: '1' } as never);
@@ -144,6 +164,11 @@ const PROBES: Record<string, (revision: number) => string> = {
       const fighter = { ...make(P2014, 'fighter', 3), stats: { str: 14, dex: 10, con: 14, int: 8, wis: 12, cha: 10 } };
       t.add('multiclass', ['wizard', 'monk', 'cleric', 'barbarian'].map(id => multiclassLacks(fighter, id, P2014.classes())));
     }
+    // revision 4: a 2024 half caster's levels count half rounded up toward multiclass slots
+    if (revision >= 4) {
+      const levels = (level: number) => [{ classId: 'paladin_2024', level, spellcastingStyle: 'half' as const, rulesetId: 'dnd5e-2024' }, { classId: 'wizard_2024', level: 1, spellcastingStyle: 'full' as const, rulesetId: 'dnd5e-2024' }];
+      t.add('half up', [1, 3, 5].map(l => multiclassCasterLevel(levels(l))));
+    }
     return t.finish();
   },
   'dnd5e.choice_resolution': () => {
@@ -153,11 +178,17 @@ const PROBES: Record<string, (revision: number) => string> = {
     const resolved = resolveChoice(f, choice.id, pool.slice(0, choice.definition.count).map(o => o.id), RULES);
     return new Trace().add('choice', choice.id).changed('resolved', f.features.map(x => x.id), [resolved.features.map(x => x.id), resolved.choices]).finish();
   },
-  'dnd5e.ability_score_improvement': () => {
-    const f = make(P2014, 'fighter', 4);
+  'dnd5e.ability_score_improvement': revision => {
+    const f = pinnedAt(make(P2014, 'fighter', 4), 'dnd5e.ability_score_improvement', revision);
     const asi = f.choices.find(c => c.definition.kind === 'asi')!;
     const after = applyAsiToEntity(f, asi.id, { str: 1, con: 1 }, RULES);
-    return new Trace().add('choice', asi.id).changed('scores', [f.stats, f.derived], [after.stats, recomputeDerived(after, RULES).derived]).finish();
+    const t = new Trace().add('choice', asi.id).changed('scores', [f.stats, f.derived], [after.stats, recomputeDerived(after, RULES).derived]);
+    // revision 2: more than +2 in all is refused, and so is an improvement that raises nothing; both leave the choice open
+    if (revision >= 2) {
+      const capped = { ...f, stats: { ...f.stats, str: 20 } };
+      t.add('refused', [applyAsiToEntity(f, asi.id, { str: 2, con: 1 }, RULES) === f, applyAsiToEntity(capped, asi.id, { str: 2 }, RULES) === capped]);
+    }
+    return t.finish();
   },
   'dnd5e.spell_slots': () => {
     const w = make(P2014, 'wizard', 3);
@@ -248,7 +279,7 @@ const PROBES: Record<string, (revision: number) => string> = {
 };
 
 // If a fingerprint fails, the operation's behavior changed. Raise its revision in dnd5eOperations.ts and renew the fingerprint here on purpose.
-// Recorded 2026-11-10 as this app's baseline at the current revisions.
+// Recorded 2026-11-10 as this app's baseline at the current revisions; the SRD corrections' new revisions added 2026-11-24 (revision 1 unchanged).
 const FINGERPRINTS: Record<string, string> = {
   'dnd5e.ability_modifier@1': '880ad160800b77b3',
   'dnd5e.proficiency_bonus@1': '134963662344db39',
@@ -256,17 +287,22 @@ const FINGERPRINTS: Record<string, string> = {
   'dnd5e.derived_stats@1': '2034c1c8ca6c6be1',
   'dnd5e.damage_modifiers@1': '19961ed80b9b07d6',
   'dnd5e.apply_damage@1': '9326481154966ecb',
+  'dnd5e.apply_damage@2': '3ba66a4072e30449',
   'dnd5e.apply_healing@1': 'cc79b4916f9d4a04',
   'dnd5e.temp_hp@1': 'fe1c10987c9375de',
   'dnd5e.wild_shape_damage@1': '6a9fad0691ba7c8b',
+  'dnd5e.wild_shape_damage@2': '2812526c4a056a89',
   'dnd5e.death_saves@1': '135635797d071a1c',
   'dnd5e.short_rest@1': '4ca5632d6f8f8223',
+  'dnd5e.short_rest@2': '68758bd868ca4a57',
   'dnd5e.long_rest@1': '04dd3988620aaa44',
   'dnd5e.dawn_recharge@1': 'a1d47ce9efd71d50',
   'dnd5e.level_up@2': '59eddeccd8f680d7',
   'dnd5e.level_up@3': 'af1dabc5ef268e01',
+  'dnd5e.level_up@4': 'c4a8cc6c38752150',
   'dnd5e.choice_resolution@1': '46b5e33026846984',
   'dnd5e.ability_score_improvement@1': '84382282bab16c2a',
+  'dnd5e.ability_score_improvement@2': 'a689953dd7764873',
   'dnd5e.spell_slots@1': '5fdde1fd49dabdff',
   'dnd5e.spell_access@1': '620185ad46ee22c3',
   'dnd5e.equipment@1': '94e45efb52009619',
@@ -287,8 +323,10 @@ describe('operation verification', () => {
   afterAll(() => jest.restoreAllMocks());
 
   it('every registered operation has a probe for every revision this app can run, and every probe a registered operation', () => {
-    // one implementation, one revision (dnd5eOperations.ts), except level_up 2: revision 3 with the multiclass requirement off
-    for (const op of DND5E_OPERATIONS.all) expect(op.available).toEqual(op.id === 'dnd5e.level_up' ? [2, op.current] : [op.current]);
+    // the current revision, level_up's 2 and 3, and revision 1 of the operations the SRD corrections revised (dnd5eOperations.ts)
+    for (const op of DND5E_OPERATIONS.all) {
+      expect(op.available).toEqual(op.id === 'dnd5e.level_up' ? [2, 3, op.current] : op.current > 1 && op.id !== 'dnd5e.character_creation' ? [1, op.current] : [op.current]);
+    }
     expect(Object.keys(PROBES).sort()).toEqual(DND5E_OPERATIONS.all.map(o => o.id).sort());
     expect(Object.keys(FINGERPRINTS).sort()).toEqual(DND5E_OPERATIONS.all.flatMap(o => o.available.map(r => `${o.id}@${r}`)).sort());
   });

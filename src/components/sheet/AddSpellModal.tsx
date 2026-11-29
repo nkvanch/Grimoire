@@ -29,6 +29,8 @@ import { sortByOption } from '../../content/contentQuery';
 import { SortControl } from '../SortControl';
 import { useHomebrewStore } from '../../store/homebrewStore';
 import { Colors, Spacing, Radius, FontSize, FontWeight, scrollBottomPadding } from '../../theme';
+import { CampaignRefusalNote } from '../CampaignRefusalNote';
+import { useCampaignRefusal } from '../../store/campaignPackPolicy';
 
 interface Props {
   visible: boolean;
@@ -48,6 +50,7 @@ interface Props {
 const LEVEL_LABELS = ['Cantrip', '1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th', '9th'];
 
 export function AddSpellModal({ visible, entity, onAdd, onClose, initialOfficialFilter = 'all', initialClassFilter = null, addLabel = 'Add' }: Props) {
+  const refusalOf = useCampaignRefusal(entity.id);
   const insets = useSafeAreaInsets();
   const homebrewSpells = useHomebrewStore(s => s.spells);
   const getMergedContentDB = useHomebrewStore(s => s.getMergedContentDB);
@@ -182,7 +185,7 @@ export function AddSpellModal({ visible, entity, onAdd, onClose, initialOfficial
       if (!cancelled) setExpandedSpell(spellRepo.getSpellSync(expandedId, entity.rulesetId) ?? null);
     });
     return () => { cancelled = true; };
-  }, [expandedId, homebrewSpells]);
+  }, [expandedId, homebrewSpells, entity.rulesetId]);
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
@@ -323,6 +326,7 @@ export function AddSpellModal({ visible, entity, onAdd, onClose, initialOfficial
             )}
             renderItem={({ item: spell }) => {
               const owned = ownedIds.has(spell.id);
+              const refusal = owned ? null : refusalOf('spell', spell.id);
               const open  = expandedId === spell.id;
               return (
                 <View style={[s.spellRow, owned && s.spellRowOwned]}>
@@ -339,6 +343,7 @@ export function AddSpellModal({ visible, entity, onAdd, onClose, initialOfficial
                         {spell.concentration ? ' · Conc' : ''}
                         {spell.ritual ? ' · Ritual' : ''}
                       </Text>
+                      <CampaignRefusalNote reason={refusal} />
                       {open && (
                         <Text style={s.spellDesc}>
                           {expandedSpell?.id === spell.id ? expandedSpell.description : 'Loading…'}

@@ -26,7 +26,8 @@ import { detectConflictsDetailed, PackageConflict } from '../engine/packageConfl
 import { DependencyRef } from '../engine/contentDependencies';
 import { HomebrewContent } from '../db/contentCacheRepo';
 import { identifyGrimoireImport, WRONG_HOMEBREW_IMPORTER_MESSAGE } from './importEnvelope';
-import { isOfficialPackFile, previewOfficialPack, OfficialPackPreview } from '../content/officialPackService';
+import { isOfficialPackFile, previewOfficialPack, OfficialPackPreview } from '../packs/officialPackService';
+import { GenericDefinition, GenericImportSort, readGenericDefinitions, sortGenericImport } from '../engine/genericDefinitions';
 
 function sanitize(name: string): string {
   return name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'package';
@@ -58,8 +59,10 @@ export async function exportPackage(
   action:     ExportAction = 'share',
   /** Optional file-name stem; defaults to the package name. */
   filenameHint?: string,
+  /** Records of the person's own categories, with the category definitions they need (engine/genericDefinitions.ts planGenericExport). */
+  generic: GenericDefinition[] = [],
 ): Promise<void> {
-  const pack = createPackageContentPack(homebrew, contents, meta, deviceId, Constants.expoConfig?.version ?? '1.0.0');
+  const pack = createPackageContentPack(homebrew, contents, meta, deviceId, Constants.expoConfig?.version ?? '1.0.0', generic);
   const json = JSON.stringify(pack, null, 2);
   const filename = `${sanitize(filenameHint ?? meta.name)}.grimoire-pack`;
 
@@ -86,6 +89,8 @@ export type PackageImportPreview = {
    *  decision and are always skipped on import, never shown as a
    *  Keep/Replace/Copy choice. */
   identical:    PackageConflict[];
+  /** Records of the person's own categories: new, identical, or in conflict with one on this device. */
+  generic:      GenericImportSort;
   suggestedName: string;
 };
 
@@ -104,22 +109,24 @@ export async function pickAndValidatePackage(
   localLookup:     (ref: DependencyRef) => (HomebrewContent & { rulesetId?: string }) | undefined,
   /** Whether a reference points at bundled official content (see content/officialRefs.ts). */
   isOfficialRef:   (ref: DependencyRef) => boolean = () => false,
+  /** The records of the person's own categories already on this device. */
+  localGeneric:    readonly GenericDefinition[] = [],
 ): Promise<PackageImportPreview | OfficialPackImport | null> {
   if (Platform.OS === 'web') {
     const picked = await pickTextFileInBrowser('.grimoire-pack,.json');
     if (!picked) return null;
-    return validatePackageText(picked.text, picked.name, knownRulesetIds, localLookup, isOfficialRef);
+    return validatePackageText(picked.text, picked.name, knownRulesetIds, localLookup, isOfficialRef, localGeneric);
   }
   const result = await DocumentPicker.getDocumentAsync({ type: '*/*', copyToCacheDirectory: true });
   if (result.canceled || !result.assets?.[0]) return null;
 
   const content = await FileSystem.readAsStringAsync(result.assets[0].uri);
-  return validatePackageText(content, result.assets[0].name ?? null, knownRulesetIds, localLookup, isOfficialRef);
+  return validatePackageText(content, result.assets[0].name ?? null, knownRulesetIds, localLookup, isOfficialRef, localGeneric);
 }
 
 /**
  * The same validation for a file that is already text: one the player picked (above) or one downloaded from a link
- * (content/packDownload.ts). Nothing is imported or installed; the preview is what the player confirms.
+ * (packs/packDownload.ts). Nothing is imported or installed; the preview is what the player confirms.
  */
 export async function validatePackageText(
   content:         string,
@@ -127,6 +134,7 @@ export async function validatePackageText(
   knownRulesetIds: Set<string>,
   localLookup:     (ref: DependencyRef) => (HomebrewContent & { rulesetId?: string }) | undefined,
   isOfficialRef:   (ref: DependencyRef) => boolean = () => false,
+  localGeneric:    readonly GenericDefinition[] = [],
 ): Promise<PackageImportPreview | OfficialPackImport> {
   if (content.length > MAX_PACKAGE_FILE_BYTES) {
     throw new Error(`That file is ${Math.round(content.length / 1024 / 1024)}MB, which is larger than a real homebrew package should be (limit: ${Math.round(MAX_PACKAGE_FILE_BYTES / 1024 / 1024)}MB). It may be corrupted.`);
@@ -142,7 +150,7 @@ export async function validatePackageText(
   // A first-party content pack is installed as the app's official content, not saved as homebrew.
   if (isOfficialPackFile(data)) return { kind: 'official', preview: previewOfficialPack(data) };
 
-  const validation = validatePackageForImport(data, knownRulesetIds, localLookup, isOfficialRef);
+  const validation = validatePackageForImport(data, knownRulesetIds, localLookup, isOfficialRef, localGeneric);
   if (validation.blocking.length > 0) {
     const shown = validation.blocking.slice(0, 5).join('\n');
     const more = validation.blocking.length > 5 ? `\n…and ${validation.blocking.length - 5} more.` : '';
@@ -161,6 +169,7 @@ export async function validatePackageText(
     validation,
     conflicts,
     identical,
+    generic: sortGenericImport(readGenericDefinitions(pack.genericDefinitions), localGeneric),
     suggestedName: pack.name ?? rawName.replace(/\.grimoire-pack$/i, ''),
   };
 }

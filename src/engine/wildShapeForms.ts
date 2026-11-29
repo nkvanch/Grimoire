@@ -37,28 +37,45 @@ export function wildShapeLimits(entity: Entity): WildShapeLimits | null {
 }
 
 const isBeastForm2014 = (f: BeastForm) => f.creatureType !== 'elemental' && !f.id.endsWith('_2024');
+const crText = (cr: number) => (cr === 0.125 ? '1/8' : cr === 0.25 ? '1/4' : cr === 0.5 ? '1/2' : String(cr));
+const byCrThenName = (a: BeastForm, b: BeastForm) => a.challengeRating - b.challengeRating || a.name.localeCompare(b.name);
+
+/** Why a form is past the limits, or null when it is within them. */
+function limitReason(f: BeastForm, l: WildShapeLimits): string | null {
+  if (f.challengeRating > l.maxCr) return `CR ${crText(f.challengeRating)} is over your limit of CR ${crText(l.maxCr)}.`;
+  if (f.swimSpeed && !l.swim) return 'A swimming speed needs Druid level 4.';
+  if (f.flySpeed && !l.fly) return 'A flying speed needs Druid level 8.';
+  return null;
+}
 
 export function eligibleWildShapeForms(entity: Entity, forms: readonly BeastForm[] = beastForms()): BeastForm[] {
   const l = wildShapeLimits(entity);
   if (!l) return [];
-  return forms
-    .filter(f => isBeastForm2014(f) && f.challengeRating <= l.maxCr && (l.swim || !f.swimSpeed) && (l.fly || !f.flySpeed))
-    .sort((a, b) => a.challengeRating - b.challengeRating || a.name.localeCompare(b.name));
+  return forms.filter(f => isBeastForm2014(f) && limitReason(f, l) === null).sort(byCrThenName);
 }
 
-const crText = (cr: number) => (cr === 0.125 ? '1/8' : cr === 0.25 ? '1/4' : cr === 0.5 ? '1/2' : String(cr));
+/** Overrule (the decision of 2026-11-25): the 2014 beast forms past this Druid's limits, each with why. Empty for a non-Druid. */
+export function wildShapeFormsPastLimits(entity: Entity, forms: readonly BeastForm[] = beastForms()): { form: BeastForm; reason: string }[] {
+  const l = wildShapeLimits(entity);
+  if (!l) return [];
+  return forms.filter(isBeastForm2014).sort(byCrThenName)
+    .map(form => ({ form, reason: limitReason(form, l) }))
+    .filter((p): p is { form: BeastForm; reason: string } => p.reason !== null);
+}
 
-/** One picker row per form: name, CR and the numbers a player chooses on. */
-export function wildShapeOptions(forms: readonly BeastForm[]): ActivationOption[] {
-  return forms.map(f => {
-    const speeds = [`${f.speed} ft.`, f.climbSpeed ? `climb ${f.climbSpeed}` : '', f.swimSpeed ? `swim ${f.swimSpeed}` : '', f.flySpeed ? `fly ${f.flySpeed}` : '']
-      .filter(Boolean).join(', ');
-    const attacks = f.attacks.map(a => (a.effect.type === 'damage' ? `${a.name} ${a.effect.dice}` : a.name)).join(', ');
-    return {
-      id: `form:${f.id}`,
-      label: `${f.name} (CR ${crText(f.challengeRating)}, ${f.size})`,
-      description: `AC ${f.ac} · HP ${f.hp} · ${speeds}${attacks ? ` · ${attacks}` : ''}`,
-      transformFormId: f.id,
-    };
-  });
+/** One picker row per form: name, CR and the numbers a player chooses on. Forms past the limits follow, marked for Overrule. */
+export function wildShapeOptions(forms: readonly BeastForm[], pastLimits: readonly { form: BeastForm; reason: string }[] = []): ActivationOption[] {
+  return [...forms.map(f => formOption(f)), ...pastLimits.map(p => ({ ...formOption(p.form), overruleReason: p.reason }))];
+}
+
+function formOption(f: BeastForm): ActivationOption {
+  const speeds = [`${f.speed} ft.`, f.climbSpeed ? `climb ${f.climbSpeed}` : '', f.swimSpeed ? `swim ${f.swimSpeed}` : '', f.flySpeed ? `fly ${f.flySpeed}` : '']
+    .filter(Boolean).join(', ');
+  const attacks = f.attacks.map(a => (a.effect.type === 'damage' ? `${a.name} ${a.effect.dice}` : a.name)).join(', ');
+  return {
+    id: `form:${f.id}`,
+    label: `${f.name} (CR ${crText(f.challengeRating)}, ${f.size})`,
+    description: `AC ${f.ac} · HP ${f.hp} · ${speeds}${attacks ? ` · ${attacks}` : ''}`,
+    transformFormId: f.id,
+  };
 }

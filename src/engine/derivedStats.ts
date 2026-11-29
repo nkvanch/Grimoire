@@ -12,6 +12,7 @@
 // ============================================================================
 
 import { findBeastForm } from '../content/runtimeRules';
+import { skillAbility } from '../content/vocabulary';
 import { KI_SAVE_FEATURE_ID } from './ruleset/dnd5e';
 import { isFeatureSuspended } from './suspension';
 import { exhaustionSpeedPenalty } from './exhaustion';
@@ -361,6 +362,14 @@ export function recomputeStats(
   // Skills: project current authoritative grants.
   let updatedSkills = entity.skills.skills;
   let skillsChanged = false;
+  // a granted skill the character has no entry for yet: a pack's (decision 5), given its entry here, untrained until projected below
+  for (const skillName of [...newGrantedSkills, ...newExpertiseSkills]) {
+    const ability = updatedSkills[skillName] ? undefined : skillAbility(skillName);
+    if (!ability) continue;
+    if (!skillsChanged) updatedSkills = { ...updatedSkills };
+    updatedSkills[skillName] = { ability, trained: false, expertise: false, bonus: null };
+    skillsChanged = true;
+  }
   for (const skillName of Object.keys(updatedSkills) as SkillName[]) {
     const existing = updatedSkills[skillName];
     if (!existing || typeof existing !== 'object') continue;   // not a skill entry: a member this build does not know

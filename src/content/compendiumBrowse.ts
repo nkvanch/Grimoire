@@ -15,7 +15,6 @@ import type { ItemIndexEntry } from './itemRepo.types';
 import type { MonsterTemplate } from './monsters/types';
 import type { SubclassEntry } from './subclasses/subclassBrowse';
 import { BrowsableEntry, ContentTypeId } from './contentQuery';
-import { Colors } from '../theme';
 import { CASTER_TYPE } from './classes/classBrowse';
 import { getProgressionForClass } from './classes/progressions';
 import { itemCategory, ITEM_CATEGORY_LABELS } from './items/itemBrowse';
@@ -44,13 +43,14 @@ export function flattenSubraces(races: Race[]): SubraceWithParent[] {
   return races.flatMap(r => (r.subraces ?? []).map(sr => ({ ...sr, parentRaceId: r.id, parentRaceName: r.name, rulesetId: r.rulesetId })));
 }
 
-export type ContentTypeVisual = { accent: string; icon: string };
+/** `accent` names a theme colour (src/theme.ts Colors); the screen looks it up, so content does not import the theme. */
+export type ContentTypeVisual = { accent: 'green' | 'gold' | 'goldDim' | 'textSecondary' | 'red' | 'blue' | 'purple'; icon: string };
 export const CONTENT_TYPE_VISUALS: Record<ContentTypeId, ContentTypeVisual> = {
-  race: { accent: Colors.green, icon: '◈' }, subrace: { accent: Colors.green, icon: '◇' },
-  class: { accent: Colors.gold, icon: '◆' }, subclass: { accent: Colors.goldDim, icon: '◇' },
-  background: { accent: Colors.textSecondary, icon: '▣' }, feat: { accent: Colors.red, icon: '✦' },
-  spell: { accent: Colors.blue, icon: '✧' }, item: { accent: Colors.gold, icon: '▰' },
-  monster: { accent: Colors.red, icon: '▲' }, condition: { accent: Colors.purple, icon: '●' },
+  race: { accent: 'green', icon: '◈' }, subrace: { accent: 'green', icon: '◇' },
+  class: { accent: 'gold', icon: '◆' }, subclass: { accent: 'goldDim', icon: '◇' },
+  background: { accent: 'textSecondary', icon: '▣' }, feat: { accent: 'red', icon: '✦' },
+  spell: { accent: 'blue', icon: '✧' }, item: { accent: 'gold', icon: '▰' },
+  monster: { accent: 'red', icon: '▲' }, condition: { accent: 'purple', icon: '●' },
 };
 
 const SIZE_LABEL: Record<string, string> = {

@@ -13,13 +13,13 @@ import { officialClasses, officialRaces, findBeastForm } from '../content/runtim
 import { Feature, Entity, ActionCard, FeatureActivation, Race } from './types';
 import { spellRepo } from '../content/spellRepo';
 import { effectiveItemFeatures, isItemMechanicallyActive, resolveItemDefinition } from './itemMechanics';
-import { isWeapon } from '../content/items/itemBrowse';
+import { baseWeaponIdFromName, isWeapon } from '../content/items/itemBrowse';
 import { toItemIndexEntry } from '../content/itemRepo.types';
 import { usesLargeCreatureWeaponDice } from './houseRules';
 import { isIncapacitated, isDead, incapacitationReason } from './combatState';
 import { CampaignRules } from './types';
 import { ridersForCard } from './riders';
-import { wildShapeLimits, eligibleWildShapeForms, wildShapeOptions } from './wildShapeForms';
+import { wildShapeLimits, eligibleWildShapeForms, wildShapeFormsPastLimits, wildShapeOptions } from './wildShapeForms';
 import { isFeatureSuspended } from './suspension';
 import { spellRangeOverride } from './spellModifiers';
 import { COUNTS_AS_LARGE_FEATURE_IDS } from './ruleset/dnd5e';
@@ -93,7 +93,7 @@ export function generateActionCard(
     activation = {
       ...activation,
       actionType: limits?.bonusAction ? 'bonus_action' : activation.actionType,
-      options: wildShapeOptions(eligibleWildShapeForms(entity)),
+      options: wildShapeOptions(eligibleWildShapeForms(entity), wildShapeFormsPastLimits(entity)),
     };
     feature = { ...feature, activation };
   }
@@ -333,7 +333,10 @@ export function generateAllActionCards(
     const definition = resolveItemDefinition(inst.itemId, opts.items);
     const attuned = isItemMechanicallyActive(inst, definition);
     const feats = attuned ? effectiveItemFeatures(inst, definition) : [];
-    const plainNote = [masteryNote(entity, inst.itemId), attuned ? null : 'Not attuned: a plain weapon, without its magic'].filter(Boolean).join(' · ') || null;
+    // a magic weapon with a chosen base is that kind of weapon, and has its mastery; so is one its name names ("Katana +1")
+    const nameMastery = definition ? masteryNote(entity, baseWeaponIdFromName(definition.name) ?? '') : null;
+    const mastery = masteryNote(entity, inst.baseWeapon ?? inst.itemId) ?? nameMastery;
+    const plainNote = [mastery, attuned ? null : 'Not attuned: a plain weapon, without its magic'].filter(Boolean).join(' · ') || null;
     const weaponAttack = inst.id
       ? entity.derived.attackBonuses.find(candidate => candidate.instanceId === inst.id)
       : entity.derived.attackBonuses.find(candidate => candidate.id === inst.itemId);
@@ -367,11 +370,14 @@ export function generateAllActionCards(
         // it satisfies the other two conditions. Standalone use of such a
         // card (its own normal Bonus Action/Reaction economy) is completely
         // unaffected — this only controls the isWeaponAttack flag.
-        const isWeaponAttack = isDamageFeature && !!definition && isWeapon(toItemIndexEntry(definition)) && fi.activation.actionType === 'action';
-        cards.push(isWeaponAttack ? { ...card, isWeaponAttack: true, ...dieRuleOf(weaponAttack, card.layer3) } : card);
+        const isWeaponAttack = isDamageFeature && !!definition && (isWeapon(toItemIndexEntry(definition)) || !!inst.baseWeapon) && fi.activation.actionType === 'action';
+        // its own attack names the mastery of its own id (actionCardLayers); one a builder made ("Katana +1") has the weapon's its name names
+        const layer3 = isWeaponAttack && nameMastery && !card.layer3?.includes('Mastery:') ? [card.layer3, nameMastery].filter(Boolean).join(' • ') : card.layer3;
+        cards.push(isWeaponAttack ? { ...card, layer3, isWeaponAttack: true, ...dieRuleOf(weaponAttack, layer3) } : card);
       }
     }
-    if (definition && isWeapon(toItemIndexEntry(definition)) && !hasAuthoredAttack) {
+    // a magic weapon with a chosen base weapon is a weapon though its own record says nothing about one
+    if (definition && (isWeapon(toItemIndexEntry(definition)) || !!inst.baseWeapon) && !hasAuthoredAttack) {
       // Item-identity closure: prefer the EXACT matching AttackBonus by
       // instance id when this instance has one — `.find(a => a.id ===
       // itemId)` alone always returns the FIRST equipped weapon sharing
@@ -389,7 +395,7 @@ export function generateAllActionCards(
           // instead of colliding on one shared featureId (falls back to
           // the original itemId-based scheme for an un-migrated instance,
           // preserving every existing single-copy featureId exactly).
-          featureId: `${inst.id ?? inst.itemId}_basic_weapon_attack`, name: definition.name,
+          featureId: `${inst.id ?? inst.itemId}_basic_weapon_attack`, name: inst.baseWeapon ? attack.name : definition.name,
           cardType: 'damage', color: 'red', layer1: `Action • ${capitalize(attack.type)} Weapon Attack`,
           layer2: `${fmtBonus(attack.bonus)} to hit • ${dice}${attack.damageBonus !== 0 ? fmtBonus(attack.damageBonus) : ''} ${capitalize(attack.damageType)}`,
           layer3: plainNote, outcomes: [], triggerNote: null, activation, resourceCost: null,

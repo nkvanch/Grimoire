@@ -6,6 +6,7 @@
 // rules read), and the eight mastery properties' rules text. Weapons are identified by the same id
 // the item catalog uses (the weapon name in lowercase with underscores: 'greataxe', 'war_pick').
 // ============================================================================
+import { packWeapons, type PackWeapon } from './items/packWeapons';
 
 export type MasteryProperty = 'cleave' | 'graze' | 'nick' | 'push' | 'sap' | 'slow' | 'topple' | 'vex';
 
@@ -80,10 +81,44 @@ export const WEAPON_MASTERY_TABLE: WeaponMasteryEntry[] = [
 
 export const WEAPON_MASTERY_BY_ID: Record<string, WeaponMasteryEntry> = Object.fromEntries(WEAPON_MASTERY_TABLE.map(e => [e.id, e]));
 
-/** The mastery entry for an item id or name ('Greataxe', 'greataxe', 'war_pick'), or undefined for a non-weapon / unknown weapon. */
+const MASTERY_PROPERTIES = Object.keys(MASTERY_RULES) as MasteryProperty[];
+
+/** A pack weapon as a mastery entry, when its item says its mastery ("mastery: vex"); its other properties come from the item too. */
+function packMasteryEntry({ type, item }: PackWeapon): WeaponMasteryEntry | undefined {
+  const properties = item.properties.map(p => p.trim().toLowerCase());
+  const mastery = properties.map(p => /^mastery:\s*([a-z]+)$/.exec(p)?.[1]).find((m): m is MasteryProperty => MASTERY_PROPERTIES.includes(m as MasteryProperty));
+  return mastery && { id: type.id, name: type.name, category: type.martial ? 'martial' : 'simple', kind: type.ranged ? 'ranged' : 'melee', mastery, properties };
+}
+
+/** The mastery a comma-separated properties text names ("finesse, mastery: vex"), as the item builder keeps it, or null. */
+export function masteryInPropertiesText(text: string): MasteryProperty | null {
+  const named = text.split(',').map(p => /^mastery:\s*([a-z]+)$/.exec(p.trim().toLowerCase())?.[1]);
+  return named.find((m): m is MasteryProperty => MASTERY_PROPERTIES.includes(m as MasteryProperty)) ?? null;
+}
+
+/** The properties text with its mastery entry set to this one (null: none), every other entry kept in its order. */
+export function setMasteryInPropertiesText(text: string, mastery: MasteryProperty | null): string {
+  const rest = text.split(',').map(p => p.trim()).filter(p => p && !/^mastery:/i.test(p));
+  return [...rest, ...(mastery ? [`mastery: ${mastery}`] : [])].join(', ');
+}
+
+/** The books' table, then the weapons packs add whose item says its mastery (decision 5). */
+export function masteryTable(): WeaponMasteryEntry[] {
+  const pack = packWeapons().flatMap(w => packMasteryEntry(w) ?? []);
+  return pack.length > 0 ? [...WEAPON_MASTERY_TABLE, ...pack] : WEAPON_MASTERY_TABLE;
+}
+
+const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+
+/** The mastery entry for an item id or name ('Greataxe', 'greataxe', 'war_pick'), or undefined for a non-weapon / unknown weapon.
+ *  A pack weapon is found by its type's id or name, or by its item's id (a pack item's id need not be its name). */
 export function masteryEntryFor(idOrName: string | undefined): WeaponMasteryEntry | undefined {
   if (!idOrName) return undefined;
-  return WEAPON_MASTERY_BY_ID[idOrName.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '')];
+  const key = norm(idOrName);
+  const book = WEAPON_MASTERY_BY_ID[key];
+  if (book) return book;
+  const pack = packWeapons().find(w => w.type.id === idOrName || w.item.id === idOrName || norm(w.type.name) === key);
+  return pack && packMasteryEntry(pack);
 }
 
 export type MasteryEligibility = 'melee' | 'any' | 'finesse_or_light';

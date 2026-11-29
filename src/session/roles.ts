@@ -5,18 +5,21 @@
 // ============================================================================
 import { Capability, CharacterChange, OpBody, RewardKind, SessionLogKind } from './types';
 
-export const ALL_CAPABILITIES: Capability[] = ['host', 'dm', 'player'];
-/** Capabilities that can be granted/requested over the network. `host` never is. */
+export const ALL_CAPABILITIES: Capability[] = ['host', 'dm', 'player', 'cohost'];
+/** Capabilities that can be granted/requested over the network. `host` never is; `cohost` only by the room's rule. */
 export const GRANTABLE: Capability[] = ['dm', 'player'];
 
-export function requiredCapability(kind: OpBody['kind']): Capability {
+/** null: any participant may send it (whether it can take the room over is its own to say). */
+export function requiredCapability(kind: OpBody['kind']): Capability | null {
+  if (kind.startsWith('cohost.')) return null;
   if (kind.startsWith('dm.')) return 'dm';
   if (kind.startsWith('player.')) return 'player';
   return 'host';
 }
 
 export function isAuthorized(capabilities: Capability[], kind: OpBody['kind']): boolean {
-  return capabilities.includes(requiredCapability(kind));
+  const need = requiredCapability(kind);
+  return need === null || capabilities.includes(need);
 }
 
 export function sanitizeRequested(requested: unknown): Capability[] {

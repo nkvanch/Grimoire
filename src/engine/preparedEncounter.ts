@@ -117,6 +117,8 @@ function withPrepMetadata(entity: Entity, combatant: PreparedCombatant, groups: 
     notes: JSON.stringify({
       ...existing,
       dmHidden:       combatant.hidden || undefined,
+      // the monster it was made from, so the fight can name it when it travels in a session prep (decision 3 of 2026-11-25)
+      monsterId:      combatant.monsterId,
       groupName:      group?.name,
       combatantNotes: combatant.notes || undefined,
     }),

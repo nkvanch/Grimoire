@@ -93,7 +93,7 @@ export function equipItem(
 }
 
 /** What the owner chose on one copy of an item whose record leaves it open: its base armor, its magic bonus. */
-export type ItemChoices = Pick<ItemInstance, 'baseArmor' | 'magicBonus'>;
+export type ItemChoices = Pick<ItemInstance, 'baseArmor' | 'magicBonus' | 'baseWeapon' | 'ammoKind'>;
 
 /**
  * Sets the owner's choices on the copy with `instanceId`: the base armor of a magic armor whose rules leave it open

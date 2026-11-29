@@ -16,5 +16,6 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run typecheck
-      - run: npm run lint
+      - run: npm run lint -- --max-warnings 0
+      - run: npx prettier --check "app/**/*.{ts,tsx}" "src/**/*.{ts,tsx}"
       - run: npm test

@@ -85,6 +85,7 @@ export default function ConditionBuilderScreen() {
     setDescription(editing.description);
     setTraits([]);
     setTraitsTouched(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- fills the form once per record: a store refresh must not wipe unsaved edits
   }, [editing?.id]);
 
   function buildCondition(): Condition {

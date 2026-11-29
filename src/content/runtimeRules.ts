@@ -8,6 +8,7 @@ import type { BeastForm, CharClass, Feat, Race } from '../engine/types';
 import type { MonsterTemplate } from './monsters/types';
 import type { CompanionTemplate } from '../engine/companion';
 import { getOfficialContentProvider } from './officialSource';
+import { withPinnedList } from './pinnedOverlay';
 import { ALL_BEAST_FORMS } from './beastforms';
 import { ALL_INFUSIONS, Infusion } from './infusions';
 import { COMPANION_TEMPLATES_BY_GRANT_FEATURE } from './companions';
@@ -50,9 +51,9 @@ export function originFeats(): readonly Feat[] {
 /** The official classes and species (the installed packs', else the built-in fallback): the default content the engine reads when a caller passes none. */
 export function officialClasses(): readonly CharClass[] {
   const p = getOfficialContentProvider();
-  return p ? (p.classes()) : ALL_CHAR_CLASSES;
+  return withPinnedList('class', p ? p.classes() : ALL_CHAR_CLASSES);
 }
 export function officialRaces(): readonly Race[] {
   const p = getOfficialContentProvider();
-  return p ? (p.races()) : ALL_RACES;
+  return withPinnedList('race', p ? p.races() : ALL_RACES);
 }

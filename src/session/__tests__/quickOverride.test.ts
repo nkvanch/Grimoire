@@ -57,7 +57,7 @@ describe('peer.applyQuickEffect', () => {
   it('the Host sees nothing — same visibility rule as every other effect', async () => {
     const rig = await newRig();
     const dm = await addDm(rig);
-    const alice = await addPlayer(rig, 'alice');
+    await addPlayer(rig, 'alice');
     dm.peer.applyQuickEffect({ name: 'Blessing', visibility: 'public', components: [], duration: { unit: 'manual' } }, ['alice']);
     await rig.settle();
     expect(rig.hostPeer.view!.effects).toEqual({});

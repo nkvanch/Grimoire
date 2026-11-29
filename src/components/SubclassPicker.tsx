@@ -25,6 +25,8 @@ import {
 import { SortControl } from './SortControl';
 import { Entity, ChoiceState, CampaignRules } from '../engine/types';
 import { Colors, Spacing, Radius, FontSize, FontWeight, scrollBottomPadding } from '../theme';
+import { CampaignRefusalNote } from './CampaignRefusalNote';
+import { useCampaignRefusal } from './../store/campaignPackPolicy';
 
 export function SubclassPicker({
   entity,
@@ -58,6 +60,7 @@ export function SubclassPicker({
   // classId for single-class characters and pre-existing choices without
   // the tag, so nothing changes for the common case.
   const forClassId = choice.definition.forClassId ?? entity.identity.classId;
+  const refusalOf = useCampaignRefusal(entity.id);
   // "Bound Spirit" etc. — a class whose subclass-style choice is not conventionally a subclass names it itself.
   const noun = choice.definition.subclassLabel ?? 'Subclass';
 
@@ -215,6 +218,7 @@ export function SubclassPicker({
                   )}
                   <Text style={styles.rowLevel}>Unlocks Lv {o.unlockLevel}</Text>
                 </View>
+                <CampaignRefusalNote reason={refusalOf('subclass', o.id)} />
                 <Text style={styles.rowBlurb} numberOfLines={expanded ? undefined : 2}>{o.blurb}</Text>
                 {expanded && featureRows.length > 0 && (
                   <View style={styles.featureList}>

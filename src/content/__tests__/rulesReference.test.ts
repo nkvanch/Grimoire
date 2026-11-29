@@ -1,8 +1,8 @@
 import { GLOSSARY_2024, TOOLBOX_2024, EQUIPMENT_RULES_2024 } from '../rules/rulesReference2024Data';
 import { installedRulesReferences, searchReference } from '../rules/rulesReference';
 import { buildSrd521Pack, buildSrd51Pack } from '../packs/srdPacks';
-import { PackStore, installedOfficialPacks, resetOfficialPackService } from '../officialPackService';
-import { installBundledPacks } from '../bundledPacks';
+import { PackStore, installedOfficialPacks, resetOfficialPackService } from '../../packs/officialPackService';
+import { installBundledPacks } from '../../packs/bundledPacks';
 import { clearOfficialPacks } from '../officialPacks';
 
 function memoryStore(): PackStore {

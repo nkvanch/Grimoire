@@ -236,7 +236,9 @@ function resolveCasterType(classId: string, spellcastingStyle?: 'full' | 'half' 
  * entry reproduces the exact prior (official-classes-only) behavior.
  */
 export function multiclassCasterLevel(
-  classes: { classId: string; level: number; spellcastingStyle?: 'full' | 'half' | 'pact'; subclassId?: string | null }[],
+  classes: { classId: string; level: number; spellcastingStyle?: 'full' | 'half' | 'pact'; subclassId?: string | null; rulesetId?: string }[],
+  /** SRD 5.2.1 counts a 2024 half caster's levels half rounded up (level_up revision 4); SRD 5.1's round down. */
+  halfRoundsUpIn2024 = true,
 ): number {
   let total = 0;
   for (const c of classes) {
@@ -246,7 +248,7 @@ export function multiclassCasterLevel(
     const type = c.spellcastingStyle ?? (third ? 'third' : resolveCasterType(c.classId));
 
     if (type === 'full')      total += c.level;
-    else if (type === 'half') total += Math.floor(c.level / 2);
+    else if (type === 'half') total += (halfRoundsUpIn2024 && c.rulesetId === 'dnd5e-2024' ? Math.ceil : Math.floor)(c.level / 2);
     else if (type === 'third') total += Math.floor(c.level / 3);
   }
   return total;

@@ -5,15 +5,10 @@
 // so neither the Homebrew screen nor the import screen reimplements its
 // own per-type switch. Store-layer (not engine/) since it's built directly
 // from HomebrewStore's field shape.
-import { ContentCacheType, HomebrewContent } from '../db/contentCacheRepo';
+import { ContentCacheType, HomebrewContent, HomebrewArrays } from '../engine/contentRecords';
 import { DependencyRef } from '../engine/contentDependencies';
 
-export type HomebrewArrays = {
-  races: HomebrewContent[]; subraces: HomebrewContent[]; classes: HomebrewContent[];
-  subclasses: HomebrewContent[]; spells: HomebrewContent[]; backgrounds: HomebrewContent[];
-  features: HomebrewContent[]; items: HomebrewContent[]; feats: HomebrewContent[];
-  monsters: HomebrewContent[]; conditions: HomebrewContent[]; spellLists: HomebrewContent[];
-};
+export type { HomebrewArrays } from '../engine/contentRecords';
 
 const TYPE_TO_KEY: Record<ContentCacheType, keyof HomebrewArrays> = {
   race: 'races', subrace: 'subraces', class: 'classes', subclass: 'subclasses',

@@ -19,17 +19,11 @@ import { identityLabelsFor } from '../../src/store/identityLabelsFor';
 import { ChoiceOption, SkillName } from '../../src/engine/types';
 import { Colors, Spacing, Radius, FontSize, FontWeight } from '../../src/theme';
 import { SafeBottomView } from '../../src/components/SafeBottomView';
-
-const SKILL_LABELS: Record<string, string> = {
-  athletics: 'Athletics', acrobatics: 'Acrobatics', sleight_of_hand: 'Sleight of Hand',
-  stealth: 'Stealth', arcana: 'Arcana', history: 'History', investigation: 'Investigation',
-  nature: 'Nature', religion: 'Religion', animal_handling: 'Animal Handling',
-  insight: 'Insight', medicine: 'Medicine', perception: 'Perception', survival: 'Survival',
-  deception: 'Deception', intimidation: 'Intimidation', performance: 'Performance',
-  persuasion: 'Persuasion',
-};
+import { allSkills } from '../../src/content/vocabulary';
 
 export default function SkillsScreen() {
+  // every skill the vocabulary knows: the books' and the packs' (decision 5)
+  const SKILL_LABELS: Record<string, string> = Object.fromEntries(allSkills().map(s => [s.id, s.name]));
   const router   = useRouter();
   const draft    = useCharacterStore(s => s.draft);
   const setDraft = useCharacterStore(s => s.setDraft);
@@ -60,9 +54,10 @@ export default function SkillsScreen() {
   // Only opens when the user explicitly taps the Confirm button — NOT on selection.
   const [showWarnBox, setShowWarnBox] = useState(false);
 
+  const hasDraft = !!draft;
   useEffect(() => {
-    if (!draft) router.replace('/creation/name');
-  }, [draft?.id]);
+    if (!hasDraft) router.replace('/creation/name');
+  }, [hasDraft, router]);
 
   if (!draft) return null;
 

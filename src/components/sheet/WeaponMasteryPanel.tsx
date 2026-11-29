@@ -10,7 +10,7 @@ import { Entity } from '../../engine/types';
 import {
   weaponMasteryCapacity, masteredWeaponIds, eligibleMasteryWeapons, setWeaponMasteryPicks,
 } from '../../engine/weaponMastery';
-import { MASTERY_RULES, WEAPON_MASTERY_BY_ID } from '../../content/weaponMastery';
+import { MASTERY_RULES, masteryEntryFor } from '../../content/weaponMastery';
 import { Colors, Spacing, Radius, FontSize, FontWeight } from '../../theme';
 
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
@@ -43,7 +43,8 @@ export function WeaponMasteryPanel({ entity, onEntityUpdate }: { entity: Entity;
           </Pressable>
         </View>
         {mastered.map(id => {
-          const w = WEAPON_MASTERY_BY_ID[id];
+          const w = masteryEntryFor(id);
+          if (!w) return null;
           return (
             <View key={id} style={styles.row}>
               <Text style={styles.rowName}>{w.name} <Text style={styles.rowProp}>· {cap(w.mastery)}</Text></Text>

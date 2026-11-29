@@ -15,6 +15,8 @@ export type PackageBuilderStep = 'select' | 'review';
 
 type PackageBuilderState = {
   explicit: DependencyRef[];
+  /** Picked records of the person's own categories, by genericKey ("generic:<category>:<id>"). */
+  explicitGeneric: string[];
   step: PackageBuilderStep;
   name: string;
   version: string;
@@ -25,16 +27,17 @@ type PackageBuilderState = {
 
   toggle: (ref: DependencyRef) => void;
   remove: (ref: DependencyRef) => void;
+  toggleGeneric: (key: string) => void;
   setStep: (step: PackageBuilderStep) => void;
   setField: (field: 'name' | 'version' | 'author' | 'description' | 'search', value: string) => void;
   setCategory: (c: ContentCacheType | 'all') => void;
   /** Start a fresh builder, optionally pre-seeded (e.g. from the library's Select mode or an installed package). */
-  begin: (seed?: { explicit?: DependencyRef[]; name?: string; version?: string; author?: string; description?: string; step?: PackageBuilderStep }) => void;
+  begin: (seed?: { explicit?: DependencyRef[]; explicitGeneric?: string[]; name?: string; version?: string; author?: string; description?: string; step?: PackageBuilderStep }) => void;
   reset: () => void;
 };
 
 const INITIAL = {
-  explicit: [] as DependencyRef[], step: 'select' as PackageBuilderStep,
+  explicit: [] as DependencyRef[], explicitGeneric: [] as string[], step: 'select' as PackageBuilderStep,
   name: '', version: '1.0', author: '', description: '', search: '', category: 'all' as ContentCacheType | 'all',
 };
 
@@ -42,12 +45,14 @@ export const usePackageBuilderStore = create<PackageBuilderState>(set => ({
   ...INITIAL,
   toggle: ref => set(s => ({ explicit: toggleRef(s.explicit, ref) })),
   remove: ref => set(s => ({ explicit: removeRef(s.explicit, ref) })),
+  toggleGeneric: key => set(s => ({ explicitGeneric: s.explicitGeneric.includes(key) ? s.explicitGeneric.filter(k => k !== key) : [...s.explicitGeneric, key] })),
   setStep: step => set({ step }),
   setField: (field, value) => set({ [field]: value } as Partial<PackageBuilderState>),
   setCategory: category => set({ category }),
   begin: seed => set({
     ...INITIAL,
     explicit: dedupeRefs(seed?.explicit ?? []),
+    explicitGeneric: [...new Set(seed?.explicitGeneric ?? [])],
     name: seed?.name ?? '', version: seed?.version ?? '1.0', author: seed?.author ?? '', description: seed?.description ?? '',
     step: seed?.step ?? 'select',
   }),

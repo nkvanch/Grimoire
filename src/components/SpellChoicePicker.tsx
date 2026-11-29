@@ -24,6 +24,8 @@ import { SortOption, nameSortOptions, sortByOption } from '../content/contentQue
 import { SortControl } from './SortControl';
 import { FilterChipRow, FilterSection, ActiveFilterChips, ZeroResultsState } from './FilterChipRow';
 import { Colors, Spacing, Radius, FontSize, FontWeight } from '../theme';
+import { CampaignRefusalNote } from './CampaignRefusalNote';
+import { useCampaignRefusal } from './../store/campaignPackPolicy';
 
 export function SpellChoicePicker({
   entity,
@@ -43,6 +45,7 @@ export function SpellChoicePicker({
    *  chains this picker through several same-group pending choices in a row. */
   progressNote?: string;
 }) {
+  const refusalOf = useCampaignRefusal(entity.id);
   const [selected, setSelected] = useState<string[]>([]);
   const [search,   setSearch]   = useState('');
   const [schoolFilter, setSchoolFilter] = useState<string | null>(null);
@@ -221,6 +224,7 @@ export function SpellChoicePicker({
                 <Text style={styles.rowLevel}>{s.level === 0 ? 'Cantrip' : `Lv ${s.level}`}</Text>
               </View>
               <Text style={styles.rowMeta}>{s.school}{s.concentration ? ' · Concentration' : ''}{s.ritual ? ' · Ritual' : ''}</Text>
+              <CampaignRefusalNote reason={refusalOf('spell', s.id)} />
             </Pressable>
           );
         })}

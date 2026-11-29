@@ -19,8 +19,7 @@ import { getClassLevels } from './multiclass';
 import { getSubclassEntryMerged } from '../content/subclasses/subclassBrowse';
 import { resolveSpellById, resolveItemById } from '../content/contentResolution';
 import { spellIdsOnEntity } from '../content/spellRepo.types';
-import { getToolById } from '../content/tools';
-import { getLanguageById } from '../content/languages';
+import { languageById, toolById } from '../content/vocabulary';
 
 // CHOICE-EXPANSION-1: every ChoiceDefinition.kind this app can actually
 // resolve with a real picker today (see TabFeatures.tsx's dispatch). Kept
@@ -206,7 +205,7 @@ export function validateEntity(
     const kind = choice.definition.kind;
     if (kind !== 'tool' && kind !== 'language') continue;
     for (const sel of choice.selections) {
-      const missing = kind === 'tool' ? !getToolById(sel) : !getLanguageById(sel);
+      const missing = kind === 'tool' ? !toolById(sel) : !languageById(sel);
       if (missing) {
         issues.push({
           severity: 'warning',

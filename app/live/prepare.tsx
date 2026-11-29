@@ -3,7 +3,7 @@
 // Everything here is a definition or template. Nothing becomes live until the DM activates it
 // from the DM Live screen while connected to a Host. Campaign revision advances on every edit.
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { getSessionRuntime } from '../../src/session/runtime';
+import { getSessionRuntime } from '../../src/store/sessionRuntime';
 import { CampaignPrep } from '../../src/session/prep';
 import {
   addEffect, addEncounter, addNote, addPlan, addTemplate, describeDuration, describeEffectComponent,
@@ -15,7 +15,8 @@ import { useEncounterStore } from '../../src/store/encounterStore';
 import { useHomebrewStore } from '../../src/store/homebrewStore';
 import { resolveMonsterById } from '../../src/content/contentResolution';
 import { subclassEntriesForClassMerged } from '../../src/content/subclasses/subclassBrowse';
-import { loadInstalledPacks, InstalledPack } from '../../src/db/packRegistryRepo';
+import { loadInstalledPacks } from '../../src/store/savedData';
+import type { InstalledPack } from '../../src/engine/contentRecords';
 import { GameRulesetPicker } from '../../src/components/homebrew/GameRulesetPicker';
 import { LiveScreen, Section, Card, Btn, Chip, Field, Row, Badge, Muted, Body } from '../../src/components/live/LiveUi';
 import { Alert, reportFailure } from '../../src/utils/alert';

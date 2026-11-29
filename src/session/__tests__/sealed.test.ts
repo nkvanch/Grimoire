@@ -203,6 +203,28 @@ describe('SealedClientTransport', () => {
     await expect(new SealedClientTransport(other.transport, options(kv)).connect()).resolves.toBeDefined();
   });
 
+  it('a room taken over must prove the announced key, which never replaces a key kept for the address', async () => {
+    const kv = new InMemoryKv();
+    const first = sealingRoom();
+    await new SealedClientTransport(first.transport, options(kv)).connect();   // kept for the address
+    const takenOver = sealingRoom();
+    const announced = toBase64(takenOver.roomKey);
+    const conn = await new SealedClientTransport(takenOver.transport, options(kv, { expectKey: announced })).connect();
+    expect(conn.roomKey).toBe(announced);
+    await expect(new SealedClientTransport(sealingRoom().transport, options(kv, { expectKey: announced })).connect()).rejects.toThrow(/announced/);
+    await expect(new SealedClientTransport(plainRoom().transport, options(kv, { expectKey: announced })).connect()).rejects.toThrow(/announced/);
+    // what this device keeps for the address is still the first room's key
+    await expect(new SealedClientTransport(first.transport, options(kv)).connect()).resolves.toBeDefined();
+    await expect(new SealedClientTransport(takenOver.transport, options(kv)).connect()).rejects.toBeInstanceOf(RoomKeyChangedError);
+
+    // where nothing was kept, the proven announced key is: a later join by room code is checked against it, not trusted afresh
+    const fresh = new InMemoryKv();
+    await new SealedClientTransport(takenOver.transport, options(fresh, { expectKey: announced })).connect();
+    await expect(new SealedClientTransport(takenOver.transport, options(fresh)).connect()).resolves.toBeDefined();
+    await expect(new SealedClientTransport(sealingRoom().transport, options(fresh)).connect()).rejects.toBeInstanceOf(RoomKeyChangedError);
+    await expect(new SealedClientTransport(plainRoom().transport, options(fresh)).connect()).rejects.toBeInstanceOf(RoomKeyChangedError);
+  });
+
   it('refuses a room that cannot prove who it is', async () => {
     const room = sealingRoom(randomBytes(32), { badSignature: true });
     await expect(new SealedClientTransport(room.transport, options()).connect()).rejects.toThrow(/prove who it is/);

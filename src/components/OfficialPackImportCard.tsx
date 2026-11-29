@@ -3,7 +3,7 @@
 // and why it cannot be installed when it cannot. Nothing is installed until the player presses the button.
 import { View, Text, StyleSheet, ActivityIndicator } from 'react-native';
 import { Pressable } from './AccessibleControls';
-import type { OfficialPackPreview } from '../content/officialPackService';
+import type { OfficialPackPreview } from '../packs/officialPackService';
 import { Colors, Spacing, Radius, FontSize, FontWeight } from '../theme';
 
 const ACTION_LABEL = { install: 'Install Pack', update: 'Update Pack', same: 'Reinstall Pack' } as const;

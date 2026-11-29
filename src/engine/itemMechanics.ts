@@ -1,7 +1,8 @@
 import { Effect, Entity, Item, ItemInstance } from './types';
 import { BASE_ARMOR_AC, NAMED_MAGIC_ARMOR, SHIELD_AC_BONUS } from './ruleset/dnd5e';
 import { itemRepo } from '../content/itemRepo';
-import { armorWeight, baseWeaponIdFromName, isShield, isToolOrKit, isWeapon } from '../content/items/itemBrowse';
+import { armorWeight, baseWeaponIdFromName, isShield, isToolOrKit, isWeapon, BASE_WEAPON_CHOICES } from '../content/items/itemBrowse';
+import { packWeapons } from '../content/items/packWeapons';
 import { ItemIndexEntry, toItemIndexEntry } from '../content/itemRepo.types';
 
 const KNOWN_ATTUNEMENT_ITEM_IDS = new Set([
@@ -225,6 +226,44 @@ export function baseArmorChoices(item: Pick<Item, 'name' | 'properties' | 'featu
   return Object.keys(BASE_ARMOR_AC).filter(k => weights.includes(baseArmorWeight(k)!) && !new RegExp(`\\b${k}\\b`).test(except));
 }
 
+/** The "Weapon (Any …)" heading of a magic item's rules text, lower case, or undefined. */
+function weaponHeading(item: Pick<Item, 'features'>): string | undefined {
+  return (item.features ?? []).map(f => f.description ?? '').join(' ').match(/^\s*Weapon \(Any ([^)]*)\)/i)?.[1].toLowerCase();
+}
+
+export function baseWeaponChoices(item: Pick<Item, 'name' | 'features'>): string[] | null {
+  const heading = weaponHeading(item);
+  if (!heading || /ammunition/.test(heading)) return null;
+  if ((item.features ?? []).some(f => (f.abilityEffects ?? []).some(e => e.type === 'damage'))) return null;
+  const lower = item.name.toLowerCase();
+  if (BASE_WEAPON_CHOICES.some(w => lower.includes(w.key))) return null;
+  if (packWeapons().some(w => w.type.name.length > 0 && lower.includes(w.type.name.toLowerCase()))) return null;
+  const fits = (w: { key: string; martial: boolean; ranged: boolean }) =>
+    (/melee/.test(heading) ? !w.ranged : /ranged/.test(heading) ? w.ranged : true)
+    && (/^simple\b(?! or)/.test(heading) ? !w.martial : /^martial\b/.test(heading) ? w.martial : true)
+    && (/sword/.test(heading) ? /sword|scimitar|rapier/.test(w.key) : true);
+  // then the weapons packs add (decision 5), as their items: the item is what the chosen base attacks with
+  const pack = packWeapons().filter(({ type }) => fits({ key: type.name.toLowerCase(), martial: type.martial, ranged: type.ranged }));
+  return [...BASE_WEAPON_CHOICES.filter(fits).map(w => w.id), ...pack.map(w => w.item.id)];
+}
+
+/** The weapons each kind of ammunition is fired from (matched in the weapon's name). */
+export const AMMUNITION_LAUNCHERS: Record<string, string[]> = {
+  arrows: ['longbow', 'shortbow'], bolts: ['crossbow'], 'sling bullets': ['sling'], 'firearm bullets': ['musket', 'pistol'], needles: ['blowgun'],
+};
+
+/** The kinds a magic ammunition whose rules leave it open ("Weapon (Any Ammunition)") can be, or null. */
+export function ammunitionKindChoices(item: Pick<Item, 'features'>): string[] | null {
+  return /ammunition/.test(weaponHeading(item) ?? '') ? Object.keys(AMMUNITION_LAUNCHERS) : null;
+}
+
+/** A weapon as it attacks: with a chosen base weapon (baseWeaponChoices), the magic weapon's record plus the base's properties
+ *  (finesse, two-handed, ammunition...), and the base itself for its name and proficiency. */
+export function withChosenBaseWeapon(instance: Pick<ItemInstance, 'baseWeapon'>, definition: Item, homebrewItems: readonly Item[] = []): { definition: Item; base?: Item } {
+  const base = instance.baseWeapon ? resolveItemDefinition(instance.baseWeapon, homebrewItems) : undefined;
+  return base ? { definition: { ...definition, properties: [...definition.properties, ...base.properties] }, base } : { definition };
+}
+
 export function itemWearsArmorOrShield(item: Item | undefined): boolean {
   if (!item) return false;
   const entry = toItemIndexEntry(item);
@@ -286,8 +325,8 @@ export function effectiveItemFeatures(instance: ItemInstance, definition: Item |
 export function effectiveWeaponAttackFeatures(instance: ItemInstance, definition: Item | undefined, homebrewItems: readonly Item[] = []) {
   const own = effectiveItemFeatures(instance, definition);
   if (!definition || own.some(feature => feature.abilityEffects?.some(effect => effect.type === 'damage'))) return own;
-  if (!isWeapon(toItemIndexEntry(definition))) return own;
-  const baseId = baseWeaponIdFromName(definition.name);
+  if (!instance.baseWeapon && !isWeapon(toItemIndexEntry(definition))) return own;
+  const baseId = instance.baseWeapon ?? baseWeaponIdFromName(definition.name);
   const baseDefinition = baseId && baseId !== definition.id
     ? itemRepo.getItemSync(baseId) ?? homebrewItems.find(item => item.id === baseId)
     : undefined;

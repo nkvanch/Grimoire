@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { Text, View, KeyboardAvoidingView, Platform, ActivityIndicator } from 'react-native';
 import { ScrollView } from '../Lists';
 import { gameIdForRuleset } from '../../content/rulesets';
-import { loadInstalledPacks } from '../../db/packRegistryRepo';
+import { loadInstalledPacks } from '../../store/savedData';
 import { InstalledPack } from '../../engine/contentRecords';
 import { profilesForRuleset, sanitizeProfileRules } from '../../engine/customRuleProfiles';
 import { DEFAULT_RULES } from '../../engine/defaults';

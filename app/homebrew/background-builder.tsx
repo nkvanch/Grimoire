@@ -42,19 +42,10 @@ import { PictureField } from '../../src/components/homebrew/PictureField';
 import { picturesOf, withPictures, type RecordPictures } from '../../src/content/recordPictures';
 import { NAME_INPUT } from '../../src/components/nameInput';
 import { newId } from '../../src/engine/ids';
+import { allSkills } from '../../src/content/vocabulary';
 
-// Same 18-skill list used in race-builder.tsx and the PDF export.
-const SKILLS: { id: SkillName; label: string }[] = [
-  { id: 'athletics', label: 'Athletics' }, { id: 'acrobatics', label: 'Acrobatics' },
-  { id: 'sleight_of_hand', label: 'Sleight of Hand' }, { id: 'stealth', label: 'Stealth' },
-  { id: 'arcana', label: 'Arcana' }, { id: 'history', label: 'History' },
-  { id: 'investigation', label: 'Investigation' }, { id: 'nature', label: 'Nature' },
-  { id: 'religion', label: 'Religion' }, { id: 'animal_handling', label: 'Animal Handling' },
-  { id: 'insight', label: 'Insight' }, { id: 'medicine', label: 'Medicine' },
-  { id: 'perception', label: 'Perception' }, { id: 'survival', label: 'Survival' },
-  { id: 'deception', label: 'Deception' }, { id: 'intimidation', label: 'Intimidation' },
-  { id: 'performance', label: 'Performance' }, { id: 'persuasion', label: 'Persuasion' },
-];
+// every skill the vocabulary knows, the books' and the packs' (decision 5)
+const skillOptions = (): { id: SkillName; label: string }[] => allSkills().map(s => ({ id: s.id as SkillName, label: s.name }));
 
 function toId(name: string): string {
   return name.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
@@ -211,6 +202,7 @@ export default function BackgroundBuilderScreen() {
         .filter((d): d is DraftChoice => d !== null);
       if (reconstructed.length > 0) setPendingChoices(reconstructed);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- fills the form once per record: a store refresh must not wipe unsaved edits
   }, [editing?.id]);
 
   function toggleSkill(s: SkillName) {
@@ -360,7 +352,7 @@ export default function BackgroundBuilderScreen() {
 
         <Text style={styles.fieldLabel}>Skill Proficiencies (standard: 2)</Text>
         <View style={styles.chipWrap}>
-          {SKILLS.map(s => {
+          {skillOptions().map(s => {
             const active = skills.includes(s.id);
             return (
               <Pressable key={s.id} style={[styles.chip, active && styles.chipActive]} onPress={() => toggleSkill(s.id)}>

@@ -1,11 +1,11 @@
 // app/_layout.tsx
 // Root layout — initializes SQLite DB + loads characters + hydrates session
 // on startup, then renders the navigation stack.
-import { ensureBundledPacks } from '../src/content/firstRunPacks';
-import { refreshBundledPacks } from '../src/content/bundledPacks';
-import { bootOfficialPacks, installedOfficialPacks } from '../src/content/officialPackService';
+import { ensureBundledPacks } from '../src/packs/firstRunPacks';
+import { refreshBundledPacks } from '../src/packs/bundledPacks';
+import { bootOfficialPacks, installedOfficialPacks } from '../src/packs/officialPackService';
 import { ContentPacksPrompt } from '../src/components/ContentPacksPrompt';
-import { sqlitePackStore } from '../src/content/officialPackStore';
+import { sqlitePackStore } from '../src/packs/officialPackStore';
 import { useEffect, useState } from 'react';
 import { Stack, useRouter, ThemeProvider, DarkTheme } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';

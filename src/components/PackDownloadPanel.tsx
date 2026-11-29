@@ -1,13 +1,13 @@
 // src/components/PackDownloadPanel.tsx
-// Download a content pack from a link, or from a catalog of packs a publisher hosts (content/packDownload.ts). It only fetches the
+// Download a content pack from a link, or from a catalog of packs a publisher hosts (packs/packDownload.ts). It only fetches the
 // file and hands its text to the import screen, which validates it and asks the player to confirm exactly as for a file picked from
 // the device, so a download is never installed by this panel.
 import { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, ActivityIndicator } from 'react-native';
 import { Pressable, TextInput } from './AccessibleControls';
-import { downloadText, parseCatalog, catalogStatus, checkPackUrl, CatalogStatus } from '../content/packDownload';
-import { installedOfficialPacks } from '../content/officialPackService';
-import { getMeta, setMeta } from '../db/appMetaRepo';
+import { downloadText, parseCatalog, catalogStatus, checkPackUrl, CatalogStatus } from '../packs/packDownload';
+import { installedOfficialPacks } from '../packs/officialPackService';
+import { getMeta, setMeta } from '../store/savedData';
 import { Colors, Spacing, Radius, FontSize, FontWeight } from '../theme';
 import { reportFailure } from '../utils/alert';
 

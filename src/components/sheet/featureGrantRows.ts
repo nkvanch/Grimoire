@@ -12,7 +12,7 @@ import { Entity, Ability, SkillName, DerivedStats, DERIVED_NUMERIC_KEYS } from '
 import { applyStatModifiers, collectAllEffects } from '../../engine/pipeline';
 import { diffEffectSets } from '../../engine/effectDiff';
 import { DERIVED_LABELS } from './derivedStatLabels';
-import { SKILL_LABELS } from './skillLabels';
+import { skillName } from '../../content/vocabulary';
 
 const ABILITIES: Ability[] = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
 
@@ -39,12 +39,13 @@ export function buildFeatureGrantRows(before: Entity, after: Entity): Row[] {
   }
 
   for (const skill of Object.keys(after.skills.skills) as SkillName[]) {
-    const b = before.skills.skills[skill];
+    // a pack's skill gets its entry only when gained (decision 5): before it, untrained
+    const b = before.skills.skills[skill] ?? { trained: false, expertise: false };
     const a = after.skills.skills[skill];
     if (b.trained !== a.trained) {
-      rows.push({ label: `${SKILL_LABELS[skill]}: ${a.trained ? 'proficient' : 'no longer proficient'}` });
+      rows.push({ label: `${skillName(skill)}: ${a.trained ? 'proficient' : 'no longer proficient'}` });
     } else if (b.expertise !== a.expertise) {
-      rows.push({ label: `${SKILL_LABELS[skill]}: ${a.expertise ? 'expertise' : 'no longer expertise'}` });
+      rows.push({ label: `${skillName(skill)}: ${a.expertise ? 'expertise' : 'no longer expertise'}` });
     }
   }
 

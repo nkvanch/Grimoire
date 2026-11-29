@@ -6,17 +6,8 @@ import { ScrollView } from '../Lists';
 import { Pressable } from '../AccessibleControls';
 import { Modal } from '../AppModal';
 import { Entity, FeatureInstance, ActionCard, CampaignRules, RulesetId } from '../../engine/types';
-import { resolveChoice } from '../../engine/levelingResolveChoice';
-import { applyExpertiseChoiceToEntity, applyToolChoiceToEntity, applyLanguageChoiceToEntity } from '../../engine/levelingProficiencyChoices';
 import { recomputeDerived, OBSERVED_SITUATIONALS } from '../../engine/pipeline';
-import { eligibleExpertiseOptions, eligibleToolOptions, eligibleLanguageOptions } from '../../engine/choiceEligibility';
-import { Alert } from '../../utils/alert';
 import { AsiFeatPicker } from '../AsiFeatPicker';
-import { SubclassPicker } from '../SubclassPicker';
-import { InfusionPicker } from '../InfusionPicker';
-import { FeaturePoolPicker } from '../FeaturePoolPicker';
-import { SpellChoicePicker } from '../SpellChoicePicker';
-import { RepeatedChoicePicker, RepeatedChoiceOption } from '../RepeatedChoicePicker';
 import { RemoveFeatureModal } from './RemoveFeatureModal';
 import { AddCustomFeatureModal } from './AddCustomFeatureModal';
 import { GrantRewardModal } from './GrantRewardModal';
@@ -26,15 +17,16 @@ import { ReplaceChoicePanel } from './ReplaceChoicePanel';
 import { ReplaceSpellPanel } from './ReplaceSpellPanel';
 import { ChangeBackgroundModal } from './ChangeBackgroundModal';
 import { spellRepo } from '../../content/spellRepo';
-import { spellProgressFor, groupPendingSpellChoices } from '../../content/creationProgress';
+import { groupPendingSpellChoices } from '../../content/creationProgress';
 import { DEFAULT_RULES } from '../../engine/defaults';
-import { TOOL_CATEGORY_LABELS, TOOL_CATEGORY_ORDER } from '../../content/tools';
-import { LANGUAGE_CATEGORY_LABELS, LANGUAGE_CATEGORY_ORDER } from '../../content/languages';
-import { ALL_SKILL_OPTIONS } from '../../content/skills';
 import { Colors } from '../../theme';
 import { ModeSwitch } from './ModeSwitch';
 import { setFeatureMode } from '../../engine/featureModes';
 import { styles } from './tabFeaturesStyles';
+import { CollapsibleGroup } from './features/CollapsibleGroup';
+import { PendingChoicesSection } from './features/PendingChoicesSection';
+import { ChoiceResolutionModals } from './features/ChoiceResolutionModals';
+import { useChoicePickers } from './features/useChoicePickers';
 
 const SOURCE_ORDER = ['race','class','subclass','background','feat','item','spell','condition','campaign','manual'] as const;
 const SOURCE_LABELS: Record<string, string> = {
@@ -47,12 +39,6 @@ const SOURCE_LABELS: Record<string, string> = {
   // not many independently-removable entries like 'manual' features are.
   manual: 'Manual',
 };
-
-// ALL_SKILL_OPTIONS now comes from ../../content/skills — some subclass
-// features (e.g. Bard College of Lore's Additional Proficiencies) grant
-// "choose N of ANY skill" and mark it with the pool:'all' sentinel rather
-// than a literal option array (same convention as spellChoice() in
-// classes/index.ts).
 
 // Copied from TabExploration.tsx's own "+Feat" flow (Phase 2 of the live
 // feature/background editing track) — a throwaway ChoiceState fabricated
@@ -117,36 +103,14 @@ function SpellCardRow({ card, rulesetId }: { card: ActionCard; rulesetId?: Rules
   );
 }
 
-function CollapsibleGroup({ title, children }: { title: string; children: React.ReactNode }) {
-  const [open, setOpen] = useState(true);
-  return (
-    <View style={styles.group}>
-      <Pressable style={styles.groupHeader} onPress={() => setOpen(o => !o)}>
-        <Text style={styles.groupTitle}>{title}</Text>
-        <Text style={styles.featureChevron}>{open ? '▲' : '▼'}</Text>
-      </Pressable>
-      {open && <View style={styles.groupBody}>{children}</View>}
-    </View>
-  );
-}
-
 function TabFeaturesInner({ entity, rules, onEntityUpdate }: {
   entity: Entity;
   /** Optional — when provided, pending choices become resolvable in this tab. */
   rules?: CampaignRules;
-  onEntityUpdate?: (updated: Entity) => void;
+  onEntityUpdate?: (updated: Entity, label?: string) => void;
 }) {
   const { features, spellcasting, derived } = entity;
-  const [skillSelections, setSkillSelections] = useState<Record<string, string[]>>({});
-  const [asiChoiceOpen, setAsiChoiceOpen] = useState<string | null>(null);
-  const [subclassChoiceOpen, setSubclassChoiceOpen] = useState<string | null>(null);
-  const [infusionChoiceOpen, setInfusionChoiceOpen] = useState<string | null>(null);
-  const [poolChoiceOpen, setPoolChoiceOpen] = useState<string | null>(null);
-  const [spellChoiceOpen, setSpellChoiceOpen] = useState<string | null>(null);
-  const [expertiseChoiceOpen, setExpertiseChoiceOpen] = useState<string | null>(null);
-  const [toolChoiceOpen, setToolChoiceOpen] = useState<string | null>(null);
-  const [languageChoiceOpen, setLanguageChoiceOpen] = useState<string | null>(null);
-  const [repeatedChoiceError, setRepeatedChoiceError] = useState<string | null>(null);
+  const pickers = useChoicePickers();
   const [removingFeatureId, setRemovingFeatureId] = useState<string | null>(null);
   const [addFeatOpen, setAddFeatOpen] = useState(false);
   const [addCustomFeatureOpen, setAddCustomFeatureOpen] = useState(false);
@@ -155,60 +119,7 @@ function TabFeaturesInner({ entity, rules, onEntityUpdate }: {
 
   const pendingChoices = entity.choices.filter(c => !c.resolved);
   const canResolve     = !!rules && !!onEntityUpdate;
-  // REPEATED-CHOICE-1: total ASI/Feat entitlements still outstanding — shown
-  // on the resolve button so a directly-created high-level character (e.g.
-  // 3 queued ASI-or-feat choices from levels 4/8/12) sees the real count up
-  // front, and the resolve flow (below) chains through all of them without
-  // bouncing back to this list in between.
-  const asiPendingCount = pendingChoices.filter(c => c.definition.kind === 'asi').length;
-
-  // SPELL-ACCUMULATION-2: a known-spell caster (Wizard/Sorcerer/Bard/Warlock/
-  // Ranger/...) queues one small kind:'spell' ChoiceDefinition PER LEVEL that
-  // grants a new cantrip/known spell (see src/content/classes/index.ts). A
-  // directly-created or fast-leveled character can have several of these
-  // unresolved at once, and rendering one PENDING CHOICES row per underlying
-  // ChoiceState — same bug app/creation/spells.tsx's SPELL-ACCUMULATION-1
-  // already fixed for the creation flow — produced a stack of separate
-  // "Choose Spells" rows here on the sheet instead of one cumulative prompt.
-  // Fixed the same way: group by cantrip vs known-spell (same id.includes
-  // ('cantrip') convention spells.tsx/creationProgress.ts already use), show
-  // ONE row per non-empty group with the combined pick-count, and chain the
-  // resolution modal through every remaining choice in that group — same
-  // "stay open, resolve one at a time" pattern the ASI modal below already
-  // uses for REPEATED-CHOICE-1.
-  const { cantripPending, knownSpellPending } = groupPendingSpellChoices(pendingChoices);
-  const cantripPrimaryId    = cantripPending[0]?.id;
-  const knownSpellPrimaryId = knownSpellPending[0]?.id;
-  const cantripPendingTotal    = cantripPending.reduce((sum, c) => sum + c.definition.count, 0);
-  const knownSpellPendingTotal = knownSpellPending.reduce((sum, c) => sum + c.definition.count, 0);
-
-  function toggleSkill(choiceId: string, optionId: string, count: number) {
-    setSkillSelections(prev => {
-      const cur = prev[choiceId] ?? [];
-      if (cur.includes(optionId)) return { ...prev, [choiceId]: cur.filter(o => o !== optionId) };
-      if (cur.length >= count)    return prev;
-      return { ...prev, [choiceId]: [...cur, optionId] };
-    });
-  }
-
-  function confirmSkillChoice(choiceId: string) {
-    if (!rules || !onEntityUpdate) return;
-    const sel    = skillSelections[choiceId] ?? [];
-    const choice = entity.choices.find(c => c.id === choiceId);
-    // resolveChoice() only resolves against a literal pool array — substitute
-    // in the resolved 'all' skill list first, same as the creation-time
-    // resolver in app/creation/skills.tsx does.
-    const target = choice?.definition.pool === 'all'
-      ? { ...entity, choices: entity.choices.map(c => c.id === choiceId
-          ? { ...c, definition: { ...c.definition, pool: ALL_SKILL_OPTIONS } } : c) }
-      : entity;
-    try {
-      onEntityUpdate(resolveChoice(target, choiceId, sel, rules));
-      setSkillSelections(prev => ({ ...prev, [choiceId]: [] }));
-    } catch (e) {
-      Alert.alert('Could not resolve choice', e instanceof Error ? e.message : String(e));
-    }
-  }
+  const spellGroups = groupPendingSpellChoices(pendingChoices);
 
   // Group features by source kind
   const groups = new Map<string, FeatureInstance[]>();
@@ -315,185 +226,8 @@ function TabFeaturesInner({ entity, rules, onEntityUpdate }: {
       )}
 
       {/* Pending level-up / creation choices */}
-      {pendingChoices.length > 0 && (
-        <CollapsibleGroup title={`PENDING CHOICES (${pendingChoices.length})`}>
-          {pendingChoices.map(c => {
-            const def       = c.definition;
-            const isSkill   = def.kind === 'skill' && (Array.isArray(def.pool) || def.pool === 'all');
-            const skillPool = def.pool === 'all'
-              ? ALL_SKILL_OPTIONS
-              : (Array.isArray(def.pool) ? def.pool as { id: string; label: string; value: unknown }[] : []);
-            const sel       = skillSelections[c.id] ?? [];
-
-            // SPELL-ACCUMULATION-2: only the first unresolved choice in each
-            // group (cantrip / known-spell) renders a row — the rest are
-            // folded into that row's aggregated count and resolved via the
-            // same modal's chaining, never shown individually.
-            // A spell choice with its own pool rules (Magical Secrets, Blessed Warrior, Pact of the Tome, Mystic
-            // Arcanum) is never folded into the class's cantrip/spell groups: it keeps its own row.
-            const ownSpellPool = def.kind === 'spell' && !!def.spellFilter;
-            if (def.kind === 'spell' && !ownSpellPool && c.id !== cantripPrimaryId && c.id !== knownSpellPrimaryId) {
-              return null;
-            }
-            const isCantripGroup = def.kind === 'spell' && !ownSpellPool && c.id === cantripPrimaryId;
-            const spellGroupTotal = isCantripGroup ? cantripPendingTotal : knownSpellPendingTotal;
-            // spellProgressFor is the same authoritative done/total calculation
-            // app/creation/spells.tsx's "Selected X/Y" header uses — reused here
-            // so the sheet and creation flow report identical entitlement math,
-            // not a second display-only calculation (item 23's own rule).
-            const spellProgress = def.kind === 'spell' && !ownSpellPool ? spellProgressFor(entity) : null;
-            const spellGroupProgress = isCantripGroup ? spellProgress?.cantrips : spellProgress?.spells;
-            const spellGroupPrompt = def.kind === 'spell' && spellGroupProgress
-              ? `Selected ${spellGroupProgress.done} / ${spellGroupProgress.total} ${isCantripGroup ? 'cantrips' : 'known spells'}.`
-              : def.prompt;
-
-            return (
-              <View key={c.id} style={styles.pendingRow}>
-                <Text style={styles.pendingPrompt}>{spellGroupPrompt}</Text>
-                {def.kind === 'spell' && !ownSpellPool ? (
-                  <Text style={styles.pendingMeta}>
-                    {(isCantripGroup ? cantripPending : knownSpellPending).length > 1
-                      ? `Across levels ${(isCantripGroup ? cantripPending : knownSpellPending).map(x => x.grantedAt).join(', ')}`
-                      : `From level ${c.grantedAt}`} · pick {spellGroupTotal} total
-                  </Text>
-                ) : (
-                  <Text style={styles.pendingMeta}>From level {c.grantedAt} · pick {def.count}</Text>
-                )}
-
-                {def.kind === 'asi' && (
-                  <Pressable
-                    style={[styles.resolveBtn, !canResolve && styles.resolveBtnDisabled]}
-                    disabled={!canResolve}
-                    onPress={() => setAsiChoiceOpen(c.id)}
-                  >
-                    <Text style={styles.resolveBtnTxt}>
-                      Resolve — ASI or Feat{asiPendingCount > 1 ? ` (${asiPendingCount} pending)` : ''} →
-                    </Text>
-                  </Pressable>
-                )}
-
-                {def.kind === 'subclass' && (
-                  <Pressable
-                    style={[styles.resolveBtn, !canResolve && styles.resolveBtnDisabled]}
-                    disabled={!canResolve}
-                    onPress={() => setSubclassChoiceOpen(c.id)}
-                  >
-                    <Text style={styles.resolveBtnTxt}>Resolve — Choose {def.subclassLabel ?? 'Subclass'} →</Text>
-                  </Pressable>
-                )}
-
-                {def.kind === 'infusion' && (
-                  <Pressable
-                    style={[styles.resolveBtn, !canResolve && styles.resolveBtnDisabled]}
-                    disabled={!canResolve}
-                    onPress={() => setInfusionChoiceOpen(c.id)}
-                  >
-                    <Text style={styles.resolveBtnTxt}>Resolve — Learn Infusions →</Text>
-                  </Pressable>
-                )}
-
-                {def.kind === 'feature_pool' && (
-                  <Pressable
-                    style={[styles.resolveBtn, !canResolve && styles.resolveBtnDisabled]}
-                    disabled={!canResolve}
-                    onPress={() => setPoolChoiceOpen(c.id)}
-                  >
-                    <Text style={styles.resolveBtnTxt}>Resolve — Choose →</Text>
-                  </Pressable>
-                )}
-
-                {def.kind === 'spell' && (
-                  <Pressable
-                    style={[styles.resolveBtn, !canResolve && styles.resolveBtnDisabled]}
-                    disabled={!canResolve}
-                    onPress={() => setSpellChoiceOpen(c.id)}
-                  >
-                    <Text style={styles.resolveBtnTxt}>
-                      Resolve — Choose {def.spellFilter?.label ?? (def.id.includes('cantrip') ? 'Cantrips' : 'Spells')} →
-                    </Text>
-                  </Pressable>
-                )}
-
-                {def.kind === 'expertise' && (
-                  <Pressable
-                    style={[styles.resolveBtn, !canResolve && styles.resolveBtnDisabled]}
-                    disabled={!canResolve}
-                    onPress={() => { setRepeatedChoiceError(null); setExpertiseChoiceOpen(c.id); }}
-                  >
-                    <Text style={styles.resolveBtnTxt}>Resolve — Choose Expertise →</Text>
-                  </Pressable>
-                )}
-
-                {def.kind === 'tool' && (
-                  <Pressable
-                    style={[styles.resolveBtn, !canResolve && styles.resolveBtnDisabled]}
-                    disabled={!canResolve}
-                    onPress={() => { setRepeatedChoiceError(null); setToolChoiceOpen(c.id); }}
-                  >
-                    <Text style={styles.resolveBtnTxt}>Resolve — Choose Tool Proficiency →</Text>
-                  </Pressable>
-                )}
-
-                {def.kind === 'language' && (
-                  <Pressable
-                    style={[styles.resolveBtn, !canResolve && styles.resolveBtnDisabled]}
-                    disabled={!canResolve}
-                    onPress={() => { setRepeatedChoiceError(null); setLanguageChoiceOpen(c.id); }}
-                  >
-                    <Text style={styles.resolveBtnTxt}>Resolve — Choose Language →</Text>
-                  </Pressable>
-                )}
-
-                {isSkill && (
-                  <>
-                    <View style={styles.chipRow}>
-                      {skillPool.map(opt => {
-                        const selected  = sel.includes(opt.id);
-                        const skillName = String(opt.value);
-                        const alreadyTrained =
-                          entity.skills.skills[skillName as keyof typeof entity.skills.skills]?.trained === true;
-                        return (
-                          <Pressable
-                            key={opt.id}
-                            style={[styles.chip, selected && styles.chipSelected, alreadyTrained && styles.chipDisabled]}
-                            disabled={alreadyTrained || !canResolve}
-                            onPress={() => toggleSkill(c.id, opt.id, def.count)}
-                          >
-                            <Text style={[styles.chipTxt, selected && styles.chipTxtSelected]}>
-                              {opt.label}{alreadyTrained ? ' ✓' : ''}
-                            </Text>
-                          </Pressable>
-                        );
-                      })}
-                    </View>
-                    <Pressable
-                      style={[styles.resolveBtn, (sel.length !== def.count || !canResolve) && styles.resolveBtnDisabled]}
-                      disabled={sel.length !== def.count || !canResolve}
-                      onPress={() => confirmSkillChoice(c.id)}
-                    >
-                      <Text style={styles.resolveBtnTxt}>Confirm ({sel.length}/{def.count})</Text>
-                    </Pressable>
-                  </>
-                )}
-
-                {def.kind !== 'asi' && def.kind !== 'subclass' && def.kind !== 'infusion' && def.kind !== 'feature_pool'
-                  && def.kind !== 'spell' && def.kind !== 'expertise' && def.kind !== 'tool' && def.kind !== 'language' && !isSkill && (
-                  // CHOICE-EXPANSION-1 item 17/16: a genuinely unsupported kind
-                  // (e.g. 'custom', which carries no structured meaning
-                  // anywhere in this schema today — see leveling.ts's
-                  // canAutoResolve/resolveChoice) stays visible here rather
-                  // than disappearing; validateEntity also surfaces it as an
-                  // 'unresolved_choice_kind' Issue (header badge), so it isn't
-                  // ONLY this one line of text.
-                  <Text style={styles.pendingNote}>
-                    This choice type ("{def.kind}") has no in-app picker yet — resolve it with your DM for now. Nothing has been silently skipped.
-                  </Text>
-                )}
-              </View>
-            );
-          })}
-        </CollapsibleGroup>
-      )}
+      <PendingChoicesSection entity={entity} rules={rules} onEntityUpdate={onEntityUpdate} pendingChoices={pendingChoices}
+        canResolve={canResolve} spellGroups={spellGroups} pickers={pickers} />
 
       {/* Situational effects (item 9) — a fact the app can't observe
           (positioning, "an ally within 5 feet", etc.), so it's surfaced as
@@ -616,306 +350,8 @@ function TabFeaturesInner({ entity, rules, onEntityUpdate }: {
         </View>
       )}
 
-      {/* ASI / Feat resolution modal — REPEATED-CHOICE-1: chains through every
-          remaining pending 'asi' choice instead of closing after one, so a
-          character with N outstanding ASI/feat entitlements (e.g. direct
-          high-level creation) resolves all of them in one continuous flow. */}
-      <Modal visible={asiChoiceOpen !== null} animationType="slide" onRequestClose={() => setAsiChoiceOpen(null)}>
-        <View style={styles.asiModalRoot}>
-          {(() => {
-            const ch = entity.choices.find(c => c.id === asiChoiceOpen && !c.resolved);
-            if (!ch || !rules || !onEntityUpdate) {
-              return (
-                <View style={styles.asiDone}>
-                  <Text style={styles.asiDoneTxt}>Nothing to resolve.</Text>
-                  <Pressable style={styles.resolveBtn} onPress={() => setAsiChoiceOpen(null)}>
-                    <Text style={styles.resolveBtnTxt}>Close</Text>
-                  </Pressable>
-                </View>
-              );
-            }
-            const remainingAfterThis = pendingChoices.filter(c => c.definition.kind === 'asi' && c.id !== ch.id).length;
-            return (
-              <AsiFeatPicker
-                entity={entity}
-                choice={ch}
-                rules={rules}
-                onClose={() => setAsiChoiceOpen(null)}
-                onResolved={(updated) => {
-                  onEntityUpdate(updated);
-                  const next = updated.choices.find(c => !c.resolved && c.definition.kind === 'asi');
-                  setAsiChoiceOpen(next ? next.id : null);
-                }}
-                progressNote={remainingAfterThis > 0 ? `${remainingAfterThis} more ASI/feat choice${remainingAfterThis === 1 ? '' : 's'} after this one` : undefined}
-                browseStateKey="feat:levelup"
-              />
-            );
-          })()}
-        </View>
-      </Modal>
-
-      {/* Subclass resolution modal */}
-      <Modal visible={subclassChoiceOpen !== null} animationType="slide" onRequestClose={() => setSubclassChoiceOpen(null)}>
-        <View style={styles.asiModalRoot}>
-          {(() => {
-            const ch = entity.choices.find(c => c.id === subclassChoiceOpen && !c.resolved);
-            if (!ch || !rules || !onEntityUpdate) {
-              return (
-                <View style={styles.asiDone}>
-                  <Text style={styles.asiDoneTxt}>Nothing to resolve.</Text>
-                  <Pressable style={styles.resolveBtn} onPress={() => setSubclassChoiceOpen(null)}>
-                    <Text style={styles.resolveBtnTxt}>Close</Text>
-                  </Pressable>
-                </View>
-              );
-            }
-            return (
-              <SubclassPicker
-                entity={entity}
-                choice={ch}
-                rules={rules}
-                onClose={() => setSubclassChoiceOpen(null)}
-                onResolved={(updated) => { onEntityUpdate(updated); setSubclassChoiceOpen(null); }}
-              />
-            );
-          })()}
-        </View>
-      </Modal>
-
-      {/* Infusion resolution modal */}
-      <Modal visible={infusionChoiceOpen !== null} animationType="slide" onRequestClose={() => setInfusionChoiceOpen(null)}>
-        <View style={styles.asiModalRoot}>
-          {(() => {
-            const ch = entity.choices.find(c => c.id === infusionChoiceOpen && !c.resolved);
-            if (!ch || !rules || !onEntityUpdate) {
-              return (
-                <View style={styles.asiDone}>
-                  <Text style={styles.asiDoneTxt}>Nothing to resolve.</Text>
-                  <Pressable style={styles.resolveBtn} onPress={() => setInfusionChoiceOpen(null)}>
-                    <Text style={styles.resolveBtnTxt}>Close</Text>
-                  </Pressable>
-                </View>
-              );
-            }
-            return (
-              <InfusionPicker
-                entity={entity}
-                choice={ch}
-                rules={rules}
-                onClose={() => setInfusionChoiceOpen(null)}
-                onResolved={(updated) => { onEntityUpdate(updated); setInfusionChoiceOpen(null); }}
-              />
-            );
-          })()}
-        </View>
-      </Modal>
-
-      {/* Feature-pool resolution modal (Battle Master maneuvers, Ranger Hunter sub-choices) */}
-      <Modal visible={poolChoiceOpen !== null} animationType="slide" onRequestClose={() => setPoolChoiceOpen(null)}>
-        <View style={styles.asiModalRoot}>
-          {(() => {
-            const ch = entity.choices.find(c => c.id === poolChoiceOpen && !c.resolved);
-            if (!ch || !rules || !onEntityUpdate) {
-              return (
-                <View style={styles.asiDone}>
-                  <Text style={styles.asiDoneTxt}>Nothing to resolve.</Text>
-                  <Pressable style={styles.resolveBtn} onPress={() => setPoolChoiceOpen(null)}>
-                    <Text style={styles.resolveBtnTxt}>Close</Text>
-                  </Pressable>
-                </View>
-              );
-            }
-            return (
-              <FeaturePoolPicker
-                entity={entity}
-                choice={ch}
-                rules={rules}
-                onClose={() => setPoolChoiceOpen(null)}
-                onResolved={(updated) => { onEntityUpdate(updated); setPoolChoiceOpen(null); }}
-              />
-            );
-          })()}
-        </View>
-      </Modal>
-
-      {/* Spell-choice resolution modal (known-spell casters gaining spells/cantrips on level-up) */}
-      <Modal visible={spellChoiceOpen !== null} animationType="slide" onRequestClose={() => setSpellChoiceOpen(null)}>
-        <View style={styles.asiModalRoot}>
-          {(() => {
-            const ch = entity.choices.find(c => c.id === spellChoiceOpen && !c.resolved);
-            if (!ch || !rules || !onEntityUpdate) {
-              return (
-                <View style={styles.asiDone}>
-                  <Text style={styles.asiDoneTxt}>Nothing to resolve.</Text>
-                  <Pressable style={styles.resolveBtn} onPress={() => setSpellChoiceOpen(null)}>
-                    <Text style={styles.resolveBtnTxt}>Close</Text>
-                  </Pressable>
-                </View>
-              );
-            }
-            // SPELL-ACCUMULATION-2: chains through every remaining unresolved
-            // choice in the SAME group (cantrip vs known-spell) as the one
-            // just resolved — same "stay open, resolve one at a time" shape
-            // as the ASI modal's REPEATED-CHOICE-1 chaining above, scoped to
-            // one group so a cantrip pick never auto-opens a known-spell pick.
-            const wasCantripChoice = ch.definition.id.includes('cantrip');
-            const wasOwnPool = !!ch.definition.spellFilter;
-            const remainingInGroup = wasOwnPool ? 0 : (wasCantripChoice ? cantripPending : knownSpellPending)
-              .filter(c => c.id !== ch.id).length;
-            return (
-              <SpellChoicePicker
-                entity={entity}
-                choice={ch}
-                rules={rules}
-                onClose={() => setSpellChoiceOpen(null)}
-                onResolved={(updated) => {
-                  onEntityUpdate(updated);
-                  const next = wasOwnPool ? undefined : updated.choices.find(c =>
-                    !c.resolved && c.definition.kind === 'spell' && !c.definition.spellFilter && c.definition.id.includes('cantrip') === wasCantripChoice,
-                  );
-                  setSpellChoiceOpen(next ? next.id : null);
-                }}
-                progressNote={remainingInGroup > 0 ? `${remainingInGroup} more ${wasCantripChoice ? 'cantrip' : 'spell'} choice${remainingInGroup === 1 ? '' : 's'} after this one` : undefined}
-              />
-            );
-          })()}
-        </View>
-      </Modal>
-
-      {/* Expertise resolution modal — item 3: eligible pool is skills the
-          character is CURRENTLY trained in and not already expert in,
-          computed live here (not inferred from display strings), further
-          intersected with the choice's own literal pool if it has one
-          (a restricted "choose 2 of these 3" Expertise grant). */}
-      <Modal visible={expertiseChoiceOpen !== null} animationType="slide" onRequestClose={() => setExpertiseChoiceOpen(null)}>
-        <View style={styles.asiModalRoot}>
-          {(() => {
-            const ch = entity.choices.find(c => c.id === expertiseChoiceOpen && !c.resolved);
-            if (!ch || !rules || !onEntityUpdate) {
-              return (
-                <View style={styles.asiDone}>
-                  <Text style={styles.asiDoneTxt}>Nothing to resolve.</Text>
-                  <Pressable style={styles.resolveBtn} onPress={() => setExpertiseChoiceOpen(null)}>
-                    <Text style={styles.resolveBtnTxt}>Close</Text>
-                  </Pressable>
-                </View>
-              );
-            }
-            const options: RepeatedChoiceOption[] = eligibleExpertiseOptions(entity, ch.definition.pool);
-            return (
-              <RepeatedChoicePicker
-                heading="Choose Expertise"
-                prompt={ch.definition.prompt}
-                requiredCount={ch.definition.count}
-                options={options}
-                searchable={false}
-                emptyMessage="No eligible skills right now — Expertise requires existing proficiency. Resolve any pending skill-proficiency choices first."
-                commitLabel={n => `Grant Expertise in ${n} Skill${n !== 1 ? 's' : ''} →`}
-                error={repeatedChoiceError}
-                onClose={() => setExpertiseChoiceOpen(null)}
-                onCommit={(sel) => {
-                  try {
-                    onEntityUpdate(applyExpertiseChoiceToEntity(entity, ch.id, sel, rules));
-                    setExpertiseChoiceOpen(null);
-                  } catch (e) {
-                    setRepeatedChoiceError(e instanceof Error ? e.message : String(e));
-                  }
-                }}
-              />
-            );
-          })()}
-        </View>
-      </Modal>
-
-      {/* Tool-proficiency resolution modal — grouped by ToolCategory, searchable
-          (item 8: large registry). A restricted literal pool narrows the
-          registry to just those options (item 12: filters only narrow the
-          legal pool, never broaden it). */}
-      <Modal visible={toolChoiceOpen !== null} animationType="slide" onRequestClose={() => setToolChoiceOpen(null)}>
-        <View style={styles.asiModalRoot}>
-          {(() => {
-            const ch = entity.choices.find(c => c.id === toolChoiceOpen && !c.resolved);
-            if (!ch || !rules || !onEntityUpdate) {
-              return (
-                <View style={styles.asiDone}>
-                  <Text style={styles.asiDoneTxt}>Nothing to resolve.</Text>
-                  <Pressable style={styles.resolveBtn} onPress={() => setToolChoiceOpen(null)}>
-                    <Text style={styles.resolveBtnTxt}>Close</Text>
-                  </Pressable>
-                </View>
-              );
-            }
-            const options: RepeatedChoiceOption[] = eligibleToolOptions(entity, ch.definition.pool);
-            return (
-              <RepeatedChoicePicker
-                heading="Choose Tool Proficiency"
-                prompt={ch.definition.prompt}
-                requiredCount={ch.definition.count}
-                options={options}
-                groupLabels={TOOL_CATEGORY_LABELS}
-                groupOrder={TOOL_CATEGORY_ORDER}
-                emptyMessage="No eligible tools right now — you may already be proficient with everything in this choice's pool."
-                commitLabel={n => `Grant Proficiency in ${n} Tool${n !== 1 ? 's' : ''} →`}
-                error={repeatedChoiceError}
-                onClose={() => setToolChoiceOpen(null)}
-                onCommit={(sel) => {
-                  try {
-                    onEntityUpdate(applyToolChoiceToEntity(entity, ch.id, sel, rules));
-                    setToolChoiceOpen(null);
-                  } catch (e) {
-                    setRepeatedChoiceError(e instanceof Error ? e.message : String(e));
-                  }
-                }}
-              />
-            );
-          })()}
-        </View>
-      </Modal>
-
-      {/* Language resolution modal — grouped by LanguageCategory. Secret
-          languages (Thieves' Cant, Druidic) are excluded from the default
-          'all'-sentinel pool (item 13) but remain selectable when a choice's
-          own literal pool explicitly includes them. */}
-      <Modal visible={languageChoiceOpen !== null} animationType="slide" onRequestClose={() => setLanguageChoiceOpen(null)}>
-        <View style={styles.asiModalRoot}>
-          {(() => {
-            const ch = entity.choices.find(c => c.id === languageChoiceOpen && !c.resolved);
-            if (!ch || !rules || !onEntityUpdate) {
-              return (
-                <View style={styles.asiDone}>
-                  <Text style={styles.asiDoneTxt}>Nothing to resolve.</Text>
-                  <Pressable style={styles.resolveBtn} onPress={() => setLanguageChoiceOpen(null)}>
-                    <Text style={styles.resolveBtnTxt}>Close</Text>
-                  </Pressable>
-                </View>
-              );
-            }
-            const options: RepeatedChoiceOption[] = eligibleLanguageOptions(entity, ch.definition.pool);
-            return (
-              <RepeatedChoicePicker
-                heading="Choose Languages"
-                prompt={ch.definition.prompt}
-                requiredCount={ch.definition.count}
-                options={options}
-                groupLabels={LANGUAGE_CATEGORY_LABELS}
-                groupOrder={LANGUAGE_CATEGORY_ORDER}
-                emptyMessage="No eligible languages right now — you may already know everything in this choice's pool."
-                commitLabel={n => `Learn ${n} Language${n !== 1 ? 's' : ''} →`}
-                error={repeatedChoiceError}
-                onClose={() => setLanguageChoiceOpen(null)}
-                onCommit={(sel) => {
-                  try {
-                    onEntityUpdate(applyLanguageChoiceToEntity(entity, ch.id, sel, rules));
-                    setLanguageChoiceOpen(null);
-                  } catch (e) {
-                    setRepeatedChoiceError(e instanceof Error ? e.message : String(e));
-                  }
-                }}
-              />
-            );
-          })()}
-        </View>
-      </Modal>
+      <ChoiceResolutionModals entity={entity} rules={rules} onEntityUpdate={onEntityUpdate} pendingChoices={pendingChoices}
+        spellGroups={spellGroups} pickers={pickers} />
 
       {/* Add an existing feat live (Phase 2) */}
       <Modal visible={addFeatOpen} animationType="slide" onRequestClose={() => setAddFeatOpen(false)}>

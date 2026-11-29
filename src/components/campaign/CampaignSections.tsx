@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { View, Text, KeyboardAvoidingView, Platform } from 'react-native';
-import { loadInstalledPacks } from '../../db/packRegistryRepo';
+import { loadInstalledPacks } from '../../store/savedData';
 import { InstalledPack } from '../../engine/contentRecords';
 import { Quest, SessionLogEntry } from '../../engine/types';
 import { useCharacterStore } from '../../store/characterStore';
@@ -291,7 +291,8 @@ export function CampaignContentSection({ bannedPackIds, onUpdate }: {
     <View style={styles.section}>
       <Text style={styles.sectionLabel}>CAMPAIGN CONTENT</Text>
       <Text style={styles.emptyNote}>
-        Ban an installed homebrew pack from this campaign — banned content won't appear when players build or level up a character here.
+        Ban an installed homebrew pack from this campaign. Its content can still be taken: a character here who has some is marked, and
+        the session log notes when it is taken.
       </Text>
       {packs.map(pack => {
         const banned = bannedPackIds.includes(pack.id);

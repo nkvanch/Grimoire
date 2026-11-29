@@ -34,8 +34,6 @@ function ent(kind: 'spell_access' | 'cantrip_access', key: string, sourceKind: E
 
 // A real class from the official catalog with ritualCasting: true (Wizard),
 // and one without it (Sorcerer) — see content/classes/index.ts.
-const wizard = ALL_CHAR_CLASSES.find(c => c.id === 'wizard')!;
-const sorcerer = ALL_CHAR_CLASSES.find(c => c.id === 'sorcerer')!;
 
 describe('rules-completeness batch — A. ritual casting', () => {
   it('1. a non-ritual spell never carries ritualEligible', () => {

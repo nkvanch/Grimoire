@@ -11,7 +11,7 @@ export function LevelUpAsiModal({ levelUpAsiOpen, setLevelUpAsiOpen, entity, rul
   setLevelUpAsiOpen: Dispatch<SetStateAction<boolean>>;
   entity: Entity;
   rules: CampaignRules;
-  onEntityUpdate: (updated: Entity) => void;
+  onEntityUpdate: (updated: Entity, label?: string) => void;
 }) {
   return (
     <>
@@ -36,8 +36,8 @@ export function LevelUpAsiModal({ levelUpAsiOpen, setLevelUpAsiOpen, entity, rul
                 choice={pending[0]}
                 rules={rules}
                 onClose={() => setLevelUpAsiOpen(false)}
-                onResolved={(updated) => {
-                  onEntityUpdate(updated);
+                onResolved={(updated, label) => {
+                  onEntityUpdate(updated, label);
                   const more = updated.choices.some(c => c.definition.kind === 'asi' && !c.resolved);
                   if (!more) setLevelUpAsiOpen(false);
                 }}

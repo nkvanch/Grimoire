@@ -13,6 +13,8 @@ import { Pressable } from '../AccessibleControls';
 import { Entity, CampaignRules, ActionCard, DurationTracker, ActivationOption } from '../../engine/types';
 import { useCharacterStore } from '../../store/characterStore';
 import { recomputeDerived } from '../../engine/pipeline';
+import { flankingNote } from '../../engine/houseRules';
+import { Alert } from '../../utils/alert';
 import { spendHitDie, spendHitDieManual, currentHitDieSize, spendableHitDicePools } from '../../engine/rest';
 import { doubleDiceCount } from '../../engine/dice';
 import { useDiceLogStore } from '../../store/diceLogStore';
@@ -24,6 +26,7 @@ import { CombatStatePanel } from './CombatStatePanel';
 import { ConcentrationModal } from './ConcentrationModal';
 import { CompanionSection } from './CompanionSection';
 import { applyActionCardUse } from './TabActions';
+import { type CardOverrule, PAST_LIMITS_OVERRULE } from '../../engine/actionUse';
 import { ActivationOptionModal } from './ActivationOptionModal';
 import { UseModal } from './UseModal';
 import { isFavoriteCard } from './actionCardUi';
@@ -70,7 +73,7 @@ interface Props {
   /** Manually ends the current concentration (and its linked effects) — the
    *  one shared handler app/sheet/[id].tsx also gives the Spells tab. */
   onEndConcentration: (spellName: string) => void;
-  onEntityUpdate:    (updated: Entity) => void;
+  onEntityUpdate:    (updated: Entity, label?: string) => void;
   /** Closure item 16 — the one authoritative End Turn entry point, shared
    *  verbatim with the Actions and Spells tabs (see app/sheet/[id].tsx's
    *  handleEndTurn). */
@@ -148,9 +151,19 @@ function TabCharacterInner({
   const [openResource, setOpenResource] = useState<string | null>(null);   // a tapped resource shows what it is for
   const spendableHitDice = spendableHitDicePools(entity.resources.hitDice);
   const hitDieChoiceNeeded = spendableHitDice.length > 1;
-  const effectiveHitDieSize = hitDieChoiceNeeded
+  // Overrule (the decision of 2026-11-25): with none left, one hit die may be spent anyway; the character's own die is the one rolled
+  const [hitDieOverruled, setHitDieOverruled] = useState(false);
+  const noneLeft = entity.resources.hitDice.remaining <= 0;
+  const effectiveHitDieSize = noneLeft && hitDieOverruled ? entity.resources.hitDice.die : hitDieChoiceNeeded
     ? (spendableHitDice.some(p => p.die === selectedHitDieSize) ? selectedHitDieSize : null)
     : (spendableHitDice[0]?.die ?? null);
+  const OVERRULED_HIT_DIE = 'Spent a hit die with none left (overruled)';
+  function overruleHitDie() {
+    Alert.alert('Overrule: no hit dice left', 'This character has spent every hit die. Overrule lets you spend one more, for this short rest only, and the history says so.', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Overrule', onPress: () => setHitDieOverruled(true) },
+    ]);
+  }
 
   function showHitDieResult(msg: string) {
     setHitDieResult(msg);
@@ -158,7 +171,7 @@ function TabCharacterInner({
     hitDieTimer.current = setTimeout(() => setHitDieResult(null), 3000);
   }
 
-  const { identity, resources, derived, conditions, spellcasting } = entity;
+  const { resources, derived, conditions, spellcasting } = entity;
 
   // Favorited Actions-tab cards, surfaced here too — starred via the same
   // ☆/★ toggle on the Actions tab (Entity.favoriteActionIds — see
@@ -203,22 +216,24 @@ function TabCharacterInner({
       setActiveFavCard(card);
     });
   }
-  function handleChooseFavoriteOption(option: ActivationOption) {
+  // `overrule`: an option past the limits taken by Overrule (see TabActions' handleChooseOption).
+  function handleChooseFavoriteOption(option: ActivationOption, overrule?: ReadonlySet<CardOverrule>) {
     const pending = pendingFavUse;
     setPendingFavUse(null);
     if (!pending) return;
     const { card, bypassSpellPreparation, selectedSpellCastingContext, bypassIncapacitated, castMode } = pending;
+    const label = overrule ? `Used ${card.name}: ${option.label} (overruled)` : undefined;
     if (castMode === 'ritual') {
-      const updated = applyActionCardUse(entity, card, rules, option, undefined, bypassSpellPreparation, selectedSpellCastingContext, favoriteCardContent, bypassIncapacitated, castMode);
+      const updated = applyActionCardUse(entity, card, rules, option, undefined, bypassSpellPreparation, selectedSpellCastingContext, favoriteCardContent, bypassIncapacitated, castMode, undefined, overrule);
       if (updated === entity) return;
-      onEntityUpdate(updated);
+      onEntityUpdate(updated, label);
       setActiveFavCard(card);
       return;
     }
     requestPayment(card, option, payment => {
-      const updated = applyActionCardUse(entity, card, rules, option, payment, bypassSpellPreparation, selectedSpellCastingContext, favoriteCardContent, bypassIncapacitated);
+      const updated = applyActionCardUse(entity, card, rules, option, payment, bypassSpellPreparation, selectedSpellCastingContext, favoriteCardContent, bypassIncapacitated, undefined, undefined, overrule);
       if (updated === entity) return;
-      onEntityUpdate(updated);
+      onEntityUpdate(updated, label);
       setActiveFavCard(card);
     });
   }
@@ -300,11 +315,13 @@ function TabCharacterInner({
   // once 2+ pools exist — that would silently reintroduce the exact
   // largest-first auto-pick this batch removes.
   function handleRollHitDie() {
-    if (resources.hitDice.remaining <= 0 || effectiveHitDieSize === null) return;
+    if ((noneLeft && !hitDieOverruled) || effectiveHitDieSize === null) return;
     const before  = resources.hp.current;
-    const updated = spendHitDie(entity, rules, effectiveHitDieSize);
+    const overruled = noneLeft && hitDieOverruled;
+    const updated = spendHitDie(entity, rules, effectiveHitDieSize, overruled);
     if (updated === entity) return;
-    onEntityUpdate(updated);
+    onEntityUpdate(updated, overruled ? OVERRULED_HIT_DIE : undefined);
+    setHitDieOverruled(false);
     setSelectedHitDieSize(null);
     const healed = updated.resources.hp.current - before;
     showHitDieResult(`+${healed} HP restored`);
@@ -314,7 +331,7 @@ function TabCharacterInner({
   // same final mutation (healFromSpentHitDie, inside spendHitDieManual)
   // handleRollHitDie's in-app convenience uses.
   function openHitDieEntry() {
-    if (resources.hitDice.remaining <= 0 || effectiveHitDieSize === null) return;
+    if ((noneLeft && !hitDieOverruled) || effectiveHitDieSize === null) return;
     setHitDieDraft('');
     setHitDieEntry(true);
   }
@@ -324,9 +341,11 @@ function TabCharacterInner({
     const roll = parseInt(hitDieDraft, 10);
     if (isNaN(roll) || roll < 1 || roll > dieSize) return;
     const before  = resources.hp.current;
-    const updated = spendHitDieManual(entity, roll, rules, effectiveHitDieSize);
+    const overruled = noneLeft && hitDieOverruled;
+    const updated = spendHitDieManual(entity, roll, rules, effectiveHitDieSize, overruled);
     if (updated === entity) return;
-    onEntityUpdate(updated);
+    onEntityUpdate(updated, overruled ? OVERRULED_HIT_DIE : undefined);
+    setHitDieOverruled(false);
     setSelectedHitDieSize(null);
     const healed = updated.resources.hp.current - before;
     showHitDieResult(`+${healed} HP restored`);
@@ -448,7 +467,7 @@ function TabCharacterInner({
           renders nothing if this entity has no companion-granting feature. */}
       <CompanionSection owner={entity} rules={rules} />
 
-      <AttacksSection weapons={weapons} derived={derived} setMovementOpen={setMovementOpen} setSensesOpen={setSensesOpen} />
+      <AttacksSection weapons={weapons} derived={derived} setMovementOpen={setMovementOpen} setSensesOpen={setSensesOpen} flankingNote={flankingNote(rules)} />
 
       <HitDiceSection
         resources={resources}
@@ -467,6 +486,8 @@ function TabCharacterInner({
         openHitDieEntry={openHitDieEntry}
         handleRollHitDie={handleRollHitDie}
         hitDieResult={hitDieResult}
+        hitDieOverruled={hitDieOverruled}
+        overruleHitDie={overruleHitDie}
       />
 
       <ConditionsSection
@@ -614,6 +635,7 @@ function TabCharacterInner({
         entity={entity}
         card={pendingFavUse?.card ?? null}
         onChoose={handleChooseFavoriteOption}
+        onChooseOverruled={opt => handleChooseFavoriteOption(opt, PAST_LIMITS_OVERRULE)}
         onClose={() => setPendingFavUse(null)}
         bypassIncapacitated={pendingFavUse?.bypassIncapacitated}
       />

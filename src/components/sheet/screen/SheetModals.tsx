@@ -1,7 +1,7 @@
 import { Dispatch, SetStateAction } from 'react';
 import { InfoRow } from '../../../content/characterInfo';
 import { itemRepo } from '../../../content/itemRepo';
-import { TimelineCategory } from '../../../db/timelineRepo';
+import type { TimelineCategory } from '../../../store/savedData';
 import type { ItemEdits } from '../../../engine/itemCustomize';
 import { HitDiceRecoveryAllocation } from '../../../engine/rest';
 import { Entity, CampaignRules, SessionLogEntry, Item, Identity, Issue } from '../../../engine/types';
@@ -22,7 +22,8 @@ import { VersionsModal } from '../VersionsModal';
 export function SheetModals({
   freeEditOpen, entity, rules, mutate, setFreeEditOpen, rulesetChangeOpen, setRulesetChangeOpen, historyOpen, id, setHistoryOpen,
   activeCampaignSessionLog, customizing, saveCustomizedItem, setCustomizing, infoOpen, identity, infoRows, setInfoOpen, handlePortrait,
-  renameOpen, handleRename, setRenameOpen, versions, versionsOpen, handlePinToInstalled, setVersionsOpen, issuesOpen, issues, setIssuesOpen,
+  renameOpen, handleRename, setRenameOpen, versions, versionsOpen, handlePinToInstalled, pinPreview, handleConfirmPin, setPinPreview,
+  setVersionsOpen, issuesOpen, issues, setIssuesOpen,
   restPreview, handleRest, setRestPreview, equipPreview, confirmEquipPreview, setEquipPreview, homebrewItems, exportSheetOpen,
   handleExportFormat, setExportSheetOpen,
 }: {
@@ -51,6 +52,9 @@ export function SheetModals({
   versions: VersionNotes | null;
   versionsOpen: boolean;
   handlePinToInstalled: () => void;
+  pinPreview: { changes: string[]; refusal: string | null } | null;
+  handleConfirmPin: () => void;
+  setPinPreview: (preview: null) => void;
   setVersionsOpen: Dispatch<SetStateAction<boolean>>;
   issuesOpen: boolean;
   issues: Issue[];
@@ -128,7 +132,20 @@ export function SheetModals({
         portraitUri={identity.portraitUri} onPortrait={handlePortrait} />
       <RenameModal visible={renameOpen} name={identity.name || ''} onSave={handleRename} onClose={() => setRenameOpen(false)} />
 
-      {versions && <VersionsModal visible={versionsOpen} notes={versions} onPin={handlePinToInstalled} onClose={() => setVersionsOpen(false)} />}
+      {versions && (
+        <VersionsModal
+          visible={versionsOpen}
+          notes={versions}
+          onPin={handlePinToInstalled}
+          preview={pinPreview}
+          onConfirm={handleConfirmPin}
+          onBack={() => setPinPreview(null)}
+          onClose={() => {
+            setPinPreview(null);
+            setVersionsOpen(false);
+          }}
+        />
+      )}
 
       {issuesOpen && (
         <IssuesModal

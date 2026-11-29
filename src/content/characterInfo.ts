@@ -17,12 +17,18 @@ type Db = { races: readonly Race[]; classes: readonly CharClass[]; backgrounds: 
 const text = (v: unknown): string | undefined => (typeof v === 'string' && v.trim() ? v.trim() : undefined);
 const descriptionOf = (x: unknown): string | undefined => text((x as { description?: unknown } | undefined)?.description);
 
-export function characterInfoRows(entity: Entity, db: Db, homebrewSubclasses: readonly HomebrewSubclass[] = []): InfoRow[] {
+/** `rulesName`: the rule profile the character plays by, when it names one (a raised cap moves it onto its own); else its ruleset. */
+export function characterInfoRows(
+  entity: Entity,
+  db: Db,
+  homebrewSubclasses: readonly HomebrewSubclass[] = [],
+  rulesName?: string,
+): InfoRow[] {
   const { identity } = entity;
   const rows: InfoRow[] = [];
   const add = (row: InfoRow) => { if (row.value) rows.push(row); };
 
-  add({ key: 'rules', label: 'Rules', value: rulesetLabel(entity.rulesetId) ?? 'Not set' });
+  add({ key: 'rules', label: 'Rules', value: rulesName ?? rulesetLabel(entity.rulesetId) ?? 'Not set' });
   add({ key: 'level', label: 'Level', value: String(identity.level) });
 
   const levels = getClassLevels(entity);

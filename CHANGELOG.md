@@ -2,6 +2,33 @@
 
 One entry per build that testers can install. To see which build you have, open Android Settings, Apps, Grimoire.
 
+## 0.2.9 alpha
+
+Released 30 November 2026. [Download it from GitHub Releases](https://github.com/nkvanch/Grimoire/releases/tag/v0.2.9-alpha).
+
+Same signing key as 0.2.8, so it installs over 0.2.0 to 0.2.8 as a normal update and keeps your characters.
+
+### New
+
+- Tap HP, AC or Speed at the top of the sheet to see how it is worked out: hit dice, Constitution, bonuses and the rest.
+- A magic weapon that leaves its base open, such as "Weapon, +1, +2, or +3" or Flame Tongue, asks which weapon it is, and its card shows that weapon's mastery. Magic ammunition asks which kind it is.
+- When your table allows it, you can go past a rule on purpose: raise the ability cap for a character, spend a hit die with none left, or Wild Shape into a form past the Druid's limits. The sheet records it as overruled.
+- A character keeps the versions of the content it was made with, so editing a homebrew item or updating a pack no longer changes it until you choose. Versions shows what would change on the sheet before you move it onto the installed ones.
+- Your own categories and games, under Homebrew: keep, view and edit records of your own categories, design a category, and build a game with what its DM keeps from the players.
+- Packages can add skills, tools, languages and weapon types, and they appear wherever the books' ones do, Weapon Mastery included. The item builder has a Weapon Mastery row.
+- A restore asks, for each character already on the phone, whether to replace it or add a copy, and can delete what it added. It also brings in the campaigns and house rules of a desktop backup.
+- A DM can hand the session prep to another device, sealed so only that device can open it, or save it as a file.
+- Live sessions: if the host drops, a co-host takes the room over and everyone follows it there. The host can let in only devices whose connection is protected.
+- A campaign's rules version and package rules are notices, not locks: what a campaign does not allow is marked in the pickers, and the DM is told. A DM can ban subclasses for a campaign.
+
+### Fixed
+
+- SRD corrections: a 2024 Paladin or Ranger counts half its levels rounded up for multiclass spell slots; a flat damage reduction comes before resistance, in a beast form too; an ability score improvement is +2 in all and is refused when it would raise nothing; a hit die heals with your own Constitution.
+- A proficiency with a weapon counts for a magic weapon named after it.
+- The flanking house rule is shown under your attacks.
+- Home offers the character you just made or imported.
+- The maximum hit points breakdown says "1 level", not "1 levels".
+
 ## 0.2.8 alpha
 
 Released 19 November 2026. [Download it from GitHub Releases](https://github.com/nkvanch/Grimoire/releases/tag/v0.2.8-alpha).

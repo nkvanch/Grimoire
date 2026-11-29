@@ -88,4 +88,16 @@ module.exports = tseslint.config(
       'no-console': 'off',
     },
   },
+
+  // FS-5 (docs/engineering/FILE_SYSTEM_RULES.md): a hand-written source file is at most 600 lines of code. Tests, generated lists
+  // and the content data tables are not counted.
+  {
+    files: ['app/**/*.{ts,tsx}', 'src/**/*.{ts,tsx}'],
+    ignores: [
+      '**/__tests__/**', '**/*.test.{ts,tsx}',
+      'src/content/items/importedItems.ts', 'src/content/monsters/srd.ts', 'src/content/spells/generated.ts',
+      'src/content/races/index.ts', 'src/content/classes/index.ts', 'src/content/items/index.ts', 'src/content/subclasses/cleric.ts',
+    ],
+    rules: { 'max-lines': ['error', { max: 600, skipBlankLines: true, skipComments: true }] },
+  },
 );

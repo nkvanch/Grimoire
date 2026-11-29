@@ -7,6 +7,7 @@
 // significant redundant-work source across many render-body callers.
 // ============================================================================
 import { useHomebrewStore } from '../homebrewStore';
+import { packWeapons } from '../../content/items/packWeapons';
 
 describe('homebrewStore.getMergedContentDB caching (CONTENT-REGISTRY-PERF-1)', () => {
   beforeEach(() => {
@@ -70,5 +71,19 @@ describe('homebrewStore.getMergedContentDB caching (CONTENT-REGISTRY-PERF-1)', (
     const bareAgain   = useHomebrewStore.getState().getMergedContentDB();
     expect(scopedAgain).toBe(scopedFirst);
     expect(bareAgain).toBe(bareFirst);
+  });
+});
+
+describe('homebrewStore keeps the pack weapons in step (decision 5)', () => {
+  it('a weapon type record and the item of its name are offered together, and dropped when either goes', () => {
+    const katanaType = { type: 'dnd5e.weapon_type', id: 'katana', name: 'Katana', record: { id: 'katana', name: 'Katana', martial: true, ranged: false } };
+    const katana = { id: 'hb_katana', name: 'Katana', properties: ['mastery: vex'], weight: 0, cost: '', features: [] } as never;
+    useHomebrewStore.setState({ generic: [katanaType], items: [katana] } as never);
+    expect(packWeapons().map(w => [w.type.id, w.item.id])).toEqual([['katana', 'hb_katana']]);
+    useHomebrewStore.setState({ items: [] });
+    expect(packWeapons()).toEqual([]);
+    useHomebrewStore.setState({ generic: [], items: [katana] } as never);
+    expect(packWeapons()).toEqual([]);
+    useHomebrewStore.setState({ items: [] });
   });
 });

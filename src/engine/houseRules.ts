@@ -366,6 +366,12 @@ export function shortRestMinutes(rules: CampaignRules): number {
 export function longRestHours(rules: CampaignRules): number {
   return parseInt(getHouseChoice(rules, 'longRestHours'), 10) || 8;
 }
+/** What the table's flanking rule says, for under the attacks; null for the book's (no bonus). The app rolls no attacks against a position,
+ *  so this is a reminder, as on the desktop (RuleProfiles.cpp flankingNote). */
+export function flankingNote(rules: CampaignRules): string | null {
+  const mode = getHouseChoice(rules, 'flankingMode');
+  return mode === 'advantage' ? 'Flanking: advantage on melee attacks (table rule)' : mode === 'plus_two' ? 'Flanking: +2 to hit (table rule)' : null;
+}
 export function deathSavesPersist(rules: CampaignRules): boolean {
   return getHouseRule(rules, 'deathSavesPersist');
 }

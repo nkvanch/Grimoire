@@ -104,10 +104,11 @@ export default function ScoresScreen() {
   // Navigation guards — useEffect, never during render
   useEffect(() => {
     if (!draft) router.replace('/creation/name');
-  }, [draft]);
+  }, [draft, router]);
   useEffect(() => {
     setMethod(configuredMethod);
     if (configuredMethod === 'pointbuy' && !validatePointBuy(pbScores,pb).valid) persistPointBuy(minimumPointBuyScores(pb));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs when the table's method or point-buy numbers change (pb is rebuilt every render)
   }, [configuredMethod, pb.budget, pb.minimum, pb.maximum]);
 
   if (!draft) return null;

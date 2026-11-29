@@ -6,7 +6,8 @@ import { View, Text, StyleSheet } from 'react-native';
 import { ScrollView } from '../Lists';
 import { Pressable, TextInput } from '../AccessibleControls';
 import { Modal } from '../AppModal';
-import { Entity, Ability, SkillName, CampaignRules } from '../../engine/types';
+import { Entity, Ability, SkillName, SkillEntry, CampaignRules } from '../../engine/types';
+import { allSkills, skillAbility } from '../../content/vocabulary';
 import { modifier, effectiveAbilityScores, recomputeDerived } from '../../engine/pipeline';
 import { applyDmOverride, getActiveOverrides, cancelDmOverride } from '../../engine/dmOverride';
 import { AuditModal } from './AuditModal';
@@ -23,32 +24,19 @@ const ABILITIES: { key: Ability; label: string }[] = [
   { key: 'cha', label: 'CHA' },
 ];
 
-const SKILLS: { name: SkillName; label: string; ability: Ability }[] = [
-  { name: 'athletics',       label: 'Athletics',       ability: 'str' },
-  { name: 'acrobatics',      label: 'Acrobatics',      ability: 'dex' },
-  { name: 'sleight_of_hand', label: 'Sleight of Hand', ability: 'dex' },
-  { name: 'stealth',         label: 'Stealth',         ability: 'dex' },
-  { name: 'arcana',          label: 'Arcana',          ability: 'int' },
-  { name: 'history',         label: 'History',         ability: 'int' },
-  { name: 'investigation',   label: 'Investigation',   ability: 'int' },
-  { name: 'nature',          label: 'Nature',          ability: 'int' },
-  { name: 'religion',        label: 'Religion',        ability: 'int' },
-  { name: 'animal_handling', label: 'Animal Handling', ability: 'wis' },
-  { name: 'insight',         label: 'Insight',         ability: 'wis' },
-  { name: 'medicine',        label: 'Medicine',        ability: 'wis' },
-  { name: 'perception',      label: 'Perception',      ability: 'wis' },
-  { name: 'survival',        label: 'Survival',        ability: 'wis' },
-  { name: 'deception',       label: 'Deception',       ability: 'cha' },
-  { name: 'intimidation',    label: 'Intimidation',    ability: 'cha' },
-  { name: 'performance',     label: 'Performance',     ability: 'cha' },
-  { name: 'persuasion',      label: 'Persuasion',      ability: 'cha' },
-];
+/** Every skill the vocabulary knows, the books' and the packs' (decision 5), read each time the tab draws. */
+const sheetSkills = (): { name: SkillName; label: string; ability: Ability }[] =>
+  allSkills().map(s => ({ name: s.id as SkillName, label: s.name, ability: s.ability }));
+
+/** A skill's entry, or an untrained one: a pack's skill has none until the character gains it. */
+const entryFor = (entity: Entity, skill: SkillName): SkillEntry =>
+  entity.skills.skills[skill] ?? { ability: skillAbility(skill) ?? 'str', trained: false, expertise: false, bonus: null };
 
 type ProficiencyCategory = 'armor' | 'weapons' | 'tools' | 'languages';
 
 /** Cycles a skill's training: none -> trained -> expertise -> none. */
 function cycleSkillProficiency(entity: Entity, skill: SkillName, rules: CampaignRules): Entity {
-  const entry = entity.skills.skills[skill];
+  const entry = entryFor(entity, skill);
   const next = !entry.trained
     ? { ...entry, trained: true,  expertise: false }
     : !entry.expertise
@@ -88,7 +76,7 @@ const MANUAL_EDIT_LABEL = 'Manual edit';
  * calculation already reads (see the SKILLS section below), just never
  * exposed for editing until now. Direct field, no override system needed. */
 function setSkillBonus(entity: Entity, skill: SkillName, value: number, rules: CampaignRules): Entity {
-  const entry = entity.skills.skills[skill];
+  const entry = entryFor(entity, skill);
   return recomputeDerived({
     ...entity,
     skills: { ...entity.skills, skills: { ...entity.skills.skills, [skill]: { ...entry, bonus: value || null } } },
@@ -189,8 +177,8 @@ function ProficienciesModal({ visible, entity, rules, onUpdate, onClose }: {
 
             <Text style={pStyles.sectionLabel}>Skills — tap to cycle: none / trained / expertise</Text>
             <View style={pStyles.chipWrap}>
-              {SKILLS.map(({ name, label }) => {
-                const entry = entity.skills.skills[name];
+              {sheetSkills().map(({ name, label }) => {
+                const entry = entryFor(entity, name);
                 return (
                   <Pressable
                     key={name}
@@ -229,11 +217,11 @@ function ProficienciesModal({ visible, entity, rules, onUpdate, onClose }: {
             {bonusesOpen && (
               <View style={pStyles.bonusPanel}>
                 <Text style={pStyles.bonusGroupLabel}>Skills</Text>
-                {SKILLS.map(({ name, label }) => (
+                {sheetSkills().map(({ name, label }) => (
                   <BonusInputRow
                     key={name}
                     label={label}
-                    value={entity.skills.skills[name].bonus ?? 0}
+                    value={entryFor(entity, name).bonus ?? 0}
                     onChange={n => onUpdate(setSkillBonus(entity, name, n, rules))}
                   />
                 ))}
@@ -489,7 +477,7 @@ function TabAbilitiesInner({ entity, rules, isDm, campaignId, deviceId, onEntity
       {/* Skills */}
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>SKILLS</Text>
-        {SKILLS.map(({ name, label, ability }) => {
+        {sheetSkills().map(({ name, label, ability }) => {
           const entry  = skills.skills[name];
           const val    = entry?.bonus ?? 0;
           const modVal = modifier(effectiveStats[ability]) + (entry?.expertise ? derived.proficiencyBonus * 2 : entry?.trained ? derived.proficiencyBonus : 0) + (entry?.bonus ?? 0);

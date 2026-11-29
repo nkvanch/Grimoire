@@ -49,7 +49,7 @@ export type ContentPackManifest = {
   officialFirstPartyPack: boolean;
   /** How many records of each kind the pack holds. */
   counts: Record<string, number>;
-  /** An Ed25519 signature over the manifest and content hash by a key the app trusts (content/packSigning.ts). Absent on an unsigned pack. */
+  /** An Ed25519 signature over the manifest and content hash by a key the app trusts (packs/packSigning.ts). Absent on an unsigned pack. */
   signature?: PackSignature;
   /** The canonical documents the pack's records were taken from; a record's provenance `sourceId` names one of these. */
   sources?: PackSource[];

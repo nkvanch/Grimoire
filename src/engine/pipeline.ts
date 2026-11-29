@@ -7,6 +7,7 @@ import { Entity, CampaignRules } from './types';
 import { recomputeStats } from './derivedStats';
 import { generateAllActionCards } from './actionCards';
 import { CardGenOptions } from './actionCardLayers';
+import { withPinned, withPinnedList } from '../content/pinnedOverlay';
 
 export * from './derivedStats';
 export * from './abilityMath';
@@ -18,6 +19,16 @@ export function recomputeDerived(
   entity: Entity, rules: CampaignRules,
   content: Pick<CardGenOptions, 'classDefs' | 'homebrewSpells' | 'races' | 'items'> = {},
 ): Entity {
-  const withDerived = recomputeStats(entity, rules, content);
-  return { ...withDerived, actionCards: generateAllActionCards(withDerived, rules, content) };
+  // a pinned character is worked out from the versions it was pinned with (content/pinnedOverlay.ts): every lookup inside sees them
+  return withPinned(entity, () => {
+    const kept = {
+      ...content,
+      ...(content.classDefs ? { classDefs: withPinnedList('class', content.classDefs) } : {}),
+      ...(content.races ? { races: withPinnedList('race', content.races) } : {}),
+      ...(content.items ? { items: withPinnedList('item', content.items) } : {}),
+      ...(content.homebrewSpells ? { homebrewSpells: withPinnedList('spell', content.homebrewSpells) } : {}),
+    } as typeof content;
+    const withDerived = recomputeStats(entity, rules, kept);
+    return { ...withDerived, actionCards: generateAllActionCards(withDerived, rules, kept) };
+  });
 }

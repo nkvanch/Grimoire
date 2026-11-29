@@ -7,7 +7,7 @@ import { Pressable } from './AccessibleControls';
 import type { RulesetId } from '../engine/types';
 import { globalContentDB } from '../content/classes/library';
 import { rulesetLabel } from '../content/rulesets';
-import { BUNDLED_PACKS } from '../content/bundledPacks';
+import { BUNDLED_PACKS } from '../packs/bundledPacks';
 import { ContentPacksPrompt } from './ContentPacksPrompt';
 import { Colors, Spacing, Radius, FontSize, FontWeight } from '../theme';
 

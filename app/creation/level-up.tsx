@@ -22,13 +22,14 @@ export default function LevelUpScreen() {
   const asiChoices = draft?.choices.filter(c => c.definition.kind === 'asi' && !c.resolved) ?? [];
 
   // Navigation guard — runs in an effect, never during render.
+  const hasDraft = !!draft;
   useEffect(() => {
-    if (!draft) {
+    if (!hasDraft) {
       router.replace('/creation/name');
     } else if (asiChoices.length === 0) {
       router.replace('/creation/hub');
     }
-  }, [draft?.id, asiChoices.length]);
+  }, [hasDraft, asiChoices.length, router]);
 
   if (!draft || asiChoices.length === 0) return null;
 

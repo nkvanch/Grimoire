@@ -7,7 +7,7 @@
 import { desktopBridge, isDesktopApp } from '../platform/desktop';
 import { downloadTextFile } from './browserFiles';
 import { withRequiredPacks } from '../content/requiredPacks';
-import { installedOfficialPacks } from '../content/officialPackService';
+import { installedOfficialPacks } from '../packs/officialPackService';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import * as Print from 'expo-print';
@@ -19,7 +19,6 @@ import { MonsterTemplate } from '../content/monsters/types';
 import { ContentCacheType, HomebrewContent } from '../db/contentCacheRepo';
 import { spellRepo } from '../content/spellRepo';
 import { itemRepo } from '../content/itemRepo';
-import { useHomebrewStore } from '../store/homebrewStore';
 import {
   buildCharacterMarkdown, buildClassMarkdown, buildFeatureListMarkdown,
   buildHomebrewSubclassMarkdown, buildSpellMarkdown, buildStandaloneFeatureMarkdown,
@@ -29,7 +28,7 @@ import { buildClassHtml, buildFeatureListHtml, buildHomebrewSubclassHtml, buildS
 import { buildCharacterSheetHtml, DEFAULT_SHEET_THEME, isSheetTheme, type SheetLookup, type SheetTheme } from './characterSheetPdf';
 import { getMeta } from '../db/appMetaRepo';
 import { serializePortableCharacter } from './characterPortable';
-import { useCustomRuleProfileStore } from '../store/customRuleProfileStore';
+import type { CustomRuleProfile } from '../engine/types';
 
 export type ExportFormat = 'pdf' | 'txt' | 'md' | 'pack' | 'character-json';
 
@@ -190,10 +189,12 @@ export async function savedSheetTheme(): Promise<SheetTheme> {
   } catch { return DEFAULT_SHEET_THEME; }
 }
 
-export async function exportCharacter(entity: Entity, format: ExportFormat, action: ExportAction = 'share'): Promise<void> {
+/** `content`: the merged official and homebrew content (names, spell and item details); `ruleProfile`: the character's custom rule
+ *  profile, which a portable character file carries. The caller reads both from its stores (io does not import them). */
+export async function exportCharacter(entity: Entity, format: ExportFormat, action: ExportAction, content: ContentDB, ruleProfile?: CustomRuleProfile): Promise<void> {
   if (format === 'pack') return;
-  if (format === 'character-json') { const profile = useCustomRuleProfileStore.getState().profiles.find(candidate => candidate.id === entity.customRuleProfileId); await shareText(serializePortableCharacter(withRequiredPacks(entity, installedOfficialPacks()), profile), sanitize((entity.identity.name || 'character') + '-character') + '.grimoire-character.json', 'json', action); return; }
-  const db = useHomebrewStore.getState().getMergedContentDB();
+  if (format === 'character-json') { const profile = ruleProfile; await shareText(serializePortableCharacter(withRequiredPacks(entity, installedOfficialPacks()), profile), sanitize((entity.identity.name || 'character') + '-character') + '.grimoire-character.json', 'json', action); return; }
+  const db = content;
 
   const spellIds = [
     ...(entity.spellcasting?.cantrips ?? []),

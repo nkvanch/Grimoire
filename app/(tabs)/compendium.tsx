@@ -5,7 +5,7 @@
 // Condition, built entirely on the shared content-query/filter
 // infrastructure (contentQuery.ts, SortControl, each type's own *Browse.ts
 // module) rather than a second, parallel browsing system. Favorites are
-// now generalized across every supported type (src/content/favorites.ts)
+// now generalized across every supported type (src/store/favorites.ts)
 // instead of Condition-only, with the old Condition-only favorites
 // migrated forward automatically. Search/filters/sort/content-type
 // selection persist across navigation via browseStateStore (session-local,
@@ -20,7 +20,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { installedRulesReferences } from '../../src/content/rules/rulesReference';
 import { useOfficialContentVersion } from '../../src/hooks/useOfficialContentVersion';
 import { useBrowseStateStore } from '../../src/store/browseStateStore';
-import { loadFavorites, saveFavorites, favoriteKey } from '../../src/content/favorites';
+import { loadFavorites, saveFavorites, favoriteKey } from '../../src/store/favorites';
 import { Colors } from '../../src/theme';
 import { FilterSection, FilterChipRow, ActiveFilterChips, ZeroResultsState } from '../../src/components/FilterChipRow';
 import { SortControl } from '../../src/components/SortControl';
@@ -562,15 +562,16 @@ function OfficialCompendiumView() {
             const isFavorite = favorites.has(favoriteKey(entry.type, entry.id));
             const expanded = expandedId === `${entry.type}:${entry.id}`;
             const visual = CONTENT_TYPE_VISUALS[entry.type];
+            const accent = Colors[visual.accent];
             return (
               <Pressable
-                style={[styles.row, { borderLeftColor: visual.accent }]}
+                style={[styles.row, { borderLeftColor: accent }]}
                 onPress={() => setExpandedId(expanded ? null : `${entry.type}:${entry.id}`)}
               >
                 <View style={styles.rowHeader}>
                   <View style={styles.rowNameLine}>
-                    <View style={[styles.typeBadge, { borderColor: visual.accent + '88', backgroundColor: visual.accent + '22' }]}>
-                      <Text style={[styles.typeBadgeTxt, { color: visual.accent }]}>{visual.icon} {CONTENT_TYPE_LABELS[entry.type]}</Text>
+                    <View style={[styles.typeBadge, { borderColor: accent + '88', backgroundColor: accent + '22' }]}>
+                      <Text style={[styles.typeBadgeTxt, { color: accent }]}>{visual.icon} {CONTENT_TYPE_LABELS[entry.type]}</Text>
                     </View>
                     <RecordIcon record={entry.raw} size={22} />
                     <Text style={styles.rowName}>{entry.name}</Text>

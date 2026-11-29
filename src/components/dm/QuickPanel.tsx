@@ -18,6 +18,7 @@ import { ActivationOptionModal } from '../sheet/ActivationOptionModal';
 import { ConcentrationModal } from '../sheet/ConcentrationModal';
 import { useSpellPayment } from '../sheet/SpellPaymentChooser';
 import { applyActionCardUse } from '../sheet/TabActions';
+import { type CardOverrule, PAST_LIMITS_OVERRULE } from '../../engine/actionUse';
 import { styles } from './encounterStyles';
 
 // ── Inline Quick Panel ────────────────────────────────────────────────────────
@@ -146,11 +147,11 @@ export function QuickPanel({ entity, rules, onUpdate, onRuling, onClose }: Quick
   // DM to resolve manually — applyAbilityEffects' own isSelfAndUnconditional
   // gate (combat.ts) already prevents it from self-applying to the monster,
   // and nothing here bypasses that gate.
-  function handleUseCard(card: ActionCard, option?: ActivationOption) {
+  function handleUseCard(card: ActionCard, option?: ActivationOption, overrule?: ReadonlySet<CardOverrule>) {
     if (!option && card.activation.options?.length) { setPendingActivation(card); return; }
     requestPayment(card, option, payment => {
-      const updated = applyActionCardUse(entity, card, rules, option, payment);
-      if (updated !== entity) onUpdate(updated, entity.identity.name + ': used ' + card.name);
+      const updated = applyActionCardUse(entity, card, rules, option, payment, undefined, undefined, undefined, undefined, undefined, undefined, overrule);
+      if (updated !== entity) onUpdate(updated, entity.identity.name + ': used ' + card.name + (overrule ? ` (${option?.label}, overruled)` : ''));
     });
   }
   const legendaryPool = entity.resources.custom.find(r => r.id === LEGENDARY_ACTIONS_RESOURCE_ID);
@@ -204,6 +205,11 @@ export function QuickPanel({ entity, rules, onUpdate, onRuling, onClose }: Quick
           const card = pendingActivation;
           setPendingActivation(null);
           if (card) handleUseCard(card, option);
+        }}
+        onChooseOverruled={option => {
+          const card = pendingActivation;
+          setPendingActivation(null);
+          if (card) handleUseCard(card, option, PAST_LIMITS_OVERRULE);
         }} />
       <View style={styles.quickHeader}>
         <Text style={styles.quickName}>{entity.identity.name}</Text>

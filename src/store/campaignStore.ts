@@ -4,14 +4,12 @@
 // device; playing over LAN is a Live Session (src/session).
 // ============================================================================
 import { requiredPacksForRuleset } from '../content/requiredPacks';
-import { installedOfficialPacks } from '../content/officialPackService';
+import { installedOfficialPacks } from '../packs/officialPackService';
 import { create } from 'zustand';
 import { Campaign, CampaignRules, RulesetId } from '../engine/types';
 import { saveCampaign, loadAllCampaigns, deleteCampaign, loadCampaign } from '../db/campaignRepo';
 import { useDeviceStore } from './deviceStore';
-import { useCharacterStore } from './characterStore';
 import { DEFAULT_RULES } from '../engine/defaults';
-import { campaignAdmission } from '../engine/campaignLock';
 import { RULESET_REVISION } from '../engine/ruleset/dnd5eOperations';
 
 // ── Defaults ──────────────────────────────────────────────────────────────────
@@ -137,10 +135,7 @@ export const useCampaignStore = create<CampaignStore>((set, get) => ({
     if (!campaign) throw new Error(`Campaign ${campaignId} not found.`);
 
     if (!campaign.characterIds.includes(characterId)) {
-      // a campaign locked to a ruleset admits only characters of it (LIFE-004)
-      const character = useCharacterStore.getState().characters.find(c => c.id === characterId);
-      const refusal = character ? campaignAdmission(campaign, character) : '';
-      if (refusal) throw new Error(refusal);
+      // a character on another rules version is allowed (the decision of 2026-11-25); the party shows it (campaignRulesetNotice)
       const updated: Campaign = {
         ...campaign,
         characterIds: [...campaign.characterIds, characterId],

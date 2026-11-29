@@ -14,6 +14,8 @@ import { originFeats } from '../content/runtimeRules';
 import { isAppliedFightingStyle } from '../engine/weaponAttackBonuses';
 import { Entity, ChoiceState, CampaignRules, Feature, ChoiceOption } from '../engine/types';
 import { Colors, Spacing, Radius, FontSize, FontWeight } from '../theme';
+import { CampaignRefusalNote } from './CampaignRefusalNote';
+import { useCampaignRefusal } from './../store/campaignPackPolicy';
 
 export function FeaturePoolPicker({
   entity,
@@ -28,6 +30,7 @@ export function FeaturePoolPicker({
   onResolved: (updated: Entity) => void;
   onClose?:   () => void;
 }) {
+  const refusalOf = useCampaignRefusal(entity.id);
   const [selected, setSelected] = useState<string[]>([]);
   // maneuver pool at L3/L7/L15) — exclude options whose Feature id the
   // character already has, so the same maneuver can't be picked twice.
@@ -129,6 +132,7 @@ export function FeaturePoolPicker({
                 {!isReal && <Text style={styles.rowFlavorTag}>flavor-only</Text>}
               </View>
               {unmet.length > 0 && <Text style={styles.rowUnmet}>Requires: {unmet.join(', ')}</Text>}
+              <CampaignRefusalNote reason={feature ? refusalOf('feature', feature.id) : null} />
               {!!feature?.description && <Text style={styles.rowDesc}>{feature.description}</Text>}
             </Pressable>
           );

@@ -12,6 +12,8 @@ import { HomebrewContent } from './contentRecords';
 import { validateGrimoirePack, validatePackContents } from './backup';
 import { findDuplicateIdsInPackage, flattenPackageContents } from './packageConflicts';
 import { buildDependencyClosure, DependencyRef } from './contentDependencies';
+import { GenericDefinition, genericDefinitionProblems, readGenericDefinitions } from './genericDefinitions';
+import { checkGenericImport, uncheckedWarning } from './genericImport';
 
 const KNOWN_HOMEBREW_KEYS: Set<keyof GrimoirePackHomebrew> = new Set([
   'races', 'subraces', 'classes', 'subclasses', 'spells', 'backgrounds', 'features', 'items', 'feats', 'monsters', 'conditions', 'spellLists',
@@ -67,6 +69,8 @@ export function validatePackageForImport(
   knownRulesetIds: Set<string>,
   localLookup:     (ref: DependencyRef) => (HomebrewContent & { rulesetId?: string }) | undefined,
   isOfficialRef:   (ref: DependencyRef) => boolean = () => false,
+  /** The records of the person's own categories already on this device: their categories check the package's records too. */
+  localGeneric:    readonly GenericDefinition[] = [],
 ): PackageValidationResult {
   const blocking: string[] = [];
 
@@ -111,9 +115,16 @@ export function validatePackageForImport(
     }
   }
 
+  // The person's own categories (genericDefinitions): each entry's shape, in the desktop's words.
+  const genericProblems = genericDefinitionProblems(pack.genericDefinitions);
+  if (genericProblems.length > 0) {
+    return { blocking: genericProblems, blockingIssues: genericProblems.map((message): Issue => ({ severity: 'error', code: 'package_corrupt', message })), issues: [] };
+  }
+  const genericCount = pack.genericDefinitions?.length ?? 0;
+
   // Item 36: oversized/pathological payload check, before any of the
   // heavier structural/dependency work below runs against it.
-  const entryCount = flattenPackageContents(pack.homebrew).length;
+  const entryCount = flattenPackageContents(pack.homebrew).length + genericCount;
   if (entryCount > MAX_PACKAGE_CONTENT_ENTRIES) {
     const msg = `This package contains ${entryCount} content entries, which is far more than a real homebrew package should have (limit: ${MAX_PACKAGE_CONTENT_ENTRIES}). It may be corrupted or malformed.`;
     return { blocking: [msg], blockingIssues: [{ severity: 'error', code: 'package_corrupt', message: msg }], issues: [] };
@@ -121,11 +132,15 @@ export function validatePackageForImport(
 
   const contentProblems = validatePackContents(pack);
   blocking.push(...contentProblems);
+  // records of the person's own categories, each against its category (the desktop's appGenericChecks)
+  const genericCheck = checkGenericImport(readGenericDefinitions(pack.genericDefinitions), localGeneric);
+  blocking.push(...genericCheck.problems);
 
   const dupIssues = findDuplicateIdsInPackage(pack.homebrew);
   blocking.push(...dupIssues.map(i => i.message));
   const blockingIssues: Issue[] = [
     ...contentProblems.map((message): Issue => ({ severity: 'error', code: 'package_corrupt', message })),
+    ...genericCheck.problems.map((message): Issue => ({ severity: 'error', code: 'package_corrupt', message })),
     ...dupIssues, // already Issue-shaped, code: 'package_duplicate_id'
   ];
 
@@ -159,6 +174,9 @@ export function validatePackageForImport(
   }
 
   const issues: Issue[] = [];
+  if (genericCheck.uncheckedTypes.length > 0) {
+    issues.push({ severity: 'warning', code: 'package_unchecked_generic', message: uncheckedWarning(genericCheck.uncheckedTypes) });
+  }
 
   // ── Ruleset support ───────────────────────────────────────────────────
   const rulesetsInPack = pack.compatibleRulesets && pack.compatibleRulesets.length > 0

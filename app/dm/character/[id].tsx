@@ -8,7 +8,7 @@ import { View, Text, StyleSheet } from 'react-native';
 import { Pressable } from '../../../src/components/AccessibleControls';
 import { Alert } from '../../../src/utils/alert';
 import { STEP_OPERATIONS } from '../../../src/store/pinningService';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useCharacterStore } from '../../../src/store/characterStore';
 import { useCampaignStore }  from '../../../src/store/campaignStore';
 import { useDeviceStore }   from '../../../src/store/deviceStore';
@@ -22,7 +22,7 @@ import { applyCondition, removeCondition } from '../../../src/engine/conditions'
 import { dmFullStatVisibility } from '../../../src/engine/houseRules';
 import { commitSpellPayment, restoreSpellSlot, SlotTier } from '../../../src/engine/spellPayment';
 import { Entity } from '../../../src/engine/types';
-import { TimelineCategory } from '../../../src/db/timelineRepo';
+import type { TimelineCategory } from '../../../src/store/savedData';
 import { useSafeGoBack } from '../../../src/hooks/useSafeGoBack';
 import { TabCharacter } from '../../../src/components/sheet/TabCharacter';
 import { TabAbilities } from '../../../src/components/sheet/TabAbilities';
@@ -41,7 +41,6 @@ const TABS: { id: TabId; label: string }[] = [
 
 export default function DmCharacterView() {
   const { id }  = useLocalSearchParams<{ id: string }>();
-  const router  = useRouter();
   const safeGoBack = useSafeGoBack('/(tabs)');
   const characters      = useCharacterStore(s => s.characters);
   const updateCharacter = useCharacterStore(s => s.updateCharacter);
@@ -70,11 +69,12 @@ export default function DmCharacterView() {
   // mutations — resolved once here for every DM-initiated mutation of this
   // view (damage/heal/conditions/resources/slots/end turn) so a homebrew
   // character never silently falls back to official-only content.
+  const rulesetId = entity?.rulesetId;
   const cardContent = useMemo(() => {
-    if (!entity) return {};
-    const db = getMergedContentDB(entity.rulesetId);
+    if (!rulesetId) return {};
+    const db = getMergedContentDB(rulesetId);
     return { classDefs: db.classes, homebrewSpells: db.spells, races: db.races, items: db.items };
-  }, [entity?.rulesetId, getMergedContentDB]);
+  }, [rulesetId, getMergedContentDB]);
 
   // `operations`: as the player's own sheet, a step a pinned character's versions cannot run is refused and the DM is told why (LIFE-004)
   const mutate = useCallback((updater: (e: Entity) => Entity, label?: string, category?: TimelineCategory, operations?: readonly string[]) => {
@@ -197,7 +197,7 @@ export default function DmCharacterView() {
             // spent when nothing was actually consumed (audit finding
             // DM-4). Same mutate() pattern app/sheet/[id].tsx already uses
             // for its own TabActions.
-            onEntityUpdate={updated => mutate(() => updated, 'DM: Used action card', 'combat')}
+            onEntityUpdate={(updated, label) => mutate(() => updated, label ? `DM: ${label}` : 'DM: Used action card', 'combat')}
             onEndTurn={handleEndTurn}
           />
         )}

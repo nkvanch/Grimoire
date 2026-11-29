@@ -1,6 +1,6 @@
 import { requiredPacksFor, mergeRequiredPacks, packShortfalls, requiredPacksForRuleset, withRequiredPacks, describeShortfall, contentRefsOf } from '../requiredPacks';
 import { buildSrd51Pack, buildSrd521Pack, serializePack } from '../packs/srdPacks';
-import { PackStore, installOfficialPack, installedOfficialPacks, resetOfficialPackService } from '../officialPackService';
+import { PackStore, installOfficialPack, installedOfficialPacks, resetOfficialPackService } from '../../packs/officialPackService';
 import { clearOfficialPacks } from '../officialPacks';
 import { makeEmptyEntity } from '../../engine/defaults';
 import { Entity, RulesetId } from '../../engine/types';

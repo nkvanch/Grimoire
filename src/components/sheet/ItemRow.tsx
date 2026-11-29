@@ -2,9 +2,10 @@ import { useState } from 'react';
 import { View, Text } from 'react-native';
 import { infusions } from '../../content/runtimeRules';
 import { modeKey } from '../../engine/featureModes';
-import { itemRequiresAttunement, baseArmorChoices, bonusChoices } from '../../engine/itemMechanics';
+import { itemRequiresAttunement, baseArmorChoices, bonusChoices, baseWeaponChoices, ammunitionKindChoices } from '../../engine/itemMechanics';
 import type { ItemChoices } from '../../engine/inventory';
 import { BASE_ARMOR_AC } from '../../engine/ruleset/dnd5e';
+import { packWeapons } from '../../content/items/packWeapons';
 import { ItemInstance, Item, Entity } from '../../engine/types';
 import { Pressable, TextInput } from '../AccessibleControls';
 import { RecordIcon } from '../RecordPicture';
@@ -50,7 +51,12 @@ export function ItemRow({
   const needsAttunement = itemRequiresAttunement(item);
   const baseChoices = item && onSetItemChoices ? baseArmorChoices(item) : null;
   const bonuses = item && onSetItemChoices ? bonusChoices(item) : null;
+  const weaponChoices = item && onSetItemChoices ? baseWeaponChoices(item) : null;
+  const ammoKinds = item && onSetItemChoices ? ammunitionKindChoices(item) : null;
   const title = (k: string) => k.replace(/\b\w/g, c => c.toUpperCase());
+  // a pack weapon's item id need not be its name (decision 5)
+  const weaponLabel = (id: string) =>
+    allItems.find(i => i.id === id)?.name ?? packWeapons().find(w => w.item.id === id)?.type.name ?? title(id.replace(/_/g, ' '));
 
   return (
     <View style={styles.itemWrap}>
@@ -104,6 +110,19 @@ export function ItemRow({
           label="Base armor" chosen={instance.baseArmor} pending="Choose base armor (no AC until chosen)" itemName={name}
           options={baseChoices.map(k => ({ key: k, label: `${title(k)} · AC ${BASE_ARMOR_AC[k].ac}${BASE_ARMOR_AC[k].dexCap === null ? ' + Dex' : BASE_ARMOR_AC[k].dexCap ? ` + Dex (max ${BASE_ARMOR_AC[k].dexCap})` : ''}` }))}
           shown={k => title(k)} onPick={k => onSetItemChoices({ baseArmor: k })}
+        />
+      )}
+      {weaponChoices && onSetItemChoices && (
+        <ChoicePick
+          label="Base weapon" chosen={instance.baseWeapon} pending="Choose base weapon (no attack until chosen)" itemName={name}
+          options={weaponChoices.map(id => ({ key: id, label: weaponLabel(id) }))}
+          shown={weaponLabel} onPick={id => onSetItemChoices({ baseWeapon: id })}
+        />
+      )}
+      {ammoKinds && onSetItemChoices && (
+        <ChoicePick
+          label="Ammunition" chosen={instance.ammoKind} pending="Choose its kind (no bonus until chosen)" itemName={name}
+          options={ammoKinds.map(k => ({ key: k, label: title(k) }))} shown={k => title(k)} onPick={k => onSetItemChoices({ ammoKind: k })}
         />
       )}
       {bonuses && onSetItemChoices && (

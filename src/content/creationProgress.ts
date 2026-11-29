@@ -17,6 +17,7 @@
 // without either route needing to import the other.
 import { ChoiceOption, ChoiceState, Entity, CampaignRules, SkillName } from '../engine/types';
 import { skillOverlapMode } from '../engine/houseRules';
+import { allSkills } from './vocabulary';
 
 // ── Skills ───────────────────────────────────────────────────────────────
 
@@ -27,16 +28,8 @@ function skillChoicePool(choice: ChoiceState, allSkillLabels: Record<string, str
   return Array.isArray(choice.definition.pool) ? choice.definition.pool : [];
 }
 
-// Mirrors skills.tsx's own SKILL_LABELS keys (the full 18-skill list) —
-// only the KEY SET matters here (for pool:'all' expansion), not the
-// display labels, so a small local duplicate of just the keys avoids a
-// circular/route-file import for one string array.
-const ALL_SKILL_KEYS: SkillName[] = [
-  'athletics', 'acrobatics', 'sleight_of_hand', 'stealth', 'arcana', 'history',
-  'investigation', 'nature', 'religion', 'animal_handling', 'insight', 'medicine',
-  'perception', 'survival', 'deception', 'intimidation', 'performance', 'persuasion',
-];
-const SKILL_LABEL_STUB: Record<string, string> = Object.fromEntries(ALL_SKILL_KEYS.map(k => [k, k]));
+// pool:'all' expands to every skill the vocabulary knows: the books' and the packs' (decision 5); only the key set matters here
+const skillLabelStub = (): Record<string, string> => Object.fromEntries(allSkills().map(s => [s.id, s.id]));
 
 /** The one authoritative "how many skill picks are actually achievable,
  *  and how many have been filled" calculation — mirrors skills.tsx's own
@@ -53,7 +46,7 @@ export function skillProgressFor(entity: Entity, rules: CampaignRules): { done: 
   const overlapMode = skillOverlapMode(rules);
   function achievable(choice: ChoiceState): number {
     if (overlapMode === 'replacement') return choice.definition.count;
-    const basePool = skillChoicePool(choice, SKILL_LABEL_STUB);
+    const basePool = skillChoicePool(choice, skillLabelStub());
     const pickable = basePool.filter(o => !entity.skills.skills[o.value as SkillName]?.trained).length;
     return Math.min(choice.definition.count, pickable);
   }

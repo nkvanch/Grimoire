@@ -19,7 +19,8 @@ export const DEFAULT_RULES: CampaignRules = {
 
 // ── Default skill block ───────────────────────────────────────────────────────
 
-const ALL_SKILLS: { name: SkillName; ability: 'str' | 'dex' | 'con' | 'int' | 'wis' | 'cha' }[] = [
+/** The books' skills and the ability each uses (the vocabulary's books' part: content/vocabulary.ts). */
+export const BOOK_SKILLS: { name: SkillName; ability: 'str' | 'dex' | 'con' | 'int' | 'wis' | 'cha' }[] = [
   { name: 'athletics',        ability: 'str' },
   { name: 'acrobatics',       ability: 'dex' },
   { name: 'sleight_of_hand',  ability: 'dex' },
@@ -42,7 +43,7 @@ const ALL_SKILLS: { name: SkillName; ability: 'str' | 'dex' | 'con' | 'int' | 'w
 
 function makeDefaultSkills(): Record<SkillName, SkillEntry> {
   const skills = {} as Record<SkillName, SkillEntry>;
-  for (const s of ALL_SKILLS) {
+  for (const s of BOOK_SKILLS) {
     skills[s.name] = { ability: s.ability, trained: false, expertise: false, bonus: null };
   }
   return skills;

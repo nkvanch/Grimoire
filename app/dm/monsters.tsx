@@ -5,7 +5,6 @@ import { View, Text, StyleSheet } from 'react-native';
 import { ScrollView, FlatList } from '../../src/components/Lists';
 import { Pressable, TextInput } from '../../src/components/AccessibleControls';
 import { Modal } from '../../src/components/AppModal';
-import { useRouter } from 'expo-router';
 import { useCombatStore }   from '../../src/store/combatStore';
 import { useCharacterStore } from '../../src/store/characterStore';
 import { useHomebrewStore } from '../../src/store/homebrewStore';
@@ -186,7 +185,6 @@ function MonsterPreview({ template, isHomebrew, onSpawn, onClose }: {
 // ── Monsters Screen ───────────────────────────────────────────────────────────
 
 export default function MonstersScreen() {
-  const router       = useRouter();
   const safeGoBack   = useSafeGoBack('/(tabs)');
   const rules        = useCharacterStore(s => s.rules);
   const inCombat     = useCombatStore(s => s.combat.active);

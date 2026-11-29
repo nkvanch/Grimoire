@@ -6,8 +6,8 @@ import { shareText } from '../../io/exportShare';
 import { useEffect, useState } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { Pressable } from '../AccessibleControls';
-import { installedOfficialPacks, onOfficialPacksChanged, removeOfficialPack } from '../../content/officialPackService';
-import { sqlitePackStore } from '../../content/officialPackStore';
+import { installedOfficialPacks, onOfficialPacksChanged, removeOfficialPack } from '../../packs/officialPackService';
+import { sqlitePackStore } from '../../packs/officialPackStore';
 import { Alert } from '../../utils/alert';
 import { Colors, Spacing, Radius, FontSize, FontWeight } from '../../theme';
 

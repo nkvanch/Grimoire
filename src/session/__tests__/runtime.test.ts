@@ -9,6 +9,7 @@ import { SessionHost } from '../host';
 import { FakeCharacter } from '../testing/harness';
 import { destinationsFor, primaryDestination, capabilityLabel } from '../routing';
 import type { ActiveComponents } from '../effectBridge';
+import type { Connection } from '../transport';
 
 function deps(net: InMemoryNetwork, kv: InMemoryKv, sink?: RuntimeDeps['effectSink']): RuntimeDeps {
   let n = 0;
@@ -213,5 +214,55 @@ describe('SessionRuntime and a room whose key changed', () => {
     expect(await kv.get('sealed/room/10.0.0.5:7743')).toEqual({ key: 'bmV3LWtleQ==' });
     await joiner.leave();
     await host.leave();
+  });
+});
+
+describe('"Only let in protected devices" (PHONE_APP_TODO 1)', () => {
+  it('reaches the sealed transport as its required mode; left off, devices that do not seal are let in', async () => {
+    for (const onlyProtected of [true, false]) {
+      const net = new InMemoryNetwork();
+      const asked: boolean[] = [];
+      const rt = new SessionRuntime({ ...deps(net, new InMemoryKv()), sealServer: (server, only) => { asked.push(only); return Promise.resolve(server); } });
+      await rt.startHosting({ nickname: 'Host', onlyProtected });
+      await tick(net);
+      expect(asked).toEqual([onlyProtected]);
+      await rt.leave();
+    }
+  });
+});
+
+describe('SessionRuntime and a room that does not read a packet this app sends', () => {
+  it('shows the refusal and does not retry, but the person can still try again', async () => {
+    let attempts = 0;
+    const refusing = (): Connection => {
+      let frame: (f: string) => void = () => undefined;
+      let closed: () => void = () => undefined;
+      return {
+        id: `refused${attempts}`,
+        send: f => {
+          if ((JSON.parse(f) as { type: string }).type !== 'hello') return;
+          setTimeout(() => {
+            frame(JSON.stringify({ type: 'error', code: 'unsupported-packet', packet: 'sealed', message: 'This room only lets in devices whose connection is protected.' }));
+            closed();
+          }, 0);
+        },
+        onFrame: cb => (frame = cb),
+        onClose: cb => (closed = cb),
+        close: () => closed(),
+      };
+    };
+    const joiner = new SessionRuntime({
+      ...deps(new InMemoryNetwork(), new InMemoryKv()),
+      sealedClient: () => ({ connect: async () => { attempts++; return refusing(); } }),
+    });
+    await joiner.join({ host: '10.0.0.5', nickname: 'Pat', wants: ['player'] });
+    await new Promise(r => setTimeout(r, 1500)); // longer than the first retry delay
+    expect(attempts).toBe(1);
+    expect(useSessionRuntime.getState().error).toMatch(/only lets in devices whose connection is protected/);
+
+    await joiner.reconnect();
+    await new Promise(r => setTimeout(r, 1500));
+    expect(attempts).toBe(2);
+    await joiner.leave();
   });
 });
