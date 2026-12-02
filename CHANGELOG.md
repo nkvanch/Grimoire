@@ -2,6 +2,17 @@
 
 One entry per build that testers can install. To see which build you have, open Android Settings, Apps, Grimoire.
 
+## 0.2.10 alpha
+
+Released 2 December 2026. [Download it from GitHub Releases](https://github.com/nkvanch/Grimoire/releases/tag/v0.2.10-alpha).
+
+Same signing key as 0.2.9, so it installs over 0.2.0 to 0.2.9 as a normal update and keeps your characters.
+
+### Fixed
+
+- A phone that had hosted a live session before can host one again. Its new room refused the phone itself and showed the old room.
+- When a room ends or its host stops hosting, the other devices are let go, instead of showing Connected to a room that is gone. A device whose room ended stops there; after the host stops, the others keep trying, and a co-host can take the room over.
+
 ## 0.2.9 alpha
 
 Released 2 December 2026. [Download it from GitHub Releases](https://github.com/nkvanch/Grimoire/releases/tag/v0.2.9-alpha).

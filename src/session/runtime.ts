@@ -106,6 +106,8 @@ const KEY_DEVICE = 'session.device.participantId';
 /** A phone host may only be away for a moment (screen off, app switched), so followers wait longer before going to the co-host. */
 const PHONE_HOST_GRACE_SECONDS = 15;
 const KEY_HOST_SNAPSHOT = 'session.host.snapshot';
+/** Where the hosting device's own connection keeps its token and view: one room at a time. */
+const localPeerKey = (participantId: string): string => `session.peer.${participantId}@local`;
 /** A device that can take the room over says so this often (the room lets a ready lapse after 30 s). */
 const COHOST_RENEW_MS = 10_000;
 
@@ -182,6 +184,8 @@ export class SessionRuntime {
     try {
       const participantId = await this.deviceParticipantId();
       const snapshot = opts.resume ? await this.deps.kv.get<HostPersisted>(KEY_HOST_SNAPSHOT) : null;
+      // a new room: the token, view and unsent changes kept from an earlier room are not this one's (its token would be refused)
+      if (!snapshot) await this.deps.kv.delete(localPeerKey(participantId));
       const addr = await this.deps.localAddress();
       // no address, or this device's own hotspot: losing it loses the network, so no one can take the room over (the co-host)
       const ownNetwork = addr === null || addr.ownNetwork === true;
@@ -203,7 +207,7 @@ export class SessionRuntime {
       const peer = await SessionPeer.create({
         participantId, nickname: opts.nickname, requestedCapabilities: [],
         initialToken: token, transport: localClient, kv: this.deps.kv,
-        storageKey: `session.peer.${participantId}@local`,
+        storageKey: localPeerKey(participantId),
         prep: new PrepService(this.deps.kv), vault: new SecretVault(this.deps.kv),
         newId: p => `${p}_${this.deps.newId()}`, installedPacks: loadInstalledPacks,
         ...(device ? { device } : {}),
@@ -440,7 +444,7 @@ export class SessionRuntime {
     this.wantConnected = false;
     if (this.readyTimer) { clearInterval(this.readyTimer); this.readyTimer = null; }
     if (this.retryTimer) { clearTimeout(this.retryTimer); this.retryTimer = null; }
-    peer.retarget(localClient, { token, storageKey: `session.peer.${peer.participantId}@local` });
+    peer.retarget(localClient, { token, storageKey: localPeerKey(peer.participantId) });
     this.attach(peer, 'hosting');
     useSessionRuntime.setState({ address: addr ? `${addr.host}:${this.deps.port}` : null, roomCode: addr?.code ?? null });
     await peer.connect();
@@ -554,7 +558,8 @@ export class SessionRuntime {
       }));
       this.bridgeEffects(peer);
       this.announceCharacter(peer);
-      if (mode === 'joined' && peer.status === 'disconnected') { this.scheduleRetry(); this.startGrace(peer); }
+      // a room that ended let this device go: there is nothing to reach again or take over
+      if (mode === 'joined' && peer.status === 'disconnected' && !peer.view?.ended) { this.scheduleRetry(); this.startGrace(peer); }
       if (mode === 'joined' && peer.status === 'connected') { this.retries = 0; }
       if (peer.status === 'connected' && this.lastStatus !== 'connected') { this.clearGrace(); void this.sayReady(); }
       this.lastStatus = peer.status;

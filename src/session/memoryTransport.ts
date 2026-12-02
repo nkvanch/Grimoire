@@ -71,7 +71,8 @@ export class InMemoryNetwork {
       close: () => {
         this.serverListening = false;
         this.acceptor = null;
-        for (const c of [...this.conns.values()]) this.closePair(c);
+        // like the phone's server (lanTransport.ts): what each device was already sent reaches it, then its connection closes
+        for (const c of [...this.conns.values()]) if (c.peer) this.closeGraceful(c.peer);
       },
     };
   }

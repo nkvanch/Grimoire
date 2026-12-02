@@ -23,13 +23,18 @@ export const canListen = (): boolean => nativeReady();
 
 export class LanServerTransport implements ServerTransport {
   private server: Server | null = null;
+  /** The devices let in and still connected: closing the room lets them go, or they would wait on a room that is gone. */
+  private open = new Set<SocketConnection>();
   constructor(private readonly port: number = SESSION_PORT) {}
 
   listen(onConnection: (conn: Connection) => void): Promise<void> {
     return new Promise((resolve, reject) => {
       if (!nativeReady()) { reject(new Error(NO_NATIVE)); return; }
       const server = TcpSocket.createServer((socket: Socket) => {
-        onConnection(new SocketConnection(socket));
+        const conn = new SocketConnection(socket);
+        this.open.add(conn);
+        conn.onClosed(() => this.open.delete(conn));
+        onConnection(conn);
       });
       if (!server) { reject(new Error('Could not start the session server (network module not ready).')); return; }
       this.server = server;
@@ -41,6 +46,9 @@ export class LanServerTransport implements ServerTransport {
   close(): void {
     try { this.server?.close(); } catch { /* ignore */ }
     this.server = null;
+    const open = [...this.open];
+    this.open.clear();
+    for (const conn of open) conn.close();
   }
 }
 

@@ -145,6 +145,27 @@ describe('SessionRuntime', () => {
     await rt2.endHostedSession();
     expect(await rt2.hasResumableHostSession()).toBe(false);
   });
+
+  it('a new room after an earlier one lets this device in: the earlier room\'s token and view are not kept', async () => {
+    // found on a phone (2026-12-02): the second room refused its own device ("authentication failed") and showed the first room
+    const net = new InMemoryNetwork();
+    const kv = new InMemoryKv();
+    const rt = new SessionRuntime(deps(net, kv));
+    await rt.startHosting({ nickname: 'First', extraCaps: ['dm'] });
+    await tick(net);
+    await rt.endHostedSession();
+    await rt.startHosting({ nickname: 'Second', extraCaps: ['dm'] });
+    await tick(net);
+    const s = useSessionRuntime.getState();
+    expect(s.error).toBeNull();
+    expect(s.status).toBe('connected');
+    expect(Object.values(s.view!.participants).map(p => p.nickname)).toEqual(['Second']);
+    await rt.leave();                                                    // "Stop hosting (keep session for later)", then a new room
+    await rt.startHosting({ nickname: 'Third' });
+    await tick(net);
+    expect(useSessionRuntime.getState().status).toBe('connected');
+    await rt.endHostedSession();
+  });
 });
 
 describe('SessionRuntime reports the player character', () => {
@@ -214,6 +235,54 @@ describe('SessionRuntime and a room whose key changed', () => {
     expect(await kv.get('sealed/room/10.0.0.5:7743')).toEqual({ key: 'bmV3LWtleQ==' });
     await joiner.leave();
     await host.leave();
+  });
+});
+
+describe('a room that ends or stops lets its devices go (2026-12-02)', () => {
+  // the joiner's own connection: the screen state is shared by both runtimes here, and the host's leaving clears it
+  const peerOf = (rt: SessionRuntime) => (rt as unknown as { peer: SessionPeer | null }).peer;
+  async function joined() {
+    const net = new InMemoryNetwork();
+    const host = new SessionRuntime(deps(net, new InMemoryKv()));
+    await host.startHosting({ nickname: 'Hosty' });
+    await tick(net);
+    let attempts = 0;
+    const joiner = new SessionRuntime({
+      ...deps(net, new InMemoryKv()),
+      newId: (() => { let k = 0; return () => `joiner${++k}`; })(),
+      remoteClient: () => ({ connect: () => { attempts++; return net.client('device').connect(); } }),
+    });
+    await joiner.join({ host: '10.0.0.5', nickname: 'Pat', wants: ['player'] });
+    await tick(net);
+    return { net, host, joiner, attempts: () => attempts };
+  }
+
+  it('ended: the device sees the end, is let go, and does not try to reach the room again', async () => {
+    const { net, host, joiner, attempts } = await joined();
+    try {
+      expect(attempts()).toBe(1);
+      await host.endHostedSession();
+      await tick(net);
+      expect(peerOf(joiner)!.view!.ended).toBe(true);
+      expect(peerOf(joiner)!.status).toBe('disconnected');
+      await new Promise(r => setTimeout(r, 1200));   // longer than the first retry delay
+      expect(attempts()).toBe(1);
+    } finally {
+      await joiner.leave();
+    }
+  });
+
+  it('stopped to resume later: the device is let go and keeps trying, so it is back when the room is', async () => {
+    const { net, host, joiner, attempts } = await joined();
+    try {
+      await host.leave();
+      await tick(net);
+      expect(peerOf(joiner)!.status).not.toBe('connected');
+      await new Promise(r => setTimeout(r, 1200));
+      expect(attempts()).toBe(2);
+    } finally {
+      await joiner.leave();
+    }
   });
 });
 
