@@ -4,7 +4,9 @@ One entry per build that testers can install. To see which build you have, open 
 
 ## 0.2.9 alpha
 
-Released 30 November 2026. [Download it from GitHub Releases](https://github.com/nkvanch/Grimoire/releases/tag/v0.2.9-alpha).
+Released 2 December 2026. [Download it from GitHub Releases](https://github.com/nkvanch/Grimoire/releases/tag/v0.2.9-alpha).
+
+APK SHA-256: 9f386d035cbe4023521d821440b3743ab2a92e58efe3534e87ed0056b7ddfb5b
 
 Same signing key as 0.2.8, so it installs over 0.2.0 to 0.2.8 as a normal update and keeps your characters.
 
