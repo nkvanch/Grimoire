@@ -286,6 +286,37 @@ describe('a room that ends or stops lets its devices go (2026-12-02)', () => {
   });
 });
 
+describe('a device that is connected again stops showing the failure from before (2026-12-03)', () => {
+  // found on a phone: after a co-host took the room over, its hosting screen still read "The room did not answer."
+  it('a failed reconnect shows why, and the next one that gets in clears it', async () => {
+    const net = new InMemoryNetwork();
+    const host = new SessionHost({ sessionId: 's', dmPolicy: 'auto-first' });   // not a runtime: the screen state is the joiner's alone
+    await host.start(net.server());
+    let fail = false;
+    const joiner = new SessionRuntime({
+      ...deps(net, new InMemoryKv()),
+      newId: (() => { let k = 0; return () => `joiner${++k}`; })(),
+      remoteClient: () => ({ connect: () => (fail ? Promise.reject(new Error('No answer from 10.0.0.5:7743.')) : net.client('device').connect()) }),
+    });
+    try {
+      await joiner.join({ host: '10.0.0.5', nickname: 'Pat', wants: ['player'] });
+      await tick(net);
+      fail = true;
+      joiner.currentPeer!.disconnect();
+      await joiner.reconnect();
+      await tick(net);
+      expect(useSessionRuntime.getState().error).toBe('No answer from 10.0.0.5:7743.');
+      fail = false;
+      await joiner.reconnect();
+      await tick(net);
+      expect(useSessionRuntime.getState().status).toBe('connected');
+      expect(useSessionRuntime.getState().error).toBeNull();
+    } finally {
+      await joiner.leave();
+    }
+  });
+});
+
 describe('"Only let in protected devices" (PHONE_APP_TODO 1)', () => {
   it('reaches the sealed transport as its required mode; left off, devices that do not seal are let in', async () => {
     for (const onlyProtected of [true, false]) {

@@ -38,3 +38,17 @@ it('closes every connection it accepted, and only those still open', async () =>
   expect(a.destroyed).toBe(true);
   expect(b.destroyed).toBe(false);
 });
+
+it("turns the phone's failed listen (a plain string from the socket library) into an error that carries its message", async () => {
+  let fail: (e: string) => void = () => undefined;
+  jest.spyOn(TcpSocket, 'createServer').mockImplementation((() => ({
+    listen: () => fail('bind failed: EADDRINUSE (Address already in use)'),
+    on: (event: string, cb: (e: string) => void) => {
+      if (event === 'error') fail = cb;
+    },
+    close: () => undefined,
+  })) as unknown as typeof TcpSocket.createServer);
+  const listening = new LanServerTransport(7743).listen(() => undefined);
+  await expect(listening).rejects.toBeInstanceOf(Error);
+  await expect(listening).rejects.toThrow('EADDRINUSE (Address already in use)');
+});

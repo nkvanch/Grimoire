@@ -554,7 +554,8 @@ export class SessionRuntime {
         mode, capabilities: peer.capabilities, status: peer.status, view: peer.view,
         participantId: peer.participantId, version: s.version + 1, sealed: peer.sealed,
         unprotected: this.host?.unprotectedCount() ?? 0,
-        error: peer.lastError ?? s.error,
+        // connected again (or the room taken over): a failure from an earlier try is over, only the room's own message stays
+        error: peer.lastError ?? (peer.status === 'connected' ? null : s.error),
       }));
       this.bridgeEffects(peer);
       this.announceCharacter(peer);

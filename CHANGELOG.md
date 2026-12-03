@@ -2,6 +2,17 @@
 
 One entry per build that testers can install. To see which build you have, open Android Settings, Apps, Grimoire.
 
+## 0.2.11 alpha
+
+Released 3 December 2026. [Download it from GitHub Releases](https://github.com/nkvanch/Grimoire/releases/tag/v0.2.11-alpha).
+
+Same signing key as 0.2.10, so it installs over 0.2.0 to 0.2.10 as a normal update and keeps your characters.
+
+### Fixed
+
+- When a host stops hosting, a co-host now takes the room over in about 20 seconds. It could take about two minutes, because the device kept waiting on a host that did not answer.
+- A device that cannot reconnect to a room now shows a message, where it showed nothing, and the message goes away once it is connected again. When the room does not answer, it says "No answer from" the address and what to check.
+
 ## 0.2.10 alpha
 
 Released 3 December 2026. [Download it from GitHub Releases](https://github.com/nkvanch/Grimoire/releases/tag/v0.2.10-alpha).

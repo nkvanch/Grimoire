@@ -11,12 +11,18 @@ import { SocketConnection } from './socketConnection';
 
 /** 7742 was the removed campaign sync's port; an older app version on the same network may still listen there. */
 export const SESSION_PORT = 7743;
+/** A connect to a host that does not answer gives up after this, not the phone's ~2 minutes: a stuck connect holds one of the
+ *  socket library's 2 threads, and a co-host's takeover waits for it (found on a phone, 2026-12-03). The desktop bridge ignores it. */
+export const CONNECT_TIMEOUT_MS = 5000;
 
 function nativeReady(): boolean {
   return tcpAvailable();
 }
 
-const NO_NATIVE = 'The networking module isn’t available in this build.';
+/** The phone's socket library passes a native failure as a plain string (its types say Error); the desktop bridge passes an Error. */
+const asError = (err: Error | string): Error => (typeof err === 'string' ? new Error(err) : err);
+
+const NO_NATIVE ='The networking module isn’t available in this build.';
 
 /** Whether this build can listen for others (host a room, or take one over). */
 export const canListen = (): boolean => nativeReady();
@@ -38,7 +44,7 @@ export class LanServerTransport implements ServerTransport {
       });
       if (!server) { reject(new Error('Could not start the session server (network module not ready).')); return; }
       this.server = server;
-      server.on('error', (err: Error) => reject(err));
+      server.on('error', (err: Error | string) => reject(asError(err)));
       server.listen({ port: this.port, host: '0.0.0.0' }, () => resolve());
     });
   }
@@ -59,13 +65,17 @@ export class LanClientTransport implements ClientTransport {
     return new Promise((resolve, reject) => {
       if (!nativeReady()) { reject(new Error(NO_NATIVE)); return; }
       let settled = false;
-      const socket = TcpSocket.createConnection({ host: this.host, port: this.port }, () => {
+      const socket = TcpSocket.createConnection({ host: this.host, port: this.port, connectTimeout: CONNECT_TIMEOUT_MS }, () => {
         settled = true;
         resolve(new SocketConnection(socket));
       });
       if (!socket) { reject(new Error('Network module not ready yet.')); return; }
-      socket.on('error', (err: Error) => {
-        if (!settled) { settled = true; reject(err); }
+      socket.on('error', (err: Error | string) => {
+        if (settled) return;
+        settled = true;
+        const e = asError(err);
+        // Android's SocketTimeoutException reads "failed to connect to /ip (port n) from ... after 5000ms"
+        reject(/ after \d+ms$/.test(e.message) ? new Error(`No answer from ${this.host}:${this.port}. Check the address and that you are on the same network.`) : e);
       });
     });
   }
