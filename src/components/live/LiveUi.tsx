@@ -103,6 +103,9 @@ export const TRUSTED_NETWORK_NOTICE =
   'Live play is for networks you trust. Anyone on this network can find a room, see who is in it and ask to join. ' +
   'A connection is protected only when both devices support it; the session card says whether yours is, and the host sees how many are not.';
 
+/** A guest's view once the host ended the room: nothing is left to reconnect to. */
+export const SESSION_ENDED_NOTICE = 'The host ended this session. Leave it to join or host another.';
+
 export function TrustedNetworkNotice() {
   return <Card tone="warn" testID="live-trusted-network"><Muted>{TRUSTED_NETWORK_NOTICE}</Muted></Card>;
 }

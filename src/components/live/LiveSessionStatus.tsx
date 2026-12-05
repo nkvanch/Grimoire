@@ -12,10 +12,10 @@ import { View, Text } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSessionRuntime } from '../../session/runtime';
 import { getSessionRuntime } from '../../store/sessionRuntime';
-import { destinationsFor, DESTINATION_PATH, DESTINATION_LABEL } from '../../session/routing';
+import { destinationsFor, destinationPath, liveCharacterId, DESTINATION_LABEL } from '../../session/routing';
 import { PublicParticipant } from '../../session/types';
 import { encodeRoomCode } from '../../session/discovery';
-import { Section, Card, Btn, Row, Badge, Muted, Body, TrustedNetworkNotice } from './LiveUi';
+import { Section, Card, Btn, Row, Badge, Muted, Body, TrustedNetworkNotice, SESSION_ENDED_NOTICE } from './LiveUi';
 import { RoomCodeCard } from './RoomCodeCard';
 import { Colors, FontSize, FontWeight } from '../../theme';
 import { reportFailure } from '../../utils/alert';
@@ -51,6 +51,10 @@ export function LiveSessionStatus({ onOpenPrepare }: { onOpenPrepare?: () => voi
   const activeEncounter = Object.values(rt.view?.encounters ?? {}).find(e => e.active);
   const myCharacter = rt.participantId ? rt.view?.characters[rt.participantId]?.summary.name : undefined;
   const joinedCode = !isHost ? codeFromAddress(rt.address) : null;
+  const ended = !!rt.view?.ended;
+  // While the room's key-change question is open, the view in memory is the SAVED room's, maybe another room at this
+  // address: show the warning and its buttons, not that room's people or character (2026-12-05, log step 190).
+  const keyQuestion = rt.keyChange;
 
   async function endOrLeave(): Promise<void> {
     if (isHost) await getSessionRuntime().endHostedSession();
@@ -61,8 +65,9 @@ export function LiveSessionStatus({ onOpenPrepare }: { onOpenPrepare?: () => voi
     <>
       <Card testID="live-status">
         <Row wrap>
-          {rt.capabilities.map(c => <Badge key={c} label={c} tone="good" />)}
+          {!keyQuestion && rt.capabilities.map(c => <Badge key={c} label={c} tone="good" />)}
           <Badge label={rt.status} tone={rt.status === 'connected' ? 'good' : 'warn'} />
+          {ended && <Badge label="session ended" tone="bad" />}
         </Row>
 
         {isHost && (
@@ -74,33 +79,35 @@ export function LiveSessionStatus({ onOpenPrepare }: { onOpenPrepare?: () => voi
         {isHost && rt.unprotected > 0 && <Muted>{rt.unprotected === 1 ? '1 device in this room is' : `${rt.unprotected} devices in this room are`} not protected: its connection is plain, so anyone on the network can read it.</Muted>}
 
         {!!joinedCode && <Text style={{ color: Colors.gold, fontSize: FontSize.lg, fontWeight: FontWeight.bold, letterSpacing: 4 }}>Room: {joinedCode}</Text>}
-        {!isHost && !!rt.address && <Muted>Connected to {rt.address}</Muted>}
+        {!isHost && !!rt.address && rt.status === 'connected' && <Muted>Connected to {rt.address}</Muted>}
+        {!isHost && ended && <Muted>{SESSION_ENDED_NOTICE}</Muted>}
         {!isHost && rt.status === 'connected' && <Muted>{rt.sealed ? 'Protected connection: no one on the network can read or change it.' : 'Connection not protected: this room does not support protection.'}</Muted>}
-        {!isHost && host && <Muted>Host: {host.nickname}{host.connected ? '' : ' (disconnected)'}</Muted>}
+        {/* connected to the room means the host is there: the desktop host does not mark itself connected */}
+        {!isHost && !keyQuestion && host && <Muted>Host: {host.nickname}{host.connected || rt.status === 'connected' ? '' : ' (disconnected)'}</Muted>}
 
-        {participants.length > 0 && (
+        {!keyQuestion && participants.length > 0 && (
           <Muted>
             {participants.length} participant{participants.length === 1 ? '' : 's'} — {participants.map(p => `${p.nickname} (${rolesOf(p)})`).join(', ')}
           </Muted>
         )}
-        {isDm && !!rt.view?.campaign && <Muted>Campaign attached: {rt.view.campaign.name}</Muted>}
-        {(isDm || isHost) && activeEncounter && <Muted>Active encounter: {activeEncounter.name}</Muted>}
-        {isPlayerOnly && !!myCharacter && <Muted>Playing: {myCharacter}</Muted>}
+        {!keyQuestion && isDm && !!rt.view?.campaign && <Muted>Campaign attached: {rt.view.campaign.name}</Muted>}
+        {!keyQuestion && (isDm || isHost) && activeEncounter && <Muted>Active encounter: {activeEncounter.name}</Muted>}
+        {!keyQuestion && isPlayerOnly && !!myCharacter && <Muted>Playing: {myCharacter}</Muted>}
 
         {!!rt.error && <Muted>{rt.error}</Muted>}
-        <Muted>Session revision {rt.view?.revision ?? 0}</Muted>
+        {!keyQuestion && <Muted>Session revision {rt.view?.revision ?? 0}</Muted>}
       </Card>
 
       <TrustedNetworkNotice />
 
-      {dests.length === 0 && (
+      {!keyQuestion && dests.length === 0 && (
         <Card tone="warn"><Body bold>Waiting for the Host to assign you a role.</Body>
           <Muted>You asked for DM. The Host approves DM access from their Host screen.</Muted></Card>
       )}
 
       <Section title="Open">
-        {dests.map(d => (
-          <Btn key={d} label={`Open ${DESTINATION_LABEL[d]} View`} onPress={() => router.push(DESTINATION_PATH[d])} testID={`live-open-${d}`} />
+        {!keyQuestion && dests.map(d => (
+          <Btn key={d} label={`Open ${DESTINATION_LABEL[d]} View`} onPress={() => router.push(destinationPath(d, liveCharacterId(rt.view, rt.participantId)))} testID={`live-open-${d}`} />
         ))}
         <Btn label="DM preparation (offline)" kind="ghost" onPress={() => (onOpenPrepare ? onOpenPrepare() : router.push('/live/prepare'))} testID="live-open-prepare" />
       </Section>
@@ -108,7 +115,7 @@ export function LiveSessionStatus({ onOpenPrepare }: { onOpenPrepare?: () => voi
       {rt.keyChange && (
         <Btn label="Trust this room anyway" kind="danger" onPress={() => { void getSessionRuntime().trustRoomKey(); }} testID="live-trust-room" />
       )}
-      {rt.status === 'disconnected' && rt.mode === 'joined' && !rt.keyChange && (
+      {rt.status === 'disconnected' && rt.mode === 'joined' && !rt.keyChange && !ended && (
         <Btn label="Reconnect" kind="ghost" onPress={() => { void getSessionRuntime().reconnect(); }} testID="live-reconnect" />
       )}
       <View style={{ marginTop: 5 }}>

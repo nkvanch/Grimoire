@@ -179,10 +179,22 @@ const TcpSocket = {
     if (!bridge) return null;
     ensureSubscribed(bridge);
     const socket = new Socket(bridge, null);
+    // like the phone library's connectTimeout: the bridge has none, so a host that does not answer would hold the join for the OS's own wait
+    const timeoutMs = typeof options.connectTimeout === 'number' ? options.connectTimeout : 0;
+    let timedOut = false;
+    const timer = timeoutMs > 0 ? setTimeout(() => {
+      timedOut = true;
+      socket._error(Object.assign(new Error(`connect ETIMEDOUT ${options.host}:${options.port}`), { code: 'ETIMEDOUT' }));
+      socket._closed();
+    }, timeoutMs) : null;
     bridge.tcp.connect(options.host, options.port).then(({ socketId }) => {
+      if (timer) clearTimeout(timer);
+      if (timedOut) { bridge.tcp.destroy(socketId); return; }
       socket._attach(socketId);
       callback?.();
     }, err => {
+      if (timer) clearTimeout(timer);
+      if (timedOut) return;
       socket._error(toError(err));
       socket._closed();
     });

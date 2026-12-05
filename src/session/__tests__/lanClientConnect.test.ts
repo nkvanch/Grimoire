@@ -33,12 +33,49 @@ it('asks the socket library to give up connecting after a few seconds, and says 
 });
 
 it("turns the phone's other connect failures into errors that carry their message", async () => {
-  const failed = connectFailing('failed to connect to /192.168.1.20 (port 7743): connect failed: ECONNREFUSED (Connection refused)');
+  const failed = connectFailing('failed to connect to /192.168.1.20 (port 7743): connect failed: EPERM (Operation not permitted)');
   await expect(failed.connecting).rejects.toBeInstanceOf(Error);
-  await expect(failed.connecting).rejects.toThrow('ECONNREFUSED (Connection refused)');
+  await expect(failed.connecting).rejects.toThrow('EPERM (Operation not permitted)');
 });
 
-it("passes the desktop bridge's errors on as they are", async () => {
-  const refused = Object.assign(new Error('connect ECONNREFUSED 192.168.1.20:7743'), { code: 'ECONNREFUSED' });
-  await expect(connectFailing(refused).connecting).rejects.toBe(refused);
+it("passes the desktop bridge's other errors on as they are", async () => {
+  const denied = Object.assign(new Error('connect EACCES 192.168.1.20:7743'), { code: 'EACCES' });
+  await expect(connectFailing(denied).connecting).rejects.toBe(denied);
+});
+
+// 2026-12-04: a join to a device with no room open showed the raw "isConnected failed: ECONNREFUSED (Connection refused)".
+describe('says plainly why a join failed', () => {
+  const refused = /^192\.168\.1\.20:7743 answered, but no room is open there\. Check the address and that the host has started the room\.$/;
+  const unreachable = /^Cannot reach 192\.168\.1\.20:7743\. Check that this device is on the same network as the host\.$/;
+
+  it('a device with no room open, on the phone', async () => {
+    const { connecting } = connectFailing(
+      'failed to connect to /192.168.1.20 (port 7743) from /192.168.1.31 (port 41487) after 5000ms: isConnected failed: ECONNREFUSED (Connection refused)',
+    );
+    await expect(connecting).rejects.toThrow(refused);
+    await expect(connecting).rejects.toMatchObject({ code: 'ECONNREFUSED' });
+  });
+
+  it('a device with no room open, on the desktop', async () => {
+    const { connecting } = connectFailing(Object.assign(new Error('connect ECONNREFUSED 192.168.1.20:7743'), { code: 'ECONNREFUSED' }));
+    await expect(connecting).rejects.toThrow(refused);
+    await expect(connecting).rejects.toMatchObject({ code: 'ECONNREFUSED' });
+  });
+
+  it('a network this device cannot reach', async () => {
+    await expect(
+      connectFailing(
+        'failed to connect to /192.168.1.20 (port 7743) from /:: (port 0): connect failed: ENETUNREACH (Network is unreachable)',
+      ).connecting,
+    ).rejects.toThrow(unreachable);
+    await expect(
+      connectFailing(Object.assign(new Error('connect EHOSTUNREACH 192.168.1.20:7743'), { code: 'EHOSTUNREACH' })).connecting,
+    ).rejects.toThrow(unreachable);
+  });
+
+  it('a desktop connect that timed out', async () => {
+    await expect(
+      connectFailing(Object.assign(new Error('connect ETIMEDOUT 192.168.1.20:7743'), { code: 'ETIMEDOUT' })).connecting,
+    ).rejects.toThrow('No answer from 192.168.1.20:7743. Check the address and that you are on the same network.');
+  });
 });

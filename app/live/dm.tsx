@@ -20,7 +20,7 @@ import { addNote, describeDuration, describeEffectComponent, describeNoteCategor
 import { describeChanges, describeRewardKind, describeSessionLogKind } from '../../src/session/roles';
 import { RewardKind, SessionLogKind } from '../../src/session/types';
 import { hiddenCheckFromVitals, hiddenCheckLine, PassiveKind } from '../../src/session/liveAwareness';
-import { LiveScreen, Section, Card, Btn, Chip, Field, Row, Badge, Muted, Body, NotCapable } from '../../src/components/live/LiveUi';
+import { LiveScreen, Section, Card, Btn, Chip, Field, Row, Badge, Muted, Body, NotCapable, SESSION_ENDED_NOTICE } from '../../src/components/live/LiveUi';
 import { RoomCodeCard } from '../../src/components/live/RoomCodeCard';
 import { codeFromAddress } from '../../src/components/live/LiveSessionStatus';
 import { Alert } from '../../src/utils/alert';
@@ -150,8 +150,9 @@ export default function DmLiveScreen() {
           {alertCount > 0 && <Badge label={`${alertCount} need${alertCount === 1 ? 's' : ''} attention`} tone="warn" />}
           {activeEncounter && <Badge label={`⚔ ${activeEncounter.name}`} tone="good" />}
         </Row>
-        {offline && <Muted>You are disconnected. Your preparation is safe on this device; reconnect to keep playing.</Muted>}
-        {offline && rt.mode === 'joined' && <Btn small label="Reconnect" kind="ghost" onPress={() => { void runtime.reconnect(); }} testID="dm-reconnect" />}
+        {view?.ended && !isHost && <Muted>{SESSION_ENDED_NOTICE}</Muted>}
+        {offline && !view?.ended && <Muted>You are disconnected. Your preparation is safe on this device; reconnect to keep playing.</Muted>}
+        {offline && rt.mode === 'joined' && !view?.ended && <Btn small label="Reconnect" kind="ghost" onPress={() => { void runtime.reconnect(); }} testID="dm-reconnect" />}
         <Muted>Players: {players.map(p => `${p.nickname}${p.connected ? '' : ' (offline)'}`).join(', ') || 'none yet'}</Muted>
         {!isHost && !!hostParticipant && <Muted>Host: {hostParticipant.nickname}{hostParticipant.connected ? '' : ' (disconnected)'}</Muted>}
         {!!rt.roomCode && <RoomCodeCard code={rt.roomCode} />}
@@ -292,7 +293,7 @@ export default function DmLiveScreen() {
             })()}
           </Section>
 
-          <Section title="Preview as Player" hint="DM_SCREEN_SPEC.md item 17 — not impersonation or a control, just showing exactly what this Player's device currently has: their own authorized projection, recomputed locally from the same canonical state the DM already sees.">
+          <Section title="Preview as Player" hint="Shows exactly what this player's device has right now: their own view of the table, worked out from the same state you see. You cannot act as them from here.">
             <Row wrap>
               {players.map(p => (
                 <Chip key={p.id} label={p.nickname} active={previewAs === p.id} onPress={() => setPreviewAs(previewAs === p.id ? null : p.id)} testID={`dm-preview-${p.nickname}`} />

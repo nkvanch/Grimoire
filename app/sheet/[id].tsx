@@ -44,6 +44,7 @@ import { SheetModals } from '../../src/components/sheet/screen/SheetModals';
 import { SheetHeader } from '../../src/components/sheet/screen/SheetHeader';
 import { SheetTabContent } from '../../src/components/sheet/screen/SheetTabContent';
 import { CampaignPolicyNote } from '../../src/components/CampaignPolicyNote';
+import { LiveSheetBar } from '../../src/components/live/LiveSheetBar';
 
 export default function CharacterSheetScreen() {
   const { isWide } = useLayout();
@@ -473,6 +474,7 @@ export default function CharacterSheetScreen() {
         </View>
       )}
       <CampaignPolicyNote entity={entity} />
+      <LiveSheetBar characterId={entity.id} />
 
       {/* Tab Content — wrapped in its own ErrorBoundary (architecture review
           C8, defense in depth): a structurally malformed character (e.g.

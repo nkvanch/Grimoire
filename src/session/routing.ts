@@ -3,7 +3,7 @@
 // Screen routing derives from ACTUAL capabilities, never from "who created the
 // room". Pure so it can be unit-tested and reused by the hub and deep links.
 // ============================================================================
-import { Capability } from './types';
+import { Capability, ParticipantId, ViewState } from './types';
 
 export type LiveDestination = 'host' | 'dm' | 'player';
 
@@ -32,6 +32,17 @@ export function destinationsFor(caps: readonly Capability[]): LiveDestination[] 
 export function primaryDestination(caps: readonly Capability[]): LiveDestination | null {
   const d = destinationsFor(caps);
   return d.length === 1 ? d[0] : null;
+}
+
+/** The character this device plays in the room, from its hello (participants) or its report (characters). */
+export function liveCharacterId(view: ViewState | null | undefined, me: ParticipantId | null | undefined): string | null {
+  if (!view || !me) return null;
+  return view.participants[me]?.characterId ?? view.characters[me]?.characterId ?? null;
+}
+
+/** Where a live role opens: a player with a character plays from that character's own sheet (2026-12-05). */
+export function destinationPath(dest: LiveDestination, characterId: string | null | undefined): string {
+  return dest === 'player' && characterId ? `/sheet/${characterId}` : DESTINATION_PATH[dest];
 }
 
 export function capabilityLabel(caps: readonly Capability[]): string {

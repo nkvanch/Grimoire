@@ -12,7 +12,7 @@ import { SocketConnection } from './socketConnection';
 /** 7742 was the removed campaign sync's port; an older app version on the same network may still listen there. */
 export const SESSION_PORT = 7743;
 /** A connect to a host that does not answer gives up after this, not the phone's ~2 minutes: a stuck connect holds one of the
- *  socket library's 2 threads, and a co-host's takeover waits for it (found on a phone, 2026-12-03). The desktop bridge ignores it. */
+ *  socket library's 2 threads, and a co-host's takeover waits for it (found on a phone, 2026-12-03). */
 export const CONNECT_TIMEOUT_MS = 5000;
 
 function nativeReady(): boolean {
@@ -21,6 +21,20 @@ function nativeReady(): boolean {
 
 /** The phone's socket library passes a native failure as a plain string (its types say Error); the desktop bridge passes an Error. */
 const asError = (err: Error | string): Error => (typeof err === 'string' ? new Error(err) : err);
+
+/** Plain words for the ways a join fails most; the code stays on the error. Android's connect timeout reads "... after 5000ms",
+ *  its refusal "... after 5000ms: isConnected failed: ECONNREFUSED (Connection refused)"; the desktop's read "connect ECONNREFUSED ip:port". */
+function plainConnectError(e: Error & { code?: unknown }, at: string): Error {
+  const what = `${typeof e.code === 'string' ? e.code : ''} ${e.message}`;
+  const plain =
+    /ETIMEDOUT| after \d+ms$/.test(what) ? `No answer from ${at}. Check the address and that you are on the same network.` :
+    /ECONNREFUSED/.test(what) ? `${at} answered, but no room is open there. Check the address and that the host has started the room.` :
+    /EHOSTUNREACH|ENETUNREACH/.test(what) ? `Cannot reach ${at}. Check that this device is on the same network as the host.` :
+    null;
+  if (!plain) return e;
+  const code = /E[A-Z]+/.exec(what)?.[0];
+  return Object.assign(new Error(plain), code ? { code } : {});
+}
 
 const NO_NATIVE ='The networking module isn’t available in this build.';
 
@@ -73,9 +87,7 @@ export class LanClientTransport implements ClientTransport {
       socket.on('error', (err: Error | string) => {
         if (settled) return;
         settled = true;
-        const e = asError(err);
-        // Android's SocketTimeoutException reads "failed to connect to /ip (port n) from ... after 5000ms"
-        reject(/ after \d+ms$/.test(e.message) ? new Error(`No answer from ${this.host}:${this.port}. Check the address and that you are on the same network.`) : e);
+        reject(plainConnectError(asError(err), `${this.host}:${this.port}`));
       });
     });
   }

@@ -1,13 +1,14 @@
 // app/live/player.tsx
-// PLAYER view of a live session: your character, DM change requests (accept / modify / reject),
-// the effects you are subject to, and the table's public state. Requires the player capability.
+// The TABLE screen of a live session (the player's own sheet carries a live bar that opens it): DM change requests
+// (accept / modify / reject), the effects you are subject to, and the table's public state. Requires the player capability.
 import { useState } from 'react';
 import { useSessionRuntime } from '../../src/session/runtime';
 import { getSessionRuntime } from '../../src/store/sessionRuntime';
 import { describeChanges, describeRewardKind, describeSessionLogKind, formatContentId } from '../../src/session/roles';
-import { describeEffectComponent, parseSignedInt } from '../../src/session/prepEdit';
-import { ChangeRequest, CharacterChange, PublicPersona } from '../../src/session/types';
-import { LiveScreen, Section, Card, Btn, Field, Row, Badge, Muted, Body, NotCapable } from '../../src/components/live/LiveUi';
+import { describeEffectComponent } from '../../src/session/prepEdit';
+import { PublicPersona } from '../../src/session/types';
+import { LiveScreen, Section, Card, Btn, Field, Row, Badge, Muted, Body, NotCapable, SESSION_ENDED_NOTICE } from '../../src/components/live/LiveUi';
+import { RequestCard } from '../../src/components/live/RequestCard';
 import { Alert } from '../../src/utils/alert';
 
 function parsePositiveInt(s: string): number | null {
@@ -63,56 +64,10 @@ function RewardModifyEditor({ onSubmit, onCancel }: { onSubmit: (note: string) =
   );
 }
 
-// temp_hp carries `amount` (never negative, 5e doesn't stack it); the numeric kinds carry `delta`;
-// condition/concentration/stabilize carry neither — they're not editable here, just accepted or
-// rejected as the DM proposed them (see isNumericChange below).
-type NumericChange = Extract<CharacterChange, { kind: 'exhaustion' | 'max_hp' | 'ability' | 'hp' | 'temp_hp' }>;
-function isNumericChange(c: CharacterChange): c is NumericChange {
-  return c.kind === 'exhaustion' || c.kind === 'max_hp' || c.kind === 'ability' || c.kind === 'hp' || c.kind === 'temp_hp';
-}
-function amountOf(c: CharacterChange): number { return isNumericChange(c) ? (c.kind === 'temp_hp' ? c.amount : c.delta) : 0; }
-function withAmount(c: CharacterChange, n: number): CharacterChange {
-  if (!isNumericChange(c)) return c;
-  return c.kind === 'temp_hp' ? { ...c, amount: n } : { ...c, delta: n };
-}
-
-/** Re-uses the DM's change kinds but lets the player edit each amount. */
-function ModifyEditor({ request, onSubmit, onCancel }: {
-  request: ChangeRequest; onSubmit: (changes: CharacterChange[]) => void; onCancel: () => void;
-}) {
-  const [amounts, setAmounts] = useState<string[]>(request.original.map(c => String(amountOf(c))));
-  const parsed = amounts.map(parseSignedInt);
-  const valid = parsed.every((n, i) => {
-    const c = request.original[i];
-    if (!isNumericChange(c)) return true;
-    return n !== null && (c.kind === 'temp_hp' ? n >= 0 : n !== 0);
-  });
-  return (
-    <Card testID="player-modify-editor">
-      <Muted>Change the amounts, then accept your version. The DM sees both.</Muted>
-      {request.original.map((c, i) => (
-        isNumericChange(c) ? (
-          <Field key={i} label={describeChanges([withAmount(c, 0)]).replace(/ [+-]?0$/, '')} value={amounts[i]}
-            onChangeText={t => setAmounts(a => a.map((x, j) => j === i ? t : x))}
-            keyboardType="numbers-and-punctuation" testID={`player-modify-amount-${i}`} />
-        ) : (
-          <Body key={i}>{describeChanges([c])}</Body>
-        )
-      ))}
-      <Row>
-        <Btn small label="Accept my version" disabled={!valid} testID="player-modify-submit"
-          onPress={() => onSubmit(request.original.map((c, i) => withAmount(c, parsed[i] as number)))} />
-        <Btn small kind="ghost" label="Cancel" onPress={onCancel} />
-      </Row>
-    </Card>
-  );
-}
-
 export default function PlayerScreen() {
   const rt = useSessionRuntime();
   const runtime = getSessionRuntime();
   const peer = runtime.currentPeer;
-  const [modifying, setModifying] = useState<string | null>(null);
   const [modifyingReward, setModifyingReward] = useState<string | null>(null);
   const [editingPersona, setEditingPersona] = useState(false);
   const [suggestOpen, setSuggestOpen] = useState(false);
@@ -121,7 +76,7 @@ export default function PlayerScreen() {
   const [suggestNote, setSuggestNote] = useState('');
 
   if (!rt.capabilities.includes('player') || !peer) {
-    return <LiveScreen title="Player"><NotCapable needs="a Player" /></LiveScreen>;
+    return <LiveScreen title="Table"><NotCapable needs="a Player" /></LiveScreen>;
   }
 
   const view = rt.view;
@@ -143,7 +98,7 @@ export default function PlayerScreen() {
   const send = (fn: () => unknown) => { try { fn(); } catch (e) { Alert.alert('Not sent', (e as Error).message); } };
 
   return (
-    <LiveScreen title="Player" subtitle={character ? character.summary.name : 'No character reported yet'}>
+    <LiveScreen title="Table" subtitle={character ? character.summary.name : 'No character reported yet'}>
       <Card testID="player-status">
         <Row wrap>
           <Badge label={rt.status} tone={offline ? 'warn' : 'good'} />
@@ -152,8 +107,9 @@ export default function PlayerScreen() {
         </Row>
         {character && <Body bold>HP {character.summary.hp}/{character.summary.maxHp} · AC {character.summary.ac}</Body>}
         {view?.campaign && <Muted>Campaign: {view.campaign.name}</Muted>}
-        {offline && <Muted>You are offline. Your sheet still works; changes sync when you reconnect.</Muted>}
-        {offline && <Btn small kind="ghost" label="Reconnect" onPress={() => { void runtime.reconnect(); }} testID="player-reconnect" />}
+        {view?.ended && <Muted>{SESSION_ENDED_NOTICE}</Muted>}
+        {offline && !view?.ended && <Muted>You are offline. Your sheet still works; changes sync when you reconnect.</Muted>}
+        {offline && !view?.ended && <Btn small kind="ghost" label="Reconnect" onPress={() => { void runtime.reconnect(); }} testID="player-reconnect" />}
       </Card>
 
       <Section title="Public Persona" hint="Show the rest of the table a different name, HP, max HP and AC than your real sheet. The DM always sees your real numbers alongside this.">
@@ -235,27 +191,9 @@ export default function PlayerScreen() {
 
       <Section title={`DM requests (${pending.length})`} hint="Your character stays yours. Nothing changes until you accept.">
         {pending.length === 0 && <Muted>Nothing waiting for you.</Muted>}
-        {pending.map(r => {
-          const stale = r.staleAgainst !== null;
-          return (
-            <Card key={r.id} tone={stale ? 'warn' : 'default'} testID={`player-request-${r.label}`}>
-              <Body bold>{r.label}</Body>
-              <Body>{describeChanges(r.original)}</Body>
-              {stale && <Muted>Your character changed since the DM sent this. You can still accept it.</Muted>}
-              {modifying === r.id ? (
-                <ModifyEditor request={r} onCancel={() => setModifying(null)}
-                  onSubmit={(changes) => { send(() => peer.respond(r.id, 'modify', { modified: changes, ...(stale ? { acknowledgeStale: true } : {}) })); setModifying(null); }} />
-              ) : (
-                <Row wrap>
-                  <Btn small label={stale ? 'Accept anyway' : 'Accept'} disabled={offline} testID={`player-accept-${r.label}`}
-                    onPress={() => send(() => peer.respond(r.id, 'accept', stale ? { acknowledgeStale: true } : {}))} />
-                  <Btn small kind="ghost" label="Modify" disabled={offline} onPress={() => setModifying(r.id)} testID={`player-modify-${r.label}`} />
-                  <Btn small kind="danger" label="Reject" disabled={offline} onPress={() => send(() => peer.respond(r.id, 'reject'))} testID={`player-reject-${r.label}`} />
-                </Row>
-              )}
-            </Card>
-          );
-        })}
+        {pending.map(r => (
+          <RequestCard key={r.id} request={r} offline={offline} onRespond={(decision, answer) => send(() => peer.respond(r.id, decision, answer))} />
+        ))}
       </Section>
 
       <Section title={`Rewards (${pendingRewards.length} pending)`} hint="The DM proposed these. Nothing changes until you respond.">

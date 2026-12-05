@@ -81,7 +81,7 @@ export default function CampaignsScreen() {
 
       <CreateModal visible={createOpen} onClose={() => setCreateOpen(false)} />
       <OpenCampaignModal visible={openExistingOpen} onClose={() => setOpenExistingOpen(false)} />
-      <LiveJoinModal visible={joinLiveOpen} onClose={() => setJoinLiveOpen(false)} nickname={nickname} />
+      <LiveJoinModal visible={joinLiveOpen} onClose={() => setJoinLiveOpen(false)} nickname={nickname} onJoined={() => router.push('/live?open=1')} />
     </View>
   );
 }

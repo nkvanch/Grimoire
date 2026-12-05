@@ -89,13 +89,15 @@ export type StoredIdentity = {
  * (JOIN_SESSION_FLOW_SPEC.md: "Previous participant found... Reconnect"). The room code only
  * tells the app which room; this is what tells it who the device already is there. Returns null
  * if this device never joined that exact address, or has no view yet to recover an identity from
- * (e.g. it joined but disconnected before ever receiving a welcome).
+ * (e.g. it joined but disconnected before ever receiving a welcome). With a sessionId (the room check's answer), also null
+ * when the saved room is another room that was at the same address before (2026-12-05).
  */
 export async function loadStoredIdentity(
-  kv: KeyValueStore, participantId: ParticipantId, host: string, port: number,
+  kv: KeyValueStore, participantId: ParticipantId, host: string, port: number, sessionId?: string,
 ): Promise<StoredIdentity | null> {
   const saved = await kv.get<PeerPersisted>(peerStorageKey(participantId, host, port));
   if (!saved || saved.participantId !== participantId || !saved.view) return null;
+  if (sessionId !== undefined && saved.view.sessionId !== sessionId) return null;
   const me = saved.view.participants[participantId];
   if (!me) return null;
   return { nickname: me.nickname, capabilities: me.capabilities, characterId: me.characterId };

@@ -105,6 +105,35 @@ describe('live-session transports over the desktop bridge', () => {
     await expect(new LanClientTransport('127.0.0.1', port).connect()).rejects.toMatchObject({ code: 'ECONNREFUSED' });
   });
 
+  // 2026-12-04: the shim ignored connectTimeout, so a desktop joining a host that does not answer waited on the operating system.
+  it('gives up a connect after connectTimeout, and drops a connection that arrives after that', async () => {
+    const { bridge } = installBridge();
+    let finish!: (r: { socketId: number }) => void;
+    bridge.tcp.connect = () => new Promise(r => { finish = r; });
+    const destroyed: number[] = [];
+    bridge.tcp.destroy = id => { destroyed.push(id); };
+    jest.useFakeTimers();
+    try {
+      const TcpSocket = require('../tcpSocket.web').default;
+      const errors: Error[] = [];
+      let connected = false;
+      const socket = TcpSocket.createConnection({ host: '192.0.2.1', port: 7743, connectTimeout: 5000 }, () => { connected = true; });
+      socket.on('error', (e: Error) => errors.push(e));
+      jest.advanceTimersByTime(4999);
+      expect(errors).toHaveLength(0);
+      jest.advanceTimersByTime(1);
+      expect(errors).toHaveLength(1);
+      expect(errors[0]).toMatchObject({ code: 'ETIMEDOUT', message: 'connect ETIMEDOUT 192.0.2.1:7743' });
+      expect(socket.destroyed).toBe(true);
+      finish({ socketId: 42 });
+      await Promise.resolve();
+      expect(connected).toBe(false);
+      expect(destroyed).toEqual([42]);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it('a host on a port that is taken reports the error', async () => {
     ({ node } = installBridge());
     const taken = net.createServer();

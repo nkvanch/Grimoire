@@ -35,9 +35,9 @@ type HostRole = 'host' | 'host+dm' | 'host+player';
 
 /**
  * The permanent "Live Session" card for the Campaigns page (idle state — no session yet).
- * Host/Join Session open the role-and-connection modals; "Advanced" is a quiet escape hatch to
- * a direct IP connect, so a raw address is available without making it the normal path. The
- * campaign itself is untouched by any of this — see the modals' own doc comments.
+ * Host/Join Session open the role-and-connection modals; a direct IP connect lives in the Join modal's own
+ * "Advanced" (with the room check, role and character). The card's own connect-by-IP was removed on 2026-12-05: it
+ * joined at once as a character-less player with no room check. The campaign itself is untouched by any of this.
  */
 export function LiveSessionCard({ onOpenE2e }: { onOpenE2e?: () => void }) {
   const router = useRouter();
@@ -45,14 +45,6 @@ export function LiveSessionCard({ onOpenE2e }: { onOpenE2e?: () => void }) {
   const [nickname, setNickname] = useState(rt.nickname);
   const [hostOpen, setHostOpen] = useState(false);
   const [joinOpen, setJoinOpen] = useState(false);
-  const [advancedOpen, setAdvancedOpen] = useState(false);
-  const [ip, setIp] = useState('');
-
-  async function connectByIp() {
-    const target = parseAddress(ip);
-    if (!target) { Alert.alert('Address needed', 'Enter the Host address, e.g. 192.168.1.20 (or 192.168.1.20:7743).'); return; }
-    await getSessionRuntime().join({ host: target.host, port: target.port, nickname: nickname.trim() || 'Player', wants: ['player'] });
-  }
 
   return (
     <View style={m.card}>
@@ -67,18 +59,6 @@ export function LiveSessionCard({ onOpenE2e }: { onOpenE2e?: () => void }) {
       <Pressable style={[m.pill, m.pillAlt]} onPress={() => setJoinOpen(true)} testID="live-join-campaign">
         <Text style={[m.pillLabel, m.pillAltLabel]}>Join Session</Text>
       </Pressable>
-
-      <Pressable style={m.advancedToggle} onPress={() => setAdvancedOpen(o => !o)} testID="live-advanced-toggle">
-        <Text style={m.advancedToggleTxt}>Advanced {advancedOpen ? '▴' : '▾'}</Text>
-      </Pressable>
-      {advancedOpen && (
-        <View style={m.advancedBody}>
-          <Field label="Connect by IP" value={ip} onChangeText={setIp} placeholder="192.168.1.20" autoCapitalize="none" testID="live-advanced-ip" />
-          <Pressable style={m.ghostBtn} onPress={() => { void connectByIp().catch(reportFailure('join the session')); }} testID="live-advanced-connect">
-            <Text style={m.ghostBtnTxt}>Connect</Text>
-          </Pressable>
-        </View>
-      )}
 
       {E2E_ENABLED && (
         <Pressable style={m.pillGhost} onPress={() => (onOpenE2e ? onOpenE2e() : router.push('/live/e2e'))} testID="live-open-e2e">
@@ -198,7 +178,9 @@ export function HostModal({ visible, onClose, nickname, initialRole }: { visible
 // the room nothing.
 type JoinStep = 'find' | 'confirm' | 'role';
 
-export function JoinModal({ visible, onClose, nickname }: { visible: boolean; onClose: () => void; nickname: string }) {
+/** `onJoined` runs after a join or a reconnect went through: a caller outside the Live Session screen uses it to open
+ *  that screen, which then opens the role's own view (the player's sheet, the DM screen). */
+export function JoinModal({ visible, onClose, nickname, onJoined }: { visible: boolean; onClose: () => void; nickname: string; onJoined?: () => void }) {
   const rt = useSessionRuntime();
   const characters = useCharacterStore(s => s.characters).filter(c => c.kind === 'character');
   const [code, setCode] = useState('');
@@ -255,7 +237,7 @@ export function JoinModal({ visible, onClose, nickname }: { visible: boolean; on
       if (result.ended) { Alert.alert('Session ended', 'This room has already ended.'); return; }
       // The room code only says which room; a stored identity (if any) says who this device
       // already is there — a purely local lookup, no network round trip of its own.
-      const identity = await getSessionRuntime().findStoredIdentity(candidate.host, candidate.port);
+      const identity = await getSessionRuntime().findStoredIdentity(candidate.host, candidate.port, result.sessionId);
       setPeek(result); setTarget(candidate); setStoredIdentity(identity); setStep('confirm');
     } catch (e) {
       setPeekError((e as Error).message);
@@ -274,6 +256,7 @@ export function JoinModal({ visible, onClose, nickname }: { visible: boolean; on
         ...(adapter && storedIdentity.characterId ? { character: adapter, characterId: storedIdentity.characterId } : {}),
       });
       onClose();
+      onJoined?.();
     } catch (e) {
       Alert.alert('Could not reconnect', (e as Error).message);
     } finally {
@@ -287,11 +270,14 @@ export function JoinModal({ visible, onClose, nickname }: { visible: boolean; on
     if (wants.length === 0) { Alert.alert('Pick a role', 'Join as Player, DM, or both.'); return; }
     if (wantPlayer && !characterId) { Alert.alert('Pick a character', 'Joining as a Player needs a character.'); return; }
     const adapter = wantPlayer ? await adapterFor(characterId) : undefined;   // see note in HostModal
+    // An empty name joins under the character's own name, not a bare "Player".
+    const characterName = wantPlayer ? characters.find(c => c.id === characterId)?.identity.name?.trim() : undefined;
     await getSessionRuntime().join({
-      host: target.host, port: target.port, nickname: nickname.trim() || 'Player', wants,
+      host: target.host, port: target.port, nickname: nickname.trim() || characterName || 'Player', wants,
       ...(adapter && characterId ? { character: adapter, characterId } : {}),
     });
     onClose();
+    onJoined?.();
   }
 
   function targetFromCode(raw: string): { host: string; port: number } | null {

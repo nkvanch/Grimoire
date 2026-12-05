@@ -26,6 +26,11 @@ describe('loadStoredIdentity — real join, real persisted shape', () => {
     // Scoped per address — the same device/kv looking up a DIFFERENT host:port finds nothing,
     // even though it's the same participantId and the same kv store.
     expect(await loadStoredIdentity(kv, 'p_mira', '10.0.0.6', 7743)).toBeNull();
+
+    // Scoped per room too (2026-12-05): a NEW room at the same address is not the room this device was in.
+    const sessionId = peer.view!.sessionId;
+    expect(await loadStoredIdentity(kv, 'p_mira', '10.0.0.5', 7743, sessionId)).toEqual(identity);
+    expect(await loadStoredIdentity(kv, 'p_mira', '10.0.0.5', 7743, 'another-room')).toBeNull();
   });
 });
 

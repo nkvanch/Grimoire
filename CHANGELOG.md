@@ -2,6 +2,28 @@
 
 One entry per build that testers can install. To see which build you have, open Android Settings, Apps, Grimoire.
 
+## 0.2.12 alpha
+
+Released 6 December 2026. [Download it from GitHub Releases](https://github.com/nkvanch/Grimoire/releases/tag/v0.2.12-alpha).
+
+Same signing key as 0.2.11, so it installs over 0.2.0 to 0.2.11 as a normal update and keeps your characters.
+
+### New
+
+- In a live session a player now plays from their own character sheet. Joining opens your sheet with a live bar at the top: the room code, whether you are connected, how many DM requests are waiting, and a link to the table.
+- A DM request now pops up over your sheet. You can accept it, change it, turn it down, or leave it for later, and the bar counts the ones you left.
+
+### Fixed
+
+- When a co-host takes the room over and nobody goes on there with it, it now goes back to the old host as soon as that host can be reached again. Before, the table could end up split into two rooms.
+- A host whose room was taken over now waits a moment before offering to join the new room when nobody is playing there, since the other device usually comes back by itself. After joining a room taken over, it is no longer offered to resume its old room.
+- When the host ends a session, a guest is told so, and is no longer offered a reconnect that cannot work or told that its changes will sync later.
+- A join that fails now says why in plain words: no answer, no room open at that address, or no network. It showed the raw system error.
+- The PC version gives up after 5 seconds when a host does not answer, like the phone, instead of waiting for the system to time out.
+- Changing a damage request now labels the amount "HP change (minus is damage)". It said "Heal".
+- When a room's key has changed, the warning no longer shows the old room underneath it, and "Reconnect as before" is offered only for the same room.
+- A device that joined a room shows its host as connected while it is connected to it.
+
 ## 0.2.11 alpha
 
 Released 3 December 2026. [Download it from GitHub Releases](https://github.com/nkvanch/Grimoire/releases/tag/v0.2.11-alpha).

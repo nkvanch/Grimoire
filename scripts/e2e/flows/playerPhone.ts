@@ -39,8 +39,10 @@ export const playerPhone: Flow = {
 
     step('the phone joins as a PLAYER only, with its character');
     await joinSession(phone, { nick: 'Hero Player', address: '127.0.0.1', player: true, dm: false, character: HERO });
-    await phone.waitFor({ id: 'player-status' }, 25000);
-    check(true, 'a Player-only device is routed to the Player screen');
+    await phone.waitFor({ id: 'live-sheet-bar' }, 25000);
+    check(true, 'a Player-only device is routed to its own character sheet, with the live bar');
+    await phone.tap({ id: 'live-sheet-bar' });
+    await phone.waitFor({ id: 'player-status' }, 10000);
     const me = Object.values(T().state().participants).find(p => p.nickname === 'Hero Player')!.id;
     check(T().state().participants[me].capabilities.join() === 'player', 'the phone holds exactly the player capability');
     await waitUntil(() => dm().view?.characters[me] !== undefined, 'DM sees the phone\'s character report');
@@ -61,10 +63,11 @@ export const playerPhone: Flow = {
     check(cursed.ac === 9, `the secret effect still lowers the REAL sheet AC to 9 (was ${cursed.ac})`);
     check(dm().dmEffects().find(e => e.effectId === curse.effectId)?.displayName === 'Hidden Curse', 'the DM still knows what it is');
 
-    step('DM sends a max-HP request; the phone player MODIFIES it and accepts');
+    step('DM sends a max-HP request; it pops up over the sheet; the phone player MODIFIES it and accepts');
     await toTabs(phone);
     await toLiveHub(phone);
     await phone.tap({ id: 'live-open-player' });
+    await phone.waitFor({ id: 'live-sheet-bar' });
     const r1 = dm().requestChange(me, 'Curse of the Well', [{ kind: 'max_hp', delta: -4 }]);
     await phone.assertPresent({ id: 'player-request-Curse of the Well' });
     await phone.tap({ id: 'player-modify-Curse of the Well' });
@@ -82,6 +85,7 @@ export const playerPhone: Flow = {
     await toTabs(phone);
     await toLiveHub(phone);
     await phone.tap({ id: 'live-open-player' });
+    await phone.tap({ id: 'live-sheet-bar' });
     await phone.assertPresent({ textContains: 'You are offline' }, 40000);
     const r2 = dm().requestChange(me, 'Boon of the Well', [{ kind: 'max_hp', delta: 3 }]);
     T().proxy!.block(false);

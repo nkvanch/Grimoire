@@ -4,6 +4,7 @@
 // hidden fights go to a player's device.
 import { ed25519 } from '@noble/curves/ed25519';
 import { SessionRuntime, RuntimeDeps, useSessionRuntime } from '../runtime';
+import { SessionHost } from '../host';
 import { InMemoryNetwork } from '../memoryTransport';
 import { LoopbackNetwork } from '../loopbackTransport';
 import { InMemoryKv } from '../kv';
@@ -123,6 +124,9 @@ it('the co-host takes the room over, a follower goes on there, and the old host 
   expect(bobPeer.view!.sessionId).toBe(host.currentHost!.debugState().sessionId);
   expect(bobPeer.resultOf(bobsOp)).toMatchObject({ status: 'applied', duplicate: true });
 
+  // the old host's device is back on the network: Ann keeps the room, Bob went on there
+  oldNet.serverListening = true;
+
   // the room taken over lets in only protected connections: it cannot know whether the old room let in others
   const plain = await newNet.client('plain').connect();
   const said: string[] = [];
@@ -147,7 +151,9 @@ it('the co-host takes the room over, a follower goes on there, and the old host 
     await flush(oldNet, newNet);
   }
   expect(useSessionRuntime.getState().takenOver).toMatchObject({ address: ANN, port: 7743, nickname: 'Ann' });
+  expect(ann.currentHost).not.toBeNull();
   await pumped(host.joinTakenOver(), oldNet, newNet);
+  expect(await host.hasResumableHostSession()).toBe(false); // the room it left is not offered to resume
   for (let i = 0; i < 5; i++) {
     jest.advanceTimersByTime(1_000);
     await flush(oldNet, newNet);
@@ -161,4 +167,125 @@ it('the co-host takes the room over, a follower goes on there, and the old host 
   expect(ann.currentHost!.debugState().encounters.e1).toEqual(dmFight);
 
   await Promise.all([host.leave(), ann.leave(), bob.leave()]);
+});
+
+// Seen on the real phone (2026-12-06, log step 193): the co-host took the room over while nobody followed it, the old host came back,
+// and the table had two rooms. A room taken over that nobody went on in gives way: its device goes back to the old host as who it was.
+it('a co-host that took the room over alone steps back down to the old host when it answers again', async () => {
+  const oldNet = new InMemoryNetwork();
+  const newNet = new InMemoryNetwork();
+  const nets = { [OLD]: oldNet, [ANN]: newNet };
+  const host = device('dee', 3, { address: OLD, net: oldNet }, nets, true);
+  const ann = device('ann', 4, { address: ANN, net: newNet }, nets, true);
+
+  await host.startHosting({ nickname: 'Dee', extraCaps: ['dm'], dmPolicy: 'auto-first' });
+  await pumped(ann.join({ host: OLD, nickname: 'Ann', wants: ['player'] }), oldNet);
+  await flush(oldNet);
+  const annId = ann.currentPeer!.participantId;
+  const sessionId = host.currentHost!.debugState().sessionId;
+  expect(ann.currentPeer!.replica).not.toBeNull();
+
+  // nobody reaches the old host for a while: Ann's device takes the room over, alone
+  oldNet.serverListening = false;
+  oldNet.disconnect('ann');
+  await flush(oldNet);
+  for (let i = 0; i < 40; i++) {
+    jest.advanceTimersByTime(1_000);
+    await flush(oldNet, newNet);
+  }
+  expect(ann.currentHost).not.toBeNull();
+  // the old host still reaches Ann's room, but nobody went on there: it is not offered to join it, Ann's device gives way instead
+  expect(useSessionRuntime.getState().takenOver).toBeNull();
+
+  // the old host is reachable again (and its later look at Ann's room, 25 s on, passes too)
+  oldNet.serverListening = true;
+  for (let i = 0; i < 30; i++) {
+    jest.advanceTimersByTime(1_000);
+    await flush(oldNet, newNet);
+  }
+  expect(ann.currentHost).toBeNull();
+  const back = ann.currentPeer!;
+  expect(back.status).toBe('connected');
+  expect(back.participantId).toBe(annId);
+  expect(back.capabilities).toContain('player');
+  expect(back.view!.sessionId).toBe(sessionId);
+  expect(useSessionRuntime.getState().mode).toBe('joined');
+  expect(host.currentHost!.connectedGuests()).toBe(1);
+  expect(host.currentHost!.debugState().participants[annId].connected).toBe(true);
+  expect(await ann.hasResumableHostSession()).toBe(false); // the room it gave up is not offered to resume
+  expect(useSessionRuntime.getState().takenOver).toBeNull(); // Ann came back, so the old host is not offered her room
+
+  await Promise.all([host.leave(), ann.leave()]);
+});
+
+// The session id is no secret (every participant sees it): someone else answering at the old host's address with it, under another
+// room key, must not make the co-host give its room up (security review of 03cf445d).
+it('a co-host alone does not step down to another room answering at the old address with the same session id', async () => {
+  const oldNet = new InMemoryNetwork();
+  const newNet = new InMemoryNetwork();
+  const nets: Record<string, InMemoryNetwork> = { [OLD]: oldNet, [ANN]: newNet };
+  const host = device('dee', 3, { address: OLD, net: oldNet }, nets, true);
+  const ann = device('ann', 4, { address: ANN, net: newNet }, nets, true);
+
+  await host.startHosting({ nickname: 'Dee', extraCaps: ['dm'], dmPolicy: 'auto-first' });
+  await pumped(ann.join({ host: OLD, nickname: 'Ann', wants: ['player'] }), oldNet);
+  await flush(oldNet);
+  const sessionId = host.currentHost!.debugState().sessionId;
+
+  oldNet.serverListening = false;
+  oldNet.disconnect('ann');
+  await flush(oldNet);
+  for (let i = 0; i < 25; i++) {
+    jest.advanceTimersByTime(1_000);
+    await flush(oldNet, newNet);
+  }
+  expect(ann.currentHost).not.toBeNull();
+
+  // another device now answers at the old host's address, with the same session id and its own room key
+  const fakeNet = new InMemoryNetwork();
+  const fake = new SessionHost({ sessionId, dmPolicy: 'manual' });
+  await fake.start(new SealedServerTransport(fakeNet.server(), { roomSeed: new Uint8Array(32).fill(9), randomBytes, mode: 'optional' }));
+  nets[OLD] = fakeNet;
+  for (let i = 0; i < 30; i++) {
+    jest.advanceTimersByTime(1_000);
+    await flush(oldNet, newNet, fakeNet);
+  }
+  expect(ann.currentHost).not.toBeNull();
+
+  fake.stop();
+  await Promise.all([host.leave(), ann.leave()]);
+});
+
+// A co-host that does not step down (the desktop app, an older phone app, or one that cannot reach the old host) must still leave the
+// old host a way back: after waiting long enough for a phone co-host to come back by itself, the old host is offered to join it.
+it('the old host is still offered to join a co-host alone that does not come back', async () => {
+  const oldNet = new InMemoryNetwork();
+  const newNet = new InMemoryNetwork();
+  const nets = { [OLD]: oldNet, [ANN]: newNet };
+  const host = device('dee', 3, { address: OLD, net: oldNet }, nets, true);
+  const ann = device('ann', 4, { address: ANN, net: newNet }, nets, true);
+
+  await host.startHosting({ nickname: 'Dee', extraCaps: ['dm'], dmPolicy: 'auto-first' });
+  await pumped(ann.join({ host: OLD, nickname: 'Ann', wants: ['player'] }), oldNet);
+  await flush(oldNet);
+
+  // Ann's device takes the room over and never reaches the old host again; the old host does reach Ann's room
+  oldNet.serverListening = false;
+  oldNet.disconnect('ann');
+  await flush(oldNet);
+  for (let i = 0; i < 40; i++) {
+    jest.advanceTimersByTime(1_000);
+    await flush(oldNet, newNet);
+  }
+  expect(ann.currentHost).not.toBeNull();
+  expect(useSessionRuntime.getState().takenOver).toBeNull(); // not yet: a phone co-host would come back by itself first
+
+  for (let i = 0; i < 30; i++) {
+    jest.advanceTimersByTime(1_000);
+    await flush(oldNet, newNet);
+  }
+  expect(ann.currentHost).not.toBeNull();
+  expect(useSessionRuntime.getState().takenOver).toMatchObject({ address: ANN, port: 7743, nickname: 'Ann' });
+
+  await Promise.all([host.leave(), ann.leave()]);
 });
