@@ -26,8 +26,8 @@
 
 <main><div class="wrap">
   <h1>Privacy</h1>
-  <p class="lead">Short version: Grimoire keeps your data on your device. I run no server for it, I collect nothing, and the app has no accounts, analytics, ads or crash reporting.</p>
-  <p>This page describes alpha 0.2.12. Last updated 19 November 2026.</p>
+  <p class="lead">Short version: Grimoire keeps your data on your device. I run no server for it, I collect nothing, and the app has no accounts, ads or crash reporting. The one exception is the QR scanner, which sends usage numbers to Google (see Camera).</p>
+  <p>This page describes alpha 0.2.12. Last updated 9 December 2026.</p>
 
   <h2>What is stored, and where</h2>
   <ul>
@@ -39,7 +39,7 @@
   <p>Uninstalling the app deletes its data, so export a backup first if you want to keep your characters.</p>
 
   <h2>What leaves your device</h2>
-  <p>Nothing, unless you use a live session or share a file yourself. The app does not contact my servers or any third party on its own. There are none to contact, and the code has no analytics, advertising or crash-reporting libraries. The source is public, so you can check.</p>
+  <p>Nothing, unless you use a live session or share a file yourself. The app does not contact my servers or any third party on its own. There are none to contact, and my own code has no analytics, advertising or crash reporting. One library inside the app does report to its maker: the QR scanner, described under Camera below. The source is public, so you can check.</p>
   <p>Opening the browser version loads its page and code from GitHub Pages, which hosts this site, like any web page; GitHub may log that visit under its own privacy statement. After the page has loaded, the app sends nothing anywhere.</p>
   <p>The About screen has links to the SRD and its licence. They open in your browser only when you tap them.</p>
 
@@ -54,7 +54,7 @@
   <p>Android lists these in the app's permission settings. Here is what each is for.</p>
   <table>
     <tr><th>Permission</th><th>Why</th></tr>
-    <tr><td>Camera</td><td>Only to scan the QR code of a live session that someone at your table is hosting. Nothing is recorded or stored.</td></tr>
+    <tr><td>Camera</td><td>Only to scan the QR code of a live session that someone at your table is hosting. Nothing is recorded or stored. The scan is read by Google's ML Kit library, which is built into the app. Google says that library sends it diagnostics and usage numbers, such as the phone model, the app version and how long a scan took. To avoid that, type the room code instead of scanning.</td></tr>
     <tr><td>Internet, network state, change network state, Wi-Fi state</td><td>Live sessions use the local network, and Android files that under "internet". The app makes no other connections.</td></tr>
     <tr><td>Read and write storage (Android 12 and older only)</td><td>Picking a file to import, and saving a file you export.</td></tr>
     <tr><td>Vibrate</td><td>Feedback on some buttons.</td></tr>
