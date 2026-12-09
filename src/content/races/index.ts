@@ -97,37 +97,12 @@ export const raceHuman: Race = {
       level: null, effects: [], actions: [], choices: [], passive: true,
     },
   ],
-  // PHB optional Variant Human rule — an alternate, not mandatory, so plain
   // Human stays fully selectable (subracesOptional).
   subracesOptional: true,
   subraces: [
   ],
 };
 
-/**
- * 2024 PHB ("5.5e") revised Human — Phase 5 end-to-end proof-of-concept for
- * the ruleset-tagging pipeline built in Phases 3/4 (branded RulesetId,
- * Race.rulesetId, matchesRuleset(), getMergedContentDB()'s ruleset filter).
- * Given a DISTINCT id from the classic `human` race (rather than reusing
- * 'human' with a rulesetId tag) so this doesn't have to solve "same-id
- * content resolution" (which ruleset-tagged variant wins when both a
- * ruleset-specific and an untagged entry share an id) — that's a real open
- * question, deliberately deferred until full-volume 5.5e content authoring
- * needs an answer, not invented speculatively for one proof race. See
- * src/content/races/__tests__/rulesetTagging.test.ts for the actual proof.
- *
- * Mechanically: the defining 2024 change is that ability score increases
- * moved from race to background, so this race grants no stat_modifier
- * effects at all (unlike classic Human's flat +1 to all six). Two of its
- * three traits reuse patterns already established elsewhere in this file —
- * a skill-proficiency pendingChoice (same mechanism as Variant Human) and a
- * disclosed "take a feat on the Feats screen" note (same mechanism Variant
- * Human already uses for its own bonus feat, see `variant_human_feat_note`
- * above). The Heroic Inspiration trait has no engine equivalent (no tracked
- * resource for it exists) so it's disclosed-only, following this file's
- * established pattern for mechanics the engine doesn't model (see e.g.
- * Dwarven Toughness/Tough above).
- */
 function versatileOption(feat: Feat): ChoiceOption {
   const source = { kind: 'race' as const, refId: 'human_2024' };
   const toRace = (c: ChoiceDefinition): ChoiceDefinition => ({

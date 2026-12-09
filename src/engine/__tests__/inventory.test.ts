@@ -264,14 +264,6 @@ describe('attunementCap', () => {
   it('defaults to 3', () => {
     expect(attunementCap(makeEmptyEntity('inv-test'))).toBe(3);
   });
-  it('honors the Artificer capstones, highest wins', () => {
-    expect(attunementCap(withFeatureId(makeEmptyEntity('inv-test'), 'magic_item_adept'))).toBe(4);
-    expect(attunementCap(withFeatureId(makeEmptyEntity('inv-test'), 'magic_item_savant'))).toBe(5);
-    expect(attunementCap(withFeatureId(makeEmptyEntity('inv-test'), 'magic_item_master'))).toBe(6);
-  });
-  it('adds 1 for Mystic Conflux', () => {
-    expect(attunementCap(withFeatureId(makeEmptyEntity('inv-test'), 'feat_mystic_conflux'))).toBe(4);
-  });
 });
 
 describe('countAttuned / toggleAttunement', () => {

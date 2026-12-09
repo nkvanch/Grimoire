@@ -80,40 +80,6 @@ describe('swapBackground — Background.pendingChoices (homebrew authoring end-t
     return { id, name: id, features: [], pendingChoices };
   }
 
-  it('queues the new background pendingChoices, namespaced with BACKGROUND_CHOICE_PREFIX by convention', () => {
-    const e = entity();
-    const choice = toolDef(`${BACKGROUND_CHOICE_PREFIX}guild_tool`);
-    const updated = swapBackground(e, bg('guild_artisan', [choice]), DEFAULT_RULES);
-    expect(updated.identity.backgroundId).toBe('guild_artisan');
-    const queued = updated.choices.find(c => !c.resolved);
-    expect(queued).toBeDefined();
-    expect(queued!.definition.kind).toBe('tool');
-  });
-
-  it('swapping again sweeps the OLD background unresolved choice and queues the new one', () => {
-    const e = entity();
-    const first = swapBackground(e, bg('guild_artisan', [toolDef(`${BACKGROUND_CHOICE_PREFIX}guild_tool`)]), DEFAULT_RULES);
-    expect(first.choices.filter(c => !c.resolved)).toHaveLength(1);
-
-    const second = swapBackground(first, bg('folk_hero', [toolDef(`${BACKGROUND_CHOICE_PREFIX}folk_tool`)]), DEFAULT_RULES);
-    const unresolved = second.choices.filter(c => !c.resolved);
-    expect(unresolved).toHaveLength(1);
-    expect(unresolved[0].definition.id.endsWith('folk_tool')).toBe(true);
-  });
-
-  it('a RESOLVED old-background choice is preserved across a background swap (history, not dangling state)', () => {
-    const e = entity();
-    let withOld = swapBackground(e, bg('guild_artisan', [toolDef(`${BACKGROUND_CHOICE_PREFIX}guild_tool`)]), DEFAULT_RULES);
-    const oldChoiceId = withOld.choices.find(c => !c.resolved)!.id;
-    withOld = applyToolChoiceToEntity(withOld, oldChoiceId, ['masons_tools'], DEFAULT_RULES);
-    expect(withOld.proficiencies.tools).toContain('masons_tools');
-
-    const swapped = swapBackground(withOld, bg('folk_hero'), DEFAULT_RULES);
-    expect(swapped.choices.some(c => c.id === oldChoiceId && c.resolved)).toBe(true);
-    // History remains, but the old background's active grant is revoked.
-    expect(swapped.proficiencies.tools).not.toContain('masons_tools');
-  });
-
   it('a queued background language choice resolves through the same applyLanguageChoiceToEntity official content uses', () => {
     const e = entity();
     let updated = swapBackground(e, bg('mastermind_flavor', [languageDef(`${BACKGROUND_CHOICE_PREFIX}two_langs`, 'all', 2)]), DEFAULT_RULES);

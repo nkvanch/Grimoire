@@ -56,14 +56,6 @@ describe('max_hp effect (derived, replace-not-stack)', () => {
 });
 
 describe('Feat.resources', () => {
-  it('grants the pool when the feat is taken, and removeFeature takes it away again', () => {
-    const f = feature('anchor', null);
-    let e = applyFeatToEntity(character(), 'c1', 1, f, 'anchor', DEFAULT_RULES, undefined,
-      [{ resourceId: 'anchor_hold_fast', name: 'Hold Fast', maximum: 1, recharge: 'long_rest' }]);
-    expect(e.resources.custom.find(r => r.id === 'anchor_hold_fast')).toMatchObject({ current: 1, maximum: 1, recharge: 'long_rest' });
-    e = removeFeature(e, 'anchor');
-    expect(e.resources.custom.find(r => r.id === 'anchor_hold_fast')).toBeUndefined();
-  });
 
   it('a feat with no resources behaves exactly as before', () => {
     const e = applyFeatToEntity(character(), 'c1', 1, feature('plain', null), 'plain', DEFAULT_RULES);

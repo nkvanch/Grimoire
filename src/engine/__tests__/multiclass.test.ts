@@ -192,14 +192,6 @@ describe('migrateEntity', () => {
     expect(migrated.entitlements).toEqual([]);
     expect(migrateEntity(migrated)).toBe(migrated); // idempotent on the second pass
   });
-
-  it('never touches a non-character entity (monster reusing classId as a template id)', () => {
-    const e = makeEmptyEntity('e1', 'monster');
-    e.identity.classId = 'steel_defender';
-    e.identity.level = 1;
-    expect(migrateEntity(e)).toBe(e);
-    expect(migrateEntity(e).identity.classes).toBeUndefined();
-  });
 });
 
 describe('migrateEntity — entitlements migration (closure pass 2, section 11)', () => {

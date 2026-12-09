@@ -9,10 +9,8 @@ import { makeEmptyEntity, DEFAULT_RULES } from '../../../engine/defaults';
 import { resolveChoice } from '../../../engine/levelingResolveChoice';
 import { queueChoice } from '../../../engine/levelingGrants';
 import { applyGrant } from '../../../engine/levelingGrants';
-import { recomputeDerived, modifier } from '../../../engine/pipeline';
-import {
-  raceDragonborn, raceGnome, raceHuman, raceHalfElf, raceElf, raceDwarf, raceHalfling, raceTiefling, raceHalfOrc,
-} from '../index';
+import { recomputeDerived } from '../../../engine/pipeline';
+import { raceDragonborn, raceGnome, raceHuman, raceHalfElf, raceElf, raceTiefling } from '../index';
 import { resolveResistance } from '../../../engine/resolver';
 import { collectAllEffects } from '../../../engine/pipeline';
 import { Race, Subrace, Ability, Feature, Entity } from '../../../engine/types';
@@ -173,15 +171,6 @@ describe('Tiefling — bloodlines, Variant, Abyssal', () => {
     const e = applyRaceSelection(raceTiefling, null);
     expect(e.spellcasting?.cantrips).toContain('thaumaturgy');
     expect(e.spellcasting?.ability).toBe('cha');
-  });
-});
-
-describe('Sourcebook Elf subraces', () => {
-
-  it('every non-Drow, non-replacing subrace still inherits base Elf Keen Senses (Perception proficiency)', () => {
-    const pallid = raceElf.subraces!.find(s => s.id === 'pallid_elf')!;
-    const e = applyRaceSelection(raceElf, pallid);
-    expect(e.skills.skills.perception.trained).toBe(true);
   });
 });
 

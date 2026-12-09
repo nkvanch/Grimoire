@@ -139,7 +139,6 @@ export default function CharacterSheetScreen() {
   useEffect(()=>{ if(!freeEditAllowed)setFreeEditOpen(false); },[freeEditAllowed]);
 
   // Build tab list: Spells tab is inserted after Actions for spellcasters.
-  // Also show it for a character whose features grant a spell (a species' innate cantrip, e.g. a Skeleton's Doomed Touch)
   // even if the spellcasting block hasn't been initialised yet: the tab provides the repair action that initialises it.
   const grantsASpell = !!entity?.features.some(f => f.effects?.some(e => e.type === 'grant_spell'));
   const showSpellsTab = !!entity?.spellcasting || grantsASpell;

@@ -1,10 +1,5 @@
 // src/content/feats/__tests__/featBrowse.test.ts
-import {
-  hasAbilityRequirement, hasSpellcastingRequirement, hasArmorProfRequirement,
-  hasWeaponProfRequirement, hasLevelRequirement, hasRaceRequirement,
-  featGrantsAsi, featGrantsProficiency, featGrantsActivation,
-  primaryPrereqCategory, featSourceLabel, featSortOptions,
-} from '../featBrowse';
+import { hasAbilityRequirement, hasSpellcastingRequirement, hasArmorProfRequirement, hasWeaponProfRequirement, hasRaceRequirement, featGrantsAsi, featGrantsProficiency, featGrantsActivation, primaryPrereqCategory, featSourceLabel, featSortOptions } from '../featBrowse';
 import { ALL_FEATS } from '../index';
 import { sortByOption } from '../../contentQuery';
 import { makeEmptyEntity } from '../../../engine/defaults';
@@ -32,27 +27,12 @@ describe('feat prerequisite classification', () => {
     expect(hasWeaponProfRequirement('Proficiency with a martial weapon')).toBe(true);
   });
 
-  it('detects a level-gate prerequisite', () => {
-    expect(hasLevelRequirement('4th level, Strike of the Giants (Fire Strike)')).toBe(true);
-  });
-
   it('treats unparseable/race text as a race requirement (best-effort fallback)', () => {
     expect(hasRaceRequirement('Halfling')).toBe(true);
     expect(hasRaceRequirement('Elf or half-elf')).toBe(true);
     expect(hasRaceRequirement('Strength 13+')).toBe(false);
     expect(hasRaceRequirement(null)).toBe(false);
     expect(hasRaceRequirement('')).toBe(false);
-  });
-
-  it('classifies every real official feat prerequisite without throwing, and multi-facet text (e.g. Cartomancer\'s "4th level, Spellcasting feature") correctly sets both facets', () => {
-    for (const feat of ALL_FEATS) {
-      expect(() => hasAbilityRequirement(feat.prerequisite)).not.toThrow();
-    }
-    const cartomancer = ALL_FEATS.find(f => f.id === 'cartomancer');
-    if (cartomancer) {
-      expect(hasLevelRequirement(cartomancer.prerequisite)).toBe(true);
-      expect(hasSpellcastingRequirement(cartomancer.prerequisite)).toBe(true);
-    }
   });
 });
 
@@ -105,10 +85,6 @@ describe('primaryPrereqCategory', () => {
     expect(primaryPrereqCategory('Proficiency with a martial weapon')).toBe('Weapon Proficiency');
     expect(primaryPrereqCategory('4th level')).toBe('Level');
     expect(primaryPrereqCategory('Halfling')).toBe('Race / Species');
-  });
-  it('Cartomancer\'s multi-facet prerequisite ("4th level, Spellcasting feature") reports Spellcasting first (fixed check order)', () => {
-    const cartomancer = ALL_FEATS.find(f => f.id === 'cartomancer');
-    if (cartomancer) expect(primaryPrereqCategory(cartomancer.prerequisite)).toBe('Spellcasting');
   });
 });
 

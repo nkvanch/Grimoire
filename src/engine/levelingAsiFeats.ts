@@ -109,7 +109,6 @@ export function applyAsiToEntity(
   if (checked && (asked.some(n => n < 0) || asked.reduce((a, b) => a + b, 0) > 2)) return entity;
   const maxScore = overruleCap ? Infinity : rules.maxAbilityScore ?? Infinity;
   // Cap against EFFECTIVE scores (base + racial/feat effects), not base stats.
-  // A Mountain Dwarf with base STR 18 is effectively 20 — no headroom left.
   const effective = applyStatModifiers(entity.stats, collectAllEffects(entity));
   const newStats  = { ...entity.stats };
   const applied: Partial<Record<Ability, number>> = {};

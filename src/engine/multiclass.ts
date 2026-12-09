@@ -7,14 +7,6 @@
 import { Entity, ClassLevelEntry, CharClass, asClassId, asSubclassId, EntitlementRecord, SkillName } from './types';
 import { WILD_SHAPE_2014, WILD_SHAPE_2014_ID, WILD_SHAPE_2014_LEGACY_IDS } from '../content/beastforms/wildShape2014';
 
-/**
- * Returns this entity's classes, oldest-first (index 0 = "primary"/first
- * class taken). Falls back to a single-entry array synthesized from the
- * legacy identity.classId/subclassId/level scalars when identity.classes
- * is absent or empty — true for every entity saved before multiclassing
- * existed, and for every monster/companion/npc entity (which reuse classId
- * as an unrelated template id, e.g. CompanionSection's Steel Defender).
- */
 export function getClassLevels(entity: Entity): ClassLevelEntry[] {
   if (entity.identity.classes && entity.identity.classes.length > 0) {
     return entity.identity.classes;

@@ -6,7 +6,6 @@
 //                             "Intelligence or Wisdom 13+"
 //   • Spellcasting          — "The ability to cast at least one spell",
 //                             "Spellcasting or Pact Magic feature",
-//                             "Spellcasting feature or Rune Carver background"
 //   • Armor proficiency     — "Proficiency with medium armor",
 //                             "Proficiency with heavy armor"
 //   • Weapon proficiency    — "Proficiency with a martial weapon"
@@ -129,7 +128,6 @@ export function evaluatePrerequisite(entity: Entity, prereq: string | null): Pre
   // -- Spellcasting / pact magic --
   if (/cast at least one spell|spellcasting|pact magic/.test(lower)) {
     if (canCastSpells(entity)) return { met: true, reason: '', needsManualCheck: false };
-    // "Spellcasting feature or Rune Carver background" -- the background half
     // can't be auto-checked reliably, so mark advisory rather than a hard fail.
     const hasBackgroundAlt = /background/.test(lower);
     return {

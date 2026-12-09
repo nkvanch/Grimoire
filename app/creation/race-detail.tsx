@@ -104,7 +104,6 @@ function clearRaceFeatures(entity: Entity): Entity {
   return {
     ...entity,
     features: entity.features.filter(f => f.source.kind !== 'race'),
-    // Race.pendingChoices/Subrace.pendingChoices (e.g. Variant Human's skill
     // choice) are namespaced with the RACE_CHOICE_PREFIX below precisely so
     // they can be swept here on race change/re-selection, same as feature-
     // sourced choices already are via raceChoiceIds.
@@ -253,14 +252,11 @@ export default function RaceDetailScreen() {
   const hasSubraces      = allSubraces.length > 0;
   const subracesOptional = !!race?.subracesOptional;
   const chosenSubraceForUi = subraces.find(s => s.id === subRaceId) ?? null;
-  // Metallic/Gem Dragonborn each choose from their own 5-color list instead
   // of the base 10) — the two never combine. See Subrace.ancestryChoice.
   const ancestryDef      = chosenSubraceForUi?.ancestryChoice ?? race?.ancestryChoice;
   const ancestryOptions  = ancestryDef?.options ?? [];
   const hasAncestry      = ancestryOptions.length > 0;
-  // Flexible ability score choice (Half-Elf/Variant Human's "+1 to two
   // +1 to three different"). See Race.flexibleAsi's doc comment. Subrace-
-  // scoped ones (Variant Human) only activate once that subrace is picked.
   const flexAsi = chosenSubraceForUi?.flexibleAsi ?? race?.flexibleAsi ?? null;
   const [flexSubMode, setFlexSubMode] = useState<'2_1' | '3x1'>('2_1');
   const [flexPicks, setFlexPicks] = useState<Ability[]>([]);
@@ -320,7 +316,6 @@ export default function RaceDetailScreen() {
     // hardcoded 0) so an authored unlock level (e.g. a spell_grant trait's
     // leveled spell) actually survives onto the entity instead of always
     // being zeroed. See actionCards.ts's generateAllActionCards level-gate.
-    // A chosen subrace's replacesBaseFeatureIds (e.g. Variant Human
     // replacing the flat all-abilities-+1 ASI with its own flexibleAsi
     // choice) skips those specific base features rather than stacking.
     const replacedIds = new Set(chosenSubrace?.replacesBaseFeatureIds ?? []);
@@ -339,7 +334,6 @@ export default function RaceDetailScreen() {
       // and cause it to be wiped on a later class change.
       updated = applyGrant(updated, { kind: 'resource', value: resource }, 0, undefined, { kind: 'race', id: race!.id });
     }
-    // ...then the chosen subrace's features (e.g. Hill Dwarf WIS +1, Mountain Dwarf STR +2).
     if (chosenSubrace) {
       for (const feature of chosenSubrace.features) {
         updated = applyGrant(updated, { kind: 'feature', value: { ...feature, isActive: true } }, feature.level ?? 0);
@@ -379,7 +373,6 @@ export default function RaceDetailScreen() {
       updated = applyGrant(updated, { kind: 'feature', value: { ...flexFeature, isActive: true } }, 0);
     }
     // ...and any choices the base race or chosen subrace queue rather than
-    // auto-resolve (e.g. Variant Human's "one skill of your choice") — same
     // pending-choice objects the leveling system produces, just queued here.
     for (const choice of [...(race!.pendingChoices ?? []), ...(chosenSubrace?.pendingChoices ?? [])]) {
       updated = queueChoice(updated, choice, 0);

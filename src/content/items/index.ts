@@ -561,10 +561,6 @@ export const itemBackpack: Item = {
   id: 'backpack', name: 'Backpack', weight: 5, cost: '2 gp', properties: [], features: [],
 };
 
-export const itemRope50ft: Item = {
-  id: 'rope_hemp_50ft', name: 'Rope, Hemp (50 feet)', weight: 10, cost: '1 gp', properties: [], features: [],
-};
-
 export const itemTorch: Item = {
   id: 'torch', name: 'Torch', weight: 1, cost: '1 cp',
   properties: ['illuminates 20-foot radius (bright), 20-foot radius (dim) for 1 hour'],
@@ -728,15 +724,6 @@ export const itemCircletOfBlasting: Item = {
     source: { kind: 'item', refId: 'circlet_of_blasting' }, level: null, effects: [], actions: [], choices: [], passive: true,
   }],
 };
-export const itemGlamouredStuddedLeatherArmor: Item = {
-  id: 'glamoured_studded_leather_armor', name: 'Glamoured Studded Leather Armor', weight: 13, cost: '—',
-  properties: ['magic item', 'rare'],
-  features: [passiveEffectFeature(
-    'glamoured_studded_leather_ac', 'glamoured_studded_leather_armor', 'Glamoured Studded Leather Armor',
-    '+1 bonus to AC. Can also be commanded to take on the illusory appearance of ordinary clothing or other armor — cosmetic only, not modeled.',
-    [{ type: 'stat_modifier', target: 'ac', operation: 'add', value: 1, condition: null }],
-  )],
-};
 export const itemHelmOfBrilliance: Item = {
   id: 'helm_of_brilliance', name: 'Helm of Brilliance', weight: 3, cost: '—',
   properties: ['magic item', 'very rare', 'requires attunement'],
@@ -773,42 +760,6 @@ export const itemHelmOfTeleportation: Item = {
     source: { kind: 'item', refId: 'helm_of_teleportation' }, level: null, effects: [], actions: [], choices: [], passive: true,
   }],
 };
-export const itemManualOfClayGolems: Item = {
-  id: 'manual_of_clay_golems', name: 'Manual of Clay Golems', weight: 3, cost: '—',
-  properties: ['magic item', 'very rare'],
-  features: [{
-    id: 'manual_of_clay_golems_desc', name: 'Manual of Clay Golems',
-    description: 'A tome of instructions for constructing a clay golem — 30 days of uninterrupted work and 65,000 gp in materials, consumed once the golem is animated. Requires a spellcaster with at least two 5th-level spell slots to decipher; anyone else who attempts to read it takes 6d6 psychic damage. Crafting/downtime and companion-creation are not modeled — flavor-only.',
-    source: { kind: 'item', refId: 'manual_of_clay_golems' }, level: null, effects: [], actions: [], choices: [], passive: true,
-  }],
-};
-export const itemManualOfFleshGolems: Item = {
-  id: 'manual_of_flesh_golems', name: 'Manual of Flesh Golems', weight: 3, cost: '—',
-  properties: ['magic item', 'very rare'],
-  features: [{
-    id: 'manual_of_flesh_golems_desc', name: 'Manual of Flesh Golems',
-    description: 'A tome of instructions for constructing a flesh golem — 60 days of uninterrupted work and 50,000 gp in materials, consumed once the golem is animated. Requires a spellcaster with at least two 5th-level spell slots to decipher; anyone else who attempts to read it takes 6d6 psychic damage. Crafting/downtime and companion-creation are not modeled — flavor-only.',
-    source: { kind: 'item', refId: 'manual_of_flesh_golems' }, level: null, effects: [], actions: [], choices: [], passive: true,
-  }],
-};
-export const itemManualOfIronGolems: Item = {
-  id: 'manual_of_iron_golems', name: 'Manual of Iron Golems', weight: 3, cost: '—',
-  properties: ['magic item', 'very rare'],
-  features: [{
-    id: 'manual_of_iron_golems_desc', name: 'Manual of Iron Golems',
-    description: 'A tome of instructions for constructing an iron golem — 120 days of uninterrupted work and 100,000 gp in materials, consumed once the golem is animated. Requires a spellcaster with at least two 5th-level spell slots to decipher; anyone else who attempts to read it takes 6d6 psychic damage. Crafting/downtime and companion-creation are not modeled — flavor-only.',
-    source: { kind: 'item', refId: 'manual_of_iron_golems' }, level: null, effects: [], actions: [], choices: [], passive: true,
-  }],
-};
-export const itemManualOfStoneGolems: Item = {
-  id: 'manual_of_stone_golems', name: 'Manual of Stone Golems', weight: 3, cost: '—',
-  properties: ['magic item', 'very rare'],
-  features: [{
-    id: 'manual_of_stone_golems_desc', name: 'Manual of Stone Golems',
-    description: 'A tome of instructions for constructing a stone golem — 90 days of uninterrupted work and 80,000 gp in materials, consumed once the golem is animated. Requires a spellcaster with at least two 5th-level spell slots to decipher; anyone else who attempts to read it takes 6d6 psychic damage. Crafting/downtime and companion-creation are not modeled — flavor-only.',
-    source: { kind: 'item', refId: 'manual_of_stone_golems' }, level: null, effects: [], actions: [], choices: [], passive: true,
-  }],
-};
 export const itemOilOfSlipperiness: Item = {
   id: 'oil_of_slipperiness', name: 'Oil of Slipperiness', weight: 1, cost: '—',
   properties: ['magic item', 'uncommon'],
@@ -825,15 +776,6 @@ export const itemPhilterOfLove: Item = {
     id: 'philter_of_love_desc', name: 'Philter of Love',
     description: 'The next creature the drinker sees within 10 minutes charms them for 1 hour; if it\'s a species/gender they\'re normally attracted to, they regard it as their true love. Not modeled — no generic "charmed by the next creature seen" mechanism.',
     source: { kind: 'item', refId: 'philter_of_love' }, level: null, effects: [], actions: [], choices: [], passive: true,
-  }],
-};
-export const itemRestorativeOintment: Item = {
-  id: 'restorative_ointment', name: 'Restorative Ointment', weight: 1, cost: '—',
-  properties: ['magic item', 'uncommon'],
-  features: [{
-    id: 'restorative_ointment_desc', name: 'Restorative Ointment',
-    description: '1d4+1 doses; a dose swallowed or applied as an action restores 2d8+2 HP and cures poison and disease. Not modeled — a manually-applied consumable, resolved the same way Potion of Healing already is (HP modal, applied by hand).',
-    source: { kind: 'item', refId: 'restorative_ointment' }, level: null, effects: [], actions: [], choices: [], passive: true,
   }],
 };
 export const itemSlippersOfSpiderClimbing: Item = {
@@ -886,7 +828,7 @@ const CORE_ITEMS: Item[] = [
   // Shield
   itemShieldItem,
   // Gear
-  itemBackpack, itemRope50ft, itemTorch, itemRations1day, itemHealersKit,
+  itemBackpack, itemTorch, itemRations1day, itemHealersKit,
   itemArcaneOrb, itemHolySymbol, itemDruidicFocus,
   itemComponentPouch, itemSpellbook, itemLute, itemThievesTools, itemArrows20, itemBolts20,
   // Packs
@@ -894,11 +836,11 @@ const CORE_ITEMS: Item[] = [
   itemDiplomatsPack, itemEntertainersPack, itemBurglarsPack,
   // Magic items (SRD gap-fill — see the section above)
   itemArrowCatchingShield, itemBroochOfShielding, itemBroomOfFlying,
-  itemCandleOfInvocation, itemCircletOfBlasting, itemGlamouredStuddedLeatherArmor,
+  itemCandleOfInvocation, itemCircletOfBlasting, 
   itemHelmOfBrilliance, itemHelmOfComprehendingLanguages, itemHelmOfTelepathy,
-  itemHelmOfTeleportation, itemManualOfClayGolems, itemManualOfFleshGolems,
-  itemManualOfIronGolems, itemManualOfStoneGolems, itemOilOfSlipperiness,
-  itemPhilterOfLove, itemRestorativeOintment, itemSlippersOfSpiderClimbing,
+  itemHelmOfTeleportation, 
+  itemOilOfSlipperiness,
+  itemPhilterOfLove, itemSlippersOfSpiderClimbing,
   itemSovereignGlue, itemSphereOfAnnihilation,
 ].map(item => ({ ...item, srd: true }));
 

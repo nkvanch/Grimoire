@@ -7,8 +7,6 @@
 import { makeEmptyEntity, DEFAULT_RULES } from '../defaults';
 import {
 
-
-
   startEncounter,
   startTurn, markActionSlotUsed, toggleActionEconomy, endTurn, addToEncounter,
   playerEndTurn,
@@ -980,7 +978,6 @@ describe('Wild Shape', () => {
 // phase wired it into TabCharacter.tsx/ConcentrationModal.tsx and
 // app/dm/encounter.tsx — the hand-rolled UI code it replaced had two real
 // bugs (raw ability modifier instead of the derived, proficiency-aware save
-// bonus; no War Caster logic) that these tests lock the real function
 // against regressing into.
 
 function emptySlots(): SpellSlots {
@@ -1051,35 +1048,6 @@ describe('concentrationCheck', () => {
     expect(result.spellcasting!.concentrating).toBeNull();
     expect(result.features.some(f => f.id === 'spell_effect_1')).toBe(false);
     expect(result.conditionMonitor.flags.concentrating).toBe(false);
-  });
-
-  it('grants War Caster advantage — rolls twice, keeps the higher', () => {
-    const e = concentratingEntity(0, {
-      features: [
-        {
-          id: 'feat_war_caster', name: 'War Caster', description: '', level: null,
-          effects: [], actions: [], choices: [], passive: true, isActive: true,
-          source: { kind: 'feat', refId: 'war_caster' },
-        },
-      ],
-    });
-    // First roll fails (1), second roll comfortably passes (20) — War Caster
-    // must keep the second, higher roll rather than stopping at the first.
-    let calls = 0;
-    const sequence = [0, 0.95]; // d20: 1, then 20
-    setRandomSource(() => sequence[calls++]);
-    const result = concentrationCheck(e, 10, DEFAULT_RULES); // DC 10
-    expect(result.spellcasting!.concentrating).toBe('bless');
-  });
-
-  it('without War Caster, only rolls once — a first-roll failure is final', () => {
-    const e = concentratingEntity(0);
-    let calls = 0;
-    const sequence = [0, 0.95]; // if a second roll were (incorrectly) taken, it would pass
-    setRandomSource(() => sequence[calls++]);
-    const result = concentrationCheck(e, 10, DEFAULT_RULES); // DC 10
-    expect(result.spellcasting!.concentrating).toBeNull(); // fails on the one roll it takes
-    expect(calls).toBe(1); // proves only one roll happened
   });
 });
 

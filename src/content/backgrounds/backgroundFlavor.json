@@ -1,0 +1,21 @@
+{
+  "acolyte": {
+    "feature": "Shelter of the Faithful",
+    "traits": [
+      "I idolize a particular hero of my faith and constantly refer to their deeds.",
+      "I see omens in every event and action."
+    ],
+    "ideals": [
+      "Tradition",
+      "Charity",
+      "Change",
+      "Power"
+    ],
+    "bonds": [
+      "I owe my life to the priest who took me in when my parents died."
+    ],
+    "flaws": [
+      "I am inflexible in my thinking."
+    ]
+  }
+}

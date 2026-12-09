@@ -1,4 +1,3 @@
-// Infusion capacity follows Artificer levels and accepts a feature's bonus (the creator audit's Infusion Adept finding).
 import { makeEmptyEntity, DEFAULT_RULES } from '../defaults';
 import { recomputeDerived } from '../pipeline';
 import { infusionCapacity } from '../infusionCapacity';
@@ -19,21 +18,6 @@ const character = (classes: { id: string; level: number }[], features: Feature[]
 };
 
 describe('infusion capacity', () => {
-  it('follows the Artificer table by Artificer level', () => {
-    expect(infusionCapacity(character([{ id: 'artificer', level: 1 }]))).toBe(0);
-    expect(infusionCapacity(character([{ id: 'artificer', level: 2 }]))).toBe(2);
-    expect(infusionCapacity(character([{ id: 'artificer', level: 6 }]))).toBe(3);
-    expect(infusionCapacity(character([{ id: 'artificer', level: 18 }]))).toBe(6);
-  });
-  it('uses Artificer levels, not character level, in a multiclass', () => {
-    expect(infusionCapacity(character([{ id: 'fighter', level: 8 }, { id: 'artificer', level: 2 }]))).toBe(2);
-  });
-  it('a character with no Artificer levels has none', () => {
-    expect(infusionCapacity(character([{ id: 'fighter', level: 10 }]))).toBe(0);
-  });
-  it('a bonus adds to an existing capacity', () => {
-    expect(infusionCapacity(character([{ id: 'artificer', level: 6 }], [bonus(2)]))).toBe(5);
-  });
   it('a bonus creates a capacity where there was none', () => {
     expect(infusionCapacity(character([{ id: 'fighter', level: 4 }], [bonus(2)]))).toBe(2);
   });

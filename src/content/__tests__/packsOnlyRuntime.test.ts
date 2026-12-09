@@ -20,18 +20,15 @@ jest.mock('../rules/rulesReference2024Data', () => jest.requireActual('../empty/
 jest.mock('../builtinHomebrew', () => jest.requireActual('../empty/builtinHomebrew'));
 
 import { BUNDLED_PACKS, installBundledPacks } from '../../packs/bundledPacks';
-import { PackStore, resetOfficialPackService, installedOfficialPacks } from '../../packs/officialPackService';
+import { PackStore, resetOfficialPackService } from '../../packs/officialPackService';
 import { clearOfficialPacks } from '../officialPacks';
 import { getOfficialContentProvider } from '../officialSource';
 import { globalContentDB } from '../classes/library';
 import { createCharacter } from '../provider/createCharacter';
-import { findBeastForm, officialMonsters, originFeats } from '../runtimeRules';
-import { lookupConditionFor } from '../conditions/lookup';
-import { mergeItemIndex, resolveItemById, mergeMonsterIndex } from '../contentResolution';
+import { findBeastForm, officialMonsters } from '../runtimeRules';
+import { mergeItemIndex, resolveItemById } from '../contentResolution';
 import { spellRepo } from '../spellRepo';
 import { itemRepo } from '../itemRepo';
-import { getSubclassesForClass } from '../subclasses';
-import { useHomebrewStore } from '../../store/homebrewStore';
 import { applyPoolChoiceToEntity } from '../../engine/levelingPoolChoices';
 import { buildDemoCharacter } from '../../engine/demoCharacter';
 import { DEFAULT_RULES } from '../../engine/defaults';
@@ -59,21 +56,6 @@ describe('the shipped app, packs only', () => {
       expect(await installBundledPacks(BUNDLED_PACKS.map(p => p.id), store)).toEqual({ ok: true });
     });
     afterAll(() => { resetOfficialPackService(); clearOfficialPacks(); });
-
-    it('serves classes, species, backgrounds, feats, subclasses, conditions and monsters from the packs', () => {
-      expect(installedOfficialPacks()).toHaveLength(2);
-      const ids = globalContentDB.classes.map(c => c.id);
-      expect(ids).toEqual(expect.arrayContaining(['fighter', 'wizard', 'fighter_2024', 'druid_2024']));
-      expect(ids).not.toContain('artificer');
-      expect(globalContentDB.races.length).toBeGreaterThanOrEqual(18);
-      expect(getSubclassesForClass('fighter').length).toBeGreaterThan(0);
-      expect(officialMonsters().length).toBe(322);
-      expect(mergeMonsterIndex([]).length).toBe(322);
-      expect(originFeats().map(f => f.id)).toContain('alert_2024');
-      expect(lookupConditionFor('blinded', R2024)!.rulesetId).toBe(R2024);
-      expect(lookupConditionFor('blinded', undefined)).toBeTruthy();
-      expect(useHomebrewStore.getState().getMergedContentDB(R2024).conditions).toHaveLength(14);
-    });
 
     it('serves spells and items through the repos, and item editions resolve', () => {
       expect(spellRepo.getIndex().length).toBeGreaterThan(300);

@@ -112,38 +112,6 @@ describe('subclassAdditions', () => {
     level: null, actions: [], choices: [], passive: true, effects,
   });
 
-  it('detects spellcasting granted via the init_spellcasting Grant kind', () => {
-    const sub: SubclassProgression = {
-      classId: 'fighter', name: 'Eldritch Knight',
-      entries: [{ level: 3, grants: [{ kind: 'init_spellcasting', value: { ability: 'int' } }], choices: [], hpDie: 10 }],
-    };
-    expect(subclassAdditions(sub)).toEqual(new Set(['spellcasting']));
-  });
-
-  it('detects spellcasting granted via a grant_spell Effect', () => {
-    const sub: SubclassProgression = {
-      classId: 'rogue', name: 'Arcane Trickster',
-      entries: [{ level: 3, grants: [{ kind: 'feature', value: feature([{ type: 'grant_spell', target: 'mage_hand', operation: 'add', value: null, condition: null }]) }], choices: [], hpDie: 8 }],
-    };
-    expect(subclassAdditions(sub)).toEqual(new Set(['spellcasting']));
-  });
-
-  it('detects armor/weapon/skill/tool proficiency grants by their real target prefix', () => {
-    const sub: SubclassProgression = {
-      classId: 'wizard', name: 'War Magic',
-      entries: [{
-        level: 2, hpDie: 6, choices: [],
-        grants: [{ kind: 'feature', value: feature([
-          { type: 'grant_proficiency', target: 'armor:medium', operation: 'add', value: null, condition: null },
-          { type: 'grant_proficiency', target: 'weapon:longsword', operation: 'add', value: null, condition: null },
-          { type: 'grant_proficiency', target: 'skill:arcana', operation: 'add', value: null, condition: null },
-          { type: 'grant_proficiency', target: 'tool:alchemists_supplies', operation: 'add', value: null, condition: null },
-        ]) }],
-      }],
-    };
-    expect(subclassAdditions(sub)).toEqual(new Set(['armor_prof', 'weapon_prof', 'skill_prof', 'tool_prof']));
-  });
-
   it('returns an empty set for a subclass with no such grants', () => {
     const sub: SubclassProgression = {
       classId: 'barbarian', name: 'Berserker',

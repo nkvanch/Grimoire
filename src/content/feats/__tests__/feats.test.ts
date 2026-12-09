@@ -2,7 +2,6 @@
 // Regression coverage for the vault-authored feat batch (29 new feats from
 // D:\Documents\Sort later\YSB\Obsidian Vault\DND\DND ჩემი\Feats\Official
 // feats) — verifies content shape and that every REAL effect (ability
-// bonuses, tool proficiencies, the Cartomancer cantrip) actually lands on
 // an entity through the real engine, not just that the data typechecks.
 import { makeEmptyEntity, DEFAULT_RULES } from '../../../engine/defaults';
 import { applyGrant } from '../../../engine/levelingGrants';

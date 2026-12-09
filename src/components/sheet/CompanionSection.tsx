@@ -1,5 +1,4 @@
 // src/components/sheet/CompanionSection.tsx
-// Shows a player-owned companion (Steel Defender, Eldritch Cannon, etc.) on
 // the OWNER's own sheet — its own HP/AC tracked independently, its own
 // action cards, distinct from the owner's stats. Self-contained: reads/
 // writes the companion Entity directly via useCharacterStore rather than

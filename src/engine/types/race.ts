@@ -47,24 +47,8 @@ export type Subrace = {
    * queued from race selection instead of leveling up a class.
    */
   pendingChoices?: ChoiceDefinition[];
-  /**
-   * Subrace-scoped version of Race.flexibleAsi — for a subrace that
-   * replaces the base race's flat ASI with a player-directed one (e.g.
-   * Variant Human), rather than every subrace of that race needing it (most
-   * don't; Dragonborn's ancestryChoice is race-level precisely because it
-   * DOES apply to every subrace). Only active once this specific subrace is
-   * selected — see race-detail.tsx's `flexAsi` derivation.
-   */
   flexibleAsi?: Race['flexibleAsi'];
   ancestryChoice?: Race['ancestryChoice'];
-  /**
-   * Base race Feature ids this subrace replaces rather than adds to — e.g.
-   * Variant Human replaces `human_asi` (its flat all-abilities-+1) with its
-   * own `flexibleAsi` choice instead of stacking on top of it. Filtered out
-   * of `race.features` before application in race-detail.tsx's
-   * selectRace(). Most subraces (Hill Dwarf, High Elf, etc.) leave this
-   * unset — they genuinely ADD to the base race per RAW.
-   */
   replacesBaseFeatureIds?: string[];
   /** SRD 5.1 legal status — same semantics as Spell.srd. See docs/ROADMAP_1.0.md Phase 1 Step 1.4. */
   srd?:     boolean;

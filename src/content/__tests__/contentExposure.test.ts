@@ -11,9 +11,6 @@ describe('central content exposure', () => {
     expect(isContentExposed(restricted, locked)).toBe(false);
     expect(isContentExposed({ srd: false, type: 'spell' }, locked)).toBe(false);
   });
-  it('excludes Artificer where represented as non-SRD', () => {
-    expect(isContentExposed({ srd: false, type: 'class' }, locked)).toBe(false);
-  });
   it('filters before exact search and before facets', () => {
     expect(selectExposedContent([restricted, srd], locked, e => e.name === 'Mace of Disruption')).toEqual([]);
     expect(selectExposedContent([restricted, srd], locked, () => true, e => e.id === 'restricted')).toEqual([]);

@@ -193,7 +193,6 @@ export function rollConcentrationSave(
   // derived.savingThrows.con). Reading entity.stats.con directly would miss both.
   const conSaveBonus = entity.derived.savingThrows.con;
 
-  // feature id (feat_<id>); the old 'war_caster'/'resilient_con' ids never
   // matched anything created by the feats system.
   const hasWarCaster = entity.features.some(f =>
     f.isActive && CONCENTRATION_ADVANTAGE_FEATURE_IDS.includes(f.id)

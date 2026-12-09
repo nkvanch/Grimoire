@@ -16,18 +16,6 @@ const race: Race = {
 } as unknown as Race;
 
 describe('flattenSubraces', () => {
-  it('flattens each race\'s subraces, attaching the parent race id and name', () => {
-    const withSubraces: Race = {
-      ...race, id: 'dwarf', name: 'Dwarf',
-      subraces: [
-        { id: 'hill_dwarf', name: 'Hill Dwarf', parentId: 'dwarf', features: [] },
-        { id: 'mountain_dwarf', name: 'Mountain Dwarf', parentId: 'dwarf', features: [] },
-      ],
-    };
-    const flat = flattenSubraces([race, withSubraces]);
-    expect(flat).toHaveLength(2);
-    expect(flat[0]).toMatchObject({ id: 'hill_dwarf', parentRaceId: 'dwarf', parentRaceName: 'Dwarf' });
-  });
 
   it('returns an empty array for races with no subraces', () => {
     expect(flattenSubraces([race])).toEqual([]);

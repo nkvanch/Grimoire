@@ -1,5 +1,4 @@
 // src/content/companions/index.ts
-// Registry of companion templates (Steel Defender, Eldritch Cannon, etc.),
 // keyed by the id of the Feature that GRANTS access to summoning them.
 // src/components/sheet/CompanionSection.tsx checks the owner's active
 // features for a matching key to decide whether to show a "Summon X"

@@ -53,7 +53,7 @@ export const CLASS_META: Record<string, ClassMeta> = {
     keyMechanics: ['Rage', 'Reckless Attack', 'Danger Sense', 'Brutal Critical'],
     playstyle: 'High durability, aggressive melee combat, simple resource management.',
     complexity: 'Easy',
-    recommendation: 'Make Strength your highest ability score, followed by Constitution, then Dexterity. The Outlander background suits a barbarian well.',
+    recommendation: 'Make Strength your highest ability score, followed by Constitution, then Dexterity.',
   },
   fighter: {
     role: 'Martial Striker / Defender',
@@ -98,7 +98,7 @@ export const CLASS_META: Record<string, ClassMeta> = {
     keyMechanics: ['Favored Enemy', 'Natural Explorer', 'Spellcasting', 'Extra Attack'],
     playstyle: 'Ranged or two-weapon combat with utility spells.',
     complexity: 'Moderate',
-    recommendation: 'Make Dexterity your highest ability score, followed by Wisdom, then Constitution. The Outlander background suits a ranger.',
+    recommendation: 'Make Dexterity your highest ability score, followed by Wisdom, then Constitution.',
   },
   paladin: {
     role: 'Divine Frontline Striker',
@@ -107,7 +107,7 @@ export const CLASS_META: Record<string, ClassMeta> = {
     keyMechanics: ['Divine Smite', 'Lay on Hands', 'Auras', 'Spellcasting'],
     playstyle: 'Durable melee with burst radiant damage and party support.',
     complexity: 'Moderate',
-    recommendation: 'Make Strength your highest ability score, followed by Charisma, then Constitution. The Noble background suits a paladin.',
+    recommendation: 'Make Strength your highest ability score, followed by Charisma, then Constitution.',
   },
   sorcerer: {
     role: 'Arcane Blaster',
@@ -116,7 +116,7 @@ export const CLASS_META: Record<string, ClassMeta> = {
     keyMechanics: ['Spellcasting', 'Sorcery Points', 'Metamagic', 'Sorcerous Origin'],
     playstyle: 'Focused spell list with flexible, on-the-fly spell modification.',
     complexity: 'Complex',
-    recommendation: 'Make Charisma your highest ability score, followed by Constitution, then Dexterity. The Hermit background suits a sorcerer.',
+    recommendation: 'Make Charisma your highest ability score, followed by Constitution, then Dexterity.',
   },
   warlock: {
     role: 'Arcane Striker',
@@ -125,7 +125,7 @@ export const CLASS_META: Record<string, ClassMeta> = {
     keyMechanics: ['Pact Magic', 'Eldritch Invocations', 'Pact Boon', 'Eldritch Blast'],
     playstyle: 'Few but powerful spell slots, reliable at-will damage.',
     complexity: 'Moderate',
-    recommendation: 'Make Charisma your highest ability score, followed by Constitution, then Dexterity. The Charlatan background suits a warlock.',
+    recommendation: 'Make Charisma your highest ability score, followed by Constitution, then Dexterity.',
   },
   bard: {
     role: 'Support / Face',
@@ -134,7 +134,7 @@ export const CLASS_META: Record<string, ClassMeta> = {
     keyMechanics: ['Spellcasting', 'Bardic Inspiration', 'Jack of All Trades', 'Expertise'],
     playstyle: 'Flexible support, social powerhouse, broad utility.',
     complexity: 'Moderate',
-    recommendation: 'Make Charisma your highest ability score, followed by Dexterity, then Constitution. The Entertainer background fits a bard.',
+    recommendation: 'Make Charisma your highest ability score, followed by Dexterity, then Constitution.',
   },
   druid: {
     role: 'Nature Caster / Shapeshifter',
@@ -143,7 +143,7 @@ export const CLASS_META: Record<string, ClassMeta> = {
     keyMechanics: ['Spellcasting', 'Wild Shape', 'Druid Circle'],
     playstyle: 'Adaptable caster with a unique shapeshifting resource.',
     complexity: 'Complex',
-    recommendation: 'Make Wisdom your highest ability score, followed by Constitution, then Dexterity. The Hermit background suits a druid.',
+    recommendation: 'Make Wisdom your highest ability score, followed by Constitution, then Dexterity.',
   },
   monk: {
     role: 'Mobile Skirmisher',
@@ -152,7 +152,7 @@ export const CLASS_META: Record<string, ClassMeta> = {
     keyMechanics: ['Martial Arts', 'Ki', 'Unarmored Movement', 'Stunning Strike'],
     playstyle: 'Fast, mobile melee with many small attacks and control.',
     complexity: 'Complex',
-    recommendation: 'Make Dexterity your highest ability score, followed by Wisdom, then Constitution. The Hermit background suits a monk.',
+    recommendation: 'Make Dexterity your highest ability score, followed by Wisdom, then Constitution.',
   },
   // Non-SRD classes (Artificer and the private ones) have no entry here: the public app carries no description of them, and a class from an
   // installed private pack falls back to the defaults derived from its own record.

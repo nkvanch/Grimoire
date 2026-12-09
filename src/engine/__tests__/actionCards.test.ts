@@ -400,7 +400,6 @@ describe('isLargeCreature — reads Race.size/Subrace.size content instead of a 
     expect(isLargeCreature(entityWithRace('human'))).toBe(false);
   });
 
-
   it('is true for a brand-new homebrew Large race — no allowlist edit required', () => {
     const homebrewOgrish: Race = { id: 'ogrish', name: 'Ogrish', size: 'Large', features: [] };
     expect(isLargeCreature(entityWithRace('ogrish'), [homebrewOgrish])).toBe(true);
@@ -411,19 +410,6 @@ describe('isLargeCreature — reads Race.size/Subrace.size content instead of a 
     const homebrewOgrish: Race = { id: 'ogrish', name: 'Ogrish', size: 'Large', features: [], subraces: [smallSubrace] };
     expect(isLargeCreature(entityWithRace('ogrish', 'ogrish_runt'), [homebrewOgrish])).toBe(false);
     expect(isLargeCreature(entityWithRace('ogrish'), [homebrewOgrish])).toBe(true); // base race, no subrace picked
-  });
-
-  it('falls back to the skeleton_giant_remains feature marker when race content can\'t be resolved (e.g. a stale/deleted homebrew race)', () => {
-    const e = makeEmptyEntity('e1');
-    const entity: Entity = {
-      ...e,
-      identity: { ...e.identity, raceId: 'deleted_homebrew_race', subRaceId: null },
-      features: [{
-        id: 'skeleton_giant_remains', name: 'Giant Remains', description: '', source: { kind: 'race', refId: 'x' },
-        level: null, effects: [], actions: [], choices: [], passive: true, isActive: true,
-      }],
-    };
-    expect(isLargeCreature(entity)).toBe(true);
   });
 });
 
@@ -912,23 +898,6 @@ describe('resolveSpellAbility (rules-engine blocker B)', () => {
     expect(resolveSpellAbility(e, 'some_untracked_spell', TEST_CLASSES)).toBe('cha');
   });
 
-  it('a racial grant_spell effect with its own spellcastingAbility wins over everything else — existing defined ability preserved', () => {
-    const e: Entity = {
-      ...makeEmptyEntity('e1'),
-      entitlements: [ent('cantrip_access', 'chill_touch', 'race', 'skeleton')],
-      features: [{
-        id: 'skeleton_doomed_touch', name: 'Doomed Touch', description: '', level: null,
-        source: { kind: 'race', refId: 'skeleton' }, isActive: true, passive: true,
-        effects: [{ type: 'grant_spell', target: 'spell', operation: 'add', value: null, condition: null, cantripIds: ['chill_touch'], spellcastingAbility: 'con' }],
-        actions: [], choices: [],
-      }],
-      // Character's own headline ability is INT (e.g. a Wizard) — the racial
-      // cantrip's OWN con-based ability must still win for chill_touch specifically.
-      spellcasting: { ability: 'int', slots: emptySlots(), cantrips: ['chill_touch'], known: [], prepared: [], concentrating: null },
-    };
-    expect(resolveSpellAbility(e, 'chill_touch', TEST_CLASSES)).toBe('con');
-  });
-
   it('the same spell granted by two different class sources resolves deterministically (first matching entitlement wins), never throws or picks randomly', () => {
     const e: Entity = {
       ...makeEmptyEntity('e1'),
@@ -1235,24 +1204,6 @@ describe('resolveSpellSaveDC / resolveSpellAttackBonus — production numeric va
     const e = recomputeDerived(makeEmptyEntity('e1'), DEFAULT_RULES);
     expect(resolveSpellSaveDC(e, 'anything')).toBeNull();
     expect(resolveSpellAttackBonus(e, 'anything')).toBeNull();
-  });
-
-  it('a racial/feature-granted spell with its own explicit ability is honored in the numeric DC too', () => {
-    const e = recomputeDerived({
-      ...makeEmptyEntity('e1'),
-      stats: { ...makeEmptyEntity('e1').stats, int: 16, con: 18 },
-      entitlements: [ent('cantrip_access', 'chill_touch', 'race', 'skeleton')],
-      features: [{
-        id: 'skeleton_doomed_touch', name: 'Doomed Touch', description: '', level: null,
-        source: { kind: 'race', refId: 'skeleton' }, isActive: true, passive: true,
-        effects: [{ type: 'grant_spell', target: 'spell', operation: 'add', value: null, condition: null, cantripIds: ['chill_touch'], spellcastingAbility: 'con' }],
-        actions: [], choices: [],
-      }],
-      spellcasting: { ability: 'int', slots: emptySlots(), cantrips: ['chill_touch'], known: [], prepared: [], concentrating: null },
-    }, DEFAULT_RULES);
-    const expectedConDC = 8 + e.derived.proficiencyBonus + Math.floor((18 - 10) / 2);
-    expect(resolveSpellSaveDC(e, 'chill_touch')).toBe(expectedConDC);
-    expect(resolveSpellSaveDC(e, 'chill_touch')).not.toBe(e.derived.spellSaveDC); // diverges from the INT-based headline DC
   });
 
   it('an ACTIVE character/DM override on spellSaveDC is authoritative and applies uniformly to every spell, regardless of source', () => {

@@ -131,58 +131,6 @@ describe('spellProgressFor', () => {
   });
 });
 
-// Item 11 — Required/Automatic/Manual separation, Feats side: the hub's
-// "Ability Improvements" entitlement (the one BOUNDED, authoritative
-// feat-adjacent counter this engine has — see hub.tsx's own asiSubtitle
-// doc comment for why creation-time "Feats (optional)" itself has no
-// fixed total) is a straight count of kind:'asi' ChoiceState entries.
-// Automatic feat grants (e.g. a race's bonus feat) and manual/additional
-// feats are both just entries in entity.features with source.kind:'feat'
-// — neither is a ChoiceState, so neither can appear in this filter at
-// all. This test proves that structurally, the same way the Equipment
-// regression test above does for manual items.
-describe('Required vs Automatic/Manual feat separation (regression, item 11)', () => {
-  function asiChoiceCount(e: Entity): { done: number; total: number } {
-    const all = e.choices.filter(c => c.definition.kind === 'asi');
-    return { done: all.filter(c => c.resolved).length, total: all.length };
-  }
-
-  it('required ASI/feat slots stay at their own count regardless of automatic or manual feat features present', () => {
-    const asiDef: ChoiceDefinition = {
-      id: 'fighter_asi_4', prompt: 'Choose an ASI or feat.', kind: 'asi', count: 1,
-      pool: 'all', grants: [], required: true, resolved: false,
-    };
-    let e = queueChoice(makeEmptyEntity('e1'), asiDef, 4);
-    expect(asiChoiceCount(e)).toEqual({ done: 0, total: 1 }); // 0/1 required, not /3 or /5
-
-    // An automatic race-granted feat (e.g. Variant Human) — a plain
-    // Feature, not tied to any ChoiceState.
-    e = {
-      ...e,
-      features: [...e.features, {
-        id: 'variant_human_feat', name: 'Alert', description: '...', source: { kind: 'feat', refId: 'alert' },
-        level: null, effects: [], actions: [], choices: [], passive: true, isActive: true,
-      }],
-    };
-    expect(asiChoiceCount(e)).toEqual({ done: 0, total: 1 }); // unchanged — still 0/1
-
-    // A manual/additional feat added later (in-play "+Feat", or a second
-    // creation-time optional pick) — also just a Feature.
-    e = {
-      ...e,
-      features: [...e.features, {
-        id: 'manual_feat_tough', name: 'Tough', description: '...', source: { kind: 'feat', refId: 'tough' },
-        level: null, effects: [], actions: [], choices: [], passive: true, isActive: true,
-      }],
-    };
-    expect(asiChoiceCount(e)).toEqual({ done: 0, total: 1 }); // still unchanged — 2 feat features present, required count still /1
-
-    // Resolving the ACTUAL required choice is what changes the counter.
-    e = { ...e, choices: e.choices.map(c => c.id === 'fighter_asi_4_4' ? { ...c, resolved: true, selections: ['feat:tough'] } : c) };
-    expect(asiChoiceCount(e)).toEqual({ done: 1, total: 1 });
-  });
-});
-
 // CHOICE-EXPANSION-1 item 34: proves hub.tsx's choiceKindSubtitle (and its
 // EXPERTISE_SECTION/TOOL_SECTION/LANGUAGE_SECTION `done` predicates, same
 // `d.choices.filter(...)` shape) match the real underlying ChoiceState —

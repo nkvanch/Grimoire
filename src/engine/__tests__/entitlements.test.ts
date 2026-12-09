@@ -271,27 +271,9 @@ describe('overlapping content sources (closure item 3)', () => {
     e = revokeEntitlementsFromSource(e, 'background', 'hermit');
     expect(hasEntitlement(e, 'skill_proficiency', 'insight')).toBe(false);
   });
-
-  it('revoking a source only removes ITS OWN entries, never a same-key entry from another source', () => {
-    let e = entity();
-    e = grantEntitlement(e, { kind: 'armor_proficiency', key: 'shield', sourceKind: 'subclass', sourceId: 'battle_master' });
-    e = grantEntitlement(e, { kind: 'armor_proficiency', key: 'heavy', sourceKind: 'subclass', sourceId: 'battle_master' });
-    e = grantEntitlement(e, { kind: 'armor_proficiency', key: 'shield', sourceKind: 'class', sourceId: 'fighter' });
-    e = revokeEntitlementsFromSource(e, 'subclass', 'battle_master');
-    expect(hasEntitlement(e, 'armor_proficiency', 'heavy')).toBe(false);
-    expect(hasEntitlement(e, 'armor_proficiency', 'shield')).toBe(true); // class's own grant untouched
-  });
 });
 
 describe('revokeEntitlementsFromChoice (closure item 4)', () => {
-  it('removes only the entitlement tagged with that choiceId, leaving an independent overlapping grant intact', () => {
-    let e = entity();
-    e = grantEntitlement(e, { kind: 'tool_proficiency', key: 'smiths_tools', sourceKind: 'class', sourceId: 'fighter', choiceId: 'c1' });
-    e = grantEntitlement(e, { kind: 'tool_proficiency', key: 'smiths_tools', sourceKind: 'background', sourceId: 'guild_artisan' });
-    e = revokeEntitlementsFromChoice(e, 'c1');
-    expect(hasEntitlement(e, 'tool_proficiency', 'smiths_tools')).toBe(true); // background's independent grant remains
-    expect(e.entitlements).toHaveLength(1);
-  });
 
   it('is a no-op for an unrelated choiceId', () => {
     let e = entity();

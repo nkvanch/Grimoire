@@ -199,7 +199,6 @@ export type DraftTrait = {
   usesScaling?:       'none' | 'proficiency' | 'ability' | 'level';
   usesScalingAbility?: Ability;
   usesPerLevel?:      string;
-  /** At this trait's level, raise an existing resource's maximum to this number (Superiority Dice 4 → 5 at 7th level). Class and subclass features only. */
   raiseResourceId?:   string;
   raiseResourceTo?:   string;
   /**

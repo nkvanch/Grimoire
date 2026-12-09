@@ -2,7 +2,6 @@
 // list could not offer them (a warlock's 7th-level Mystic Arcanum missed Plane Shift), and Gate listed the warlock, which it is only in 2024.
 import { FULL_SPELL_LIBRARY } from '../index';
 
-// the 2014 classes only: the library also tags each spell for the 2024 classes and homebrew ones (the Emperor Warlock)
 const SRD51 = ['barbarian', 'bard', 'cleric', 'druid', 'fighter', 'monk', 'paladin', 'ranger', 'rogue', 'sorcerer', 'warlock', 'wizard'];
 const classesOf = (id: string): string[] => (FULL_SPELL_LIBRARY.find(s => s.id === id)?.classes ?? []).filter(c => SRD51.includes(c)).sort();
 

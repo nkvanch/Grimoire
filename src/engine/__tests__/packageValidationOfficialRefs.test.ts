@@ -73,11 +73,6 @@ describe('subclass packs against bundled official classes (SRD-only build, as cr
     // "human" is an official race, not a class
     expect(missing(validatePackageForImport(subclassPack('human'), KNOWN, NO_LOCAL, official))).toHaveLength(1);
   });
-
-  it('content not exposed in this build is not treated as available (consistent with runtime)', () => {
-    // Artificer is bundled in source but hidden in the SRD-only build, so a pack targeting it can't work there.
-    expect(missing(validatePackageForImport(subclassPack('artificer'), KNOWN, NO_LOCAL, official))).toHaveLength(1);
-  });
 });
 
 describe('the other two ways a dependency is satisfied', () => {

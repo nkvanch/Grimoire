@@ -4,7 +4,6 @@
 // identity.companionOf, NOT a spawned-once MonsterTemplate instance. The key
 // difference from monsterFactory.ts's spawnMonster(): a companion's stats
 // (HP max, and sometimes an ability score standing in for the owner's own
-// modifier — e.g. Steel Defender's attack bonus explicitly uses the
 // stats continuously, not a one-shot spawn-time bake. syncCompanionFromOwner
 // re-derives those fields every time the companion is read/recomputed,
 // following the same non-destructive "apply on top, recompute" philosophy
@@ -26,12 +25,6 @@ export type CompanionTemplate = {
   baseStats: Record<Ability, number>;
   /** Base speed in feet — companions don't inherit the owner's speed. */
   speed:     number;
-  /**
-   * Ability scores this companion's stat block copies DIRECTLY from the
-   * owner every sync (5e's "use your Intelligence modifier instead of
-   * Strength" style substitution — Steel Defender's whole stat block
-   * otherwise has its own fixed abilities; only the listed ones sync).
-   */
   syncAbilitiesFromOwner?: Ability[];
   hp: { base: number; perOwnerLevel: number };
   features: Feature[];

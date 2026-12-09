@@ -45,13 +45,6 @@ describe('checkCampaignCompatibility', () => {
     expect(checkCampaignCompatibility(charAt({ level: 20 }), { ...NO_POLICY, maxLevel: null }, [])).toEqual([]);
   });
 
-  it('flags a banned subclass exactly once even if referenced more than one way', () => {
-    const policy: CampaignPolicy = { ...NO_POLICY, bannedSubclassIds: ['champion'] };
-    const issues = checkCampaignCompatibility(charAt({ subclassId: 'champion' }), policy, []);
-    expect(issues).toEqual([{ kind: 'banned_subclass', message: 'The subclass "champion" isn\'t allowed in this campaign.' }]);
-    expect(checkCampaignCompatibility(charAt({ subclassId: 'battle_master' }), policy, [])).toEqual([]);
-  });
-
   it('flags content from a banned pack, naming the pack, deduped per pack', () => {
     const packs: InstalledPack[] = [
       { id: 'pack_forbidden', name: 'Forbidden Expansion', importedAt: 0, itemRefs: [

@@ -143,7 +143,6 @@ function TabSpellsInner({ entity, rules, onEntityUpdate, onEndTurn, onRestoreSlo
   entityRef.current = entity;
 
   // A character may reach this tab without a spellcasting block (e.g. a Skeleton
-  // whose Doomed Touch cantrip hasn't been initialised). Use a safe default so
   // the Add Spell action can initialise a real block on first use.
   const spellcasting = entity.spellcasting ?? {
     ability:       'con' as const,

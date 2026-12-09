@@ -972,7 +972,6 @@ export const monkProgression: ClassProgression = {
         { kind: 'resource_upgrade', value: { resourceId: 'ki_pool', newMaximum: 18 } },
         { kind: 'feature', value: { id: 'empty_body', name: 'Empty Body: Invisibility', description: 'You can spend 4 ki points to become invisible for 1 minute, with resistance to all damage but force.', source: { kind: 'class', refId: 'monk' }, level: 18, effects: [], actions: [], choices: [], passive: false, activation: { actionType: 'action', resourceCost: { resourceId: 'ki_pool', quantity: 4 }, range: 'self', target: 'self', requiresSave: null } } },
         // Astral Projection isn't in the spell content pack — same disclosed
-        // simplification as shadow_arts_darkvision below; this stays a
         // trackable ki-spending card with no coded transformation effect.
         { kind: 'feature', value: { id: 'empty_body_astral', name: 'Empty Body: Astral Projection', description: 'You can spend 8 ki points to cast Astral Projection on yourself without expending its material components.', source: { kind: 'class', refId: 'monk' }, level: 18, effects: [], actions: [], choices: [], passive: false, activation: { actionType: 'action', resourceCost: { resourceId: 'ki_pool', quantity: 8 }, range: 'self', target: 'self', requiresSave: null } } },
       ],

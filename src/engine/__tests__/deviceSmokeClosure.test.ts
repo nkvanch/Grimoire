@@ -13,7 +13,7 @@ describe('device smoke closure',()=>{
  it('starting equipment excludes magic variants while additional catalog data remains intact',()=>{
   expect(isStartingEquipmentItem({properties:['simple','melee']})).toBe(true);
   expect(isStartingEquipmentItem({properties:['magic item','magic weapon']})).toBe(false);
-  expect(IMPORTED_ITEMS.some(item=>item.name==='Mace +1')).toBe(true);
+  expect(IMPORTED_ITEMS.some(item=>item.name==='Mace of Disruption')).toBe(true);
  });
  it('edits or skips one choice without resetting siblings and never creates placeholders',()=>{
   const e=makeEmptyEntity('equipment'); e.choices=[equipmentChoice('weapon','mace'),equipmentChoice('armor','shield'),equipmentChoice('pack','explorers_pack')];

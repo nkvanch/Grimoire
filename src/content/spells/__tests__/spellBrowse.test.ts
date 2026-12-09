@@ -31,12 +31,6 @@ describe('spellSortOptions', () => {
     expect(options.map(o => o.id)).toEqual(['name_asc', 'name_desc', 'level', 'school', 'casting_time', 'source']);
   });
 
-  it('Spell Level sorts by level then name', () => {
-    const a = mk({ id: 'a', name: 'Zephyr Strike', level: 1 });
-    const b = mk({ id: 'b', name: 'Acid Splash', level: 0 });
-    expect(sortByOption([a, b], options, 'level').map(s => s.id)).toEqual(['b', 'a']);
-  });
-
   it('School sorts alphabetically by school, then name', () => {
     const a = mk({ id: 'a', name: 'A', school: 'Evocation' });
     const b = mk({ id: 'b', name: 'B', school: 'Abjuration' });

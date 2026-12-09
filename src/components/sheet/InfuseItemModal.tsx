@@ -14,7 +14,6 @@ export const DAMAGE_TYPES = [
   'piercing', 'poison', 'psychic', 'radiant', 'slashing', 'thunder',
 ];
 
-// ── Infuse Item Modal ───────────────────────────────────────────────────────────
 
 export function InfuseItemModal({
   visible, entity, allItems, onApply, onClose,

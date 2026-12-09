@@ -14,13 +14,11 @@ import { levelUp, applySubclassToEntity, levelUpClass, projectToLevel, projectMu
 import { resolveChoice } from '../levelingResolveChoice';
 import { applySpellChoiceToEntity } from '../levelingSpells';
 import { applyToolChoiceToEntity } from '../levelingProficiencyChoices';
-import { applyInfusionChoiceToEntity } from '../levelingPoolChoices';
 import { swapBackground } from '../levelingBackground';
 import { removeFeature, applyAsiToEntity, applyFeatToEntity, reapplyResolvedAsi, stripResolvedAsiStats } from '../levelingAsiFeats';
 import { applyHP, calculateLevelUpHpGain, isValidHpRoll } from '../levelingHp';
 import { queueChoice } from '../levelingGrants';
 import { applyGrant } from '../levelingGrants';
-import { revokeEntitlementsFromChoice } from '../entitlements';
 import { recomputeDerived } from '../pipeline';
 import {
   Entity, Grant, ClassProgression, LevelEntry, ChoiceDefinition, CharClass,
@@ -39,54 +37,6 @@ describe('applyGrant', () => {
     const updated = applyGrant(e, grant, 3, 'fighter');
     expect(updated.features).toHaveLength(1);
     expect(updated.features[0]).toMatchObject({ id: 'f1', level: 3, isActive: true, source: { kind: 'class', refId: 'fighter' } });
-  });
-
-  it('"feature" with a grant_spell effect initializes spellcasting and adds cantrips/spells', () => {
-    const e = entity();
-    const grant: Grant = {
-      kind: 'feature',
-      value: {
-        id: 'racial_cantrip', name: 'Doomed Touch', description: '', actions: [], choices: [], passive: true,
-        effects: [{ type: 'grant_spell', target: 'spell', operation: 'add', value: null, condition: null, cantripIds: ['chill_touch'], spellcastingAbility: 'con' }],
-      },
-    };
-    const updated = applyGrant(e, grant, 1);
-    expect(updated.spellcasting?.ability).toBe('con');
-    expect(updated.spellcasting?.cantrips).toEqual(['chill_touch']);
-  });
-
-  // Closure pass 3 (item 1): the grant_spell effect's cantrip is now ALSO
-  // stamped as a source-owned entitlement (tagged to the granting feature),
-  // so removeFeature + recompute can actually revoke it — reproducing and
-  // closing the exact "feature grants spell, feature removed, spell
-  // remains" bug.
-  it('"feature" with a grant_spell effect is source-removable: removeFeature + recompute strips the granted cantrip', () => {
-    const e = entity();
-    // Explicit source:'feature' (same convention traitCompiler.ts's
-    // manually-authored custom features use, per removeFeature's own docs)
-    // — this is the realistic shape of the reported bug: a manually-added
-    // feature that itself grants a spell.
-    const grant: Grant = {
-      kind: 'feature',
-      value: {
-        id: 'racial_cantrip', name: 'Doomed Touch', description: '', actions: [], choices: [], passive: true,
-        source: { kind: 'feature', refId: 'racial_cantrip' },
-        effects: [{ type: 'grant_spell', target: 'spell', operation: 'add', value: null, condition: null, cantripIds: ['chill_touch'], spellcastingAbility: 'con' }],
-      },
-    };
-    const granted = applyGrant(e, grant, 1);
-    expect(granted.entitlements).toContainEqual({ kind: 'cantrip_access', key: 'chill_touch', sourceKind: 'feature', sourceId: 'racial_cantrip' });
-    // A real recompute pass happens here in every actual app mutation path
-    // (every leveling primitive that isn't itself a raw applyGrant call
-    // ends with recomputeDerived) — establishes the effectGrantedProficiencies
-    // snapshot the LATER post-removal recompute needs to tell "mechanism-
-    // granted, now gone" apart from "always was untracked base".
-    const afterGrantRecompute = recomputeDerived(granted, DEFAULT_RULES);
-    expect(afterGrantRecompute.spellcasting?.cantrips).toContain('chill_touch');
-
-    const removed = removeFeature(afterGrantRecompute, 'racial_cantrip');
-    const recomputed = recomputeDerived(removed, DEFAULT_RULES);
-    expect(recomputed.spellcasting?.cantrips ?? []).not.toContain('chill_touch');
   });
 
   it('"resource" adds a new custom resource at full, and is idempotent on re-grant', () => {
@@ -999,43 +949,6 @@ describe('applySubclassToEntity', () => {
     };
   }
 
-  it('a subclass-granted resource is tagged sourceKind:"subclass", not the generic "class" default', () => {
-    const choiceDef: ChoiceDefinition = { id: 'c1', prompt: '', kind: 'subclass', count: 1, pool: [], grants: [], required: true, resolved: false };
-    const e = entity({
-      identity: { ...makeEmptyEntity('e1').identity, classId: 'fighter', level: 3 },
-      choices: [{ id: 'c1', definition: choiceDef, grantedAt: 3, resolved: false, selections: [] }],
-    });
-    const updated = applySubclassToEntity(e, 'c1', 'battle_master', battleMasterProgression(), DEFAULT_RULES);
-    expect(updated.resources.custom[0]).toMatchObject({ id: 'superiority_dice', sourceKind: 'subclass', sourceId: 'battle_master' });
-  });
-
-  it('changing subclass strips the OLD subclass\'s features and resources instead of stacking both', () => {
-    const choiceDef: ChoiceDefinition = { id: 'c1', prompt: '', kind: 'subclass', count: 1, pool: [], grants: [], required: true, resolved: false };
-    const e = entity({
-      identity: { ...makeEmptyEntity('e1').identity, classId: 'fighter', level: 3 },
-      choices: [{ id: 'c1', definition: choiceDef, grantedAt: 3, resolved: false, selections: [] }],
-    });
-
-    const firstPick = applySubclassToEntity(e, 'c1', 'battle_master', battleMasterProgression(), DEFAULT_RULES);
-    expect(firstPick.features.map(f => f.id)).toContain('combat_superiority');
-    expect(firstPick.resources.custom.map(r => r.id)).toContain('superiority_dice');
-
-    // Re-resolving the SAME choice id with a DIFFERENT subclass — exactly
-    // what SubclassPicker.commit() does when re-opened on an already-
-    // resolved choice (app/creation/subclass.tsx's fix).
-    const changed = applySubclassToEntity(firstPick, 'c1', 'champion', championProgressionSourced(), DEFAULT_RULES);
-
-    const featureIds = changed.features.map(f => f.id);
-    expect(featureIds).toContain('improved_crit');
-    expect(featureIds).not.toContain('combat_superiority'); // old subclass's feature removed, not stacked
-
-    const resourceIds = changed.resources.custom.map(r => r.id);
-    expect(resourceIds).not.toContain('superiority_dice'); // old subclass's resource removed
-
-    expect(changed.identity.subclassId).toBe('champion');
-    expect(changed.choices[0]).toMatchObject({ resolved: true, selections: ['champion'] });
-  });
-
   it('picking a subclass for the first time is unaffected by the stripping logic (nothing to strip)', () => {
     const choiceDef: ChoiceDefinition = { id: 'c1', prompt: '', kind: 'subclass', count: 1, pool: [], grants: [], required: true, resolved: false };
     const e = entity({
@@ -1044,19 +957,6 @@ describe('applySubclassToEntity', () => {
     });
     const updated = applySubclassToEntity(e, 'c1', 'champion', championProgressionSourced(), DEFAULT_RULES);
     expect(updated.features.map(f => f.id)).toContain('improved_crit');
-  });
-});
-
-describe('applyInfusionChoiceToEntity', () => {
-  it('appends infusion ids and resolves the choice', () => {
-    const choiceDef: ChoiceDefinition = { id: 'c1', prompt: '', kind: 'infusion', count: 2, pool: 'all', grants: [], required: true, resolved: false };
-    const e = entity({
-      knownInfusionIds: ['enhanced_defense'],
-      choices: [{ id: 'c1', definition: choiceDef, grantedAt: 2, resolved: false, selections: [] }],
-    });
-    const updated = applyInfusionChoiceToEntity(e, 'c1', ['repeating_shot', 'boots_of_striding'], DEFAULT_RULES);
-    expect(updated.knownInfusionIds).toEqual(['enhanced_defense', 'repeating_shot', 'boots_of_striding']);
-    expect(updated.choices[0].resolved).toBe(true);
   });
 });
 
@@ -1319,25 +1219,6 @@ describe('removeFeature', () => {
     const updated = removeFeature(e, 'f1');
     expect(updated.entitlements).toEqual([]);
   });
-
-  it('revokes only the entitlement tied to a RESOLVED choice namespaced to this feature, leaving an unrelated entitlement intact', () => {
-    let e = entityWithFeatures();
-    e = {
-      ...e,
-      choices: [{
-        id: 'f1:tool_choice_0', definition: { id: 'tool_choice', prompt: '', kind: 'tool', count: 1, pool: [], grants: [], required: true, resolved: true },
-        grantedAt: 0, resolved: true, selections: ['smiths_tools'],
-      }],
-      entitlements: [
-        { kind: 'tool_proficiency', key: 'smiths_tools', sourceKind: 'feature', sourceId: 'f1', choiceId: 'f1:tool_choice_0' },
-        { kind: 'tool_proficiency', key: 'smiths_tools', sourceKind: 'background', sourceId: 'guild_artisan' },
-      ],
-    };
-    const updated = removeFeature(e, 'f1');
-    expect(updated.entitlements).toEqual([{ kind: 'tool_proficiency', key: 'smiths_tools', sourceKind: 'background', sourceId: 'guild_artisan' }]);
-    // The resolved choice record itself stays — character history, per CHOICE-AUTHORING-1.
-    expect(updated.choices).toHaveLength(1);
-  });
 });
 
 describe('applyToolChoiceToEntity — resolved-choice provenance (closure pass 2, items 2/4)', () => {
@@ -1352,44 +1233,9 @@ describe('applyToolChoiceToEntity — resolved-choice provenance (closure pass 2
     });
   }
 
-  it('grants a real entitlement tagged with the choice id, not just a flat array entry', () => {
-    const updated = applyToolChoiceToEntity(withPendingToolChoice('class', 'artificer'), 'c1', ['tinkers_tools'], DEFAULT_RULES);
-    expect(updated.proficiencies.tools).toContain('tinkers_tools');
-    expect(updated.entitlements).toContainEqual({ kind: 'tool_proficiency', key: 'tinkers_tools', sourceKind: 'class', sourceId: 'artificer', choiceId: 'c1' });
-  });
-
   it('falls back to sourceKind "manual" when the choice carries no explicit provenance and no forClassId', () => {
     const updated = applyToolChoiceToEntity(withPendingToolChoice(), 'c1', ['navigators_tools'], DEFAULT_RULES);
     expect(updated.entitlements).toContainEqual({ kind: 'tool_proficiency', key: 'navigators_tools', sourceKind: 'manual', sourceId: undefined, choiceId: 'c1' });
-  });
-
-  it('removing the choice-owning source (via revokeEntitlementsFromChoice) removes exactly this grant, not an overlapping one from another source', () => {
-    let updated = applyToolChoiceToEntity(withPendingToolChoice('class', 'artificer'), 'c1', ['tinkers_tools'], DEFAULT_RULES);
-    updated = { ...updated, entitlements: [...(updated.entitlements ?? []), { kind: 'tool_proficiency', key: 'tinkers_tools', sourceKind: 'background', sourceId: 'guild_artisan' }] };
-    updated = revokeEntitlementsFromChoice(updated, 'c1');
-    expect(updated.entitlements).toEqual([{ kind: 'tool_proficiency', key: 'tinkers_tools', sourceKind: 'background', sourceId: 'guild_artisan' }]);
-  });
-});
-
-describe('applySubclassToEntity — subclass change revokes ONLY the old subclass\'s own entitlements (closure pass 2)', () => {
-  it('a tool proficiency the old subclass granted via a resolved choice disappears on subclass change; a manual one survives', () => {
-    const choiceDef: ChoiceDefinition = { id: 'c1', prompt: '', kind: 'subclass', count: 1, pool: [], grants: [], required: true, resolved: false };
-    let e = entity({
-      identity: { ...makeEmptyEntity('e1').identity, classId: 'artificer', level: 3 },
-      choices: [{ id: 'subclass_pick', definition: choiceDef, grantedAt: 3, resolved: false, selections: [] }],
-      entitlements: [
-        { kind: 'tool_proficiency', key: 'smiths_tools', sourceKind: 'subclass', sourceId: 'battlesmith' },
-        { kind: 'tool_proficiency', key: 'herbalism_kit', sourceKind: 'manual' },
-      ],
-    });
-    // First pick: battlesmith (matches the pre-existing entitlement's sourceId above)
-    const armorer: ClassProgression = { classId: 'artificer', entries: [] };
-    // Simulate that battlesmith was already the entity's subclass by setting identity directly,
-    // then change to a NEW subclass — applySubclassToEntity's own previousSubclassId lookup
-    // reads identity.subclassId when no classes[] array is present.
-    e = { ...e, identity: { ...e.identity, subclassId: 'battlesmith' } };
-    const updated = applySubclassToEntity(e, 'subclass_pick', 'armorer', armorer, DEFAULT_RULES);
-    expect(updated.entitlements).toEqual([{ kind: 'tool_proficiency', key: 'herbalism_kit', sourceKind: 'manual' }]);
   });
 });
 

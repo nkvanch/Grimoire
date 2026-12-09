@@ -41,7 +41,6 @@ export function applyGrant(
       };
 
       // Process any grant_spell effects on this feature. This is how racial
-      // features like the Skeleton's Doomed Touch ("you know chill touch")
       // actually add the cantrip. It initialises a spellcasting block if the
       // entity has none yet (a non-caster gaining a racial cantrip), using the
       // effect's spellcastingAbility (default CON for racial grants).
@@ -275,7 +274,6 @@ export function applyGrant(
 
     case "init_spellcasting": {
       // Initialise the spellcasting block for a spellcasting class.
-      // If a racial feature (e.g. Skeleton Doomed Touch) already created the
       // block with a default ability (CON), this UPGRADES the ability to the
       // any cantrips/known spells the racial grant already added.
       const sc = grant.value as { ability: Ability };

@@ -137,15 +137,6 @@ function grantTemporarySpeed(
   return applyCondition(entity, label, 'ability', rules, [carrier], effect.duration);
 }
 
-/**
- * Restores a resource an ability's abilityEffects declares regained (e.g.
- * Eldritch Master's "regain all spell slots", Vermillion mutagen's "+1
- * Blood Maledict use"). 'spell_slots' resets BOTH .slots and .pactSlots
- * (only 'full' is meaningful there — which tier a partial number would
- * apply to is ambiguous, so a numeric amount against 'spell_slots' is a
- * no-op, left for a future pass same as the other unhandled effect types
- * above). Any other resourceId is looked up in entity.resources.custom.
- */
 function restoreResource(entity: Entity, resourceId: string, amount: number | 'full'): Entity {
   if (resourceId === 'spell_slots') {
     if (amount !== 'full' || !entity.spellcasting) return entity;

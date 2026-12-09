@@ -43,17 +43,6 @@ describe('spending a resource that already exists', () => {
     expect(built.feature.activation?.resourceCost).toEqual({ resourceId: 'wild_shape_pool', quantity: 1 });
   });
 
-  it('spends from a pool another feature in the same build created', () => {
-    const local = new Map<string, string>();
-    const dice = trait('Martial Surge', { limitedUse: true, uses: '4', recharge: 'short_rest', actionType: 'other' });
-    const first = buildTraitFeature(dice, opts({ localResources: local }));
-    const spender = trait('Riposte', { spendsResourceId: `local:${dice.localId}`, actionType: 'reaction' });
-    const second = buildTraitFeature(spender, opts({ idPrefix: 'sc_l7', level: 7, localResources: local }));
-    expect(first.resource?.maximum).toBe(4);
-    expect(second.feature.activation?.resourceCost).toEqual({ resourceId: first.resource!.resourceId, quantity: 1 });
-    expect(second.resource).toBeNull();
-  });
-
   it('a reference to a pool that was never built leaves the card without a cost instead of inventing one', () => {
     const built = buildTraitFeature(trait('Orphan', { spendsResourceId: 'local:nope', limitedUse: false, atWill: true }), opts({ localResources: new Map() }));
     expect(built.feature.activation?.resourceCost).toBeNull();

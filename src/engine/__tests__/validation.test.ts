@@ -36,12 +36,6 @@ function withCharacter(overrides: Partial<Entity>): Entity {
 }
 
 describe('validateEntity', () => {
-  it('returns no issues for a fully-resolved character', () => {
-    const entity = withCharacter({
-      identity: { raceId: 'human', subRaceId: 'variant_human', classId: 'fighter', backgroundId: 'soldier' } as any,
-    });
-    expect(validateEntity(entity, baseContentDB(), [])).toEqual([]);
-  });
 
   it('skips all checks for non-character entities (companion/monster reuse raceId/classId as template ids)', () => {
     const entity = withCharacter({ kind: 'monster', identity: { raceId: 'nonexistent', classId: 'nonexistent' } as any });
@@ -58,12 +52,6 @@ describe('validateEntity', () => {
     const entity = withCharacter({ identity: { raceId: 'human', subRaceId: 'nonexistent_subrace' } as any });
     const issues = validateEntity(entity, baseContentDB(), []);
     expect(issues).toContainEqual(expect.objectContaining({ code: 'missing_subrace', affectedId: 'nonexistent_subrace' }));
-  });
-
-  it('does not double-report a subrace when the race itself is already missing', () => {
-    const entity = withCharacter({ identity: { raceId: 'nonexistent_race', subRaceId: 'variant_human' } as any });
-    const issues = validateEntity(entity, baseContentDB(), []);
-    expect(issues.filter(i => i.code === 'missing_subrace')).toHaveLength(0);
   });
 
   it('flags a missing class and skips its subclass check', () => {

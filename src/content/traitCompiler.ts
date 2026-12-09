@@ -395,7 +395,6 @@ function buildTraitFeatureCore(
   if (t.effectKind === 'spell_grant') {
     // At-will cantrip: unchanged mechanism, merges into
     // entity.spellcasting.cantrips via applyGrant() — same path Skeleton's
-    // Doomed Touch already uses for an at-will racial cantrip.
     const effects: Effect[] = t.spellGrantCantripId ? [{
       type: 'grant_spell', target: '', operation: 'add', value: null, condition: null,
       cantripIds: [t.spellGrantCantripId], spellcastingAbility: t.spellGrantAbility,

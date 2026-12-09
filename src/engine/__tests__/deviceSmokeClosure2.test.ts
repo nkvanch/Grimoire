@@ -12,7 +12,7 @@ import { useLastCharacterStore } from '../../store/lastCharacterStore';
 import { IMPORTED_ITEMS } from '../../content/items/importedItems';
 import { migrateEntity } from '../multiclass';
 import { itemMace } from '../../content/items';
-import type { ChoiceState } from '../types';
+import type { ChoiceState, Item } from '../types';
 
 describe('device smoke closure pass 2', () => {
 
@@ -56,7 +56,8 @@ describe('device smoke closure pass 2', () => {
 
   it('synthesizes only missing equipped weapon attacks and reuses canonical +1 math', () => {
     const mace = IMPORTED_ITEMS.find(item => item.id === 'mace_of_disruption')!;
-    const plusOne = IMPORTED_ITEMS.find(item => item.id === 'mace_1')!;
+    // A +1 mace written here: the public catalog carries no +1 weapon records (only the SRD packs' items, 2026-12-09).
+    const plusOne: Item = { id: 'mace_1', name: 'Mace +1', weight: 0, cost: '—', properties: ['magic item', 'magic weapon', 'uncommon'], features: [{ id: 'mace_1_desc', name: 'Mace +1', description: 'Grants +1 bonus to attack and damage rolls.', source: { kind: 'item', refId: 'mace_1' }, level: null, effects: [], actions: [], choices: [], passive: true }] };
     const bracers = IMPORTED_ITEMS.find(item => item.id === 'bracers_of_defense')!;
     const content = { items: [mace, plusOne, bracers, itemMace] };
     const entity = makeEmptyEntity('weapons'); entity.stats.str = 16; entity.proficiencies.weapons = ['simple'];

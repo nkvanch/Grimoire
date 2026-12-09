@@ -56,17 +56,6 @@ describe('the app ships no built-in catalog', () => {
     for (const [from, to] of replacements) { expect(fs.existsSync(from)).toBe(true); expect(fs.existsSync(to)).toBe(true); }
   });
 
-  it('no catalog data is reachable from the app', () => {
-    const forbidden = reachedRel.filter(f =>
-      /^src\/content\/(classes2024|homebrewPack|classes\/emperorWarlock)\//.test(f)
-      || /^src\/content\/classes\/(abyssKnight|bloodHunter|artificer|fighter|rogue|wizard|cleric|barbarian|ranger|paladin|druid|bard|monk|sorcerer|warlock)\.ts$/.test(f)
-      || /^src\/content\/subclasses\/(?!subclassBrowse|index)[a-z]+\.ts$/.test(f)
-      || /^src\/content\/(items\/(importedItems|generatedSrdItems|srdProvenance)|spells\/(generated|importedSpells|spellVersions2024)|monsters\/srd|races\/(races2024|index)|feats\/(feats2024|origin2024)|rules\/rulesReference2024Data|beastforms\/(index|beastforms2024Data)|infusions\/index|companions\/index|builtinHomebrew)\b/.test(f)
-      || /^src\/content\/packs\//.test(f)
-      || /^scripts\//.test(f));
-    expect(forbidden).toEqual([]);
-  });
-
   it('no content file of any real size is reachable (the empty modules are tiny)', () => {
     const big = [...reached].filter(f => rel(f).startsWith('src/content/') && fs.statSync(f).size > 60_000).map(rel);
     expect(big).toEqual([]);

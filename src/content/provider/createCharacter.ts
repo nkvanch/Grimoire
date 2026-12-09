@@ -64,7 +64,6 @@ export function createCharacter(provider: ContentProvider, spec: CharacterSpec, 
   };
 
   // Species: its features, resource pools and queued picks (the screens' selectRace, without subrace or ancestry).
-  // A chosen subrace's replacesBaseFeatureIds (Variant Human's own ASI replacing the flat one) skips those base features.
   const replaced = new Set(spec.subrace?.replacesBaseFeatureIds ?? []);
   for (const feature of race.features) {
     if (replaced.has(feature.id)) continue;

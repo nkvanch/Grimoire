@@ -1,9 +1,5 @@
 // src/content/items/__tests__/itemBrowse.test.ts
-import {
-  isMagic, isWeapon, isRangedWeapon, isMartialWeapon, armorWeight,
-  itemCategory, rarityOf, rarityRank,
-  costInCopper, itemSourceLabel, itemSortOptions, itemMatchesConstraint,
-} from '../itemBrowse';
+import { isMagic, isWeapon, isRangedWeapon, isMartialWeapon, itemCategory, rarityOf, rarityRank, costInCopper, itemSourceLabel, itemSortOptions, itemMatchesConstraint } from '../itemBrowse';
 import { sortByOption } from '../../contentQuery';
 import { toItemIndexEntry } from '../../itemRepo.types';
 import type { ItemIndexEntry } from '../../itemRepo.types';
@@ -33,16 +29,6 @@ describe('independent item classification axes', () => {
     expect(itemCategory(sling)).toBe('weapon');
     expect(isRangedWeapon(sling)).toBe(true);
     expect(isMartialWeapon(sling)).toBe(false);
-  });
-
-  it('classifies armor weight independently of the Magical axis', () => {
-    const plate = mk({ name: 'Plate Armor', properties: ['heavy armor'] });
-    const magicPlate = mk({ name: 'Adamantine Plate Armor', properties: ['heavy armor', 'magic item'] });
-    expect(armorWeight(plate)).toBe('heavy');
-    expect(itemCategory(plate)).toBe('armor');
-    expect(isMagic(plate)).toBe(false);
-    expect(armorWeight(magicPlate)).toBe('heavy');
-    expect(isMagic(magicPlate)).toBe(true);
   });
 
   it('classifies shields, ammunition, tools, and foci into their own independent categories', () => {

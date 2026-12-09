@@ -7,7 +7,7 @@
 import { describeConstraint, itemsGrantedBy, reopenEquipmentChoice, skipEquipmentChoice, addAdditionalEquipment } from '../equipmentDisplay';
 import { ChoiceState, ChoiceOption, Entity } from '../../../engine/types';
 import { makeEmptyEntity } from '../../../engine/defaults';
-import { itemBroomOfFlying, itemRope50ft } from '../index';
+import { itemBroomOfFlying, itemTorch } from '../index';
 import { toItemIndexEntry } from '../../itemRepo.types';
 
 function makeChoice(overrides: Partial<ChoiceState> & { pool?: ChoiceOption[] }): ChoiceState {
@@ -199,11 +199,11 @@ describe('addAdditionalEquipment — creation-time stateful classification (item
 
   it('a real fungible item (no features, no attunement/weapon/armor) still follows the existing one-of-each Additional Item stacking behavior', () => {
     let entity = makeEmptyEntity('e1');
-    const first = addAdditionalEquipment(entity, 'rope_hemp_50ft', itemRope50ft);
+    const first = addAdditionalEquipment(entity, 'torch', itemTorch);
     expect(first.added).toBe(true);
     entity = first.entity;
-    const second = addAdditionalEquipment(entity, 'rope_hemp_50ft', itemRope50ft);
+    const second = addAdditionalEquipment(entity, 'torch', itemTorch);
     expect(second.added).toBe(false); // fungible — already-added Additional Item of this itemId refuses a duplicate
-    expect(second.entity.inventory.carried.filter(i => i.itemId === 'rope_hemp_50ft')).toHaveLength(1);
+    expect(second.entity.inventory.carried.filter(i => i.itemId === 'torch')).toHaveLength(1);
   });
 });

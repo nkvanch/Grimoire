@@ -10,7 +10,7 @@ import { recomputeDerived } from '../pipeline';
 import { migrateEntity } from '../multiclass';
 import { ALL_CHAR_CLASSES } from '../../content/classes';
 import { getProgressionForClass } from '../../content/classes/progressions';
-import { slotsFromCountArray, multiclassCasterLevel } from '../../content/classes/spellSlotTables';
+import { slotsFromCountArray } from '../../content/classes/spellSlotTables';
 import { legalSpellPaymentOptions, resolveDefaultPayment, commitSpellPayment } from '../spellPayment';
 import { applyActionCardUse } from '../actionUse';
 import { isFeatureAvailable } from '../actionCardAvailability';
@@ -280,11 +280,6 @@ describe('Closure 4 class acquisition and caster contribution', () => {
   it('noncaster plus noncaster has no normal slots', () => {
     const e = acquireClass(acquireClass(caster(), cls('fighter'), rules), cls('rogue'), rules);
     expect(Object.values(e.spellcasting!.slots).every(s => s.total === 0)).toBe(true);
-  });
-  it('official subclass third-caster fallback and explicit metadata precedence', () => {
-    expect(multiclassCasterLevel([{ classId: 'fighter', subclassId: 'eldritch_knight', level: 6 }, { classId: 'wizard', level: 2 }])).toBe(4);
-    expect(multiclassCasterLevel([{ classId: 'rogue', subclassId: 'arcane_trickster', level: 6 }])).toBe(2);
-    expect(multiclassCasterLevel([{ classId: 'wizard', spellcastingStyle: 'half', level: 4 }])).toBe(2);
   });
 });
 

@@ -29,7 +29,7 @@ afterAll(() => { resetOfficialPackService(); clearOfficialPacks(); });
 
 describe('sha256Hex', () => {
   it('matches Node for ASCII, empty, block-boundary and non-ASCII text', () => {
-    for (const text of ['', 'abc', 'a'.repeat(55), 'a'.repeat(56), 'a'.repeat(64), 'a'.repeat(1000), 'Artificer’s Lore — déjà vu 🐉 龍']) {
+    for (const text of ['', 'abc', 'a'.repeat(55), 'a'.repeat(56), 'a'.repeat(64), 'a'.repeat(1000), 'Wizard’s Lore — déjà vu 🐉 龍']) {
       expect(sha256Hex(text)).toBe(createHash('sha256').update(text, 'utf8').digest('hex'));
     }
   });
