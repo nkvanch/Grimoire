@@ -1,5 +1,5 @@
 // src/engine/__tests__/packDiagnostics.test.ts
-import { diagnosePack, HomebrewContentSlice, bannedContentIds, contentUsedBy, removedPackItemRefs, stillReferencedRefs } from '../packDiagnostics';
+import { diagnosePack, HomebrewContentSlice, bannedContentIds, contentUsedBy, removedPackItemRefs, stillReferencedRefs, refsNoOtherPackLists } from '../packDiagnostics';
 import { InstalledPack } from '../../db/packRegistryRepo';
 import { makeEmptyEntity } from '../defaults';
 import { Entity } from '../types';
@@ -299,5 +299,17 @@ describe('a pack that installed records of the person\'s own categories', () => 
   it('a pack update that drops one only removes it when nothing uses it (characters never do)', () => {
     expect(removedPackItemRefs(pack.itemRefs, [])).toEqual(pack.itemRefs);
     expect(stillReferencedRefs(pack.itemRefs, [pack], emptyHomebrew(), [makeEmptyEntity('c1')])).toEqual([]);
+  });
+});
+
+describe('a record two installed packs list (audit 2026-12-08, finding 14)', () => {
+  const a = makePack({ id: 'a', itemRefs: [{ type: 'spell', id: 'shared' }, { type: 'spell', id: 'only_a' }] });
+  const b = makePack({ id: 'b', itemRefs: [{ type: 'spell', id: 'shared' }, { type: 'item', id: 'shared' }] });
+  it('is not among the records to delete when one of the packs is removed', () => {
+    expect(refsNoOtherPackLists(b.id, b.itemRefs, [a, b])).toEqual([{ type: 'item', id: 'shared' }]);
+    expect(refsNoOtherPackLists(a.id, a.itemRefs, [a, b])).toEqual([{ type: 'spell', id: 'only_a' }]);
+  });
+  it('is deleted with the last pack that lists it', () => {
+    expect(refsNoOtherPackLists(b.id, b.itemRefs, [b])).toEqual(b.itemRefs);
   });
 });

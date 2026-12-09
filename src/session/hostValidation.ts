@@ -39,14 +39,15 @@ export function validVitals(x: unknown): x is CharacterVitals {
   if (!isObj(x)) return false;
   if (typeof x.tempHp !== 'number' || typeof x.speed !== 'number') return false;
   if (!int(x.exhaustion) || x.exhaustion < 0 || x.exhaustion > 6) return false;
-  if (!Array.isArray(x.conditions) || !x.conditions.every(c => typeof c === 'string')) return false;
-  if (x.concentration !== null && typeof x.concentration !== 'string') return false;
+  // what the room keeps and sends on has a size: 64 rows, 200 characters a text (the limits the newer lists below already had)
+  if (!Array.isArray(x.conditions) || x.conditions.length > 64 || !x.conditions.every(c => typeof c === 'string' && c.length <= 200)) return false;
+  if (x.concentration !== null && (typeof x.concentration !== 'string' || x.concentration.length > 200)) return false;
   const ds = x.deathSaves;
   if (!isObj(ds) || !int(ds.successes) || !int(ds.failures) || typeof ds.stable !== 'boolean') return false;
-  if (!Array.isArray(x.resources) || !x.resources.every(r =>
+  if (!Array.isArray(x.resources) || x.resources.length > 64 || !x.resources.every(r =>
     isObj(r) && str(r.id) && str(r.name) && typeof r.current === 'number' && typeof r.maximum === 'number')) return false;
   if (x.spellSlots !== null) {
-    if (!isObj(x.spellSlots)) return false;
+    if (!isObj(x.spellSlots) || Object.keys(x.spellSlots).length > 32) return false;
     if (!Object.values(x.spellSlots).every(s => isObj(s) && typeof s.total === 'number' && typeof s.used === 'number')) return false;
   }
   // Live Play additions are optional, but when present they must be well formed.

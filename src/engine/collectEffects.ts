@@ -2,7 +2,7 @@ import { findBeastForm } from '../content/runtimeRules';
 import { effectsInForce, modeKey } from './featureModes';
 import { WornGear, wornGearOf, resolveItemDefinition, itemWearsArmorOrShield, isItemMechanicallyActive, effectiveItemFeatures, statedArmorAc } from './itemMechanics';
 import { isFeatureSuspended } from './suspension';
-import { Entity, ActiveEffect } from './types';
+import { Entity, ActiveEffect, Ability } from './types';
 
 // ── Effect collection ─────────────────────────────────────────────────────────
 
@@ -11,8 +11,8 @@ import { Entity, ActiveEffect } from './types';
  *   - a runtime flag name ("rage_active") that is currently true,
  *   - an active condition id ("poisoned"), or
  *   - a resource threshold: `resource:<resourceId><op><n>` with op one of <= >= < > == (e.g.
- *     "resource:glassback_pressure<=1" — true while that pool's CURRENT value is 1 or less). This
- *     is how a state meter (a state meter) drives tiered penalties with no new state: the
+ *     "resource:pressure<=1" — true while that pool's CURRENT value is 1 or less). This
+ *     is how a state meter (a homebrew Pressure pool) drives tiered penalties with no new state: the
  *     effects simply switch on and off as the resource moves, and a missing pool is false.
  *   - a worn-gear test: `worn:no_armor`, `worn:not_heavy` (no Heavy armor), `worn:no_medium_or_heavy`, or `worn:no_armor_or_shield`
  *     ("while you aren't wearing armor or wielding a Shield"). Needs the worn-gear state, which the
@@ -59,6 +59,24 @@ export const OBSERVED_SITUATIONALS: Readonly<Record<string, (worn: WornGear) => 
   fighting_style_defense_armored: worn => worn.armor !== 'none',   // Defense: "while you are wearing armor" (a shield is not armor)
 };
 
+/**
+ * "While you aren't wearing armor" for Unarmored Defense (audit 2026-12-08, 8) and Draconic Resilience (2026-12-09), whose AC
+ * formulas were written without that condition. Characters keep their own copy of a feature, so the corrected content alone would
+ * not reach one built before. Keyed by feature id.
+ */
+const UNARMORED_AC_GATE: Readonly<Record<string, string>> = {
+  unarmored_defense_barbarian: 'worn:no_armor',
+  barbarian_2024_unarmored_defense: 'worn:no_armor',
+  unarmored_defense_monk: 'worn:no_armor_or_shield',
+  monk_2024_unarmored_defense: 'worn:no_armor_or_shield',
+  draconic_resilience: 'worn:no_armor',
+  sorcerer_2024_draconic_resilience: 'worn:no_armor',
+};
+/** The abilities a saved copy of an AC formula left out: the 2014 Draconic Resilience said 13 with no Dexterity until 2026-12-09. */
+const AC_FORMULA_ABILITIES: Readonly<Record<string, Ability[]>> = {
+  draconic_resilience: ['dex'],
+};
+
 /** Whether a situational effect counts: the engine's own answer when it has one, otherwise the player's explicit Yes. */
 function situationalYes(entity: Entity, id: string, worn: WornGear): boolean {
   const observed = OBSERVED_SITUATIONALS[id];
@@ -81,10 +99,14 @@ export function collectAllEffects(entity: Entity, homebrewItems: readonly import
     // were granted at (which is not always <= the character's level in fixtures and mid-creation states).
     if (fi.source.kind === 'race' && fi.level !== null && fi.level > entity.identity.level) continue;
 
-    for (const effect of effectsInForce(fi, entity, fi.id)) {
+    for (const authored of effectsInForce(fi, entity, fi.id)) {
+      const missing = authored.type === 'base_ac_formula' && !authored.formulaAbilities?.length ? AC_FORMULA_ABILITIES[fi.id] : undefined;
+      const effect = missing ? { ...authored, formulaAbilities: missing } : authored;
       if (effect.minLevel && entity.identity.level < effect.minLevel) continue;
       // Gate: skip if effect requires a flag or condition that is not active
-      if (effect.condition !== null && !effectConditionActive(effect.condition, activeFlags, activeConditionIds, entity, worn)) continue;
+      // (`!= null`: an imported effect can lack the field altogether, and that means "no condition" too)
+      const condition = effect.condition ?? (effect.type === 'base_ac_formula' ? UNARMORED_AC_GATE[fi.id] : undefined);
+      if (condition != null && !effectConditionActive(condition, activeFlags, activeConditionIds, entity, worn)) continue;
 
       // Gate: skip a situational effect (item 9 — a real-world fact the
       // engine can't observe, e.g. "an ally within 5 feet") unless the
@@ -154,7 +176,7 @@ export function collectAllEffects(entity: Entity, homebrewItems: readonly import
     const itemFeatures = effectiveItemFeatures(item, definition);
     for (const fi of itemFeatures) {
       for (const effect of effectsInForce(fi, entity, modeKey(fi.id, item.id))) {
-        if (effect.condition !== null && !effectConditionActive(effect.condition, activeFlags, activeConditionIds, entity, worn)) continue;
+        if (effect.condition != null && !effectConditionActive(effect.condition, activeFlags, activeConditionIds, entity, worn)) continue;
         if (effect.requiresNoArmorOrShield && anyArmorOrShieldEquipped) continue;
         if (effect.situational && !situationalYes(entity, effect.situational.id, worn)) continue;
         effects.push({

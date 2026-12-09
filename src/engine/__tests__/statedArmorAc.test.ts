@@ -1,14 +1,14 @@
 // Worn armor changes AC even when its data carries no AC effect of its own (found 2026-11-15: the non-SRD "Plate Armor", only
 // "heavy armor, ac 18", left AC unchanged when equipped; so did 41 other armors and shields across the packs).
-import { buildSrd51Pack } from '../../content/packs/srdPacks';
-import { packContentProvider, InstalledPack } from '../../content/provider/contentProvider';
+import { packContentProvider } from '../../content/provider/contentProvider';
 import { createCharacter } from '../../content/provider/createCharacter';
 import { DEFAULT_RULES } from '../defaults';
 import { recomputeDerived } from '../pipeline';
 import { statedArmorAc } from '../itemMechanics';
 import type { Entity, Item, RulesetId } from '../types';
+import { shippedSrd51 } from '../../packs/testing/shippedPacks';
 
-const provider = packContentProvider([JSON.parse(JSON.stringify(buildSrd51Pack())) as InstalledPack], 'dnd5e-2014' as RulesetId);
+const provider = packContentProvider([shippedSrd51()], 'dnd5e-2014' as RulesetId);
 /** DEX 14 (+2): a heavy armor ignores it, a medium one takes it up to 2. */
 const fighter = (): Entity => recomputeDerived(createCharacter(provider, { id: 'f', name: 'F', classId: 'fighter', raceId: 'human',
   backgroundId: 'acolyte', stats: { str: 16, dex: 13, con: 14, int: 10, wis: 10, cha: 8 }, level: 3 }, DEFAULT_RULES), DEFAULT_RULES);

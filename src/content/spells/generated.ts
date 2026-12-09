@@ -30,7 +30,6 @@ export const ALL_VAULT_SPELLS: Spell[] = [
     "ritual": false,
     "concentration": false,
     "classes": [
-      "artificer",
       "sorcerer",
       "wizard"
     ]
@@ -226,7 +225,6 @@ export const ALL_VAULT_SPELLS: Spell[] = [
     "ritual": false,
     "concentration": false,
     "classes": [
-      "artificer",
       "bard",
       "cleric",
       "druid",
@@ -792,7 +790,6 @@ export const ALL_VAULT_SPELLS: Spell[] = [
     "ritual": false,
     "concentration": false,
     "classes": [
-      "artificer",
       "bard",
       "cleric",
       "druid",
@@ -838,7 +835,6 @@ export const ALL_VAULT_SPELLS: Spell[] = [
     "ritual": true,
     "concentration": true,
     "classes": [
-      "artificer",
       "bard",
       "cleric",
       "druid",
@@ -991,7 +987,6 @@ export const ALL_VAULT_SPELLS: Spell[] = [
     "ritual": false,
     "concentration": true,
     "classes": [
-      "artificer",
       "sorcerer",
       "warlock",
       "wizard"
@@ -1035,7 +1030,6 @@ export const ALL_VAULT_SPELLS: Spell[] = [
     "ritual": false,
     "concentration": false,
     "classes": [
-      "artificer",
       "sorcerer",
       "wizard"
     ]
@@ -1146,7 +1140,6 @@ export const ALL_VAULT_SPELLS: Spell[] = [
     "ritual": false,
     "concentration": false,
     "classes": [
-      "artificer",
       "wizard"
     ]
   },
@@ -1334,7 +1327,6 @@ export const ALL_VAULT_SPELLS: Spell[] = [
     "ritual": true,
     "concentration": false,
     "classes": [
-      "artificer",
       "bard",
       "wizard"
     ]
@@ -1399,7 +1391,6 @@ export const ALL_VAULT_SPELLS: Spell[] = [
     "ritual": false,
     "concentration": false,
     "classes": [
-      "artificer",
       "druid",
       "ranger",
       "sorcerer",
@@ -1424,7 +1415,6 @@ export const ALL_VAULT_SPELLS: Spell[] = [
     "ritual": false,
     "concentration": false,
     "classes": [
-      "artificer",
       "bard",
       "druid",
       "ranger",
@@ -1559,7 +1549,6 @@ export const ALL_VAULT_SPELLS: Spell[] = [
     "ritual": false,
     "concentration": false,
     "classes": [
-      "artificer",
       "cleric",
       "paladin"
     ]
@@ -3200,7 +3189,6 @@ export const ALL_VAULT_SPELLS: Spell[] = [
     "ritual": false,
     "concentration": false,
     "classes": [
-      "artificer",
       "cleric",
       "paladin"
     ]
@@ -3245,7 +3233,6 @@ export const ALL_VAULT_SPELLS: Spell[] = [
     "ritual": false,
     "concentration": false,
     "classes": [
-      "artificer",
       "bard",
       "cleric",
       "druid",
@@ -3318,7 +3305,6 @@ export const ALL_VAULT_SPELLS: Spell[] = [
     "ritual": false,
     "concentration": true,
     "classes": [
-      "artificer",
       "sorcerer",
       "warlock",
       "wizard"
@@ -3388,7 +3374,6 @@ export const ALL_VAULT_SPELLS: Spell[] = [
     "ritual": false,
     "concentration": true,
     "classes": [
-      "artificer",
       "sorcerer",
       "wizard"
     ]
@@ -3608,7 +3593,6 @@ export const ALL_VAULT_SPELLS: Spell[] = [
     "ritual": false,
     "concentration": true,
     "classes": [
-      "artificer",
       "cleric",
       "druid",
       "ranger",
@@ -3657,7 +3641,6 @@ export const ALL_VAULT_SPELLS: Spell[] = [
     "ritual": false,
     "concentration": false,
     "classes": [
-      "artificer",
       "cleric",
       "paladin"
     ]
@@ -3904,7 +3887,6 @@ export const ALL_VAULT_SPELLS: Spell[] = [
     "ritual": true,
     "concentration": false,
     "classes": [
-      "artificer",
       "druid",
       "ranger",
       "sorcerer",
@@ -3929,7 +3911,6 @@ export const ALL_VAULT_SPELLS: Spell[] = [
     "ritual": true,
     "concentration": false,
     "classes": [
-      "artificer",
       "cleric",
       "druid",
       "ranger"
@@ -4709,7 +4690,6 @@ export const ALL_VAULT_SPELLS: Spell[] = [
     "ritual": false,
     "concentration": true,
     "classes": [
-      "artificer",
       "bard",
       "sorcerer",
       "wizard"
@@ -4775,7 +4755,6 @@ export const ALL_VAULT_SPELLS: Spell[] = [
     "ritual": false,
     "concentration": true,
     "classes": [
-      "artificer",
       "wizard"
     ]
   },
@@ -5081,7 +5060,6 @@ export const ALL_VAULT_SPELLS: Spell[] = [
     "ritual": false,
     "concentration": false,
     "classes": [
-      "artificer",
       "bard",
       "cleric",
       "druid",
@@ -5502,7 +5480,6 @@ export const ALL_VAULT_SPELLS: Spell[] = [
     "ritual": false,
     "concentration": true,
     "classes": [
-      "artificer",
       "druid",
       "sorcerer",
       "wizard"

@@ -336,8 +336,11 @@ export function playerFreeEditLocked(rules: CampaignRules): boolean {
 export function canPlayerFreeEdit(rules: CampaignRules): boolean {
   return !playerFreeEditLocked(rules);
 }
-export function longRestRestoresAllHitDice(rules: CampaignRules): boolean {
-  return getHouseRule(rules, 'fullHitDiceOnLongRest');
+/** When the table has not set the switch, the edition decides: the 2024 rules give back every spent Hit Die, the 2014 rules half the
+ *  level (audit 2026-12-08, 17d: a 2024 character got half unless the 2024 preset was on). */
+export function longRestRestoresAllHitDice(rules: CampaignRules, rulesetId?: string): boolean {
+  const set = rules.customRules?.fullHitDiceOnLongRest;
+  return typeof set === 'boolean' ? set : rulesetId === 'dnd5e-2024' || getHouseRule(rules, 'fullHitDiceOnLongRest');
 }
 export function skillOverlapMode(rules: CampaignRules): 'replacement' | 'warn' {
   return getHouseChoice(rules, 'skillOverlapMode') === 'warn' ? 'warn' : 'replacement';

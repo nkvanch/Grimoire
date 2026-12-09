@@ -96,16 +96,17 @@ export function SheetModals({
 
       {/* LIVE-RULESET-1: commits through the SAME mutation choke point as
           every other character change — persistence/undo/timeline/sync all
-          come for free, nothing bespoke. `updated` (preview.after) is
-          applied verbatim, matching every other preview-then-commit modal
-          in this app (never re-derive the change on confirm). */}
+          come for free, nothing bespoke. The previewed result is applied
+          as shown, like every other preview-then-commit modal; only when
+          the character changed with the pop-up open is the change made
+          again on the character as it is now (engine/simulate onCurrent). */}
       {rulesetChangeOpen && (
         <RulesetChangeModal
           visible={rulesetChangeOpen}
           entity={entity}
           rules={rules}
-          onConfirm={(updated, label) => {
-            mutate(() => updated, label, 'ruleset');
+          onConfirm={(apply, label) => {
+            mutate(apply, label, 'ruleset');
             setRulesetChangeOpen(false);
           }}
           onCancel={() => setRulesetChangeOpen(false)}

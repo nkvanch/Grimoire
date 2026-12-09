@@ -50,6 +50,25 @@ describe('isContentIdentical (item 17)', () => {
 });
 
 describe('detectConflictsDetailed (item 17)', () => {
+  it('an incoming record with the id of an official one is a conflict, marked official (audit 2026-12-08, finding 13)', () => {
+    const hb: GrimoirePackHomebrew = {
+      races: [
+        { id: 'elf', name: 'Elf, but mine', features: [] },
+        { id: 'tideborn', name: 'Tideborn', features: [] },
+      ],
+    };
+    const { conflicts, identical } = detectConflictsDetailed(hb, () => undefined, (type, id) => type === 'race' && id === 'elf');
+    expect(conflicts).toEqual([{ type: 'race', id: 'elf', localName: 'Official content', incomingName: 'Elf, but mine', official: true }]);
+    expect(identical).toEqual([]);
+    // kept as it is unless the person chooses otherwise: the official record stays and the incoming one is left out
+    const plan = planPackageImport(
+      { formatVersion: 1, packType: 'content-pack', createdAt: 0, appVersion: '1', deviceId: null, characters: [], homebrew: hb } as never,
+      conflicts,
+      new Map<string, ConflictResolution>([['race:elf', 'keep_local']]),
+    );
+    expect(plan.toSave.map(e => e.finalId)).toEqual(['tideborn']);
+  });
+
   it('partitions a same-id, byte-identical match into `identical`, not `conflicts`', () => {
     const race: Race = { id: 'tideborn', name: 'Tideborn', features: [] };
     const hb: GrimoirePackHomebrew = { races: [{ ...race }] };

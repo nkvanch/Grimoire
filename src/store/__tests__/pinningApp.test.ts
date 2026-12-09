@@ -1,7 +1,6 @@
 // Revision pinning in the app (contract LIFE-004, the desktop app's CharacterViewModel lock services): a character is pinned when it is kept, an
 // automatic step its pinned versions cannot run is refused with nothing changed (a free edit never is), every change names the content taken on
 // since, and the person can see what differs and move the character onto what is installed.
-import { buildSrd51Pack } from '../../content/packs/srdPacks';
 import { packContentProvider, InstalledPack } from '../../content/provider/contentProvider';
 import { createCharacter } from '../../content/provider/createCharacter';
 import { DEFAULT_RULES } from '../../engine/defaults';
@@ -22,8 +21,9 @@ jest.mock('../../packs/officialPackService', () => ({
 import { useCharacterStore } from '../characterStore';
 import { useHomebrewStore } from '../homebrewStore';
 import { setRevisionStoreForTest, STEP_OPERATIONS, versionNotes, pinToInstalled } from '../pinningService';
+import { shippedSrd51 } from '../../packs/testing/shippedPacks';
 
-const srd = (): InstalledPack => JSON.parse(JSON.stringify(buildSrd51Pack()));
+const srd = (): InstalledPack => shippedSrd51();
 const withEditedFighter = (): InstalledPack[] => {
   const p = srd();
   const classes = p.homebrew!.classes as unknown as Record<string, unknown>[];
@@ -93,6 +93,13 @@ it('the sheet tells what differs, and moving onto the mockInstalled versions is 
   const moved = pinToInstalled(kept);
   expect(versionNotes(moved).differences).toEqual([]);
   expect(versionNotes({ ...kept, pins: undefined })).toEqual({ pinned: false, lockedAt: null, differences: [] });
+});
+
+it('moving onto the installed versions works as a change the store makes on the character as it is then (how the sheet confirms it)', async () => {
+  await keep(fighter());
+  mockInstalled = withEditedFighter();
+  expect(useCharacterStore.getState().updateCharacter('f1', pinToInstalled, 'Versions pinned', 'other')).toBeNull();
+  expect(versionNotes(useCharacterStore.getState().characters[0]).differences).toEqual([]);
 });
 
 it('a pinned character is worked out from the versions it keeps, until the person moves it onto the installed ones', async () => {

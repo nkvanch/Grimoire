@@ -45,7 +45,7 @@ export const monk2024: ClassDef = {
         k.g('martial_arts', 'Martial Arts', 1, 'Your practice of martial arts gives you mastery of combat styles that use your Unarmed Strike and Monk weapons (Simple Melee weapons and Martial Melee weapons with the Light property). While you are unarmed or wielding only Monk weapons and aren\'t wearing armor or wielding a Shield: Bonus Unarmed Strike (you can make an Unarmed Strike as a Bonus Action); Martial Arts Die (roll 1d6 in place of the normal damage of your Unarmed Strike or Monk weapons; it becomes 1d8 at level 5, 1d10 at level 11 and 1d12 at level 17); Dexterous Attacks (use Dexterity instead of Strength for attack and damage rolls with them, and for the save DC of Grapple and Shove).',
           { activation: activation('bonus_action', { range: '5 feet', target: 'single' }), tags: ['damage'] }),
         k.g('unarmored_defense', 'Unarmored Defense', 1, 'While you aren\'t wearing armor or wielding a Shield, your base Armor Class equals 10 plus your Dexterity and Wisdom modifiers.',
-          { effects: [{ type: 'base_ac_formula', target: 'ac', operation: 'set', value: 10, condition: null, formulaAbilities: ['dex', 'wis'] }] }),
+          { effects: [{ type: 'base_ac_formula', target: 'ac', operation: 'set', value: 10, condition: 'worn:no_armor_or_shield', formulaAbilities: ['dex', 'wis'] }] }),
       ],
     },
     2: { grants: [

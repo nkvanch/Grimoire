@@ -1,6 +1,6 @@
 // Second half of the 5.5e release-readiness checks (see readiness2024.test.ts): ruleset separation, version-correct spell cards, Warlock invocation
 // prerequisites and replacement, pact slots on a short rest, non-walking movement speeds, cross-list spell picks and Paladin auras.
-import { buildSrd51Pack, buildSrd521Pack, serializePack } from '../packs/srdPacks';
+import { serializePack } from '../packs/srdPacks';
 import { packContentProvider, ContentProvider } from '../provider/contentProvider';
 import { createCharacter, spellCandidates, recomputeContentOf } from '../provider/createCharacter';
 import { levelUpClass, applySubclassToEntity } from '../../engine/leveling';
@@ -16,10 +16,11 @@ import { Entity, RulesetId, CharClass, Feature } from '../../engine/types';
 import { PackStore, installOfficialPack, resetOfficialPackService } from '../../packs/officialPackService';
 import { clearOfficialPacks } from '../officialPacks';
 import { weaponMasteryCapacity } from '../../engine/weaponMastery';
+import { shippedSrd51, shippedSrd521 } from '../../packs/testing/shippedPacks';
 
 const R2014 = 'dnd5e-2014' as RulesetId;
 const R2024 = 'dnd5e-2024' as RulesetId;
-const packs = [buildSrd51Pack(), buildSrd521Pack()].map(p => JSON.parse(serializePack(p)));
+const packs = [shippedSrd51(), shippedSrd521()].map(p => JSON.parse(serializePack(p)));
 const p24: ContentProvider = packContentProvider(packs, R2024);
 const p14: ContentProvider = packContentProvider(packs, R2014);
 const stats = { str: 15, dex: 14, con: 14, int: 12, wis: 12, cha: 14 };

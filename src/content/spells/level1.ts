@@ -53,7 +53,7 @@ export const spellIdentify: Spell = {
   castingTime: '1 minute', range: 'Touch', components: ['V', 'S', 'M'],
   duration: 'Instantaneous',
   description: 'You choose one object that you must touch throughout the casting of the spell. If it is a magic item or some other magic-imbued object, you learn its properties and how to use them, whether it requires attunement, and how many charges it has, if any. You learn whether any spells are affecting the item and what they are. If the item was created by a spell, you learn which spell created it. If you instead touch a creature throughout the casting, you learn what spells, if any, are currently affecting it.',
-  upcast: null, ritual: true, concentration: false, srd: true, classes: ['artificer', 'bard', 'wizard'],
+  upcast: null, ritual: true, concentration: false, srd: true, classes: ['bard', 'wizard'],
 };
 
 export const spellComprehendLanguages: Spell = {
@@ -77,7 +77,7 @@ export const spellJump: Spell = {
   castingTime: '1 action', range: 'Touch', components: ['V', 'S', 'M'],
   duration: '1 minute',
   description: 'You touch a creature. The creature\'s jump distance is tripled until the spell ends.',
-  upcast: null, ritual: false, concentration: false, srd: true, classes: ['artificer', 'druid', 'ranger', 'sorcerer', 'wizard'],
+  upcast: null, ritual: false, concentration: false, srd: true, classes: ['druid', 'ranger', 'sorcerer', 'wizard'],
 };
 
 export const spellLongstrider: Spell = {
@@ -86,7 +86,7 @@ export const spellLongstrider: Spell = {
   duration: '1 hour',
   description: 'You touch a creature. The target\'s speed increases by 10 feet until the spell ends.',
   upcast: 'When you cast this spell using a spell slot of 2nd level or higher, you can target one additional creature for each slot level above 1st.',
-  ritual: false, concentration: false, srd: true, classes: ['artificer', 'bard', 'druid', 'ranger', 'wizard'],
+  ritual: false, concentration: false, srd: true, classes: ['bard', 'druid', 'ranger', 'wizard'],
 };
 
 export const spellExpeditiousRetreat: Spell = {
@@ -94,7 +94,7 @@ export const spellExpeditiousRetreat: Spell = {
   castingTime: '1 bonus action', range: 'Self', components: ['V', 'S'],
   duration: 'Concentration, up to 10 minutes',
   description: 'This spell allows you to move at an incredible pace. When you cast this spell, and then as a bonus action on each of your turns until the spell ends, you can take the Dash action.',
-  upcast: null, ritual: false, concentration: true, srd: true, classes: ['artificer', 'sorcerer', 'warlock', 'wizard'],
+  upcast: null, ritual: false, concentration: true, srd: true, classes: ['sorcerer', 'warlock', 'wizard'],
 };
 
 export const spellFogCloud: Spell = {
@@ -148,7 +148,7 @@ export const spellGrease: Spell = {
   castingTime: '1 action', range: '60 feet', components: ['V', 'S', 'M'],
   duration: '1 minute',
   description: 'Slick grease covers the ground in a 10-foot square centered on a point within range and turns it into difficult terrain for the duration. When the grease appears, each creature standing in its area must succeed on a Dexterity saving throw or fall prone. A creature that enters the area or ends its turn there must also succeed on a Dexterity saving throw or fall prone.',
-  upcast: null, ritual: false, concentration: false, srd: true, classes: ['artificer', 'wizard'],
+  upcast: null, ritual: false, concentration: false, srd: true, classes: ['wizard'],
 };
 
 export const spellEntangle: Spell = {

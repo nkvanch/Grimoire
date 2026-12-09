@@ -1,13 +1,13 @@
 // Defense ("while you are wearing armor, +1 AC") is answered from what the character wears, never asked: the question was a fact
 // the engine already knows (pipeline.ts OBSERVED_SITUATIONALS). Works for a character built before, whose feature still asks.
-import { buildSrd51Pack } from '../../content/packs/srdPacks';
-import { packContentProvider, InstalledPack } from '../../content/provider/contentProvider';
+import { packContentProvider } from '../../content/provider/contentProvider';
 import { createCharacter } from '../../content/provider/createCharacter';
 import { DEFAULT_RULES } from '../defaults';
 import { recomputeDerived } from '../pipeline';
 import type { Entity, FeatureInstance, RulesetId } from '../types';
+import { shippedSrd51 } from '../../packs/testing/shippedPacks';
 
-const provider = packContentProvider([JSON.parse(JSON.stringify(buildSrd51Pack())) as InstalledPack], 'dnd5e-2014' as RulesetId);
+const provider = packContentProvider([shippedSrd51()], 'dnd5e-2014' as RulesetId);
 const defense: FeatureInstance = {
   id: 'fighting_style_srd51_defense', name: 'Fighting Style: Defense', description: '', source: { kind: 'class', refId: 'fighter' },
   level: 1, actions: [], choices: [], passive: true, isActive: true,

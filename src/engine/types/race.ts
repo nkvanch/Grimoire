@@ -120,15 +120,8 @@ export type Race = {
     prompt: string;
     mode:
       | { kind: 'two_distinct_plus_one'; exclude?: Ability[] }
-      /**
-       * restrictTo, added for Background.flexibleAsi (2024 backgrounds
-       * restrict the split to 3 background-relevant abilities, e.g.
-       * Acolyte's Wisdom/Intelligence/Charisma — unlike Variant Human/
-       * Half-Elf's unrestricted any-ability picker). Undefined = any
-       * ability, preserving every existing race's unrestricted behavior.
-       */
       | { kind: 'two_one_or_three_one'; restrictTo?: Ability[] }
-      /** Exactly "one ability +2 and a different ability +1" — no three-way alternative (Ballast). */
+      /** Exactly "one ability +2 and a different ability +1" — no three-way alternative. */
       | { kind: 'two_and_one' };
   };
   /** Same as Subrace.pendingChoices — see that field's doc comment. */

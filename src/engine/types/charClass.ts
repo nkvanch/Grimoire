@@ -12,9 +12,9 @@ import type { SpellPreparationPolicy } from './entityRuntime';
  */
 export type ModeGroup = {
   id:          string;
-  /** Name of the feature that owns it, e.g. a mode-group feature. */
+  /** Name of the feature that owns it. */
   name:        string;
-  /** What one option is called to the player, e.g. 'Bound Spirit'. */
+  /** What one option is called to the player. */
   optionLabel: string;
   /** What one period is called, e.g. 'month'. */
   periodLabel: string;

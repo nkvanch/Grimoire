@@ -2,6 +2,42 @@
 
 One entry per build that testers can install. To see which build you have, open Android Settings, Apps, Grimoire.
 
+## 0.2.13 alpha
+
+Released 9 December 2026. [Download it from GitHub Releases](https://github.com/nkvanch/Grimoire/releases/tag/v0.2.13-alpha).
+
+Same signing key as 0.2.12, so it installs over 0.2.0 to 0.2.12 as a normal update and keeps your characters.
+
+### New
+
+- The QR scanner now reads the room code on your phone by itself. The app no longer contains Google's ML Kit, the library it used before, which sent usage numbers to Google.
+- The app no longer asks for the "change network state" permission. It never used it.
+- The source code in this repository now holds only SRD content: the names of content outside the SRD are gone from the code, the comments and the tests.
+
+### Fixed
+
+- One character that could not be read no longer hides all your characters when the app starts.
+- Going Back from Character Basics and then Continue keeps what you entered.
+- A natural 20 on a death save brings the character back at 1 HP.
+- A multiclass character with only one spellcasting class now gets that class's own spell slots. A Paladin 5 / Fighter 1 had 3 first-level slots and no second-level ones; it now has 4 and 2. A saved character is put right at its next level-up.
+- Unarmored Defense counts only when you wear no armor, and for a Monk only without a shield too.
+- Jack of All Trades and Remarkable Athlete add half your proficiency bonus.
+- Draconic Resilience gives AC 13 plus your Dexterity modifier, and only when you wear no armor. In armor it replaced the armor's AC.
+- The ability score cap counts your own score, not one an item sets, and an item that sets a score never lowers a higher one.
+- Incapacitated ends Concentration under the 2014 rules too. The concentration save DC stops at 30 under the 2024 rules.
+- A 2024 character gets every Hit Die back on a long rest unless the table says otherwise, and Campaign Settings now shows that as the book rule.
+- Skill checks on the sheet use your beast form's scores while you are in one.
+- The Scores and Review screens show the same scores as the saved sheet. A negative bonus reads "-2 bonus", not "+-2 race".
+- Confirming a preview (a rest, a level-up and the others) no longer undoes a change made while it was open, like damage the DM sent.
+- A character that failed to save is tried again, and the warning stays until it is saved.
+- A backup or package that is not in the right shape is refused before anything is written. A restore stops at the first character it could not write instead of counting it as restored. Removing or updating a pack no longer deletes records another pack still uses.
+- Imported content can no longer pose as official. A record with the id of an official one shows as a conflict and is left out unless you choose otherwise, and the gold OFFICIAL badge needs a valid signature.
+- In a live session, a monster's HP state that the DM hid no longer reaches the players' log.
+- A player who alone lost the network no longer moves to a co-host that took nothing over. They keep trying the host.
+- When the host comes back on another network, players can rejoin the same room. The room has to prove it is the same one before a player's saved key is used.
+- A live room limits what other devices can make it keep: very long names and messages are refused, and it remembers at most 32 devices.
+- The Compendium no longer filters and sorts everything again on each tap, and a search that finds nothing keeps the keyboard open.
+
 ## 0.2.12 alpha
 
 Released 6 December 2026. [Download it from GitHub Releases](https://github.com/nkvanch/Grimoire/releases/tag/v0.2.12-alpha).

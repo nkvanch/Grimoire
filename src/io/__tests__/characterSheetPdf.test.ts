@@ -1,14 +1,14 @@
 // The printable character sheet: one model, three looks, two pages. Checked on a wizard and a fighter made from the SRD pack.
 import * as fs from 'fs';
-import { buildSrd51Pack } from '../../content/packs/srdPacks';
-import { packContentProvider, InstalledPack } from '../../content/provider/contentProvider';
+import { packContentProvider } from '../../content/provider/contentProvider';
 import { createCharacter } from '../../content/provider/createCharacter';
 import { DEFAULT_RULES } from '../../engine/defaults';
 import { recomputeDerived } from '../../engine/pipeline';
 import type { Entity, RulesetId } from '../../engine/types';
 import { buildCharacterSheetHtml, buildSheetModel, SHEET_THEMES, DEFAULT_SHEET_THEME, isSheetTheme, type SheetLookup } from '../characterSheetPdf';
+import { shippedSrd51 } from '../../packs/testing/shippedPacks';
 
-const pack = JSON.parse(JSON.stringify(buildSrd51Pack())) as InstalledPack;
+const pack = shippedSrd51();
 const provider = packContentProvider([pack], 'dnd5e-2014' as RulesetId);
 const STATS = { str: 8, dex: 14, con: 14, int: 16, wis: 12, cha: 10 };
 const make = (classId: string, level: number, name: string): Entity =>

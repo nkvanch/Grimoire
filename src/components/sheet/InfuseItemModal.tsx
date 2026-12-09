@@ -14,6 +14,7 @@ export const DAMAGE_TYPES = [
   'piercing', 'poison', 'psychic', 'radiant', 'slashing', 'thunder',
 ];
 
+// ── Infusion Modal ──────────────────────────────────────────────────────────────
 
 export function InfuseItemModal({
   visible, entity, allItems, onApply, onClose,
@@ -135,7 +136,7 @@ export function InfuseItemModal({
             disabled={!selectedInfusion || !selectedInstance || atCap}
             onPress={handleApply}
           >
-            <Text style={addStyles.quickAddBtnTxt}>Infuse Item</Text>
+            <Text style={addStyles.quickAddBtnTxt}>Add infusion</Text>
           </Pressable>
           <Pressable style={addStyles.cancelBtn} onPress={handleClose}>
             <Text style={addStyles.cancelTxt}>Close</Text>

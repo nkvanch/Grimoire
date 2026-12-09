@@ -4,7 +4,9 @@ import { entryDetail, classToBrowsable, subclassToBrowsable, featToBrowsable, at
 import { officialContentDB, officialSubclassEntries } from '../officialCatalog';
 import type { ItemIndexEntry } from '../itemRepo.types';
 
-const db = officialContentDB();
+// read once the packs are in (the packs-only run installs them in a beforeAll), as the Compendium reads it when it opens
+let db: ReturnType<typeof officialContentDB>;
+beforeAll(() => { db = officialContentDB(); });
 
 it('every official class and subclass lists features by level', () => {
   expect(db.classes.length).toBeGreaterThan(0);

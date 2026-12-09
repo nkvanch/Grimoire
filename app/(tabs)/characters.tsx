@@ -100,6 +100,7 @@ export default function CharactersScreen() {
   const loadCharactersMeta = useCharacterStore(s => s.loadCharactersMeta);
   const deleteCharacter   = useCharacterStore(s => s.deleteCharacter);
   const isLoading         = useCharacterStore(s => s.isLoading);
+  const unreadableCharacters = useCharacterStore(s => s.unreadableCharacters);
   const campaigns         = useCampaignStore(s => s.campaigns);
 
   const [sortMode, setSortMode]         = useState<SortMode>('name');
@@ -235,6 +236,15 @@ export default function CharactersScreen() {
           </Pressable>
         </View>
       </View>
+
+      {/* Saved characters the last load could not open: say so, or they are just absent (and an empty list reads "No characters yet"). */}
+      {unreadableCharacters > 0 && (
+        <Text style={styles.unreadableTxt} accessibilityRole="alert">
+          {unreadableCharacters === 1
+            ? '⚠️ 1 character could not be opened. It is still saved on this device.'
+            : `⚠️ ${unreadableCharacters} characters could not be opened. They are still saved on this device.`}
+        </Text>
+      )}
 
       {characters.length === 0 ? (
         <EmptyState
@@ -422,6 +432,7 @@ const styles = StyleSheet.create({
 
   list: { padding: Spacing.md, gap: Spacing.sm },
   noResultsTxt: { color: Colors.textDim, fontSize: FontSize.sm, fontStyle: 'italic', textAlign: 'center', padding: Spacing.lg },
+  unreadableTxt: { color: Colors.red, fontSize: FontSize.sm, textAlign: 'center', paddingHorizontal: Spacing.lg, paddingVertical: Spacing.sm },
 
   card: {
     backgroundColor: Colors.surface,

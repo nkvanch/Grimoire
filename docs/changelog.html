@@ -36,6 +36,40 @@
     <li>No live sessions, no QR scanning and no PDF export in the browser yet.</li>
   </ul>
 
+  <h2>0.2.13 alpha</h2>
+  <p>Released 9 December 2026. <a href="https://github.com/nkvanch/Grimoire/releases/tag/v0.2.13-alpha">Download it from GitHub Releases</a>.</p>
+  <p>Same signing key as 0.2.12, so it installs over 0.2.0 to 0.2.12 as a normal update and keeps your characters.</p>
+  <h3>New</h3>
+  <ul>
+    <li>The QR scanner now reads the room code on your phone by itself. The app no longer contains Google's ML Kit, the library it used before, which sent usage numbers to Google.</li>
+    <li>The app no longer asks for the "change network state" permission. It never used it.</li>
+    <li>The source code in this repository now holds only SRD content: the names of content outside the SRD are gone from the code, the comments and the tests.</li>
+  </ul>
+  <h3>Fixed</h3>
+  <ul>
+    <li>One character that could not be read no longer hides all your characters when the app starts.</li>
+    <li>Going Back from Character Basics and then Continue keeps what you entered.</li>
+    <li>A natural 20 on a death save brings the character back at 1 HP.</li>
+    <li>A multiclass character with only one spellcasting class now gets that class's own spell slots. A Paladin 5 / Fighter 1 had 3 first-level slots and no second-level ones; it now has 4 and 2. A saved character is put right at its next level-up.</li>
+    <li>Unarmored Defense counts only when you wear no armor, and for a Monk only without a shield too.</li>
+    <li>Jack of All Trades and Remarkable Athlete add half your proficiency bonus.</li>
+    <li>Draconic Resilience gives AC 13 plus your Dexterity modifier, and only when you wear no armor. In armor it replaced the armor's AC.</li>
+    <li>The ability score cap counts your own score, not one an item sets, and an item that sets a score never lowers a higher one.</li>
+    <li>Incapacitated ends Concentration under the 2014 rules too. The concentration save DC stops at 30 under the 2024 rules.</li>
+    <li>A 2024 character gets every Hit Die back on a long rest unless the table says otherwise, and Campaign Settings now shows that as the book rule.</li>
+    <li>Skill checks on the sheet use your beast form's scores while you are in one.</li>
+    <li>The Scores and Review screens show the same scores as the saved sheet. A negative bonus reads "-2 bonus", not "+-2 race".</li>
+    <li>Confirming a preview (a rest, a level-up and the others) no longer undoes a change made while it was open, like damage the DM sent.</li>
+    <li>A character that failed to save is tried again, and the warning stays until it is saved.</li>
+    <li>A backup or package that is not in the right shape is refused before anything is written. A restore stops at the first character it could not write instead of counting it as restored. Removing or updating a pack no longer deletes records another pack still uses.</li>
+    <li>Imported content can no longer pose as official. A record with the id of an official one shows as a conflict and is left out unless you choose otherwise, and the gold OFFICIAL badge needs a valid signature.</li>
+    <li>In a live session, a monster's HP state that the DM hid no longer reaches the players' log.</li>
+    <li>A player who alone lost the network no longer moves to a co-host that took nothing over. They keep trying the host.</li>
+    <li>When the host comes back on another network, players can rejoin the same room. The room has to prove it is the same one before a player's saved key is used.</li>
+    <li>A live room limits what other devices can make it keep: very long names and messages are refused, and it remembers at most 32 devices.</li>
+    <li>The Compendium no longer filters and sorts everything again on each tap, and a search that finds nothing keeps the keyboard open.</li>
+  </ul>
+
   <h2>0.2.12 alpha</h2>
   <p>Released 6 December 2026. <a href="https://github.com/nkvanch/Grimoire/releases/tag/v0.2.12-alpha">Download it from GitHub Releases</a>.</p>
   <p>APK SHA-256: <code>87e41f9c06bc503a61c688400def05820636d1835d56d814db87a7aa3e399910</code></p>

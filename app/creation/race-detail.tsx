@@ -561,10 +561,6 @@ export default function RaceDetailScreen() {
         </>
       )}
 
-      {/* Flexible ability score picker — e.g. Half-Elf/Variant Human's
-          "+1 to two abilities of your choice". Placed after the subrace
-          picker since a subrace-scoped flexibleAsi (Variant Human) only
-          appears once that subrace is actually selected above. */}
       {flexAsi && (
         <>
           <View style={styles.divider} />

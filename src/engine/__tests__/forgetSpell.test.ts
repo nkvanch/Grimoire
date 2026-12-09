@@ -1,15 +1,15 @@
 // Removing a spell after creation: gone from the lists, its grants taken back, a choice that picked it no longer records it, and
 // nothing later (a recompute, another spell being granted) brings it back.
-import { buildSrd51Pack } from '../../content/packs/srdPacks';
-import { packContentProvider, InstalledPack } from '../../content/provider/contentProvider';
+import { packContentProvider } from '../../content/provider/contentProvider';
 import { createCharacter } from '../../content/provider/createCharacter';
 import { DEFAULT_RULES } from '../defaults';
 import { recomputeDerived } from '../pipeline';
 import { grantEntitlement } from '../entitlements';
 import { forgetSpell } from '../levelingSpells';
 import type { ChoiceState, Entity, RulesetId } from '../types';
+import { shippedSrd51 } from '../../packs/testing/shippedPacks';
 
-const provider = packContentProvider([JSON.parse(JSON.stringify(buildSrd51Pack())) as InstalledPack], 'dnd5e-2014' as RulesetId);
+const provider = packContentProvider([shippedSrd51()], 'dnd5e-2014' as RulesetId);
 const sorcerer = (): Entity => recomputeDerived(createCharacter(provider, { id: 's', name: 'S', classId: 'sorcerer', raceId: 'human',
   backgroundId: 'acolyte', stats: { str: 8, dex: 14, con: 14, int: 10, wis: 10, cha: 16 }, level: 3 }, DEFAULT_RULES), DEFAULT_RULES);
 const holds = (e: Entity, id: string) => [...e.spellcasting!.cantrips, ...e.spellcasting!.known, ...e.spellcasting!.prepared].includes(id)

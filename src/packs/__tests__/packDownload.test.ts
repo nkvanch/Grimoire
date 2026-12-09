@@ -1,9 +1,10 @@
 import { checkPackUrl, downloadText, parseCatalog, catalogStatus, FetchLike, PackDownloadError } from '../packDownload';
 import { sha256Hex } from '../../engine/sha256';
-import { buildSrd51Pack, serializePack } from '../../content/packs/srdPacks';
+import { serializePack } from '../../content/packs/srdPacks';
 import { BUNDLED_PACKS } from '../bundledPacks';
 import { PackStore, installOfficialPack, previewOfficialPack, resetOfficialPackService, installedOfficialPacks } from '../officialPackService';
 import { clearOfficialPacks } from '../../content/officialPacks';
+import { shippedSrd51 } from '../testing/shippedPacks';
 
 const store: PackStore = { save: async () => {}, load: async () => [], remove: async () => {} };
 beforeEach(() => { resetOfficialPackService(); clearOfficialPacks(); });
@@ -87,7 +88,7 @@ describe('a downloaded pack goes through the same checks as one picked from the 
   });
 
   it('a tampered download is refused whether or not a checksum was given', async () => {
-    const pack = JSON.parse(serializePack(buildSrd51Pack()));
+    const pack = JSON.parse(serializePack(shippedSrd51()));
     pack.homebrew.spells[0].name = 'Tampered';
     const text = JSON.stringify(pack);
     const downloaded = await downloadText('https://host.test/a.grimoire-pack', { fetchImpl: reply(text) });

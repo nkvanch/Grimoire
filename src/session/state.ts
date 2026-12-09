@@ -38,6 +38,9 @@ function findApplication(
   return null;
 }
 
+/** The room's log keeps its newest lines only: it is saved and sent whole, and a room open for months would only grow. */
+export const MAX_AUDIT_LINES = 500;
+
 /** Applies one event. Tolerates entities the viewer never saw (projected events). */
 export function applyEvent(prev: LiveState, ev: LiveEvent): LiveState {
   const s = clone(prev);
@@ -226,6 +229,7 @@ export function applyEvent(prev: LiveState, ev: LiveEvent): LiveState {
   }
   s.revision = ev.revision;
   if (ev.audit) s.audit.push(ev.audit);
+  if (s.audit.length > MAX_AUDIT_LINES) s.audit.splice(0, s.audit.length - MAX_AUDIT_LINES);
   return s;
 }
 

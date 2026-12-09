@@ -214,6 +214,22 @@ export function createPackageContentPack(
  * and risk corrupting the store with malformed data. Returns a human-
  * readable reason the file was rejected, or null if it looks valid.
  */
+/** The homebrew sections this app knows, with the kind of record each holds. */
+const CONTENT_CHECKS: { key: keyof GrimoirePackHomebrew; type: Parameters<typeof validateContent>[0] }[] = [
+  { key: 'races',       type: 'race' },
+  { key: 'subraces',    type: 'subrace' },
+  { key: 'classes',     type: 'class' },
+  { key: 'subclasses',  type: 'subclass' },
+  { key: 'items',       type: 'item' },
+  { key: 'spells',      type: 'spell' },
+  { key: 'backgrounds', type: 'background' },
+  { key: 'features',    type: 'feature' },
+  { key: 'feats',       type: 'feat' },
+  { key: 'monsters',    type: 'monster' },
+  { key: 'conditions',  type: 'condition' },
+  { key: 'spellLists',  type: 'spellList' },
+];
+
 export function validateGrimoirePack(data: unknown): string | null {
   if (typeof data !== 'object' || data === null) {
     return "That doesn't look like a Grimoire pack file.";
@@ -232,6 +248,18 @@ export function validateGrimoirePack(data: unknown): string | null {
     return 'Missing characters list — this file may be corrupted.';
   }
   // `genericDefinitions` (the person's own categories) is kept since 2026-11-25; its entries are checked where it is read.
+  // A known section that is there but is not a list used to pass here and fail halfway through the import, after characters had
+  // been replaced, and a contents list that cannot be read crashed the import screen (audit 2026-12-08, 14).
+  if (p.homebrew != null) {
+    if (typeof p.homebrew !== 'object' || Array.isArray(p.homebrew)) return 'The homebrew section is not readable. This file may be corrupted.';
+    const sections = p.homebrew as Record<string, unknown>;
+    const bad = CONTENT_CHECKS.find(c => sections[c.key] != null && !Array.isArray(sections[c.key]));
+    if (bad) return `The ${bad.key} section should be a list. This file may be corrupted.`;
+  }
+  const isRef = (c: unknown) => !!c && typeof c === 'object' && typeof (c as { type?: unknown }).type === 'string' && typeof (c as { id?: unknown }).id === 'string';
+  if (p.contents !== undefined && !(Array.isArray(p.contents) && (p.contents as unknown[]).every(isRef))) {
+    return 'The contents list is not readable. This file may be corrupted.';
+  }
   return null;
 }
 
@@ -262,20 +290,6 @@ export function validateGrimoirePack(data: unknown): string | null {
 export function validatePackContents(pack: GrimoirePack): string[] {
   const problems: string[] = [];
 
-  const CONTENT_CHECKS: { key: keyof GrimoirePackHomebrew; type: Parameters<typeof validateContent>[0] }[] = [
-    { key: 'races',       type: 'race' },
-    { key: 'subraces',    type: 'subrace' },
-    { key: 'classes',     type: 'class' },
-    { key: 'subclasses',  type: 'subclass' },
-    { key: 'items',       type: 'item' },
-    { key: 'spells',      type: 'spell' },
-    { key: 'backgrounds', type: 'background' },
-    { key: 'features',    type: 'feature' },
-    { key: 'feats',       type: 'feat' },
-    { key: 'monsters',    type: 'monster' },
-    { key: 'conditions',  type: 'condition' },
-    { key: 'spellLists',  type: 'spellList' },
-  ];
   const hb = pack.homebrew;
   if (hb) {
     for (const { key, type } of CONTENT_CHECKS) {

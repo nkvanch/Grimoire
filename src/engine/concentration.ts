@@ -185,7 +185,7 @@ export function rollConcentrationSave(
   entity:      Entity,
   damageTaken: number,
 ): { passed: boolean; dc: number; roll: number } {
-  const dc = Math.max(10, Math.floor(damageTaken / 2));
+  const dc = concentrationSaveDc(damageTaken, entity.rulesetId);
 
   // Use the pipeline-computed CON saving throw, which already accounts for the
   // effective CON modifier (race/feat bonuses) AND saving-throw proficiency
@@ -205,6 +205,13 @@ export function rollConcentrationSave(
     : baseRoll();
 
   return { passed: roll >= dc, dc, roll };
+}
+
+/** The DC of a concentration save: half the damage taken (rounded down), at least 10. The 2024 rules stop it at 30. One function
+ *  for the engine and the sheet's modal, which had its own copy (audit 2026-12-08, 18). */
+export function concentrationSaveDc(damageTaken: number, rulesetId?: string): number {
+  const dc = Math.max(10, Math.floor(damageTaken / 2));
+  return rulesetId === 'dnd5e-2024' ? Math.min(30, dc) : dc;
 }
 
 /**

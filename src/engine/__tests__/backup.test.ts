@@ -136,3 +136,23 @@ describe('validateGrimoirePack and custom categories from the desktop app', () =
     expect(validateGrimoirePack({ ...pack, genericDefinitions: [] })).toBeNull();
   });
 });
+
+describe('validateGrimoirePack: sections that must be lists (audit 2026-12-08, finding 14)', () => {
+  const base = { formatVersion: 1, packType: 'backup', createdAt: 0, appVersion: '1', deviceId: null, characters: [] };
+  it('refuses a known homebrew category that is there but is not a list', () => {
+    // it used to pass here and fail after the characters had been replaced
+    expect(validateGrimoirePack({ ...base, homebrew: { spellLists: 'x' } })).toMatch(/spellLists/);
+    expect(validateGrimoirePack({ ...base, homebrew: { races: { id: 'a' } } })).toMatch(/races/);
+    expect(validateGrimoirePack({ ...base, homebrew: 'x' })).toMatch(/homebrew/);
+  });
+  it('refuses a contents list that cannot be read', () => {
+    expect(validateGrimoirePack({ ...base, contents: 'x' })).toMatch(/contents/);
+    expect(validateGrimoirePack({ ...base, contents: [null] })).toMatch(/contents/);
+    expect(validateGrimoirePack({ ...base, contents: [{ type: 'race' }] })).toMatch(/contents/);
+  });
+  it('still accepts lists, empty or absent sections, and a category it does not know', () => {
+    expect(validateGrimoirePack(base)).toBeNull();
+    expect(validateGrimoirePack({ ...base, homebrew: { races: [], spellLists: null, somethingNew: 'x' }, contents: [{ type: 'race', id: 'a' }] })).toBeNull();
+    expect(validateGrimoirePack({ ...base, homebrew: null, contents: [] })).toBeNull();
+  });
+});

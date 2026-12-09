@@ -234,6 +234,26 @@ describe('the table-wide log lines do not name a monster the DM keeps hidden', (
     expect(heard).not.toContain('Secret Ghoul Of Harrow left');
   });
 
+  it('a hidden HP state is not in the log players get, also after a resync (audit 2026-12-08, finding 15)', async () => {
+    const { rig, dm, encounterId, combatantId } = await tableWithEncounter();
+    dm.peer.setCombatantVisibility(encounterId, combatantId, { name: true, hpState: false, exactHp: false, ac: true, conditions: false });
+    await rig.settle();
+    dm.peer.setCombatantHpState(encounterId, combatantId, 'bloodied');
+    await rig.settle();
+    // a visibility change sends every player the whole room again, the log with it
+    dm.peer.setCombatantVisibility(encounterId, combatantId, { name: true, hpState: false, exactHp: false, ac: false, conditions: false });
+    await rig.settle();
+    expect(toAlice(rig)).not.toContain('is now bloodied');
+    expect(dm.peer.view!.audit.map(a => a.text).join(' ')).toContain('is now bloodied'); // the DM keeps the line
+  });
+
+  it('an HP state players may see is still in their log', async () => {
+    const { rig, dm, encounterId, combatantId } = await tableWithEncounter();
+    dm.peer.setCombatantHpState(encounterId, combatantId, 'bloodied');
+    await rig.settle();
+    expect(toAlice(rig)).toContain('is now bloodied');
+  });
+
   it('a monster added with its name hidden joins as Unknown Creature, never under its real name', async () => {
     // the campaign's Hidden default hides the name from the first moment
     const rig = await newRig();

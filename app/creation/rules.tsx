@@ -18,13 +18,13 @@ import { useState } from 'react';
 import { View, Text, StyleSheet, Switch } from 'react-native';
 import { ScrollView } from '../../src/components/Lists';
 import { Pressable } from '../../src/components/AccessibleControls';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCharacterStore } from '../../src/store/characterStore';
 import { DEFAULT_RULES } from '../../src/engine/defaults';
 import { useCampaignStore } from '../../src/store/campaignStore';
 import {
   HOUSE_RULES, HouseRuleDef,
-  getHouseRule, getHouseChoice, getHouseNumber, setHouseRuleValue,
+  getHouseRule, getHouseChoice, getHouseNumber, setHouseRuleValue, longRestRestoresAllHitDice,
 } from '../../src/engine/houseRules';
 import { Entity, CampaignRules } from '../../src/engine/types';
 import { useSafeGoBack } from '../../src/hooks/useSafeGoBack';
@@ -58,6 +58,11 @@ export default function CreationRulesScreen() {
   const activeCampaign     = useCampaignStore(s => s.activeCampaign);
   const isDm               = useCampaignStore(s => s.isDm);
   const updateCampaign     = useCampaignStore(s => s.updateCampaign);
+  // The 2024 book restores all Hit Dice on a long rest (the rest code's own rule), so there the book is the other side. Character Basics
+  // passes the rules it has picked (they reach the draft only on Continue).
+  const picked = useLocalSearchParams<{ rulesetId?: string }>().rulesetId;
+  const rulesetId = picked ?? draft?.rulesetId ?? activeCampaign?.rulesetId;
+  const allHitDiceIsBook = (key: string) => key === 'fullHitDiceOnLongRest' && rulesetId === 'dnd5e-2024';
   function setRules(partial: Partial<CampaignRules>) {
     setRulesLocal(partial);
     if (activeCampaign && isDm) {
@@ -219,9 +224,9 @@ export default function CreationRulesScreen() {
 
               {rule.kind === 'boolean' && (
                 <BooleanControl
-                  on={getHouseRule(rules, rule.key)}
-                  bookLabel={rule.bookLabel ?? 'Standard'}
-                  homebrewLabel={rule.homebrewLabel ?? 'Homebrew'}
+                  on={rule.key === 'fullHitDiceOnLongRest' ? longRestRestoresAllHitDice(rules, rulesetId) : getHouseRule(rules, rule.key)}
+                  bookLabel={allHitDiceIsBook(rule.key) ? 'Half level' : rule.bookLabel ?? 'Standard'}
+                  homebrewLabel={allHitDiceIsBook(rule.key) ? 'All Hit Dice (book)' : rule.homebrewLabel ?? 'Homebrew'}
                   onSet={v => setValue(rule.key, v)}
                 />
               )}

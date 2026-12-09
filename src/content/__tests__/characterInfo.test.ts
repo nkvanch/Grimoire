@@ -1,12 +1,12 @@
 // The Character info page lists what the character was built from, with names, never raw ids.
-import { buildSrd51Pack, buildSrd521Pack } from '../packs/srdPacks';
-import { packContentProvider, InstalledPack } from '../provider/contentProvider';
+import { packContentProvider } from '../provider/contentProvider';
 import { createCharacter } from '../provider/createCharacter';
 import { DEFAULT_RULES } from '../../engine/defaults';
 import { characterInfoRows } from '../characterInfo';
 import type { Entity, RulesetId } from '../../engine/types';
+import { shippedSrd51, shippedSrd521 } from '../../packs/testing/shippedPacks';
 
-const packs = [buildSrd51Pack(), buildSrd521Pack()].map(p => JSON.parse(JSON.stringify(p)) as InstalledPack);
+const packs = [shippedSrd51(), shippedSrd521()];
 const STATS = { str: 15, dex: 12, con: 14, int: 8, wis: 10, cha: 10 };
 const dbOf = (ruleset: string) => {
   const p = packContentProvider(packs, ruleset as RulesetId);

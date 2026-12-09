@@ -109,7 +109,10 @@ export function applyAsiToEntity(
   if (checked && (asked.some(n => n < 0) || asked.reduce((a, b) => a + b, 0) > 2)) return entity;
   const maxScore = overruleCap ? Infinity : rules.maxAbilityScore ?? Infinity;
   // Cap against EFFECTIVE scores (base + racial/feat effects), not base stats.
-  const effective = applyStatModifiers(entity.stats, collectAllEffects(entity));
+  // A score an item or a condition gives is not the character's own: INT 15 with a Headband of Intellect (19) takes the full +2 to
+  // 17, where it used to take 1 and lose the other point for good (audit 2026-12-08, 17a).
+  const own = collectAllEffects(entity).filter(ae => ae.sourceKind !== 'item' && ae.sourceKind !== 'condition');
+  const effective = applyStatModifiers(entity.stats, own);
   const newStats  = { ...entity.stats };
   const applied: Partial<Record<Ability, number>> = {};
   for (const ab of Object.keys(increases) as Ability[]) {

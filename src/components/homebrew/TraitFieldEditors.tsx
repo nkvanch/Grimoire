@@ -210,7 +210,7 @@ export function RaiseResourceEditor({ trait, set, choices }: { trait: DraftTrait
         </View>
       )}
       <Text style={styles.effectNote}>
-        The pool's maximum becomes this number once the character reaches this feature's level (for example Superiority Dice 4, then 5 at 7th level, then 6 at 15th). Spent uses stay spent.
+        The pool's maximum becomes this number once the character reaches this feature's level (for example Rage 2, then 3 at 3rd level, then 4 at 6th). Spent uses stay spent.
       </Text>
     </View>
   );

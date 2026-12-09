@@ -174,7 +174,8 @@ export function encounterOp(h: EncounterHost, pid: ParticipantId, body: Encounte
       h.commit({ t: 'combatant_hp_state_set', encounterId: enc.id, combatantId: target.id, hpState: body.hpState }, pid, {
         kind: 'encounter',
         text: `${publicCombatantName(target)} is now ${body.hpState}`,
-        scope: 'all',
+        // a hidden HP state stays out of the players' log too: a resync sends them the log (audit 2026-12-08, 15)
+        scope: target.visibility.hpState ? 'all' : 'dm',
         refId: enc.id,
       });
       return done('applied');

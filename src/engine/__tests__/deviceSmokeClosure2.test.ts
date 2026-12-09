@@ -1,6 +1,5 @@
 import { makeEmptyEntity, DEFAULT_RULES } from '../defaults';
 import { addAdditionalEquipment, additionalEquipment, removeAdditionalEquipment, reopenEquipmentChoice } from '../../content/items/equipmentDisplay';
-import { ALL_CHAR_CLASSES_CATALOG, filterClassesForExposure } from '../../content/classes';
 import { applyDmOverride, cancelDmOverride } from '../dmOverride';
 import { applyHP } from '../levelingHp';
 import { explainValue } from '../audit';

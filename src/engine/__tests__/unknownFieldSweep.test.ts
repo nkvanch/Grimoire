@@ -3,7 +3,6 @@
 //  1. every record that still exists afterwards still carries its unknown member (nothing is dropped by rebuilding a record);
 //  2. the unknown members change nothing: with them taken off, the result equals the result of the same operation without them.
 // (The desktop app's test of the same requirement is tests/test_unknown_fields.cpp; the two apps open each other's characters.)
-import { buildSrd51Pack, buildSrd521Pack } from '../../content/packs/srdPacks';
 import { packContentProvider, InstalledPack } from '../../content/provider/contentProvider';
 import { createCharacter } from '../../content/provider/createCharacter';
 import { getProgressionForClass } from '../../content/classes/progressions';
@@ -19,10 +18,11 @@ import { takeRest, takeDawn, spendHitDie } from '../rest';
 import { levelUpClass } from '../leveling';
 import { addGold } from '../levelingResolveChoice';
 import type { Entity, RulesetId } from '../types';
+import { shippedSrd51, shippedSrd521 } from '../../packs/testing/shippedPacks';
 
 const MARK = 'x-unknown';
 const file = <T,>(x: T): T => JSON.parse(JSON.stringify(x));
-const packs = (): InstalledPack[] => [file(buildSrd521Pack()), file(buildSrd51Pack())] as InstalledPack[];
+const packs = (): InstalledPack[] => [file(shippedSrd521()), file(shippedSrd51())] as InstalledPack[];
 const R2014 = 'dnd5e-2014' as RulesetId;
 const R2024 = 'dnd5e-2024' as RulesetId;
 const STATS = { str: 15, dex: 14, con: 14, int: 12, wis: 13, cha: 10 };

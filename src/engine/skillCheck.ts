@@ -11,7 +11,8 @@
 // Advantage and disadvantage from different sources cancel to a straight roll, as they do on the table.
 // ============================================================================
 import type { Entity, SkillName, Ability, AdvantageState } from './types';
-import { modifier, collectAllEffects, effectiveAbilityScores, applyAbilitySubstitutions } from './pipeline';
+import { modifier, collectAllEffects, rollAbilityScores, applyAbilitySubstitutions } from './pipeline';
+import { halfProficiency } from './skillsAndSaves';
 
 export type SkillCheck = {
   bonus:       number;
@@ -24,15 +25,16 @@ export type SkillCheck = {
 
 export function skillCheckBonus(entity: Entity, skill: SkillName, ability: Ability): number {
   const effects = collectAllEffects(entity);
-  // the scores the passive checks use too: effects, then the character's and the DM's own overrides
-  const stats = applyAbilitySubstitutions(effectiveAbilityScores(entity), effects, 'ability_checks');
+  // the scores the sheet's numbers use: effects, a beast form's STR/DEX/CON, then the character's and the DM's own overrides
+  const stats = applyAbilitySubstitutions(rollAbilityScores(entity, effects), effects, 'ability_checks');
   const entry = entity.skills.skills[skill];
   const prof = entry?.expertise ? 2 : entry?.trained ? 1 : 0;
   // Bonuses effects give to this one skill (target 'skill.<name>'), the same ones the passive scores already include.
   const fromEffects = effects
     .filter(ae => ae.effect.type === 'stat_modifier' && ae.effect.target === `skill.${skill}` && ae.effect.operation === 'add' && typeof ae.effect.value === 'number')
     .reduce((sum, ae) => sum + (ae.effect.value as number), 0);
-  return modifier(stats[ability]) + entity.derived.proficiencyBonus * prof + (entry?.bonus ?? 0) + fromEffects;
+  const half = prof === 0 ? (halfProficiency(entity, entity.derived.proficiencyBonus, ability)?.value ?? 0) : 0;
+  return modifier(stats[ability]) + entity.derived.proficiencyBonus * prof + half + (entry?.bonus ?? 0) + fromEffects;
 }
 
 export function skillCheckAdvantage(entity: Entity, skill: SkillName, ability: Ability): { state: AdvantageState; sources: string[] } {

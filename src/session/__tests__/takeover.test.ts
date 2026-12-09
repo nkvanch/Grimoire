@@ -169,6 +169,47 @@ it('the co-host takes the room over, a follower goes on there, and the old host 
   await Promise.all([host.leave(), ann.leave(), bob.leave()]);
 });
 
+// Audit 2026-12-08, finding 16: Bob alone walks out of range for 20 seconds. The host and the co-host never lost each other, so
+// nothing listens at the co-host's address. Bob's device used to go there after the grace and never tried the real host again.
+it('a player alone off the network goes back to the old host when the co-host never took the room over', async () => {
+  const oldNet = new InMemoryNetwork();
+  const newNet = new InMemoryNetwork(); // Ann's address: she never starts a room there
+  const nets = { [OLD]: oldNet, [ANN]: newNet };
+  const host = device('dee', 3, { address: OLD, net: oldNet }, nets, true);
+  const ann = device('ann', 4, { address: ANN, net: newNet }, nets, true);
+  const bob = device('bob', 5, { address: '10.0.0.9', net: new InMemoryNetwork() }, nets, false);
+
+  await host.startHosting({ nickname: 'Dee', extraCaps: ['dm'], dmPolicy: 'auto-first' });
+  await pumped(ann.join({ host: OLD, nickname: 'Ann', wants: ['player'] }), oldNet);
+  await pumped(bob.join({ host: OLD, nickname: 'Bob', wants: ['player'] }), oldNet);
+  await flush(oldNet);
+  const bobPeer = bob.currentPeer!;
+  expect(bobPeer.announcement).toMatchObject({ address: ANN, graceSeconds: 15 });
+  const guests = host.currentHost!.connectedGuests();
+
+  // Bob's link drops and no new connection reaches the host; Ann's own connection stays up the whole time
+  oldNet.serverListening = false;
+  oldNet.disconnect('bob');
+  for (let i = 0; i < 20; i++) {
+    jest.advanceTimersByTime(1_000);
+    await flush(oldNet, newNet);
+  }
+  expect(bobPeer.status).not.toBe('connected');
+  expect(ann.currentPeer!.status).toBe('connected');
+  expect(ann.currentHost).toBeNull(); // Ann never lost the host: she took nothing over
+
+  oldNet.serverListening = true; // Bob is back in range
+  for (let i = 0; i < 40; i++) {
+    jest.advanceTimersByTime(1_000);
+    await flush(oldNet, newNet);
+  }
+  expect(bobPeer.status).toBe('connected'); // nothing listens at Ann's address, so this is the old host
+  expect(bobPeer.view!.sessionId).toBe(host.currentHost!.debugState().sessionId);
+  expect(host.currentHost!.connectedGuests()).toBe(guests);
+
+  await Promise.all([host.leave(), ann.leave(), bob.leave()]);
+});
+
 // Seen on the real phone (2026-12-06, log step 193): the co-host took the room over while nobody followed it, the old host came back,
 // and the table had two rooms. A room taken over that nobody went on in gives way: its device goes back to the old host as who it was.
 it('a co-host that took the room over alone steps back down to the old host when it answers again', async () => {

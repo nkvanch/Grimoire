@@ -5,6 +5,9 @@ import { Done, nick, OpHost, OpOf } from './opHost';
 
 export type CampaignHost = Pick<OpHost, 'state' | 'commit'>;
 
+/** How many rule suggestions one player may have waiting for the DM: the room keeps every one of them. */
+export const MAX_PENDING_SUGGESTIONS = 20;
+
 export type CampaignOp = OpOf<'dm.select_campaign' | 'dm.unlink_campaign' | 'player.suggest_rule' | 'dm.resolve_rule_suggestion'>;
 
 export function campaignOp(h: CampaignHost, pid: ParticipantId, body: CampaignOp, done: Done): OpResult {
@@ -39,6 +42,10 @@ export function campaignOp(h: CampaignHost, pid: ParticipantId, body: CampaignOp
       if (!str(body.suggestionId) || !str(body.rule) || !str(body.proposedValue)) return done('rejected', 'malformed');
       if (typeof body.note !== 'string' || body.note.length > 2000) return done('rejected', 'malformed');
       if (h.state().ruleSuggestions[body.suggestionId]) return done('rejected', 'suggestion-exists');
+      if (
+        Object.values(h.state().ruleSuggestions).filter(s => s.playerId === pid && s.status === 'PENDING').length >= MAX_PENDING_SUGGESTIONS
+      )
+        return done('rejected', 'too-many-suggestions');
       const suggestion: RuleSuggestion = {
         id: body.suggestionId,
         playerId: pid,

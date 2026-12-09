@@ -7,7 +7,8 @@ import { rulesetHasContent } from '../../components/MissingRulesetContentBanner'
 import { editionLabel } from '../../components/EditionBadge';
 import { isNonSrd } from '../../components/NonSrdBadge';
 import { RulesetId } from '../../engine/types';
-import { verifyPackSignature } from '../packSigning';
+import { verifyPackSignature, generateSigningKey, signPack } from '../packSigning';
+import { TRUSTED_PACK_KEYS } from '../trustedKeys';
 import { packHashInput } from '../../engine/contentPackManifest';
 import { sha256Hex } from '../../engine/sha256';
 
@@ -78,6 +79,46 @@ describe('an installed bundled pack is brought up to the copy this app ships', (
     // now current; SRD 5.2.1 was never installed and is not installed by this
     expect(await refreshBundledPacks(stored)).toEqual({ ok: true, refreshed: [] });
     expect(installedOfficialPacks().map(p => p.manifest.id)).toEqual(['grimoire.srd.5.1']);
+  });
+
+  /** Version 1.1.0 of the shipped SRD 5.1 pack with one text changed; its old signature no longer matches. */
+  const later51 = () => {
+    const later = JSON.parse(JSON.stringify(bundled51())) as { homebrew: { backgrounds: { features: { description: string }[] }[] }; manifest: { contentHash: string; version: string } };
+    later.homebrew.backgrounds[0].features[1].description = 'A later text.';
+    later.manifest.version = '1.1.0';
+    return { ...later, manifest: { ...later.manifest, contentHash: sha256Hex(packHashInput(later)) } };
+  };
+  const bootWith = async (pack: unknown) => {
+    const store = memoryStore();
+    const stored: PackStore = { ...store, load: async () => [{ id: 'grimoire.srd.5.1', version: '1.1.0', pack }] as never };
+    expect((await bootOfficialPacks(stored)).ok).toBe(true);
+    return { store, stored };
+  };
+
+  it('leaves alone an installed copy that is a later version and signed by a trusted key (audit 2026-12-08, finding 13)', async () => {
+    // a later version of the same pack, installed from a file: before the fix every start put the older shipped copy back
+    const key = generateSigningKey();
+    TRUSTED_PACK_KEYS.push({ keyId: 'test-key', publicKey: key.publicKey, note: 'test' });
+    try {
+      const newer = signPack(later51() as never, 'test-key', key.privateKey) as { manifest: { contentHash: string } };
+      const { store, stored } = await bootWith(newer);
+      expect(await refreshBundledPacks(stored)).toEqual({ ok: true, refreshed: [] });
+      expect(installedOfficialPacks()[0].manifest).toMatchObject({ version: '1.1.0', contentHash: newer.manifest.contentHash });
+      expect(store.rows.size).toBe(0); // nothing was written over it
+    } finally {
+      TRUSTED_PACK_KEYS.pop();
+    }
+  });
+
+  it('a later version that no trusted key signed does not keep the id of a pack the app ships: the shipped copy replaces it', async () => {
+    // "Install anyway" with a high version number must not be a way to sit in the place of the signed SRD pack for good
+    for (const pack of [later51(), { ...later51(), manifest: { ...later51().manifest, signature: undefined } }]) {
+      resetOfficialPackService();
+      clearOfficialPacks();
+      const { stored } = await bootWith(pack);
+      expect(await refreshBundledPacks(stored)).toEqual({ ok: true, refreshed: ['grimoire.srd.5.1'] });
+      expect(installedOfficialPacks()[0].manifest).toMatchObject({ version: '1.0.0', contentHash: bundled51().manifest.contentHash });
+    }
   });
 });
 

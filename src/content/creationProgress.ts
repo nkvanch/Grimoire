@@ -18,6 +18,7 @@
 import { ChoiceOption, ChoiceState, Entity, CampaignRules, SkillName } from '../engine/types';
 import { skillOverlapMode } from '../engine/houseRules';
 import { allSkills } from './vocabulary';
+import { NON_SRD } from '../engine/ruleset/dnd5eNonSrd';
 
 // ── Skills ───────────────────────────────────────────────────────────────
 
@@ -73,7 +74,7 @@ export const SPELLS_AT_L1: Record<string, { cantrips: number; spells: number }> 
   druid:      { cantrips: 2, spells: 0 },
   ranger:     { cantrips: 0, spells: 0 },
   paladin:    { cantrips: 0, spells: 0 },
-  artificer:  { cantrips: 2, spells: 0 },
+  ...NON_SRD.spellsAtFirstLevel,
 };
 
 export type CreationSpellPicks = { cantrips: string[]; spells: string[] };

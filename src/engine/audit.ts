@@ -36,6 +36,7 @@ import {
   proficiencyBonus, AC_DC_BASE, selectBestAcFormula,
 } from './pipeline';
 import { resolveCombine, resolveScaleFactor, applyScale } from './resolver';
+import { halfProficiency } from './skillsAndSaves';
 import { skillById } from '../content/vocabulary';
 
 // ── Public API ────────────────────────────────────────────────────────────────
@@ -205,14 +206,18 @@ function buildInitiativeEntries(entity: Entity): AuditEntry[] {
   const effectiveStats = effectiveAbilityScores(entity);
   entries.push(entry('DEX modifier', modifier(effectiveStats.dex), 'base', null));
 
+  let wholeBonus = false;
   for (const f of entity.features) {
     if (!f.isActive) continue;
     for (const e of effectsInForce(f, entity, f.id)) {
       if (e.type === 'stat_modifier' && e.target === 'initiative' && typeof e.value === 'number') {
         entries.push(entry(f.name, e.value, f.source.kind, f.id));
+        if (e.addProficiencyBonus) wholeBonus = true;
       }
     }
   }
+  const half = wholeBonus ? null : halfProficiency(entity, proficiencyBonus(entity.identity.level), 'dex', 'initiative');
+  if (half) entries.push(entry(`${half.feature.name} (half proficiency)`, half.value, half.feature.source.kind, half.feature.id));
   return entries;
 }
 
@@ -479,7 +484,8 @@ function buildSkillEntries(entity: Entity, skill: SkillName): AuditEntry[] {
   } else if (skillEntry.trained) {
     entries.push(entry('Proficiency', prof, 'class', null));
   } else {
-    // Half-proficiency (e.g. Jack of All Trades) would appear here
+    const half = halfProficiency(entity, prof, skillEntry.ability);
+    if (half) entries.push(entry(`${half.feature.name} (half proficiency)`, half.value, half.feature.source.kind, half.feature.id));
   }
 
   if (skillEntry.bonus) {

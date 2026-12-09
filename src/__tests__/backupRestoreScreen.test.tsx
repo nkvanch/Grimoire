@@ -24,6 +24,7 @@ import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
 import BackupScreen from '../../app/backup';
 import { useCharacterStore } from '../store/characterStore';
+import { useHomebrewStore } from '../store/homebrewStore';
 import { pickAndValidateBackup } from '../io/backupIO';
 import { makeEmptyEntity } from '../engine/defaults';
 import type { Entity } from '../engine/types';
@@ -48,6 +49,7 @@ const pressText = (r: TestRenderer.ReactTestRenderer, label: string) =>
 it('a character already here can be added as a copy; the new ones and the copy can be deleted again, the old one stays', async () => {
   const applyIncomingEntity = jest.fn(async (e: Entity) => {
     useCharacterStore.setState(st => ({ characters: [...st.characters.filter(c => c.id !== e.id), e] }));
+    return true; // written to the device
   });
   const deleteCharacter = jest.fn();
   useCharacterStore.setState({ characters: [named('aria', 'Aria')], applyIncomingEntity, deleteCharacter } as never);
@@ -95,9 +97,81 @@ it('a character already here can be added as a copy; the new ones and the copy c
   act(() => r.unmount());
 });
 
+it('a character the device could not write stops the restore: it is named, and nothing says it was imported (audit 2026-12-08, 11)', async () => {
+  const applyIncomingEntity = jest.fn(async (e: Entity) => e.identity.name !== 'Greta'); // Greta's write fails
+  useCharacterStore.setState({ characters: [], applyIncomingEntity } as never);
+  mockAlert.mockClear();
+  (pickAndValidateBackup as jest.Mock).mockResolvedValue({
+    pack: {
+      formatVersion: 1,
+      packType: 'backup',
+      createdAt: 1,
+      appVersion: '1',
+      deviceId: null,
+      characters: [named('aria', 'Aria'), named('greta', 'Greta'), named('tess', 'Tess')],
+      homebrew: {},
+    },
+    characterCount: 3,
+    homebrewCount: 0,
+    genericCount: 0,
+    suggestedName: 'backup',
+  });
+  let r!: TestRenderer.ReactTestRenderer;
+  await act(async () => {
+    r = TestRenderer.create(<BackupScreen />);
+  });
+  await pressText(r, 'Choose File…');
+  await pressText(r, 'Import');
+
+  expect(applyIncomingEntity.mock.calls.map(c => c[0].identity.name)).toEqual(['Aria', 'Greta']); // Tess is not tried after the failure
+  const said = mockAlert.mock.calls.map(c => `${c[0]} ${c[1]}`).join(' | ');
+  expect(said).toContain('Import failed partway through');
+  expect(said).toContain('Greta could not be saved');
+  expect(said).not.toContain('Imported 3');
+  act(() => r.unmount());
+});
+
+it('homebrew is written before characters: when a homebrew record cannot be saved, no character has been replaced (audit 2026-12-08, 14)', async () => {
+  const applyIncomingEntity = jest.fn(async () => true);
+  useCharacterStore.setState({ characters: [], applyIncomingEntity } as never);
+  const saveItem = useHomebrewStore.getState().saveItem;
+  useHomebrewStore.setState({
+    saveItem: jest.fn(async () => {
+      throw new Error('disk full');
+    }),
+  } as never);
+  mockAlert.mockClear();
+  (pickAndValidateBackup as jest.Mock).mockResolvedValue({
+    pack: {
+      formatVersion: 1,
+      packType: 'backup',
+      createdAt: 1,
+      appVersion: '1',
+      deviceId: null,
+      characters: [named('greta', 'Greta')],
+      homebrew: { races: [{ id: 'tideborn', name: 'Tideborn', features: [] }] },
+    },
+    characterCount: 1,
+    homebrewCount: 1,
+    genericCount: 0,
+    suggestedName: 'backup',
+  });
+  let r!: TestRenderer.ReactTestRenderer;
+  await act(async () => {
+    r = TestRenderer.create(<BackupScreen />);
+  });
+  await pressText(r, 'Choose File…');
+  await pressText(r, 'Import');
+
+  expect(mockAlert.mock.calls.map(c => c[0])).toContain('Import failed partway through');
+  expect(applyIncomingEntity).not.toHaveBeenCalled();
+  act(() => r.unmount());
+  useHomebrewStore.setState({ saveItem } as never);
+});
+
 it("a desktop backup's campaigns and house rule profiles are listed before the import and restored with it", async () => {
   mockRestoreDesktop.mockResolvedValue({ campaigns: 1, ruleProfiles: 2, skipped: ['Other (rules mygame, not on this device)'] });
-  useCharacterStore.setState({ characters: [], applyIncomingEntity: jest.fn(async () => {}) } as never);
+  useCharacterStore.setState({ characters: [], applyIncomingEntity: jest.fn(async () => true) } as never);
   const pack = {
     formatVersion: 1,
     packType: 'backup',

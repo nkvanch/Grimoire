@@ -8,7 +8,7 @@
 // ============================================================================
 import { create } from 'zustand';
 import { SessionHost, DmPolicy, HostPersisted } from './host';
-import { SessionPeer, PeerStatus, peerStorageKey, loadStoredIdentity, StoredIdentity } from './peer';
+import { SessionPeer, PeerStatus, peerStorageKey, loadStoredIdentity, keptElsewhere, setAsideOtherRoom, StoredIdentity } from './peer';
 import { PrepService, SecretVault } from './prep';
 import { KeyValueStore } from './kv';
 import { ClientTransport, Connection, ServerTransport } from './transport';
@@ -107,11 +107,15 @@ const KEY_DEVICE = 'session.device.participantId';
 const PHONE_HOST_GRACE_SECONDS = 15;
 const KEY_HOST_SNAPSHOT = 'session.host.snapshot';
 /** Where the hosting device's own connection keeps its token and view: one room at a time. */
+/** The id this device took in one room that knew its own id but whose token the device no longer had (joinAsNew). */
+const keyDeviceIn = (sessionId: string): string => `${KEY_DEVICE}@${sessionId}`;
 const localPeerKey = (participantId: string): string => `session.peer.${participantId}@local`;
 /** A device that can take the room over says so this often (the room lets a ready lapse after 30 s). */
 const COHOST_RENEW_MS = 10_000;
 /** A room taken over that nobody followed looks this often whether the old host answers again (followers arrive within seconds). */
 const STEP_DOWN_CHECK_MS = 10_000;
+/** After the grace, a follower looks this often whether the co-host has started the room, while it keeps trying the old host. */
+const FOLLOW_LOOK_MS = 2_000;
 /** How long an old host waits for a co-host alone in its room taken over to come back by itself before offering to join it there. */
 const COMEBACK_WAIT_MS = 25_000;
 
@@ -135,6 +139,9 @@ export class SessionRuntime {
   private guestsWere = 0;
   /** The room this device joined; after a takeover, the old room it gives way to when that host is back and nobody followed. */
   private joinedRoom: { host: string; port: number } | null = null;
+  /** What the last join was asked with, to join again as someone new when the room refuses this device's id (joinAsNew). */
+  private joinOpts: Parameters<SessionRuntime['join']>[0] | null = null;
+  private joiningAsNew = false;
   private stepDownTimer: ReturnType<typeof setInterval> | null = null;
   /** What a DM had before a takeover, and whether it goes back by itself, decided only from what this device knows (CONTRACTS.md, "The
    *  takeover", point 5): never from what the new room says about itself, which a room could make up. */
@@ -250,13 +257,34 @@ export class SessionRuntime {
   /** Who this device already was, last time it joined host:port — a local KV lookup, no network
    *  involved. See loadStoredIdentity's own doc comment. */
   async findStoredIdentity(host: string, port?: number, sessionId?: string): Promise<StoredIdentity | null> {
-    const participantId = await this.deviceParticipantId();
+    const participantId = await this.participantIdIn(sessionId);
     return loadStoredIdentity(this.deps.kv, participantId, host, port ?? this.deps.port, sessionId);
+  }
+
+  /** Who this device is in a room: itself, or the id it took there when the room knew its id and it had lost its token. */
+  private async participantIdIn(sessionId?: string): Promise<ParticipantId> {
+    return (sessionId !== undefined ? await this.deps.kv.get<string>(keyDeviceIn(sessionId)) : null) ?? (await this.deviceParticipantId());
+  }
+
+  /** The room knows this device's id, and this device has no token for it (what it kept was lost): it cannot show who it was, and
+   *  asking again would be refused again, so it joins as a new participant and stays that one in this room. */
+  private async joinAsNew(peer: SessionPeer): Promise<void> {
+    const opts = this.joinOpts;
+    if (this.peer !== peer || !opts?.sessionId || this.joiningAsNew) return;
+    this.joiningAsNew = true;
+    try {
+      await this.deps.kv.set(keyDeviceIn(opts.sessionId), `p_${this.deps.newId()}`);
+      await this.join(opts);
+    } finally {
+      this.joiningAsNew = false;
+    }
   }
 
   async join(opts: {
     host:        string;
     port?:       number;
+    /** The room's id, from the room check: with it the device is who it was in this room, whatever address the room has now. */
+    sessionId?:  string;
     nickname:    string;
     wants:       Capability[];
     character?:  CharacterAdapter;
@@ -269,14 +297,18 @@ export class SessionRuntime {
     this.setBusy(true);
     const port = opts.port ?? this.deps.port;
     this.joinedRoom = { host: opts.host, port };
+    this.joinOpts = opts;
     try {
-      const participantId = await this.deviceParticipantId();
+      const participantId = await this.participantIdIn(opts.sessionId);
+      // the room's id (not a secret) says which of what this device keeps to look at; the token in it is said only on proof (peer.ts)
+      if (opts.sessionId !== undefined) await setAsideOtherRoom(this.deps.kv, participantId, opts.host, port, opts.sessionId);
+      const kept = opts.sessionId !== undefined ? await keptElsewhere(this.deps.kv, participantId, opts.host, port, opts.sessionId) : [];
       const device = await this.device();
       const peer = await SessionPeer.create({
         participantId, nickname: opts.nickname, requestedCapabilities: opts.wants,
         transport: this.deps.sealedClient ? this.deps.sealedClient(opts.host, port, opts.expectKey) : this.deps.remoteClient(opts.host, port),
         kv: this.deps.kv, storageKey: peerStorageKey(participantId, opts.host, port),
-        canTakeOver: !!this.deps.roomKey, ...(opts.token ? { initialToken: opts.token } : {}),
+        canTakeOver: !!this.deps.roomKey, ...(opts.token ? { initialToken: opts.token } : {}), ...(kept.length ? { kept } : {}),
         prep: new PrepService(this.deps.kv), vault: new SecretVault(this.deps.kv),
         newId: p => `${p}_${this.deps.newId()}`, installedPacks: loadInstalledPacks,
         ...(device ? { device } : {}),
@@ -432,10 +464,31 @@ export class SessionRuntime {
       this.restore = { view: peer.view, trusted: me || heldDm, host: ann.participantId };
     }
     try {
-      if (me) await this.takeOver(peer, peer.replica!);
-      else this.follow(peer, ann);
+      if (me) {
+        await this.takeOver(peer, peer.replica!);
+        return;
+      }
+      // Follow only a co-host that answers for this session (audit 2026-12-08, 16): a player who alone lost the network was sent to an
+      // address where nothing listens and never tried the host again. Until it answers, the tries at the old host go on.
+      const there = await this.cohostAnswers(ann, peer.view?.sessionId);
+      const status = peer.status as SessionPeer['status']; // read again: it may have changed while waiting
+      if (this.peer !== peer || this.host || status === 'connected' || peer.refused) return;
+      this.clearGrace(); // a failed try at the old host meanwhile may have started the grace again: one look at a time
+      if (there && status !== 'connecting') this.follow(peer, ann);
+      else if (there || this.retries < 40)   // tries at the old host given up: stop looking too, until Reconnect
+        this.graceTimer = setTimeout(() => { this.graceTimer = null; void this.afterGrace(peer); }, there ? 1000 : FOLLOW_LOOK_MS);
     } catch (e) {
       useSessionRuntime.setState({ error: `Could not take the room over: ${(e as Error).message}` });
+    }
+  }
+
+  /** Whether the co-host the room announced has started the room for this session (a peek is public and plain). */
+  private async cohostAnswers(ann: Announcement, sessionId: string | undefined): Promise<boolean> {
+    try {
+      const peek = await peekRoom(this.deps.remoteClient(ann.address, ann.port));
+      return sessionId !== undefined && peek.sessionId === sessionId && !peek.ended;
+    } catch {
+      return false;
     }
   }
 
@@ -604,6 +657,7 @@ export class SessionRuntime {
       // a room that ended let this device go: there is nothing to reach again or take over
       if (mode === 'joined' && peer.status === 'disconnected' && !peer.view?.ended) { this.scheduleRetry(); this.startGrace(peer); }
       if (mode === 'joined' && peer.status === 'connected') { this.retries = 0; }
+      if (mode === 'joined' && peer.lastError === 'authentication failed' && !peer.hasToken) void this.joinAsNew(peer);
       if (peer.status === 'connected' && this.lastStatus !== 'connected') { this.clearGrace(); void this.sayReady(); }
       this.lastStatus = peer.status;
       this.offerRestore(peer);

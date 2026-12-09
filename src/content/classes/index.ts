@@ -426,7 +426,7 @@ export const barbarianProgression: ClassProgression = {
           },
         },
         { kind: 'resource', value: { resourceId: 'rage_pool', name: 'Rage', maximum: 2, recharge: 'long_rest' } },
-        { kind: 'feature', value: { id: 'unarmored_defense_barbarian', name: 'Unarmored Defense', description: 'While not wearing armor, your AC equals 10 + your Dexterity modifier + your Constitution modifier.', source: { kind: 'class', refId: 'barbarian' }, level: 1, effects: [{ type: 'base_ac_formula', target: 'ac', operation: 'set', value: 10, condition: null, formulaAbilities: ['dex', 'con'] }], actions: [], choices: [], passive: true } },
+        { kind: 'feature', value: { id: 'unarmored_defense_barbarian', name: 'Unarmored Defense', description: 'While not wearing armor, your AC equals 10 + your Dexterity modifier + your Constitution modifier.', source: { kind: 'class', refId: 'barbarian' }, level: 1, effects: [{ type: 'base_ac_formula', target: 'ac', operation: 'set', value: 10, condition: 'worn:no_armor', formulaAbilities: ['dex', 'con'] }], actions: [], choices: [], passive: true } },
       ],
     },
     { level: 2, hpDie: 12, choices: [], grants: [{ kind: 'feature', value: { id: 'reckless_attack', name: 'Reckless Attack', description: 'You can throw aside all concern for defense to attack with fierce desperation: advantage on STR-based melee attack rolls this turn, but attacks against you have advantage until your next turn.', source: { kind: 'class', refId: 'barbarian' }, level: 2, effects: [], actions: [], choices: [], passive: false, activation: { actionType: 'free', resourceCost: null, range: 'self', target: 'self', requiresSave: null } } }, { kind: 'feature', value: { id: 'danger_sense', name: 'Danger Sense', description: 'You have advantage on Dexterity saving throws against effects that you can see, such as traps and spells. You don\'t gain this benefit while you are blinded, deafened or incapacitated.', source: { kind: 'class', refId: 'barbarian' }, level: 2, effects: [], actions: [], choices: [], passive: true } }] },
@@ -911,7 +911,7 @@ export const monkProgression: ClassProgression = {
       ],
       grants: [
         ...startingItems(...Array(10).fill('dart')),
-        { kind: 'feature', value: { id: 'unarmored_defense_monk', name: 'Unarmored Defense', description: 'While you are wearing no armor and not wielding a shield, your AC equals 10 + your Dexterity modifier + your Wisdom modifier.', source: { kind: 'class', refId: 'monk' }, level: 1, effects: [{ type: 'base_ac_formula', target: 'ac', operation: 'set', value: 10, condition: null, formulaAbilities: ['dex', 'wis'] }], actions: [], choices: [], passive: true } },
+        { kind: 'feature', value: { id: 'unarmored_defense_monk', name: 'Unarmored Defense', description: 'While you are wearing no armor and not wielding a shield, your AC equals 10 + your Dexterity modifier + your Wisdom modifier.', source: { kind: 'class', refId: 'monk' }, level: 1, effects: [{ type: 'base_ac_formula', target: 'ac', operation: 'set', value: 10, condition: 'worn:no_armor_or_shield', formulaAbilities: ['dex', 'wis'] }], actions: [], choices: [], passive: true } },
         { kind: 'feature', value: { id: 'martial_arts', name: 'Martial Arts', description: 'While you are unarmed or wielding only monk weapons (shortswords and any simple melee weapons that don\'t have the two-handed or heavy property) and you aren\'t wearing armor or wielding a shield: you can use Dexterity instead of Strength for the attack and damage rolls of your unarmed strikes and monk weapons; you can roll a d4 in place of their normal damage (d6 at 5th level, d8 at 11th, d10 at 17th); and when you use the Attack action with an unarmed strike or a monk weapon on your turn, you can make one unarmed strike as a bonus action.', source: { kind: 'class', refId: 'monk' }, level: 1, effects: [], actions: [], choices: [], passive: true } },
       ],
     },
@@ -1217,7 +1217,6 @@ const MULTICLASS_PROFICIENCIES: Record<string, import('../../engine/types').Prof
   ranger:    { armor: ['light'], weapons: ['simple', 'martial'] },
   rogue:     { armor: ['light'], tools: ["Thieves' Tools"] },
   warlock:   { armor: ['light'], weapons: ['simple'] },
-  artificer: { armor: ['light'], weapons: ['simple'], tools: ["Thieves' Tools"] },
   // sorcerer, wizard: grant nothing per RAW — omitted, see multiclassProficienciesFor()'s
   // documented "undefined = grants nothing" semantics.
 };

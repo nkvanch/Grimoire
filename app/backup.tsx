@@ -135,13 +135,6 @@ export default function BackupScreen() {
     if (!preview) return;
     setCommitting(true);
     try {
-      // Characters: replaced or added as a copy, as chosen (applyIncomingEntity adds or replaces by id and persists to SQLite)
-      const localIds = new Set((await loadAllEntityMeta()).map(m => m.id));
-      const plan = planCharacterRestore(preview.pack.characters, localIds, choices);
-      for (const entity of plan.save) {
-        await applyIncomingEntity(entity);
-      }
-      setAdded(plan.added);
       // Homebrew: saveItem is an upsert per category. itemRefs collects what
       // was actually imported so a content-pack (not a personal backup —
       // see below) can be registered as one removable group (A-36).
@@ -189,6 +182,16 @@ export default function BackupScreen() {
         itemRefs.push(...generic.filter(d => !already.has(genericKey(d))).map(d => ({ type: genericRowType(d.type), id: d.id })));
         if (isContentPack) await recordInstalledPack(packId, preview.suggestedName, itemRefs);
       }
+      // Characters come after the homebrew they may use (audit 2026-12-08, 14): a homebrew record that cannot be written stops
+      // the restore before any character on this device has been replaced.
+      // Characters: replaced or added as a copy, as chosen (applyIncomingEntity adds or replaces by id and persists to SQLite)
+      const localIds = new Set((await loadAllEntityMeta()).map(m => m.id));
+      const plan = planCharacterRestore(preview.pack.characters, localIds, choices);
+      for (const entity of plan.save) {
+        // stops at the first character the device could not write, so the message below never counts one that is not kept
+        if (!(await applyIncomingEntity(entity))) throw new Error(`${entity.identity.name} could not be saved on this device. Free some space and try again.`);
+      }
+      setAdded(plan.added);
       // A desktop backup's campaigns (with their fights) and house rule profiles; nothing already here is replaced
       const desk = isContentPack ? null : await restoreDesktopParts(preview.pack);
       const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;

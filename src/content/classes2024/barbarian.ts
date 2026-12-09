@@ -41,7 +41,7 @@ export const barbarian2024: ClassDef = {
           }),
         k.pool('rage_pool', 'Rage', RAGES[0], 'long_rest'),
         k.g('unarmored_defense', 'Unarmored Defense', 1, 'While you aren\'t wearing any armor, your base Armor Class equals 10 plus your Dexterity and Constitution modifiers. You can use a Shield and still gain this benefit.',
-          { effects: [{ type: 'base_ac_formula', target: 'ac', operation: 'set', value: 10, condition: null, formulaAbilities: ['dex', 'con'] }] }),
+          { effects: [{ type: 'base_ac_formula', target: 'ac', operation: 'set', value: 10, condition: 'worn:no_armor', formulaAbilities: ['dex', 'con'] }] }),
         k.mastery(1, 2, 'melee', 'Your training with weapons allows you to use the mastery properties of two kinds of Simple or Martial Melee weapons of your choice, such as Greataxes and Handaxes. Whenever you finish a Long Rest, you can practice weapon drills and change one of those weapon choices. You gain the ability to use the mastery properties of more kinds of weapons as shown in the Weapon Mastery column (3 at level 4, 4 at level 10).', true),
       ],
     },

@@ -1,13 +1,13 @@
 // The multiclass ability requirements (the desktop's ADR-014): every class involved, the record's own requirement first, then the SRD's.
-import { buildSrd51Pack } from '../../content/packs/srdPacks';
-import { packContentProvider, InstalledPack } from '../../content/provider/contentProvider';
+import { packContentProvider } from '../../content/provider/contentProvider';
 import { createCharacter } from '../../content/provider/createCharacter';
 import { DEFAULT_RULES } from '../defaults';
 import { multiclassLacks, multiclassRequirementApplies, multiclassRequirementOf, describeRequirement } from '../multiclassPrerequisites';
 import type { CharClass, Entity, RulesetId } from '../types';
 import { compileClassFields, multiclassNeedsDraft, type ClassDraft } from '../../content/homebrewCompile';
+import { shippedSrd51 } from '../../packs/testing/shippedPacks';
 
-const provider = packContentProvider([JSON.parse(JSON.stringify(buildSrd51Pack())) as InstalledPack], 'dnd5e-2014' as RulesetId);
+const provider = packContentProvider([shippedSrd51()], 'dnd5e-2014' as RulesetId);
 const classes = provider.classes();
 /** A dwarf fighter: Strength 15, Dexterity 12, Wisdom 10, Intelligence 8, Charisma 10. */
 const fighter = (): Entity => createCharacter(provider, {

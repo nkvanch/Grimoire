@@ -31,6 +31,7 @@ import { campaignOp } from './hostOps/campaign';
 import { roomOp } from './hostOps/room';
 import { fromBase64 } from './sealed';
 import { CohostKeeper, readRestore, tokenProof } from './cohost';
+import { HELLO_WAIT_MS, MAX_GUEST_FRAME_CHARS, MAX_KNOWN_PARTICIPANTS, TOO_LARGE, idleParticipant, withoutParticipant } from './hostLimits';
 
 export type DmPolicy = 'manual' | 'auto-first' | 'never';
 
@@ -98,6 +99,8 @@ export class SessionHost {
   private held: Record<ParticipantId, Map<number, Op>> = {};
   private entries = new Map<ParticipantId, Entry>();
   private bound = new Map<Connection, ParticipantId>();
+  /** Connections that have not said hello yet, each with the timer that closes it. */
+  private waiting = new Map<Connection, ReturnType<typeof setTimeout>>();
   private server: ServerTransport | null = null;
   private tokenCounter = 0;
   private entryOrder: ParticipantId[] = [];
@@ -189,6 +192,7 @@ export class SessionHost {
   }
 
   stop(): void {
+    for (const conn of [...this.waiting.keys()]) this.stopWaiting(conn);
     this.cohost.stop();
     this.server?.close();
     this.server = null;
@@ -239,6 +243,17 @@ export class SessionHost {
   private accept(conn: Connection): void {
     conn.onFrame(frame => this.onFrame(conn, frame));
     conn.onClose(() => this.onClose(conn));
+    const timer = setTimeout(() => {
+      this.waiting.delete(conn);
+      conn.close();
+    }, HELLO_WAIT_MS);
+    (timer as { unref?: () => void }).unref?.();   // in tests: a waiting connection does not keep the process alive
+    this.waiting.set(conn, timer);
+  }
+
+  private stopWaiting(conn: Connection): void {
+    clearTimeout(this.waiting.get(conn));
+    this.waiting.delete(conn);
   }
 
   private send(conn: Connection, msg: ServerMessage): void {
@@ -246,6 +261,7 @@ export class SessionHost {
   }
 
   private onClose(conn: Connection): void {
+    this.stopWaiting(conn);
     const pid = this.bound.get(conn);
     this.bound.delete(conn);
     if (!pid) return;
@@ -261,16 +277,34 @@ export class SessionHost {
   }
 
   private onFrame(conn: Connection, frame: string): void {
+    const pid = this.bound.get(conn);
+    const joined = pid !== undefined && this.entries.get(pid)?.conn === conn;
+    const trusted = joined && !!this.state.participants[pid]?.capabilities.some(c => c === 'dm' || c === 'host');
+    const tooLarge = frame.length > MAX_GUEST_FRAME_CHARS && !trusted;
+    if (tooLarge && !joined) {
+      // not read at all: a stranger's 4 MB is not worth parsing
+      this.send(conn, { type: 'error', message: 'message too large' });
+      conn.close();
+      return;
+    }
     const msg = decodeFrame<ClientMessage>(frame);
     if (!isObj(msg) || typeof msg.type !== 'string') {
       this.send(conn, { type: 'error', message: 'malformed message' });
       return;
     }
+    if (tooLarge && msg.type !== 'op') {
+      this.send(conn, { type: 'error', message: 'message too large' });
+      return;
+    }
     // Unauthenticated, pre-hello — never registers a participant or grants anything.
     if (msg.type === 'peek') { this.onPeek(conn, msg); return; }
-    if (msg.type === 'hello') { this.onHello(conn, msg); return; }
-    const pid = this.bound.get(conn);
-    if (!pid || this.entries.get(pid)?.conn !== conn) {
+    if (msg.type === 'hello') {
+      // one connection is one participant: a second identity on it would stay "connected" after the connection is gone
+      if (pid !== undefined && msg.participantId !== pid) this.send(conn, { type: 'error', message: 'this connection has already joined' });
+      else this.onHello(conn, msg);
+      return;
+    }
+    if (!pid || !joined) {
       this.send(conn, { type: 'error', message: 'hello required' });
       return;
     }
@@ -279,7 +313,9 @@ export class SessionHost {
       return;
     }
     if (msg.type === 'op') {
-      this.onOp(pid, conn, msg.op);
+      // an action over the limit keeps its place in the sequence (so the ones after it are not held for good) and is refused there
+      const op: Op = tooLarge && isObj(msg.op) ? { opId: msg.op.opId, seq: msg.op.seq, body: TOO_LARGE } : msg.op;
+      this.onOp(pid, conn, op);
       return;
     }
     this.send(conn, { type: 'error', message: 'unknown message type' });
@@ -287,7 +323,9 @@ export class SessionHost {
 
   private onHello(conn: Connection, msg: Extract<ClientMessage, { type: 'hello' }>): void {
     const packets = readPacketTable(msg.packets);
-    if (!str(msg.participantId) || !str(msg.nickname) || packets === null || !validDeviceIdentity(msg)) {
+    // the character id is kept and sent to everyone, so it has the length limit every other kept text has
+    const characterIdOk = msg.characterId === undefined || msg.characterId === null || str(msg.characterId);
+    if (!str(msg.participantId) || !str(msg.nickname) || packets === null || !validDeviceIdentity(msg) || !characterIdOk) {
       this.send(conn, { type: 'error', message: 'malformed hello' });
       return;
     }
@@ -342,6 +380,11 @@ export class SessionHost {
         conn.close();
         return;
       }
+      if (Object.keys(this.state.participants).length >= MAX_KNOWN_PARTICIPANTS && !this.forgetIdle()) {
+        this.send(conn, { type: 'error', message: 'This room has let in as many devices as it can hold. Ask the host to open a new room.' });
+        conn.close();
+        return;
+      }
       token = this.newToken();
       this.tokens[pid] = token;
       if (resumeKey !== null) this.resumeKeys[pid] = resumeKey;
@@ -366,6 +409,7 @@ export class SessionHost {
         { kind: 'participant', text: `${msg.nickname} joined`, scope: 'all' }, conn);
     }
     if (typeof msg.deviceId === 'string') this.deviceIds[pid] = msg.deviceId;
+    this.stopWaiting(conn);
 
     const me = this.state.participants[pid];
     // a device key new to the room: kept for the DM's view, and each connected DM is sent it in a fresh snapshot (CONTRACTS.md, decision 3)
@@ -389,6 +433,20 @@ export class SessionHost {
     this.persistNow();
     this.cohost.welcomed(pid);
     this.cohost.apply();
+  }
+
+  /** In a full room, forgets a device that only said hello and left (hostLimits.ts). Says whether room was made. */
+  private forgetIdle(): boolean {
+    const pid = idleParticipant(this.state, this.ledger, this.cohost.choice);
+    if (pid === undefined) return false;
+    this.state = withoutParticipant(this.state, pid);
+    for (const kept of [this.tokens, this.resumeKeys, this.ledger, this.nextSeq, this.held, this.deviceIds, this.tokenProofs]) delete kept[pid];
+    this.entries.delete(pid);
+    this.entryOrder = this.entryOrder.filter(id => id !== pid);
+    this.restorable.delete(pid);
+    this.firstAfterTakeover.delete(pid);
+    this.ops.resyncAll();   // as after a restore: there is no event for "forgotten", so each device is sent its view again
+    return true;
   }
 
   /** Answers a room-info query without registering a participant — see ClientMessage's 'peek'. */
@@ -584,6 +642,7 @@ export class SessionHost {
       ({ opId: op.opId, status, ...(reason ? { reason } : {}), revision: this.state.revision });
 
     if (!actor) return done('forbidden', 'unknown-participant');
+    if (body === TOO_LARGE) return done('rejected', 'too-large');
     if (!isAuthorized(actor.capabilities, body.kind)) return done('forbidden', `requires-capability:${body.kind.split('.')[0]}`);
     if (this.state.ended) return done('rejected', 'session-ended');
 

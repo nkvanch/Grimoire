@@ -6,6 +6,8 @@
 // (hash check, validation, dependencies, all or nothing). Each file is only read when a pack is actually installed.
 // ============================================================================
 import { installOfficialPack, installedOfficialPacks, PackStore, ServiceResult } from './officialPackService';
+import { compareVersions } from '../engine/contentPackManifest';
+import { verifyPackSignature } from './packSigning';
 import { PRIVATE_BUNDLED_PACKS } from './privateBundledPacks';
 
 export type BundledPack = { id: string; name: string; summary: string; ruleset: string; load: () => unknown };
@@ -55,7 +57,7 @@ export async function installBundledPacks(ids: readonly string[], store: PackSto
 
 /**
  * At app start, after the stored packs are restored: an installed pack that this app also ships is replaced by the shipped copy
- * when their content differs, through the same install path (signature required). A phone that installed the SRD packs on its
+ * when their content differs and the installed one is not a later version signed by a trusted key, through the same install path (signature required). A phone that installed the SRD packs on its
  * first run otherwise keeps that copy for good, and fixes to the content in a newer app never reach it. A pack that is not
  * installed is left alone. Stops at the first problem and leaves the stored copy in use.
  */
@@ -65,8 +67,12 @@ export async function refreshBundledPacks(store: PackStore): Promise<ServiceResu
     const current = installedOfficialPacks().find(p => p.manifest.id === id);
     if (!current) continue;
     const pack = BUNDLED_PACKS.find(p => p.id === id)!;
-    const shipped = pack.load() as { manifest?: { contentHash?: string } };
+    const shipped = pack.load() as { manifest?: { contentHash?: string; version?: string } };
     if (shipped.manifest?.contentHash === current.manifest.contentHash) continue;
+    // A later version installed from a file stays: without this every start put the older shipped copy back (audit 2026-12-08, 13).
+    // Only when a trusted key signed it: an unsigned file with a high version number must not keep a shipped pack's id for good.
+    const later = !!shipped.manifest?.version && compareVersions(current.manifest.version, shipped.manifest.version) > 0;
+    if (later && verifyPackSignature(current).status === 'valid') continue;
     const result = await installOfficialPack(shipped, store, { signed: 'require' });
     if (!result.ok) return { ok: false, problems: [`${pack.name} could not be updated:`, ...result.problems] };
     refreshed.push(id);

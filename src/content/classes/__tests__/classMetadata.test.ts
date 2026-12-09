@@ -4,7 +4,7 @@ import { WEAPON_MASTERY_TABLE } from '../../weaponMastery';
 
 const KNOWN_CASTERS: Record<string, Ability> = {
   wizard: 'int', cleric: 'wis', druid: 'wis', bard: 'cha',
-  paladin: 'cha', ranger: 'wis', sorcerer: 'cha', warlock: 'cha', artificer: 'int',
+  paladin: 'cha', ranger: 'wis', sorcerer: 'cha', warlock: 'cha',
 };
 const KNOWN_MARTIAL = ['fighter', 'rogue', 'barbarian', 'monk'];
 const VALID_ARMOR = new Set(['light', 'medium', 'heavy', 'shield']);
@@ -33,7 +33,7 @@ describe('ALL_CHAR_CLASSES filter metadata', () => {
     for (const cls of ALL_CHAR_CLASSES) {
       if (baseId(cls.id) in KNOWN_CASTERS) {
         expect(cls.spellcastingAbility).toBe(KNOWN_CASTERS[baseId(cls.id)]);
-      } else {
+      } else if (KNOWN_MARTIAL.includes(baseId(cls.id))) {   // a class in neither list is outside the SRD: nonSrdPacks.test.ts
         expect(cls.spellcastingAbility).toBeUndefined();
       }
     }

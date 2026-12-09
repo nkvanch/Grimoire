@@ -4,6 +4,7 @@
 // Row index = level - 1. Columns = slot tiers 1-9.
 // ============================================================================
 import { SpellSlotRow, SpellSlots } from '../../engine/types';
+import { NON_SRD } from '../../engine/ruleset/dnd5eNonSrd';
 
 /**
  * Converts a raw 9-slot count array (or null, for "no slots at all" — a
@@ -230,11 +231,26 @@ function resolveCasterType(classId: string, spellcastingStyle?: 'full' | 'half' 
 
 /**
  * Combined multiclass caster level per PHB: full casters count their whole
- * level, half casters floor(level/2), third casters floor(level/3); pact casters (Warlock) don't contribute at all — their slots are
+ * level, half casters floor(level/2) (ceil for one that casts from level 1), third casters floor(level/3); pact casters (Warlock)
+ * don't contribute at all — their slots are
  * tracked separately as pact slots. `spellcastingStyle` is optional per
  * entry — see resolveCasterType's own doc comment; omitting it for every
  * entry reproduces the exact prior (official-classes-only) behavior.
  */
+// Third-caster subclasses have no CharClass caster metadata (and none is in the SRD).
+const isThirdCaster = (c: { classId: string; subclassId?: string | null }) =>
+  NON_SRD.thirdCasters.some(([classId, subclassId]) => c.classId === classId && c.subclassId === subclassId);
+
+/**
+ * The slots one class gives by its own table at its own level. Null where no table here says: a class with a declared
+ * spellcastingStyle (5.5e, homebrew) gets its slots from its progression's grants.
+ */
+export function ownSlotCounts(c: { classId: string; level: number; spellcastingStyle?: 'full' | 'half' | 'pact'; subclassId?: string | null }): SpellSlotRow['slots'] | null {
+  if (c.spellcastingStyle) return null;
+  const table = isThirdCaster(c) ? THIRD_CASTER_SLOTS : SLOT_TABLES[c.classId];
+  return table?.find(r => r.level === c.level)?.slots ?? null;
+}
+
 export function multiclassCasterLevel(
   classes: { classId: string; level: number; spellcastingStyle?: 'full' | 'half' | 'pact'; subclassId?: string | null; rulesetId?: string }[],
   /** SRD 5.2.1 counts a 2024 half caster's levels half rounded up (level_up revision 4); SRD 5.1's round down. */
@@ -242,13 +258,11 @@ export function multiclassCasterLevel(
 ): number {
   let total = 0;
   for (const c of classes) {
-    // Official third-caster subclasses have no CharClass caster metadata.
-    const third = (c.classId === 'fighter' && c.subclassId === 'eldritch_knight')
-      || (c.classId === 'rogue' && c.subclassId === 'arcane_trickster');
-    const type = c.spellcastingStyle ?? (third ? 'third' : resolveCasterType(c.classId));
+    const type = c.spellcastingStyle ?? (isThirdCaster(c) ? 'third' : resolveCasterType(c.classId));
 
     if (type === 'full')      total += c.level;
-    else if (type === 'half') total += (halfRoundsUpIn2024 && c.rulesetId === 'dnd5e-2024' ? Math.ceil : Math.floor)(c.level / 2);
+    else if (type === 'half') total += (halfRoundsUpIn2024 && c.rulesetId === 'dnd5e-2024' || ownSlotCounts({ ...c, level: 1 })?.some(n => n > 0)
+      ? Math.ceil : Math.floor)(c.level / 2);
     else if (type === 'third') total += Math.floor(c.level / 3);
   }
   return total;

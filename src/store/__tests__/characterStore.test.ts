@@ -4,7 +4,7 @@
 // mutation) and Phase B (the persistent timeline write is fire-and-forget
 // and never blocks the synchronous state update) of the undo/redo +
 // mechanical timeline track.
-import { useCharacterStore } from '../characterStore';
+import { useCharacterStore, flushPendingSaves } from '../characterStore';
 import { useLastCharacterStore } from '../lastCharacterStore';
 import { makeEmptyEntity, DEFAULT_RULES } from '../../engine/defaults';
 import { applyCondition, removeCondition } from '../../engine/conditions';
@@ -678,6 +678,63 @@ describe('Extra Attack sequence closure (two-issue final closure, Part B): attac
     expect(useCharacterStore.getState().characters.find(c => c.id === 'c1')?.attackSequence).toBeFalsy();
 
     existsSpy.mockRestore();
+    saveSpy.mockRestore();
+  });
+});
+
+describe('a failed save is tried again, and its warning stays until it is written (audit 2026-12-08, finding 11)', () => {
+  const settle = async () => {
+    for (let i = 0; i < 6; i++) await Promise.resolve();
+  };
+  const setHp = (id: string, current: number) =>
+    useCharacterStore.getState().updateCharacter(id, e => ({ ...e, resources: { ...e.resources, hp: { ...e.resources.hp, current } } }));
+
+  it('the next flush writes a character whose save failed', async () => {
+    reset([testCharacter('c1', 20)]);
+    useCharacterStore.setState({ lastPersistError: null });
+    const saveSpy = jest.spyOn(entityRepo, 'saveEntity').mockRejectedValueOnce(new Error('disk full')).mockResolvedValue(undefined);
+    setHp('c1', 5);
+    jest.advanceTimersByTime(600);
+    await settle();
+    expect(useCharacterStore.getState().lastPersistError).not.toBeNull();
+    saveSpy.mockClear();
+
+    flushPendingSaves(); // what going to the background does
+    await settle();
+    expect(saveSpy).toHaveBeenCalledTimes(1);
+    expect(saveSpy.mock.calls[0][0].resources.hp.current).toBe(5);
+    expect(useCharacterStore.getState().lastPersistError).toBeNull();
+    saveSpy.mockRestore();
+  });
+
+  it("another character's good save does not erase the warning", async () => {
+    reset([testCharacter('c1', 20), testCharacter('c2', 20)]);
+    useCharacterStore.setState({ lastPersistError: null });
+    const saveSpy = jest
+      .spyOn(entityRepo, 'saveEntity')
+      .mockImplementation(e => (e.id === 'c1' ? Promise.reject(new Error('disk full')) : Promise.resolve()));
+    setHp('c1', 5);
+    jest.advanceTimersByTime(600);
+    await settle();
+    setHp('c2', 7);
+    jest.advanceTimersByTime(600);
+    await settle();
+    expect(useCharacterStore.getState().lastPersistError).not.toBeNull();
+
+    saveSpy.mockResolvedValue(undefined); // the disk is back: the flush writes c1 and the warning goes
+    flushPendingSaves();
+    await settle();
+    expect(useCharacterStore.getState().lastPersistError).toBeNull();
+    saveSpy.mockRestore();
+  });
+
+  it('applyIncomingEntity answers whether the character was written', async () => {
+    reset([]);
+    const saveSpy = jest.spyOn(entityRepo, 'saveEntity').mockRejectedValueOnce(new Error('disk full')).mockResolvedValue(undefined);
+    expect(await useCharacterStore.getState().applyIncomingEntity(testCharacter('c1'))).toBe(false);
+    expect(useCharacterStore.getState().lastPersistError).not.toBeNull();
+    expect(await useCharacterStore.getState().applyIncomingEntity(testCharacter('c1'))).toBe(true);
+    expect(useCharacterStore.getState().lastPersistError).toBeNull();
     saveSpy.mockRestore();
   });
 });

@@ -1,13 +1,13 @@
 // Archery (+2 to hit with ranged weapons) and Dueling (+2 damage with a one-handed melee weapon and no other weapon) are applied to
 // the weapon attacks the sheet shows, whichever rules, feat or subclass gave them (pipeline.ts hasFightingStyle).
-import { buildSrd51Pack } from '../../content/packs/srdPacks';
-import { packContentProvider, InstalledPack } from '../../content/provider/contentProvider';
+import { packContentProvider } from '../../content/provider/contentProvider';
 import { createCharacter } from '../../content/provider/createCharacter';
 import { DEFAULT_RULES } from '../defaults';
 import { recomputeDerived } from '../pipeline';
 import type { Entity, FeatureInstance, Item, RulesetId } from '../types';
+import { shippedSrd51 } from '../../packs/testing/shippedPacks';
 
-const provider = packContentProvider([JSON.parse(JSON.stringify(buildSrd51Pack())) as InstalledPack], 'dnd5e-2014' as RulesetId);
+const provider = packContentProvider([shippedSrd51()], 'dnd5e-2014' as RulesetId);
 const weapon = (id: string, properties: string[]): Item => ({
   id, name: id, weight: 1, cost: '1 gp', properties,
   features: [{ id: `${id}_attack`, name: id, description: '', source: { kind: 'item', refId: id }, level: null, effects: [], actions: [], choices: [],

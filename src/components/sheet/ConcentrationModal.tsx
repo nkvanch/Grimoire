@@ -14,7 +14,7 @@ import { View, Text, StyleSheet } from 'react-native';
 import { Pressable } from '../AccessibleControls';
 import { Modal } from '../AppModal';
 import { Entity, CampaignRules } from '../../engine/types';
-import { rollConcentrationSave, resolveConcentrationOutcome } from '../../engine/concentration';
+import { rollConcentrationSave, resolveConcentrationOutcome, concentrationSaveDc } from '../../engine/concentration';
 import { recomputeDerived } from '../../engine/pipeline';
 import { Colors, Spacing, Radius, FontSize, FontWeight } from '../../theme';
 
@@ -36,7 +36,7 @@ export function ConcentrationModal({ visible, damageTaken, entity, rules, onReso
   // the roll, or the final resolution.
   const freshEntity = recomputeDerived(entity, rules);
   const spellName = freshEntity.spellcasting?.concentrating ?? 'spell';
-  const dc        = Math.max(10, Math.floor(damageTaken / 2));
+  const dc        = concentrationSaveDc(damageTaken, freshEntity.rulesetId);
   const conBonus  = freshEntity.derived.savingThrows.con;
 
   function resolve(didPass: boolean, roll: number | null) {

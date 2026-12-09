@@ -1,13 +1,13 @@
 // Tapping a card or a resource shows its rules text, found on the feature, item or spell behind it.
-import { buildSrd51Pack } from '../../content/packs/srdPacks';
-import { packContentProvider, InstalledPack } from '../../content/provider/contentProvider';
+import { packContentProvider } from '../../content/provider/contentProvider';
 import { createCharacter } from '../../content/provider/createCharacter';
 import { DEFAULT_RULES } from '../defaults';
 import { recomputeDerived } from '../pipeline';
 import { cardDescription, resourceDescription } from '../featureText';
 import type { Entity, Item, RulesetId } from '../types';
+import { shippedSrd51 } from '../../packs/testing/shippedPacks';
 
-const provider = packContentProvider([JSON.parse(JSON.stringify(buildSrd51Pack())) as InstalledPack], 'dnd5e-2014' as RulesetId);
+const provider = packContentProvider([shippedSrd51()], 'dnd5e-2014' as RulesetId);
 const sword: Item = {
   id: 't_sword', name: 'Test Sword', weight: 3, cost: '15 gp', properties: ['versatile (1d10)'],
   features: [{ id: 't_sword_attack', name: 'Test Sword', description: 'A plain blade.', source: { kind: 'item', refId: 't_sword' }, level: null,

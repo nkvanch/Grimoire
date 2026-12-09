@@ -32,5 +32,21 @@ export function simulate(
 ): SimulationResult {
   const before = recomputeDerived(entity, rules);
   const after  = recomputeDerived(mutator(before), rules);
+  MADE.set(after, { from: entity, mutator });
   return { before, after, diff: deepDiff(before, after) };
+}
+
+// What each preview result was worked out from, and by which change. Weak: an entry goes when its result does.
+const MADE = new WeakMap<Entity, { from: Entity; mutator: (e: Entity) => Entity }>();
+
+/**
+ * What to install when a screen is handed `result` and the character is now `current`. A preview's result was worked out from the
+ * character as it was when the pop-up opened; if the character changed since (a DM's damage accepted meanwhile), installing that
+ * result would undo the change (audit 2026-12-08, 10). So for a preview that went stale, its own change is applied again to the
+ * character as it is now. A preview that is still current is installed as shown, and so is anything no preview made.
+ * shortcut: a change that uses randomness can then come out different from what the preview showed; it happens only when stale.
+ */
+export function onCurrent(result: Entity, current: Entity): Entity {
+  const made = MADE.get(result);
+  return made && made.from !== current ? made.mutator(current) : result;
 }

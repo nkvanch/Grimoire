@@ -69,11 +69,11 @@ describe('the rules engine is pure (ARCH-003)', () => {
 // Contract ARCH-006: a class, feature or spell is named in one place, the ruleset's own module (ruleset/dnd5e.ts), and every other
 // engine file reads it from there. The sample character is content by design (it builds the demo Fighter from the installed packs).
 describe('the engine names no class or feature outside the ruleset module (ARCH-006)', () => {
-  const ALLOWED = new Set([path.join('ruleset', 'dnd5e.ts'), 'demoCharacter.ts']);
-  const classIds = ['artificer', 'barbarian', 'bard', 'cleric', 'druid', 'fighter', 'monk', 'paladin', 'ranger', 'rogue', 'sorcerer', 'warlock', 'wizard']
+  const ALLOWED = new Set([path.join('ruleset', 'dnd5e.ts'), path.join('ruleset', 'dnd5eNonSrd.ts'), 'demoCharacter.ts']);
+  const classIds = ['barbarian', 'bard', 'cleric', 'druid', 'fighter', 'monk', 'paladin', 'ranger', 'rogue', 'sorcerer', 'warlock', 'wizard']
     .flatMap(id => [id, `${id}_2024`]);
   const declared = [
-    ...dnd5e.WILD_SHAPE_CLASS_IDS, dnd5e.WILD_SHAPE_2014_CLASS_ID, dnd5e.KI_SAVE_FEATURE_ID, dnd5e.INFUSION_CLASS_ID,
+    ...dnd5e.WILD_SHAPE_CLASS_IDS, dnd5e.WILD_SHAPE_2014_CLASS_ID, dnd5e.KI_SAVE_FEATURE_ID, ...dnd5e.INFUSION_CLASS_IDS,
     ...Object.values(dnd5e.MARTIAL_ARTS).flatMap(m => [m.featureId, m.classId]),
     ...dnd5e.CONCENTRATION_ADVANTAGE_FEATURE_IDS, ...dnd5e.COUNTS_AS_LARGE_FEATURE_IDS,
     ...dnd5e.ATTUNEMENT.setBy.map(([id]) => id), ...dnd5e.ATTUNEMENT.addBy.map(([id]) => id),

@@ -140,9 +140,7 @@ export function applyHealing(
  * Success on 3 -> stable (stops rolling; still at 0 HP until healed).
  * Failure on 3 -> dead (UI is responsible for showing this state; the
  * engine doesn't have a separate "dead" flag beyond failures === 3).
- * A natural 20 (isNatural20) instead heals 1 HP immediately and clears
- * both counters, per the book rule — call applyHealing(entity, 1, rules)
- * from the UI in that case instead of this function.
+ * A rolled save goes through rollDeathSave below, which also handles a natural 20 and a natural 1.
  * No-op if already stable, already dead, or entity isn't at 0 HP.
  */
 export function recordDeathSave(
@@ -164,6 +162,19 @@ export function recordDeathSave(
     resources: { ...entity.resources, deathSaves: stabilized },
   };
   return recomputeDerived(updated, rules);
+}
+
+/**
+ * One rolled death saving throw, from its d20 (audit 2026-12-08, 18: this step used to be worked out in the sheet component).
+ * A 20 brings the character back with 1 HP and clears both counters, a 1 counts as two failures, 10 or more is a success and
+ * anything else a failure. No-op if already stable, already dead, or the entity isn't at 0 HP.
+ */
+export function rollDeathSave(entity: Entity, d20: number, rules: CampaignRules = DEFAULT_RULES): Entity {
+  const { hp, deathSaves } = entity.resources;
+  if (hp.current !== 0 || deathSaves.stable || deathSaves.failures >= 3) return entity;
+  if (d20 === 20) return applyHealing(entity, 1, rules);
+  if (d20 === 1) return recordDeathSave(recordDeathSave(entity, 'failure', rules), 'failure', rules);
+  return recordDeathSave(entity, d20 >= 10 ? 'success' : 'failure', rules);
 }
 
 /**

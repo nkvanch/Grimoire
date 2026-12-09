@@ -76,6 +76,24 @@ import { ItemFilters } from '../../src/components/compendium/official/ItemFilter
 import { MonsterFilters } from '../../src/components/compendium/official/MonsterFilters';
 
 /** Official mode: the ordinary Compendium browser (search/filters/sort/favorites/detail, SRD exposure). Unchanged apart from the screen title/switch moving into CompendiumScreen below. */
+// ── Per-type sort options (Official mode: nothing here is homebrew). Built once: built on each render they were new lists every
+// time, so none of the filter memos ever hit and each tap filtered and sorted everything again (audit 2026-12-08, finding 20). ──
+const RACE_SORTS = raceSortOptions(notHomebrew);
+const SUBRACE_SORTS = subraceSortOptions(notHomebrew);
+const CLASS_SORTS = classSortOptions(notHomebrew);
+const SUBCLASS_SORTS = subclassSortOptions(notHomebrew);
+const BACKGROUND_SORTS = backgroundSortOptions(notHomebrew);
+const FEAT_SORTS = featSortOptions(makeEmptyEntity('compendium'), notHomebrew);   // eligibility against an empty character, as before
+const SPELL_SORTS = spellSortOptions(notHomebrew);
+const ITEM_SORTS = itemSortOptions(notHomebrew);
+const MONSTER_SORTS = monsterSortOptions(notHomebrew);
+const CONDITION_SORTS = conditionSortOptions(notHomebrew);
+const MIXED_SORTS: SortOption<BrowsableEntry>[] = [
+  ...nameSortOptions<BrowsableEntry>(),
+  contentTypeSortOption<BrowsableEntry>(),
+  sourceSortOption<BrowsableEntry>(entrySourceLabel),
+];
+
 function OfficialCompendiumView() {
   const columns = useListColumns(470, 32, 3);
 
@@ -214,7 +232,6 @@ function OfficialCompendiumView() {
   const itemIndex = useMemo(() => contentReady ? officialItemIndex(activeRuleset) : EMPTY_RESULTS, [contentReady, activeRuleset]);
   const monsterTemplates = useMemo(() => contentReady ? officialMonsterTemplates(activeRuleset) : EMPTY_RESULTS, [contentReady, activeRuleset]);
 
-  const scratchEntity = useMemo(() => makeEmptyEntity('compendium'), []);
 
   // Available Game/Ruleset options — REAL, present-only, derived from
   // whatever's actually tagged across every content type right now, never
@@ -236,22 +253,9 @@ function OfficialCompendiumView() {
     .filter(r => !gameFilter || gameIdForRuleset(r) === gameFilter)
     .map(id => ({ id, label: RULESETS[id]?.name ?? id }));
 
-  // ── Per-type sourceLabel-capable sort options (Official mode: nothing here is homebrew) ──
-  const raceSorts = raceSortOptions(notHomebrew);
-  const subraceSorts = subraceSortOptions(notHomebrew);
-  const classSorts = classSortOptions(notHomebrew);
-  const subclassSorts = subclassSortOptions(notHomebrew);
-  const backgroundSorts = backgroundSortOptions(notHomebrew);
-  const featSorts = featSortOptions(scratchEntity, notHomebrew);
-  const spellSorts = spellSortOptions(notHomebrew);
-  const itemSorts = itemSortOptions(notHomebrew);
-  const monsterSorts = monsterSortOptions(notHomebrew);
-  const conditionSorts = conditionSortOptions(notHomebrew);
-  const mixedSorts: SortOption<BrowsableEntry>[] = [
-    ...nameSortOptions<BrowsableEntry>(),
-    contentTypeSortOption<BrowsableEntry>(),
-    sourceSortOption<BrowsableEntry>(entrySourceLabel),
-  ];
+  const raceSorts = RACE_SORTS, subraceSorts = SUBRACE_SORTS, classSorts = CLASS_SORTS, subclassSorts = SUBCLASS_SORTS;
+  const backgroundSorts = BACKGROUND_SORTS, featSorts = FEAT_SORTS, spellSorts = SPELL_SORTS, itemSorts = ITEM_SORTS;
+  const monsterSorts = MONSTER_SORTS, conditionSorts = CONDITION_SORTS, mixedSorts = MIXED_SORTS;
 
   // ── Global predicate (Game/Ruleset/Official-Homebrew) — same for every
   // type, applied before any type-specific filter. ──
@@ -532,20 +536,10 @@ function OfficialCompendiumView() {
 
   return (
     <View style={styles.screen} testID="compendium-screen">
-      {results.length === 0 ? (
-        <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
-          {listHeader}
-          <ZeroResultsState
-            hasActiveFilters={globalFilterChips.length > 0 || filtersOpen}
-            emptyMessage={favoritesOnly ? 'No favorites yet — tap ☆ on a result to add one.' : 'No results match your search.'}
-            onClearFilters={clearAllFilters}
-          />
-        </ScrollView>
-      ) : (
-        // PERF-COMPENDIUM-1 (item 1, 17): virtualized — a plain `.map()`
-        // inside a ScrollView used to mount every row (all of "All Content"
-        // concatenated, in the worst case) as a real native view immediately.
-        // FlatList only renders what's near the viewport.
+      {/* PERF-COMPENDIUM-1 (item 1, 17): virtualized — a plain `.map()` inside a ScrollView used to mount every row as a real
+          native view immediately; FlatList only renders what's near the viewport. Always this one list, with the empty view as its
+          ListEmptyComponent: swapping it for a ScrollView at zero results rebuilt the search box and closed the keyboard (audit
+          2026-12-08, finding 20). */}
         <FlatList
           key={gridKey(columns)}
           {...gridProps(columns)}
@@ -554,6 +548,13 @@ function OfficialCompendiumView() {
           data={results}
           keyExtractor={entry => `${entry.type}:${entry.id}:${entry.rulesetId ?? ""}`}
           ListHeaderComponent={listHeader}
+          ListEmptyComponent={
+            <ZeroResultsState
+              hasActiveFilters={globalFilterChips.length > 0 || filtersOpen}
+              emptyMessage={favoritesOnly ? 'No favorites yet — tap ☆ on a result to add one.' : 'No results match your search.'}
+              onClearFilters={clearAllFilters}
+            />
+          }
           initialNumToRender={20}
           windowSize={7}
           maxToRenderPerBatch={20}
@@ -614,7 +615,6 @@ function OfficialCompendiumView() {
             );
           })}
         />
-      )}
     </View>
   );
 }

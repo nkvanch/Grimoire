@@ -1,16 +1,16 @@
 // Great Weapon Fighting (reroll a 1 or 2 once in 2014, count it as a 3 in 2024) and two-weapon fighting (an off-hand Bonus Action
 // attack with two light weapons, adding the ability modifier to its damage only with the Two-Weapon Fighting style), from the
 // weapon attack to the card and the roll. Both were text only (found 2026-11-14).
-import { buildSrd51Pack } from '../../content/packs/srdPacks';
-import { packContentProvider, InstalledPack } from '../../content/provider/contentProvider';
+import { packContentProvider } from '../../content/provider/contentProvider';
 import { createCharacter } from '../../content/provider/createCharacter';
 import { DEFAULT_RULES } from '../defaults';
 import { recomputeDerived } from '../pipeline';
 import { generateAllActionCards } from '../actionCards';
 import { rollExpression, setRandomSource, doubleDiceCount, withDamageDieRule, readableExpression } from '../dice';
 import type { Entity, FeatureInstance, Item, RulesetId } from '../types';
+import { shippedSrd51 } from '../../packs/testing/shippedPacks';
 
-const provider = packContentProvider([JSON.parse(JSON.stringify(buildSrd51Pack())) as InstalledPack], 'dnd5e-2014' as RulesetId);
+const provider = packContentProvider([shippedSrd51()], 'dnd5e-2014' as RulesetId);
 const weapon = (id: string, properties: string[], dice = '1d8'): Item => ({
   id, name: id, weight: 1, cost: '1 gp', properties,
   features: [{ id: `${id}_attack`, name: id, description: '', source: { kind: 'item', refId: id }, level: null, effects: [], actions: [], choices: [],

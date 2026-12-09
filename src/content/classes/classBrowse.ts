@@ -12,6 +12,7 @@ import { CharClass, Feature, Ability } from '../../engine/types';
 import { getProgressionForClass } from './progressions';
 import { SortOption, nameSortOptions, sourceSortOption } from '../contentQuery';
 import { getContentProvenance } from '../provenance';
+import { NON_SRD } from '../../engine/ruleset/dnd5eNonSrd';
 
 // SHARED-QUERY-1: hand-authored per-class caster-type map, moved here from
 // app/creation/class.tsx so the Compendium's Class browser can reuse the
@@ -23,7 +24,7 @@ export const CASTER_TYPE: Record<string, string> = {
   barbarian: 'Martial', bard: 'Full Caster', cleric: 'Full Caster', druid: 'Full Caster',
   fighter: 'Martial', monk: 'Martial', paladin: 'Half Caster', ranger: 'Half Caster',
   rogue: 'Martial', sorcerer: 'Full Caster', warlock: 'Half Caster', wizard: 'Full Caster',
-  artificer: 'Half Caster',
+  ...NON_SRD.casterTypeLabels,
 };
 // The 2024 (5.5e) classes share their base class's caster type (the 2024 Paladin and Ranger cast from level 1 but stay half casters).
 for (const id of Object.keys(CASTER_TYPE)) CASTER_TYPE[`${id}_2024`] = CASTER_TYPE[id];
@@ -65,7 +66,7 @@ export const CLASS_META: Record<string, ClassMeta> = {
     recommendation: 'Make Strength (or Dexterity for a finesse build) your highest score, then Constitution. The Soldier background fits most fighters.',
   },
   rogue: {
-    role: 'Skirmisher / Skill Expert',
+    role: 'Skirmisher / Skill Specialist',
     primaryAbility: 'dex',
     shortDescription: 'A nimble scoundrel who strikes from the shadows, excels at skills, and avoids danger with uncanny reflexes.',
     keyMechanics: ['Sneak Attack', 'Cunning Action', 'Uncanny Dodge', 'Evasion'],
@@ -154,7 +155,6 @@ export const CLASS_META: Record<string, ClassMeta> = {
     complexity: 'Complex',
     recommendation: 'Make Dexterity your highest ability score, followed by Wisdom, then Constitution.',
   },
-  // Non-SRD classes (Artificer and the private ones) have no entry here: the public app carries no description of them, and a class from an
   // installed private pack falls back to the defaults derived from its own record.
 };
 

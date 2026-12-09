@@ -1,5 +1,5 @@
-// "Hit Die increases by one die size": Hit Die +1 die size; a d12 class gets +3 max HP per level.
-// The examples below are the ones the spec itself lists (docs/homebrew/BALLAST.md).
+// A homebrew trait that raises the Hit Die one size; a d12 class gets +3 max HP per level instead.
+// The examples below are the ones its homebrew spec lists.
 import { makeEmptyEntity, DEFAULT_RULES } from '../defaults';
 import { recomputeDerived } from '../pipeline';
 import { applyGrant } from '../levelingGrants';

@@ -17,6 +17,7 @@ import { Pressable } from '../AccessibleControls';
 import { Modal } from '../AppModal';
 import { Entity, CampaignRules, HomebrewSubclass, RulesetId } from '../../engine/types';
 import { simulateRulesetChange, canApplyRulesetChange, RulesetChangePreview, RulesetChangeContentItem } from '../../engine/rulesetChange';
+import { onCurrent } from '../../engine/simulate';
 import { useHomebrewStore } from '../../store/homebrewStore';
 import { RULESETS, rulesetLabel } from '../../content/rulesets';
 import { Colors, Spacing, Radius, FontSize, FontWeight } from '../../theme';
@@ -28,7 +29,8 @@ interface Props {
   entity:    Entity;
   rules:     CampaignRules;
   /** Applies `preview.after` verbatim — never re-derive the change. */
-  onConfirm: (updated: Entity, label: string) => void;
+  /** `apply` makes the change on the character as it is at that moment (it may have changed with this pop-up open). */
+  onConfirm: (apply: (current: Entity) => Entity, label: string) => void;
   onCancel:  () => void;
 }
 
@@ -85,7 +87,8 @@ export function RulesetChangeModal({ visible, entity, rules, onConfirm, onCancel
     const fromLabel = rulesetLabel(entity.rulesetId) ?? 'Untagged';
     const profile = customProfiles.find(candidate => candidate.id === targetProfileId);
     const toLabel = profile?.name ?? rulesetLabel(targetRulesetId ?? undefined) ?? 'Untagged';
-    onConfirm({ ...preview.after, customRuleProfileId: profile?.id }, `Rules changed: ${fromLabel} → ${toLabel}`);
+    const after = preview.after;
+    onConfirm(e => ({ ...onCurrent(after, e), customRuleProfileId: profile?.id }), `Rules changed: ${fromLabel} → ${toLabel}`);
     reset();
   }
 

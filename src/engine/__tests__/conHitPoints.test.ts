@@ -1,7 +1,6 @@
 // Maximum hit points follow the Constitution modifier whatever changed it (pipeline.ts followConModifier): the book's rule that a
 // changed modifier changes the maximum as if it had always been the new one. Every source, once, never twice.
-import { buildSrd51Pack } from '../../content/packs/srdPacks';
-import { packContentProvider, InstalledPack } from '../../content/provider/contentProvider';
+import { packContentProvider } from '../../content/provider/contentProvider';
 import { createCharacter } from '../../content/provider/createCharacter';
 import { DEFAULT_RULES } from '../defaults';
 import { recomputeDerived } from '../pipeline';
@@ -11,8 +10,9 @@ import { setFeatureMode } from '../featureModes';
 import { grantCustomFeature } from '../../components/sheet/AddCustomFeatureModal';
 import { newDraftTrait } from '../../content/traitCompiler';
 import type { Entity, Feature, RulesetId } from '../types';
+import { shippedSrd51 } from '../../packs/testing/shippedPacks';
 
-const provider = packContentProvider([JSON.parse(JSON.stringify(buildSrd51Pack())) as InstalledPack], 'dnd5e-2014' as RulesetId);
+const provider = packContentProvider([shippedSrd51()], 'dnd5e-2014' as RulesetId);
 /** A level 7 human sorcerer, Constitution 12 (+1): 6 + 4 x 6 = 30, plus 7 from Constitution = 37. */
 const sorcerer = (): Entity => recomputeDerived(createCharacter(provider, {
   id: 's', name: 'S', classId: 'sorcerer', raceId: 'human', backgroundId: 'acolyte', stats: { str: 10, dex: 12, con: 11, int: 11, wis: 12, cha: 16 }, level: 7,

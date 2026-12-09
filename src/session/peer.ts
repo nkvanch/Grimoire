@@ -20,6 +20,7 @@ import { applyEvent } from './state';
 import { PACKETS_THIS_APP_READS } from './packets';
 import { ClientTransport, Connection, decodeFrame, encodeFrame } from './transport';
 import { KeyValueStore } from './kv';
+import { KeptElsewhere, PeerPersisted } from './peerStore';
 import { PrepService, SecretVault, toEffectInput, toLiveEncounterInput, toLivePolicyInput } from './prep';
 
 export type PeerStatus = 'disconnected' | 'connecting' | 'connected';
@@ -35,6 +36,9 @@ export type PeerConfig = {
   initialToken?:         string;
   /** Persistence key override (a device keeps separate identity state per Host it has joined). */
   storageKey?:           string;
+  /** What this device kept for this room under another address (peerStore.ts). Used, and its token said, only on a sealed connection
+   *  whose room proves `kept.roomKey`: the room's id alone is no proof that it is that room. */
+  kept?:                 KeptElsewhere[];
   /** Deterministic id source for tests; defaults to random. */
   newId?:                (prefix: string) => string;
   character?:            CharacterAdapter;
@@ -61,47 +65,8 @@ export type PeerConfig = {
 /** A follower sends again this many of its last applied actions in a room taken over: the replica can be a second behind them. */
 const RESEND_ANSWERED = 20;
 
-type PeerPersisted = {
-  participantId:   ParticipantId;
-  token:           string | null;
-  opCounter:       number;
-  unacked:         Op[];
-  appliedRequests: string[];
-  view:            ViewState | null;
-};
-
-/** The storage key a join() at host:port persists its identity under — exported so callers can
- *  look up a PRIOR join's identity without connecting (see loadStoredIdentity below) using the
- *  exact same key join() itself will use, rather than a second, driftable copy of this format. */
-export function peerStorageKey(participantId: ParticipantId, host: string, port: number): string {
-  return `session.peer.${participantId}@${host}:${port}`;
-}
-
-export type StoredIdentity = {
-  nickname:     string;
-  capabilities: Capability[];
-  characterId:  string | null;
-};
-
-/**
- * Reads the last-known identity for a PRIOR join to host:port, without connecting or affecting
- * this device's actual connection state — the Join modal's reconnect-by-token screen
- * (JOIN_SESSION_FLOW_SPEC.md: "Previous participant found... Reconnect"). The room code only
- * tells the app which room; this is what tells it who the device already is there. Returns null
- * if this device never joined that exact address, or has no view yet to recover an identity from
- * (e.g. it joined but disconnected before ever receiving a welcome). With a sessionId (the room check's answer), also null
- * when the saved room is another room that was at the same address before (2026-12-05).
- */
-export async function loadStoredIdentity(
-  kv: KeyValueStore, participantId: ParticipantId, host: string, port: number, sessionId?: string,
-): Promise<StoredIdentity | null> {
-  const saved = await kv.get<PeerPersisted>(peerStorageKey(participantId, host, port));
-  if (!saved || saved.participantId !== participantId || !saved.view) return null;
-  if (sessionId !== undefined && saved.view.sessionId !== sessionId) return null;
-  const me = saved.view.participants[participantId];
-  if (!me) return null;
-  return { nickname: me.nickname, capabilities: me.capabilities, characterId: me.characterId };
-}
+export { peerStorageKey, loadStoredIdentity, keptElsewhere, setAsideOtherRoom } from './peerStore';
+export type { StoredIdentity } from './peerStore';
 
 export class NotCapableError extends Error {
   constructor(cap: Capability) { super(`This participant lacks the ${cap} capability`); }
@@ -121,6 +86,10 @@ export class SessionPeer {
 
   private conn: Connection | null = null;
   private token: string | null = null;
+  /** The key the room proved on the sealed connection of the last welcome (kept with the token: peerStore.ts). */
+  private roomKey: string | undefined;
+  /** Where what this device adopted on a room's proof was kept: removed once that room has let it in. */
+  private adoptedFrom: string | null = null;
   private opCounter = 0;
   private unacked: Op[] = [];
   private appliedRequests = new Set<string>();
@@ -143,20 +112,25 @@ export class SessionPeer {
   static async create(cfg: PeerConfig): Promise<SessionPeer> {
     const p = new SessionPeer(cfg);
     const saved = await cfg.kv.get<PeerPersisted>(p.key());
-    if (saved && saved.participantId === cfg.participantId) {
-      p.token = saved.token;
-      p.opCounter = saved.opCounter;
-      p.unacked = saved.unacked;
-      p.appliedRequests = new Set(saved.appliedRequests);
-      p.view = saved.view;
-      p.capabilities = saved.view?.participants[cfg.participantId]?.capabilities ?? [];
-    }
+    if (saved && saved.participantId === cfg.participantId) p.adopt(saved);
     if (!p.token && cfg.initialToken) p.token = cfg.initialToken;
     if (cfg.vault) p.secretCache = await cfg.vault.all();
     return p;
   }
 
+  private adopt(saved: PeerPersisted): void {
+    this.token = saved.token;
+    this.opCounter = saved.opCounter;
+    this.unacked = saved.unacked;
+    this.appliedRequests = new Set(saved.appliedRequests);
+    this.view = saved.view;
+    this.capabilities = saved.view?.participants[this.cfg.participantId]?.capabilities ?? [];
+    this.roomKey = saved.roomKey;
+  }
+
   get participantId(): ParticipantId { return this.cfg.participantId; }
+  /** Whether this device has a token for its room (a room that knows its id lets it in only with one). */
+  get hasToken(): boolean { return this.token !== null; }
   get revision(): number { return this.view?.revision ?? 0; }
 
   private key(): string { return this.cfg.storageKey ?? `session.peer.${this.cfg.participantId}`; }
@@ -177,12 +151,19 @@ export class SessionPeer {
   /** Resolves once queued persistence has completed (tests call this before simulating a restart). */
   flush(): Promise<void> { return this.saving; }
 
+  private forgetKept(key: string): void {
+    this.adoptedFrom = null;
+    if (key !== this.key()) this.saving = this.saving.catch(() => undefined).then(() => this.cfg.kv.delete(key));
+  }
+
   private persist(): void {
     const snapshot: PeerPersisted = {
       participantId: this.cfg.participantId, token: this.token, opCounter: this.opCounter,
       unacked: this.unacked, appliedRequests: [...this.appliedRequests], view: this.view,
+      ...(this.roomKey ? { roomKey: this.roomKey } : {}),
     };
-    this.saving = this.saving.then(() => this.cfg.kv.set(this.key(), snapshot));
+    // a write that failed must not stop the later ones: each snapshot is whole, so the next one makes up for it
+    this.saving = this.saving.catch(() => undefined).then(() => this.cfg.kv.set(this.key(), snapshot));
   }
 
   // ── Connection ─────────────────────────────────────────────────────────────
@@ -205,6 +186,12 @@ export class SessionPeer {
       throw e;
     }
     this.conn = conn;
+    // the room proved the key this device knew it by at another address: it is that room, and this device is who it was there
+    const kept = this.token === null && conn.sealed === true ? this.cfg.kept?.find(k => k.roomKey === conn.roomKey) : undefined;
+    if (kept) {
+      this.adopt(kept.saved);
+      this.adoptedFrom = kept.key;
+    }
     conn.onFrame(f => this.onFrame(conn, f));
     conn.onClose(() => {
       if (this.conn !== conn) return;
@@ -256,6 +243,8 @@ export class SessionPeer {
         // of it (an action built while the connection was down and lost with the app), and the room would wait for it for good.
         if (typeof msg.nextSeq === 'number' && Number.isInteger(msg.nextSeq) && msg.nextSeq >= 1) this.renumberPendingFrom(msg.nextSeq);
         this.token = msg.token;
+        this.roomKey = conn.sealed === true ? conn.roomKey : undefined;
+        if (this.adoptedFrom) this.forgetKept(this.adoptedFrom);   // let in: all of it is kept under this address from here on
         this.capabilities = msg.capabilities;
         this.status = 'connected';
         this.lastError = null;

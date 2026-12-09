@@ -27,7 +27,7 @@ import { deriveProficienciesFromEntitlements, initializeEntitlementInputs, recom
 import { modifier, proficiencyBonus, abilityDC } from './abilityMath';
 import { collectAllEffects } from './collectEffects';
 import { computeWeaponAttackBonuses } from './weaponAttackBonuses';
-import { resolveSkill, applyAbilitySubstitutions, resolveSavingThrows } from './skillsAndSaves';
+import { resolveSkill, applyAbilitySubstitutions, resolveSavingThrows, halfProficiency } from './skillsAndSaves';
 
 /** One base_ac_formula effect's resolved value, with enough source identity
  * for audit.ts to label it (recomputeDerived only needs .total). */
@@ -122,7 +122,20 @@ export function applyStatModifiers(
 }
 
 export function effectiveAbilityScores(entity: Entity): Entity['stats'] {
-  const scores = applyStatModifiers(entity.stats, collectAllEffects(entity));
+  return withScoreOverrides(entity, applyStatModifiers(entity.stats, collectAllEffects(entity)));
+}
+
+/** The scores a roll uses: as effectiveAbilityScores, with a beast form's STR, DEX and CON in place of the character's own (the
+ *  overrides still on top). Shared by recomputeDerived and the sheet's skill check, which used to miss the form (audit 2026-12-08, 17e). */
+export function rollAbilityScores(entity: Entity, effects: ActiveEffect[] = collectAllEffects(entity)): Entity['stats'] {
+  const scores = applyStatModifiers(entity.stats, effects);
+  const form = entity.wildShapeState?.active ? findBeastForm(entity.wildShapeState.formId) : undefined;
+  if (form) Object.assign(scores, { str: form.stats.str, dex: form.stats.dex, con: form.stats.con });
+  return withScoreOverrides(entity, scores);
+}
+
+/** The character's own and then the DM's ability overrides, each in the order they were made. */
+function withScoreOverrides(entity: Entity, scores: Entity['stats']): Entity['stats'] {
   for (const override of [...(entity.characterOverrides ?? []).filter(o=>o.active).sort((a,b)=>a.appliedAt-b.appliedAt), ...(entity.dmOverrides ?? []).filter(o=>o.active).sort((a,b)=>a.appliedAt-b.appliedAt)].filter(o => (['str','dex','con','int','wis','cha'] as string[]).includes(o.stat))) {
     const ability = override.stat as Ability; scores[ability] = override.operation === 'set' ? override.value : scores[ability] + override.value;
   }
@@ -258,7 +271,7 @@ export function recomputeStats(
     entity = { ...entity, resources: { ...entity.resources, hp: { ...hp, maximum, current, bonusApplied: hpBonus } } };
   }
 
-  let effectiveStats = applyStatModifiers(entity.stats, allEffects);
+  const effectiveStats = rollAbilityScores(entity, allEffects);
   const profBonus     = proficiencyBonus(entity.identity.level);
 
   // ── Wild Shape: physical stats (STR/DEX/CON) come from the beast form;
@@ -267,30 +280,13 @@ export function recomputeStats(
   //    Same non-mutating "apply on top" philosophy as DmOverride — nothing
   //    here touches entity.stats itself. See docs/ROADMAP_1.0.md "FEATURE
   //    DESIGN: Wild Shape".
-  const conBeforeBeast = effectiveStats.con;   // the character's own, for its hit points (a beast form has its own)
+  //    (rollAbilityScores; the DM's and the character's own overrides go on top and feed every dependent derived value).
   const beastForm = entity.wildShapeState?.active
     ? findBeastForm(entity.wildShapeState.formId) ?? null
     : null;
-  if (beastForm) {
-    effectiveStats = {
-      ...effectiveStats,
-      str: beastForm.stats.str,
-      dex: beastForm.stats.dex,
-      con: beastForm.stats.con,
-    };
-  }
 
-  // Ability-score DM replacements/additions feed every dependent derived value.
-  for (const override of [...(entity.characterOverrides ?? []), ...(entity.dmOverrides ?? [])].filter(o => o.active && (['str','dex','con','int','wis','cha'] as string[]).includes(o.stat))) {
-    const ability = override.stat as Ability;
-    effectiveStats[ability] = override.operation === 'set' ? override.value : effectiveStats[ability] + override.value;
-  }
-
-  // The character's own Constitution with the overrides on it: what its maximum hit points follow.
-  let ownCon = conBeforeBeast;
-  for (const o of [...(entity.characterOverrides ?? []), ...(entity.dmOverrides ?? [])].filter(o => o.active && o.stat === 'con')) {
-    ownCon = o.operation === 'set' ? o.value : ownCon + o.value;
-  }
+  // The character's own Constitution with the overrides on it: what its maximum hit points follow (a beast form has its own).
+  const ownCon = withScoreOverrides(entity, applyStatModifiers(entity.stats, allEffects)).con;
   entity = followConModifier(entity, ownCon);
 
   entity = syncFormulaResources(entity, effectiveStats);
@@ -511,7 +507,10 @@ export function recomputeStats(
     proficiencyBonus: profBonus,
     ac:               applyScale(calculatedBaseAc + acBonus, resolveScaleFactor(allEffects.filter(ae => ae.effect.target === 'ac'))),
     initiative:       applyScale(
-                        modifier(effectiveStats.dex) + (resolveEffectsForTarget('initiative', allEffects, rules) as number),
+                        modifier(effectiveStats.dex) + (resolveEffectsForTarget('initiative', allEffects, rules) as number)
+                          // half proficiency (Jack of All Trades), unless something already adds the whole bonus
+                          + (allEffects.some(ae => ae.effect.target === 'initiative' && ae.effect.addProficiencyBonus)
+                            ? 0 : (halfProficiency(entity, profBonus, 'dex', 'initiative')?.value ?? 0)),
                         resolveScaleFactor(allEffects.filter(ae => ae.effect.target === 'initiative')),
                       ),
     speed:            finalSpeed,

@@ -128,6 +128,9 @@ const SAVE_DEBOUNCE_MS = 600;
 // actually true in the store at that moment, never a closure from the past.
 const pendingSaveIds = new Set<string>();
 const saveTimers     = new Map<string, ReturnType<typeof setTimeout>>();
+// Characters whose last write failed (audit 2026-12-08, 11). Each is also put back in pendingSaveIds, so the next flush tries it
+// again, and while any is left a good write of something else does not erase the warning.
+const failedSaveIds  = new Set<string>();
 
 /**
  * Reports a SQLite write outcome onto the store's lastPersistError field —
@@ -141,13 +144,33 @@ const saveTimers     = new Map<string, ReturnType<typeof setTimeout>>();
  */
 function reportPersistOutcome(context: string, error: unknown | null): void {
   if (error === null) {
-    useCharacterStore.setState({ lastPersistError: null });
+    // a character that is gone (deleted, or the list was loaded again) cannot be written, so it no longer holds the warning
+    const live = useCharacterStore.getState().characters;
+    for (const id of failedSaveIds) if (!live.some(c => c.id === id)) failedSaveIds.delete(id);
+    if (failedSaveIds.size === 0) useCharacterStore.setState({ lastPersistError: null });
     return;
   }
   console.error(`[characterStore] ${context} failed:`, error);
   useCharacterStore.setState({
     lastPersistError: `Couldn't save your last change (${context}) — it may be lost if the app closes.`,
   });
+}
+
+/** Writes one character now. A failed write is kept for the next flush; answers whether it was written. */
+function persistEntity(entity: Entity, context: string): Promise<boolean> {
+  return saveEntity(entity).then(
+    () => {
+      failedSaveIds.delete(entity.id);
+      reportPersistOutcome(context, null);
+      return true;
+    },
+    e => {
+      failedSaveIds.add(entity.id);
+      pendingSaveIds.add(entity.id);
+      reportPersistOutcome(context, e);
+      return false;
+    },
+  );
 }
 
 function scheduleSave(entityId: string): void {
@@ -160,12 +183,7 @@ function scheduleSave(entityId: string): void {
     // Re-read the live entity rather than trusting a captured snapshot —
     // see pendingSaveIds' own comment above for why.
     const toSave = useCharacterStore.getState().characters.find(c => c.id === entityId);
-    if (toSave) {
-      saveEntity(toSave).then(
-        () => reportPersistOutcome('debounced save', null),
-        e  => reportPersistOutcome('debounced save', e)
-      );
-    }
+    if (toSave) void persistEntity(toSave, 'debounced save');
   }, SAVE_DEBOUNCE_MS));
 }
 
@@ -184,10 +202,7 @@ export function flushPendingSaves(): void {
   for (const id of ids) {
     const entity = characters.find(c => c.id === id);
     if (!entity) continue; // deleted since scheduling — nothing to save
-    saveEntity(entity).then(
-      () => reportPersistOutcome('flush on background', null),
-      e  => reportPersistOutcome('flush on background', e)
-    );
+    void persistEntity(entity, 'flush on background');
   }
 }
 
@@ -264,6 +279,9 @@ type CharacterStore = {
    * banner already exists to show, not a new UI concept.
    */
   lastPersistError: string | null;
+  /** How many saved characters the last loadCharacters() could not open (a row that could not be read, or a character whose
+   *  numbers could not be worked out). They are left out of `characters` and stay on disk; the Characters tab says so. */
+  unreadableCharacters: number;
 
   // ── Startup ──────────────────────────────────────────────────────────────
 
@@ -335,9 +353,10 @@ type CharacterStore = {
 
   /**
    * Add or replace a whole entity that arrives outside the normal edit path
-   * (backup restore, a summoned companion). Persists to SQLite.
+   * (backup restore, a summoned companion). Persists to SQLite, and answers whether that write was made
+   * (a failed one is tried again by the next flush, with the warning shown meanwhile).
    */
-  applyIncomingEntity: (entity: Entity) => Promise<void>;
+  applyIncomingEntity: (entity: Entity) => Promise<boolean>;
 
   // ── Rules ────────────────────────────────────────────────────────────────
 
@@ -353,6 +372,7 @@ export const useCharacterStore = create<CharacterStore>((set, get) => ({
   undoStack:     [],
   redoStack:     [],
   lastPersistError: null,
+  unreadableCharacters: 0,
 
   // ── Startup ───────────────────────────────────────────────────────────────
 
@@ -370,8 +390,23 @@ export const useCharacterStore = create<CharacterStore>((set, get) => ({
   loadCharacters: async () => {
     set({ isLoading: true });
     try {
-      const entities = await loadAllEntities();
-      const preHydration = entities
+      // One character that cannot be read or worked out is left out and counted. It must never hide the others: this whole
+      // function used to be all-or-nothing, so one bad record gave an empty list with only a console line (audit 2026-12-08).
+      let unreadable = 0;
+      const eachLoadable = <T>(list: Entity[], step: (e: Entity) => T): T[] => {
+        const done: T[] = [];
+        for (const e of list) {
+          try { done.push(step(e)); }
+          catch (err) {
+            if (e.kind === 'character') unreadable++;
+            console.error(`[characterStore] could not open id=${e.id}:`, err);
+          }
+        }
+        return done;
+      };
+
+      const entities = await loadAllEntities(row => { if (row.kind === 'character') unreadable++; });
+      const wanted = entities
         .filter(e => e.kind === 'character' || (e.kind === 'monster' && !!e.identity.companionOf));
 
       // Warm the Tier-2 item cache BEFORE hydrateItemFeatures — it reads
@@ -381,7 +416,7 @@ export const useCharacterStore = create<CharacterStore>((set, get) => ({
       // equipped item's AC/attack effects depend on it running first, on
       // every boot.
       const allItemIds = new Set<string>();
-      for (const e of preHydration) for (const id of itemIdsOnEntity(e)) allItemIds.add(id);
+      const preHydration = eachLoadable(wanted, e => { for (const id of itemIdsOnEntity(e)) allItemIds.add(id); return e; });
       await itemRepo.ensureLoaded(Array.from(allItemIds));
 
       // Hydrate item features on load — ItemInstances are stored with features:[]
@@ -396,13 +431,17 @@ export const useCharacterStore = create<CharacterStore>((set, get) => ({
       // is a safe no-op once already null, and guarantees the invariant
       // holds even if loadCharacters is ever fed entities from elsewhere.
       // withCurrentOperations: every character plays by the corrected rules (the person's decision, 2026-11-25); its content pins stay
-      const characters = preHydration.map(withDefaultRuleset).map(e => withCurrentOperations(e)).map(hydrateItemFeatures).map(hydrateMissingResources).map(stripTransientRuntimeState);
+      // The spell ids are gathered in the same step, for the Tier-2 spell cache warmed just below.
+      const allSpellIds = new Set<string>();
+      const characters = eachLoadable(preHydration, e => {
+        const c = stripTransientRuntimeState(hydrateMissingResources(hydrateItemFeatures(withCurrentOperations(withDefaultRuleset(e)))));
+        for (const id of spellIdsOnEntity(c)) allSpellIds.add(id);
+        return c;
+      });
 
       // Warm the Tier-2 spell cache for every known/prepared/cantrip spell
       // across every loaded character, once, before the engine pipeline
       // (recomputeDerived, generateAllActionCards) runs against them.
-      const allSpellIds = new Set<string>();
-      for (const c of characters) for (const id of spellIdsOnEntity(c)) allSpellIds.add(id);
       await spellRepo.ensureLoaded(Array.from(allSpellIds));
 
       // `derived` is a cache, not a persisted source of truth — recompute it
@@ -421,12 +460,12 @@ export const useCharacterStore = create<CharacterStore>((set, get) => ({
       // itself never reads useHomebrewStore. Each character resolves its
       // OWN ruleset (getMergedContentDB is internally memoized per input
       // set, so this is cheap even across many characters on one ruleset).
-      const recomputed = characters.map(c => {
+      const recomputed = eachLoadable(characters, c => {
         const contentDB = useHomebrewStore.getState().getMergedContentDB(c.rulesetId);
         return recomputeDerived(c, rules, { classDefs: contentDB.classes, homebrewSpells: contentDB.spells, races: contentDB.races, items: contentDB.items });
       });
 
-      set({ characters: recomputed, isLoading: false });
+      set({ characters: recomputed, isLoading: false, unreadableCharacters: unreadable });
     } catch (e) {
       console.error('[characterStore] loadCharacters failed:', e);
       set({ isLoading: false });
@@ -678,10 +717,7 @@ export const useCharacterStore = create<CharacterStore>((set, get) => ({
       return { characters: updated };
     });
     // Persist locally so the entity survives an app restart
-    saveEntity(stampedEntity).then(
-      () => reportPersistOutcome('applyIncomingEntity', null),
-      e  => reportPersistOutcome('applyIncomingEntity', e)
-    );
+    return persistEntity(stampedEntity, 'applyIncomingEntity');
   },
 
   importCharacter: async (rawEntity) => {

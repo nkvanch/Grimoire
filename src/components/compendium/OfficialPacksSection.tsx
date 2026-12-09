@@ -3,10 +3,11 @@
 // when there is at least one. Removal is refused (with the reason) if another installed pack needs the one removed, and
 // removing the last pack puts the built-in catalog back.
 import { shareText } from '../../io/exportShare';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { Pressable } from '../AccessibleControls';
 import { installedOfficialPacks, onOfficialPacksChanged, removeOfficialPack } from '../../packs/officialPackService';
+import { verifyPackSignature } from '../../packs/packSigning';
 import { sqlitePackStore } from '../../packs/officialPackStore';
 import { Alert } from '../../utils/alert';
 import { Colors, Spacing, Radius, FontSize, FontWeight } from '../../theme';
@@ -14,6 +15,8 @@ import { Colors, Spacing, Radius, FontSize, FontWeight } from '../../theme';
 export function OfficialPacksSection() {
   const [packs, setPacks] = useState(() => [...installedOfficialPacks()]);
   useEffect(() => onOfficialPacksChanged(() => setPacks([...installedOfficialPacks()])), []);
+  // a pack installed with "Install anyway" is listed here too, so it is marked: only a trusted key makes a pack official
+  const notVerified = useMemo(() => new Set(packs.filter(p => verifyPackSignature(p).status !== 'valid').map(p => p.manifest.id)), [packs]);
   if (packs.length === 0) return null;
 
   /** The pack file as it was installed (signature included), to send to another device or to upload where others can download it. */
@@ -37,7 +40,7 @@ export function OfficialPacksSection() {
         return (
           <View key={m.id} style={styles.row}>
             <View style={{ flex: 1 }}>
-              <Text style={styles.name}>{m.name} <Text style={styles.ver}>v{m.version}</Text></Text>
+              <Text style={styles.name}>{m.name} <Text style={styles.ver}>v{m.version}</Text>{notVerified.has(m.id) && <Text style={styles.notSigned}>  Not signed</Text>}</Text>
               <Text style={styles.meta}>{m.ruleset} · {m.license} · {Object.entries(m.counts).map(([k, v]) => `${v} ${k}`).join(', ')}</Text>
             </View>
             <Pressable style={styles.shareBtn} onPress={() => { void sharePack(p); }} accessibilityLabel={`Share ${m.name}`} testID={`share-pack-${m.id}`}>
@@ -59,6 +62,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
   name: { fontSize: FontSize.md, color: Colors.textPrimary, fontWeight: FontWeight.bold },
   ver: { fontSize: FontSize.sm, color: Colors.textSecondary, fontWeight: FontWeight.normal },
+  notSigned: { fontSize: FontSize.xs, color: Colors.red, fontWeight: FontWeight.bold },
   meta: { fontSize: FontSize.xs, color: Colors.textDim },
   shareBtn: { backgroundColor: Colors.surfaceHigh, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.gold + '88', paddingHorizontal: Spacing.sm, paddingVertical: 6 },
   shareTxt: { fontSize: FontSize.xs, color: Colors.gold, fontWeight: FontWeight.bold },

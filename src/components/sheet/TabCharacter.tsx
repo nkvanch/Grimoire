@@ -289,23 +289,6 @@ function TabCharacterInner({
       rules,
     ));
   }
-  // Death saves used to be session-local React state that never persisted or
-  // synced (see git history) — now writes into entity.resources.deathSaves,
-  // same mutate-then-recompute pattern as every other HP change, so it
-  // survives app restarts and syncs to other devices via the normal entity
-  // broadcast path.
-  function handleDeathSavesChange(next: { successes: number; failures: number }) {
-    onEntityUpdate(recomputeDerived(
-      {
-        ...entity,
-        resources: {
-          ...entity.resources,
-          deathSaves: { successes: next.successes, failures: next.failures, stable: next.successes >= 3 },
-        },
-      },
-      rules,
-    ));
-  }
   // Rules-completeness batch (mixed hit-die pools), C2: both hit-die spend
   // paths below require an explicit, currently-valid pool choice before
   // doing anything — `effectiveHitDieSize` is only non-null when either
@@ -427,7 +410,6 @@ function TabCharacterInner({
           entity={entity}
           rules={rules}
           saves={resources.deathSaves}
-          onSavesChange={handleDeathSavesChange}
           onEntityUpdate={onEntityUpdate}
         />
       )}
@@ -463,8 +445,6 @@ function TabCharacterInner({
         </Pressable>
       </View>
 
-      {/* Companion (Steel Defender, Eldritch Cannon, etc.) — self-contained,
-          renders nothing if this entity has no companion-granting feature. */}
       <CompanionSection owner={entity} rules={rules} />
 
       <AttacksSection weapons={weapons} derived={derived} setMovementOpen={setMovementOpen} setSensesOpen={setSensesOpen} flankingNote={flankingNote(rules)} />

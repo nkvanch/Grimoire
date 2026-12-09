@@ -3,7 +3,7 @@
 // transforms automatically). Engine tests (src/engine/**) are pure
 // TypeScript with no React Native imports, so they run fast under this same
 // config without needing a separate runner.
-module.exports = {
+const shared = {
   preset: 'jest-expo',
   transformIgnorePatterns: [
     'node_modules/(?!((jest-)?react-native|@react-native(-community)?)|expo(nent)?|@expo(nent)?/.*|@expo-google-fonts/.*|react-navigation|@react-navigation/.*|@unimodules/.*|unimodules|sentry-expo|native-base|react-native-svg)',
@@ -13,8 +13,33 @@ module.exports = {
   // the parity scenario modules sit beside the tests that use them; they hold data and executors, not tests
   testPathIgnorePatterns: ['/node_modules/', '<rootDir>/release/', '<rootDir>/.claude/', '/src/engine/__tests__/parity[A-Za-z]*Scenarios\\.ts$'],
   modulePathIgnorePatterns: ['<rootDir>/.claude/'],
+};
+
+const catalogOnly = Object.values(require('./scripts/jest/catalogOnlySuites'))
+  .flat()
+  .map(f => '<rootDir>/' + f.replace(/[.]/g, '[.]') + '$');
+
+module.exports = {
   collectCoverageFrom: [
     'src/engine/**/*.ts',
     '!src/engine/**/*.d.ts',
+  ],
+  projects: [
+    // Every test, on the built-in catalog (the source the packs are built from).
+    {
+      ...shared,
+      displayName: 'catalog',
+      testPathIgnorePatterns: [...shared.testPathIgnorePatterns, '/src/content/__tests__/packsOnlyProject\\.test\\.ts$'],
+    },
+    // The app as it ships (audit 2026-12-08, finding 19): the catalog modules are the empty ones, as Metro builds the app, and the
+    // bundled signed packs are installed before each file. Every suite runs here too except the catalog-only ones, listed with the
+    // reason in scripts/jest/catalogOnlySuites.js; packsOnlyProject checks the set-up.
+    {
+      ...shared,
+      displayName: 'packs-only',
+      resolver: '<rootDir>/scripts/jest/packsOnlyResolver.js',
+      setupFilesAfterEnv: ['<rootDir>/scripts/jest/packsOnlySetup.ts'],
+      testPathIgnorePatterns: [...shared.testPathIgnorePatterns, ...catalogOnly],
+    },
   ],
 };

@@ -23,7 +23,10 @@ export function OfficialPackImportCard({ preview, busy, onInstall, onCancel }: {
   const m = preview.manifest;
   return (
     <View style={styles.card} testID="official-pack-preview">
-      <Text style={styles.badge}>OFFICIAL CONTENT PACK</Text>
+      {/* the gold badge is for a pack a trusted key signed: a file can call itself first-party (audit 2026-12-08, 13) */}
+      {preview.signature.status === 'valid'
+        ? <Text style={styles.badge}>OFFICIAL CONTENT PACK</Text>
+        : <Text style={[styles.badge, { color: Colors.red }]}>CONTENT PACK, NOT VERIFIED</Text>}
       <Text style={styles.name}>{m.name}</Text>
       <Text style={styles.meta}>Version {m.version} · {m.ruleset} · {m.license}</Text>
       {preview.signature.status === 'valid'

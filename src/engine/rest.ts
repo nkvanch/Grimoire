@@ -411,7 +411,7 @@ function restoreHitDice(hitDice: HitDiceBlock, count: number, allocation?: HitDi
  * allocation choice is required at all — see hitDiceRecoveryNeedsAllocation).
  */
 export function hitDiceRecoveryBudget(entity: Entity, rules: CampaignRules = DEFAULT_RULES): number {
-  return longRestRestoresAllHitDice(rules)
+  return longRestRestoresAllHitDice(rules, entity.rulesetId)
     ? entity.resources.hitDice.total
     : Math.max(1, Math.floor(entity.identity.level / 2));
 }

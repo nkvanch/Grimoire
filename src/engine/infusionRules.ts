@@ -6,11 +6,11 @@ export const CHOOSE_DAMAGE_TYPE = '__CHOOSE_DAMAGE_TYPE__';
 export const asksForDamageType = (feature: Feature | undefined | null): boolean =>
   !!feature?.effects.some(e => e.target === CHOOSE_DAMAGE_TYPE);
 
-export function maxInfusedItems(artificerLevel: number): number {
-  if (artificerLevel >= 18) return 6;
-  if (artificerLevel >= 14) return 5;
-  if (artificerLevel >= 10) return 4;
-  if (artificerLevel >= 6)  return 3;
-  if (artificerLevel >= 2)  return 2;
+export function maxInfusedItems(level: number): number {
+  if (level >= 18) return 6;
+  if (level >= 14) return 5;
+  if (level >= 10) return 4;
+  if (level >= 6)  return 3;
+  if (level >= 2)  return 2;
   return 0;
 }

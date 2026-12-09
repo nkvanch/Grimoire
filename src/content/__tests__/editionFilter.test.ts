@@ -1,8 +1,8 @@
 // The Game / Version filter of the creation pickers.
 import { editionOf, matchesEdition, editionOptions, editionChoiceFor } from '../editionFilter';
-import { buildSrd51Pack, buildSrd521Pack } from '../packs/srdPacks';
-import { packContentProvider, InstalledPack } from '../provider/contentProvider';
+import { packContentProvider } from '../provider/contentProvider';
 import type { GameId, RulesetId } from '../../engine/types';
+import { shippedSrd51, shippedSrd521 } from '../../packs/testing/shippedPacks';
 
 const r2014 = 'dnd5e-2014' as RulesetId, r2024 = 'dnd5e-2024' as RulesetId, dnd = 'dnd' as GameId, pf = 'pathfinder' as GameId;
 const untaggedOfficial = { rulesetId: undefined }, tagged2024 = { rulesetId: r2024 }, pf2e = { rulesetId: 'pf2e' as RulesetId };
@@ -35,7 +35,7 @@ it('starts on the character\'s own rules, or everything when it has none', () =>
 });
 
 it('on the real SRD packs, the 2014 filter keeps the 5.1 classes and drops the 2024 ones, and the other way round', () => {
-  const packs = [buildSrd51Pack(), buildSrd521Pack()].map(p => JSON.parse(JSON.stringify(p)) as InstalledPack);
+  const packs = [shippedSrd51(), shippedSrd521()];
   // the catalog the pickers list: both editions together, as the creation screens see it
   const all = [...packContentProvider(packs, r2014).classes(), ...packContentProvider(packs, r2024).classes()]
     .filter((c, i, list) => list.findIndex(x => x.id === c.id) === i);

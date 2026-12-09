@@ -8,9 +8,11 @@ Website: https://nkvanch.github.io/Grimoire/ (documentation, changelog, privacy,
 
 ## Download
 
-**Android alpha:** [Download Grimoire-alpha-0.2.12.apk](https://github.com/nkvanch/Grimoire/releases/download/v0.2.12-alpha/Grimoire-alpha-0.2.12.apk) (about 60 MB), or open the [latest release](https://github.com/nkvanch/Grimoire/releases/latest) for the checksum, the sample packs and what changed. Install steps are in the [documentation](https://nkvanch.github.io/Grimoire/documentation.html#install). It is a sideloaded alpha, not on the Play Store.
+**Android alpha:** [Download Grimoire-alpha-0.2.13.apk](https://github.com/nkvanch/Grimoire/releases/download/v0.2.13-alpha/Grimoire-alpha-0.2.13.apk) (about 60 MB), or open the [latest release](https://github.com/nkvanch/Grimoire/releases/latest) for the checksum, the sample packs and what changed. Install steps are in the [documentation](https://nkvanch.github.io/Grimoire/documentation.html#install). It is a sideloaded alpha, not on the Play Store.
 
-Coming from 0.1.0? It was signed with a different key, so export your characters, uninstall it, then install this one. From 0.2.0 to 0.2.11 it is a normal update.
+Coming from 0.1.0? It was signed with a different key, so export your characters, uninstall it, then install this one. From 0.2.0 to 0.2.12 it is a normal update.
+
+The APK runs on 64-bit ARM phones only (arm64-v8a). It does not start on 32-bit phones or on x86 devices and emulators.
 
 ## What this repository is
 

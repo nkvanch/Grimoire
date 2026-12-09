@@ -159,7 +159,7 @@ export const spellCureWounds: Spell = {
   duration: 'Instantaneous',
   description: 'A creature you touch regains a number of hit points equal to 1d8 + your spellcasting ability modifier. This spell has no effect on undead or constructs.',
   upcast: 'When you cast this spell using a slot of 2nd level or higher, the healing increases by 1d8 for each slot level above 1st.',
-  ritual: false, concentration: false, srd: true, classes: ['artificer', 'bard', 'cleric', 'druid', 'paladin', 'ranger'],
+  ritual: false, concentration: false, srd: true, classes: ['bard', 'cleric', 'druid', 'paladin', 'ranger'],
 };
 
 export const spellHealingWord: Spell = {
@@ -246,7 +246,7 @@ export const spellDetectMagic: Spell = {
   castingTime: '1 action', range: 'Self', components: ['V', 'S'],
   duration: 'Concentration, up to 10 minutes',
   description: 'For the duration, you sense the presence of magic within 30 feet of you. If you sense magic in this way, you can use your action to see a faint aura around any visible creature or object in the area that bears magic, and you learn its school of magic, if any. The spell can penetrate most barriers, but it is blocked by 1 foot of stone, 1 inch of common metal, a thin sheet of lead, or 3 feet of wood or dirt.',
-  upcast: null, ritual: true, concentration: true, srd: true, classes: ['artificer', 'bard', 'cleric', 'druid', 'paladin', 'ranger', 'sorcerer', 'warlock', 'wizard'],
+  upcast: null, ritual: true, concentration: true, srd: true, classes: ['bard', 'cleric', 'druid', 'paladin', 'ranger', 'sorcerer', 'warlock', 'wizard'],
 };
 
 // ── Original level 2 spells ───────────────────────────────────────────────────
@@ -311,7 +311,7 @@ export const spellFly: Spell = {
   duration: 'Concentration, up to 10 minutes',
   description: 'You touch a willing creature. The target gains a flying speed of 60 feet for the duration. When the spell ends, the target falls if it is still aloft, unless it can stop the fall.',
   upcast: 'When you cast this spell using a slot of 4th level or higher, you can target one additional creature for each slot level above 3rd.',
-  ritual: false, concentration: true, srd: true, classes: ['artificer', 'sorcerer', 'warlock', 'wizard'],
+  ritual: false, concentration: true, srd: true, classes: ['sorcerer', 'warlock', 'wizard'],
 };
 
 export const spellCounterspell: Spell = {
@@ -392,7 +392,7 @@ export const spellGreaterRestoration: Spell = {
   castingTime: '1 action', range: 'Touch', components: ['V', 'S', 'M'],
   duration: 'Instantaneous',
   description: 'You imbue a creature you touch with positive energy to undo a debilitating effect. You can reduce the target\'s exhaustion level by one, or end one of the following effects on the target: one effect that charmed or petrified the target, one curse including attunement to a cursed magic item, any reduction to one of the target\'s ability scores, or one effect reducing the target\'s hit point maximum.',
-  upcast: null, ritual: false, concentration: false, srd: true, classes: ['artificer', 'bard', 'cleric', 'druid', 'ranger'],
+  upcast: null, ritual: false, concentration: false, srd: true, classes: ['bard', 'cleric', 'druid', 'ranger'],
 };
 
 // ── Original level 6 spell ────────────────────────────────────────────────────

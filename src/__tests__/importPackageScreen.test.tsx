@@ -18,6 +18,8 @@ import TestRenderer, { act } from 'react-test-renderer';
 import ImportPackageScreen from '../../app/homebrew/import-package';
 import { buildUnderstudyPack, buildBreadthPack } from '../../demo/sample-packs/samplePacks';
 import { sortGenericImport, type GenericDefinition } from '../engine/genericDefinitions';
+import { flattenPackageContents } from '../engine/packageConflicts';
+import { useHomebrewStore } from '../store/homebrewStore';
 
 const texts = (r: TestRenderer.ReactTestRenderer): string[] => {
   const out: string[] = [];
@@ -90,6 +92,26 @@ describe('the same pack is already installed', () => {
     await pressText(r, 'Update Pack');
     expect(joined(r)).toContain('Updating installed pack "Understudy Test Pack"');
     expect(texts(r)).toContain('Update');
+  });
+
+  it('an update whose file has an empty contents list deletes nothing it has just saved (audit 2026-12-08, 14)', async () => {
+    const pack = { ...buildUnderstudyPack(), packageId: 'pkg_understudy', contents: [] };
+    const itemRefs = flattenPackageContents(pack.homebrew).map(c => ({ type: c.type, id: c.item.id }));
+    expect(itemRefs.length).toBeGreaterThan(0);
+    mockInstalled.current = [{ id: 'pkg_understudy', name: 'Understudy Test Pack', importedAt: 1, itemRefs }];
+    const real = useHomebrewStore.getState();
+    const saveItems = jest.fn(async () => {});
+    const deleteItem = jest.fn(async () => {});
+    useHomebrewStore.setState({ saveItems, deleteItem } as never);
+    try {
+      const r = await openPreview(pack);
+      await pressText(r, 'Update Pack');
+      await pressText(r, 'Update');
+      expect(saveItems).toHaveBeenCalledTimes(1);
+      expect(deleteItem).not.toHaveBeenCalled();
+    } finally {
+      useHomebrewStore.setState({ saveItems: real.saveItems, deleteItem: real.deleteItem } as never);
+    }
   });
 
   it('after choosing Install As Separate Copy: an import, not an update', async () => {

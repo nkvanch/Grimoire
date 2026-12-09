@@ -33,6 +33,8 @@ export type PackageConflict = {
   id:            string;
   localName:     string;
   incomingName:  string;
+  /** The id is an official record's, not a local homebrew one's: importing it as it is would take that record's place everywhere. */
+  official?:     true;
 };
 
 const HOMEBREW_CATEGORIES: { key: keyof GrimoirePackHomebrew; type: ContentCacheType }[] = [
@@ -121,12 +123,18 @@ export function isContentIdentical(local: HomebrewContent, incoming: HomebrewCon
 export function detectConflictsDetailed(
   homebrew:    GrimoirePackHomebrew | undefined,
   localLookup: (type: ContentCacheType, id: string) => HomebrewContent | undefined,
+  isOfficial:  (type: ContentCacheType, id: string) => boolean = () => false,
 ): { conflicts: PackageConflict[]; identical: PackageConflict[] } {
   const conflicts: PackageConflict[] = [];
   const identical: PackageConflict[] = [];
   for (const { type, item } of flattenPackageContents(homebrew)) {
     const local = localLookup(type, item.id);
-    if (local === undefined) continue;
+    if (local === undefined) {
+      // A homebrew record is found before the official one with the same id, so a file with a class called `fighter` would
+      // change what Fighter means without a word. It is shown as a conflict and left out unless the person chooses (audit 13).
+      if (isOfficial(type, item.id)) conflicts.push({ type, id: item.id, localName: 'Official content', incomingName: item.name, official: true });
+      continue;
+    }
     const entry: PackageConflict = { type, id: item.id, localName: local.name, incomingName: item.name };
     if (isContentIdentical(local, item)) identical.push(entry);
     else conflicts.push(entry);

@@ -995,12 +995,8 @@ ITEM_EFFECT_OVERRIDES['bracers_of_defense'] = {
   )],
 };
 
-// Ability-score-SETTING items — requires applyStatModifiers() to handle
-// operation:'set' (fixed above; previously a silent no-op for ability
-// targets). "Amulet of Health": real text is "becomes 19 unless already
-// higher" (a max(), not a flat set) — 'set' here does a flat overwrite,
-// which would incorrectly LOWER an already-higher CON. Accepted, disclosed
-// simplification rather than adding a third engine primitive for one item.
+// Ability-score-SETTING items: the score is the item's while worn, and the item does nothing when the score is already that high or
+// higher. An `atLeast` set does exactly that (applyStatModifiers); a flat set lowered CON 20 to 19 (audit 2026-12-08, 17b).
 const STR_SETTING_ITEMS: Record<string, number> = {
   belt_of_hill_giant_strength: 21,
   belt_of_frost_giant_strength: 23,
@@ -1013,22 +1009,22 @@ const STR_SETTING_ITEMS: Record<string, number> = {
 for (const [id, value] of Object.entries(STR_SETTING_ITEMS)) {
   ITEM_EFFECT_OVERRIDES[id] = {
     extraFeatures: [passiveEffectFeature(
-      `${id}_bonus`, id, 'Strength bonus', `Sets Strength score to ${value} while worn.`,
-      [{ type: 'stat_modifier', target: 'str', operation: 'set', value, condition: null }],
+      `${id}_bonus`, id, 'Strength bonus', `Sets Strength score to ${value} while worn, unless it is already higher.`,
+      [{ type: 'stat_modifier', target: 'str', operation: 'set', value, condition: null, atLeast: true }],
     )],
   };
 }
 ITEM_EFFECT_OVERRIDES['headband_of_intellect'] = {
   extraFeatures: [passiveEffectFeature(
-    'headband_of_intellect_bonus', 'headband_of_intellect', 'Intelligence bonus', 'Sets Intelligence score to 19 while worn.',
-    [{ type: 'stat_modifier', target: 'int', operation: 'set', value: 19, condition: null }],
+    'headband_of_intellect_bonus', 'headband_of_intellect', 'Intelligence bonus', 'Sets Intelligence score to 19 while worn, unless it is already higher.',
+    [{ type: 'stat_modifier', target: 'int', operation: 'set', value: 19, condition: null, atLeast: true }],
   )],
 };
 ITEM_EFFECT_OVERRIDES['amulet_of_health'] = {
   extraFeatures: [passiveEffectFeature(
     'amulet_of_health_bonus', 'amulet_of_health', 'Constitution bonus',
-    'Sets Constitution score to 19 while worn (simplification: applies even if your Constitution is already higher).',
-    [{ type: 'stat_modifier', target: 'con', operation: 'set', value: 19, condition: null }],
+    'Sets Constitution score to 19 while worn, unless it is already higher.',
+    [{ type: 'stat_modifier', target: 'con', operation: 'set', value: 19, condition: null, atLeast: true }],
   )],
 };
 

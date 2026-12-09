@@ -54,11 +54,15 @@ export default function NameScreen() {
     // Mutate the existing draft in place (same id) when one is already in
     // progress, instead of always minting a fresh entity — see the
     // existingDraft comment above.
-    let entity = existingDraft ?? makeEmptyEntity(Date.now().toString());
+    // The draft is read as it is NOW, not as it was when this screen opened: Back from the hub returns to this same mounted
+    // screen, and the copy from mount (none, on a new character) would put an empty character over everything chosen since.
+    let entity = useCharacterStore.getState().draft ?? makeEmptyEntity(Date.now().toString());
+    // The later steps keep their own marks in the same notes JSON (rulesVisited, featsVisited, ...): add to it, do not replace it.
+    const notes = (() => { try { return JSON.parse(entity.notes || '{}'); } catch { return {}; } })();
     entity = {
       ...entity,
       identity: { ...entity.identity, name: trimmed },
-      notes: JSON.stringify({ targetLevel: level, campaign: campaign.trim() }),
+      notes: JSON.stringify({ ...notes, targetLevel: level, campaign: campaign.trim() }),
       // LIVE-RULESET-4 (item 8): every NEW character gets a canonical
       // rulesetId from the moment it's created, rather than starting
       // untagged and only ever getting one via a later, optional Change
@@ -149,7 +153,7 @@ export default function NameScreen() {
         <MissingRulesetContentBanner ruleset={rulesChoice.rulesetId} />
 
         {/* Campaign Settings — lives here in Character Basics, not in the creation flow */}
-        <Pressable style={styles.campaignSettingsCard} onPress={() => router.push('/creation/rules')}>
+        <Pressable style={styles.campaignSettingsCard} onPress={() => router.push({ pathname: '/creation/rules', params: { rulesetId: rulesChoice.rulesetId } })}>
           <Text style={styles.campaignSettingsIcon}>📖</Text>
           <View style={{ flex: 1 }}>
             <Text style={styles.campaignSettingsTitle}>Campaign Settings</Text>

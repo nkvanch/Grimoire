@@ -1,15 +1,15 @@
 // A 7th-level Fighter taps a weapon card on its own, as on the Actions or Favorites tab: with Extra Attack that is one attack of
 // the Attack action, so the second tap is the second attack, not a blocked second Action. Action Surge gives one more action.
-import { buildSrd51Pack } from '../../content/packs/srdPacks';
-import { packContentProvider, InstalledPack } from '../../content/provider/contentProvider';
+import { packContentProvider } from '../../content/provider/contentProvider';
 import { createCharacter } from '../../content/provider/createCharacter';
 import { DEFAULT_RULES } from '../defaults';
 import { recomputeDerived } from '../pipeline';
 import { startTurn } from '../combat';
 import { applyActionCardUse } from '../actionUse';
 import type { ActionCard, Entity, Item, RulesetId } from '../types';
+import { shippedSrd51 } from '../../packs/testing/shippedPacks';
 
-const provider = packContentProvider([JSON.parse(JSON.stringify(buildSrd51Pack())) as InstalledPack], 'dnd5e-2014' as RulesetId);
+const provider = packContentProvider([shippedSrd51()], 'dnd5e-2014' as RulesetId);
 const sword: Item = {
   id: 't_sword', name: 'Test Sword', weight: 3, cost: '15 gp', properties: ['versatile (1d10)'],
   features: [{ id: 't_sword_attack', name: 'Test Sword', description: '', source: { kind: 'item', refId: 't_sword' }, level: null, effects: [], actions: [],

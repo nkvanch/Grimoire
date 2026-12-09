@@ -97,13 +97,20 @@ function parseEntityRow(r: EntityRow): Entity | null {
   }
 }
 
-/** Load all stored entities, sorted by updatedAt descending (most recent first). */
-export async function loadAllEntities(): Promise<Entity[]> {
+/** Load all stored entities, sorted by updatedAt descending (most recent first). `onSkipped` hears of each row that could not be
+ *  read and was left out, so the caller can say so on screen instead of the row just being absent. */
+export async function loadAllEntities(onSkipped?: (row: { id: string; kind: string }) => void): Promise<Entity[]> {
   const db   = getDb();
   const rows = await db.getAllAsync<EntityRow>(
     'SELECT * FROM entities ORDER BY updatedAt DESC'
   );
-  return rows.map(parseEntityRow).filter((e): e is Entity => e !== null);
+  const entities: Entity[] = [];
+  for (const row of rows) {
+    const entity = parseEntityRow(row);
+    if (entity) entities.push(entity);
+    else onSkipped?.(row);
+  }
+  return entities;
 }
 
 /** Load all entities of a specific kind. */

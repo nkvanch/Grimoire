@@ -22,7 +22,7 @@ import { installOfficialPack, OfficialPackPreview } from '../../src/packs/offici
 import { sqlitePackStore } from '../../src/packs/officialPackStore';
 import { isOfficialRef } from '../../src/content/officialRefs';
 import { planPackageImport, ConflictResolution, PackageConflict, flattenPackageContents } from '../../src/engine/packageConflicts';
-import { removedPackItemRefs, stillReferencedRefs } from '../../src/engine/packDiagnostics';
+import { removedPackItemRefs, stillReferencedRefs, refsNoOtherPackLists } from '../../src/engine/packDiagnostics';
 import { groupPackContents, PACKAGE_TYPE_LABELS } from '../../src/engine/packageBuilder';
 import { recordInstalledPack, loadInstalledPacks } from '../../src/store/savedData';
 import type { InstalledPack, PackItemRef } from '../../src/engine/contentRecords';
@@ -143,7 +143,8 @@ export default function ImportPackageScreen() {
   function applyToAll(resolution: ConflictResolution) {
     if (!preview) return;
     const next = new Map<string, ConflictResolution>(resolutions);
-    for (const c of preview.conflicts) next.set(`${c.type}:${c.id}`, resolution);
+    // taking an official record's place is never done in bulk: that row has to be tapped itself
+    for (const c of preview.conflicts) if (!(c.official && resolution === 'replace')) next.set(`${c.type}:${c.id}`, resolution);
     for (const c of preview.generic.conflicts) next.set(genericKey(c), resolution);
     setResolutions(next);
   }
@@ -180,19 +181,22 @@ export default function ImportPackageScreen() {
 
       // Item 34: an Update Pack commit also has to reconcile what the NEW
       // package version dropped. "Removed" is computed against the
-      // incoming package's own manifest (preview.pack.contents), not
-      // against `toSave` — a Keep-Local resolution means the local edit
-      // wins, not that the author removed the content from their package.
+      // records the incoming file holds, not against `toSave` — a
+      // Keep-Local resolution means the local edit wins, not that the
+      // author removed the content from their package. Never against the
+      // file's own contents list: an empty or wrong list there deleted the
+      // items that had just been saved (audit 2026-12-08, 14).
       let removalNote = '';
       if (isUpdatingInstalledPack(updateChoice, updateTarget) && updateTarget) {
         const newRefs: Pick<PackItemRef, 'type' | 'id'>[] = [
-          ...(preview.pack.contents ?? flattenPackageContents(preview.pack.homebrew).map(c => ({ type: c.type, id: c.item.id }))),
+          ...flattenPackageContents(preview.pack.homebrew).map(c => ({ type: c.type, id: c.item.id })),
           ...preview.generic.incoming.map(d => ({ type: genericRowType(d.type), id: d.id })),
         ];
         const removed = removedPackItemRefs(updateTarget.itemRefs, newRefs);
         const kept = stillReferencedRefs(removed, installedPacks, homebrew, characters, encounters);
         const keptKeys = new Set(kept.map(r => `${r.type}:${r.id}`));
-        const toDelete = removed.filter(r => !keptKeys.has(`${r.type}:${r.id}`));
+        // and a record another installed pack lists stays with that pack
+        const toDelete = refsNoOtherPackLists(updateTarget.id, removed.filter(r => !keptKeys.has(`${r.type}:${r.id}`)), installedPacks);
         for (const ref of toDelete) await deleteHomebrewItem(ref.type, ref.id);
         if (kept.length > 0) {
           removalNote = ` ${kept.length} item${kept.length === 1 ? '' : 's'} dropped from this pack's new version ${kept.length === 1 ? 'was' : 'were'} kept because still in use.`;
@@ -422,7 +426,11 @@ export default function ImportPackageScreen() {
                 return (
                   <View key={key} style={styles.conflictRow}>
                     <Text style={styles.conflictTitle}>{c.id} <Text style={styles.conflictType}>({c.type})</Text></Text>
-                    <Text style={styles.conflictDetail}>Local: "{c.localName}"  →  Incoming: "{c.incomingName}"</Text>
+                    <Text style={styles.conflictDetail}>
+                      {c.official
+                        ? `This is the id of official content. Incoming: "${c.incomingName}". Replacing puts the incoming one in its place everywhere.`
+                        : `Local: "${c.localName}"  →  Incoming: "${c.incomingName}"`}
+                    </Text>
                     <View style={styles.conflictBtnRow}>
                       {(['keep_local', 'replace', 'copy'] as ConflictResolution[]).map(r => (
                         <Pressable
@@ -431,7 +439,7 @@ export default function ImportPackageScreen() {
                           onPress={() => setResolution(c, r)}
                         >
                           <Text style={[styles.conflictBtnTxt, current === r && styles.conflictBtnTxtActive]}>
-                            {r === 'keep_local' ? 'Keep Local' : r === 'replace' ? 'Replace' : 'Import As Copy'}
+                            {r === 'keep_local' ? (c.official ? 'Keep Official' : 'Keep Local') : r === 'replace' ? (c.official ? 'Replace Official' : 'Replace') : 'Import As Copy'}
                           </Text>
                         </Pressable>
                       ))}

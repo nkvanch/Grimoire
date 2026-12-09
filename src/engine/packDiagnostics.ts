@@ -315,6 +315,13 @@ export function removedPackItemRefs(oldRefs: PackItemRef[], newRefs: { type: Pac
   return oldRefs.filter(r => !newKeys.has(`${r.type}:${r.id}`));
 }
 
+/** Of `refs` (what a pack lists), those no other installed pack lists. Only these may be deleted with the pack: a record two
+ *  packs share would otherwise vanish from the pack that stays (audit 2026-12-08, 14). */
+export function refsNoOtherPackLists<T extends { type: PackItemRef['type']; id: string }>(packId: string, refs: readonly T[], allPacks: readonly InstalledPack[]): T[] {
+  const others = new Set(allPacks.filter(p => p.id !== packId).flatMap(p => p.itemRefs.map(r => `${r.type}:${r.id}`)));
+  return refs.filter(r => !others.has(`${r.type}:${r.id}`));
+}
+
 /** Of a candidate set of (about-to-be-removed) itemRefs, which ones are
  *  still referenced by a saved character, a prepared encounter, or another
  *  homebrew definition — these must be KEPT, not silently deleted, when a

@@ -136,6 +136,18 @@ describe('pickAndValidatePackage — item 13 (file-layer malformed JSON) and ite
     expect(result.conflicts).toEqual([]);
     expect(result.identical).toEqual([{ type: 'race', id: 'tideborn', localName: 'Tideborn', incomingName: 'Tideborn' }]);
   });
+
+  it('shows a record that has the id of an official one as a conflict (audit 2026-12-08, finding 13)', async () => {
+    const pack = {
+      formatVersion: 1, packType: 'content-pack', createdAt: 0, appVersion: '1.0.0', deviceId: null,
+      characters: [], homebrew: { races: [{ id: 'elf', name: 'Elf, but mine', features: [] }] }, name: 'A stranger\'s file',
+    };
+    mockGetDocumentAsync.mockResolvedValue({ canceled: false, assets: [{ uri: 'file:///pack.grimoire-pack', name: 'pack.grimoire-pack' }] });
+    mockReadAsStringAsync.mockResolvedValue(JSON.stringify(pack));
+    const isOfficial = (ref: { type: string; id: string }) => ref.type === 'race' && ref.id === 'elf';
+    const result = (await pickAndValidatePackage(new Set(['dnd5e-2014']), () => undefined, isOfficial)) as PackageImportPreview;
+    expect(result.conflicts).toEqual([{ type: 'race', id: 'elf', localName: 'Official content', incomingName: 'Elf, but mine', official: true }]);
+  });
 });
 
 describe('pickAndValidatePackage: a first-party content pack', () => {

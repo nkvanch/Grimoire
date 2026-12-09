@@ -1,6 +1,6 @@
 // A 2024 character written through the real entityRepo (saveEntity) and read back by it after a "restart" (a fresh module registry, so nothing in memory
 // is reused) comes back with its ruleset, species, background, class, subclass, choices, Heroic Inspiration, weapon mastery and pools intact.
-import { buildSrd51Pack, buildSrd521Pack, serializePack } from '../packs/srdPacks';
+import { serializePack } from '../packs/srdPacks';
 import { packContentProvider } from '../provider/contentProvider';
 import { createCharacter, recomputeContentOf } from '../provider/createCharacter';
 import { levelUpClass } from '../../engine/leveling';
@@ -9,8 +9,9 @@ import { DEFAULT_RULES } from '../../engine/defaults';
 import { gainHeroicInspiration } from '../../engine/heroicInspiration';
 import { setWeaponMasteryPicks, eligibleMasteryWeapons } from '../../engine/weaponMastery';
 import { Entity, RulesetId } from '../../engine/types';
+import { shippedSrd51, shippedSrd521 } from '../../packs/testing/shippedPacks';
 
-const packs = [buildSrd51Pack(), buildSrd521Pack()].map(p => JSON.parse(serializePack(p)));
+const packs = [shippedSrd51(), shippedSrd521()].map(p => JSON.parse(serializePack(p)));
 const provider = packContentProvider(packs, 'dnd5e-2024' as RulesetId);
 const stats = { str: 15, dex: 14, con: 14, int: 12, wis: 12, cha: 10 };
 

@@ -4,7 +4,9 @@
 // content (contract ARCH-006: entries belong in packs, not engine branches; ARCH-008: ruleset differences are narrow
 // strategies). An engine rule that depends on one class or feature reads the name from here, so the dependency is declared
 // once and visible. src/engine/__tests__/enginePurity.test.ts fails if another engine file names one of these.
+// Content outside the SRD is named in dnd5eNonSrd.ts instead, which the public export empties (nonSrdIds.test.ts).
 // ============================================================================
+import { NON_SRD } from './dnd5eNonSrd';
 
 /** Wild Shape: the classes whose level sets its duration, and the 2014 Druid whose level sets its form limits. */
 export const WILD_SHAPE_CLASS_IDS: readonly string[] = ['druid', 'druid_2024'];
@@ -18,21 +20,17 @@ export const MARTIAL_ARTS = {
 /** The feature whose holder has a ki save DC (Wisdom-based, separate from a spell save DC). */
 export const KI_SAVE_FEATURE_ID = 'martial_arts';
 
-/** The class whose level sets how many items can be infused at once. */
-export const INFUSION_CLASS_ID = 'artificer';
+/** The classes whose level sets how many items can be infused at once. */
+export const INFUSION_CLASS_IDS = NON_SRD.infusionClassIds;
 
 /** Features that give advantage on Constitution saves to keep concentration. */
-export const CONCENTRATION_ADVANTAGE_FEATURE_IDS: readonly string[] = ['feat_war_caster'];
+export const CONCENTRATION_ADVANTAGE_FEATURE_IDS = NON_SRD.concentrationAdvantageFeatureIds;
 
 /** Attunement: the base number of items, features that set a higher number (the first held wins), and features that add to it. */
-export const ATTUNEMENT = {
-  base: 3,
-  setBy: [['magic_item_master', 6], ['magic_item_savant', 5], ['magic_item_adept', 4]] as const,
-  addBy: [['feat_mystic_conflux', 1]] as const,
-};
+export const ATTUNEMENT = { base: 3, setBy: NON_SRD.attunementSetBy, addBy: NON_SRD.attunementAddBy };
 
 /** Features that make a character count as Large for weapons that care about size. */
-export const COUNTS_AS_LARGE_FEATURE_IDS: readonly string[] = ['skeleton_giant_remains'];
+export const COUNTS_AS_LARGE_FEATURE_IDS = NON_SRD.countsAsLargeFeatureIds;
 
 /** The resource a monster spends on legendary actions. */
 export const LEGENDARY_ACTIONS_RESOURCE_ID = 'legendary_actions';

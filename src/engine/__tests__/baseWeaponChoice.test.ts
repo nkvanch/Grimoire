@@ -1,8 +1,7 @@
 // A magic weapon whose rules leave the base open ("Weapon (Any Simple or Martial)": Weapon, +1, +2, or +3; Flame Tongue) attacks
 // once its owner picks the base, with that weapon's dice and properties; magic ammunition of a chosen kind adds its bonus to the
 // weapons that fire it (found 2026-11-19: "Weapon, +1, +2, or +3" had no attack at all).
-import { buildSrd51Pack } from '../../content/packs/srdPacks';
-import { packContentProvider, InstalledPack } from '../../content/provider/contentProvider';
+import { packContentProvider } from '../../content/provider/contentProvider';
 import { createCharacter } from '../../content/provider/createCharacter';
 import { DEFAULT_RULES } from '../defaults';
 import { recomputeDerived } from '../pipeline';
@@ -10,8 +9,9 @@ import { generateAllActionCards } from '../actionCards';
 import { baseWeaponChoices, ammunitionKindChoices } from '../itemMechanics';
 import { registerPackWeapons } from '../../content/items/packWeapons';
 import type { Entity, Item, ItemInstance, RulesetId } from '../types';
+import { shippedSrd51 } from '../../packs/testing/shippedPacks';
 
-const provider = packContentProvider([JSON.parse(JSON.stringify(buildSrd51Pack())) as InstalledPack], 'dnd5e-2014' as RulesetId);
+const provider = packContentProvider([shippedSrd51()], 'dnd5e-2014' as RulesetId);
 const record = (id: string, name: string, description: string, properties: string[], extra: object = {}): Item =>
   ({
     id,

@@ -50,6 +50,9 @@ interface Props {
   onUpdateCurrency:  (currency: Currency) => void;
   /** Active campaign rules — used to honour homebrew toggles (e.g. large-creature dice). */
   rules?:            CampaignRules;
+  /** Present only for classes that infuse items — omitted elsewhere.
+   *  `instanceId` (item-identity closure) — the EXACT owned copy to
+   *  infuse/de-infuse, since two eligible rows can share `itemId`. */
   onApplyInfusion?:  (itemId: string, infusionId: string, damageType: string | undefined, instanceId: string) => void;
   onRemoveInfusion?: (itemId: string, instanceId?: string) => void;
   onToggleAttune?:   (itemId: string, instanceId?: string, overrule?: boolean) => void;
@@ -189,7 +192,7 @@ function TabInventoryInner({
         </View>
       )}
 
-      {/* Infusions — only shown for classes that know at least one (Artificer) */}
+      {/* Infusions — only shown for classes that know at least one */}
       {onApplyInfusion && knownInfusionIds.length > 0 && (
         <View style={styles.section}>
           <View style={styles.sectionHeaderRow}>
@@ -197,7 +200,7 @@ function TabInventoryInner({
               INFUSIONS ({[...inventory.equipped, ...inventory.carried].filter(i => i.infusedWith).length}/{infusionCapacity(entity)})
             </Text>
             <Pressable style={styles.addBtn} onPress={() => setInfuseOpen(true)}>
-              <Text style={styles.addBtnTxt}>+ Infuse Item</Text>
+              <Text style={styles.addBtnTxt}>+ Add infusion</Text>
             </Pressable>
           </View>
           <Text style={styles.emptyNote}>

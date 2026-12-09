@@ -61,7 +61,7 @@ export function SubclassPicker({
   // the tag, so nothing changes for the common case.
   const forClassId = choice.definition.forClassId ?? entity.identity.classId;
   const refusalOf = useCampaignRefusal(entity.id);
-  // "Bound Spirit" etc. — a class whose subclass-style choice is not conventionally a subclass names it itself.
+  // A class whose subclass-style choice is not conventionally a subclass names it itself.
   const noun = choice.definition.subclassLabel ?? 'Subclass';
 
   // LIVE-RULESET-2/3 (items 4, 7): subclassEntriesForClassMerged now carries

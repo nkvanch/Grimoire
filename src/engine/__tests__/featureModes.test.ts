@@ -1,6 +1,5 @@
 // Modes on a feature, a character's or an item's: the active mode's effects apply, the first by default, and switching is per owned copy.
-import { buildSrd51Pack } from '../../content/packs/srdPacks';
-import { packContentProvider, InstalledPack } from '../../content/provider/contentProvider';
+import { packContentProvider } from '../../content/provider/contentProvider';
 import { createCharacter } from '../../content/provider/createCharacter';
 import { DEFAULT_RULES } from '../defaults';
 import { effectiveAbilityScores } from '../pipeline';
@@ -9,8 +8,9 @@ import { customizedItem, itemEditsOf, abilityChangesOf, abilityChangeEffects, ty
 import { grantCustomFeature } from '../../components/sheet/AddCustomFeatureModal';
 import { newDraftTrait } from '../../content/traitCompiler';
 import type { Entity, Item, RulesetId } from '../types';
+import { shippedSrd51 } from '../../packs/testing/shippedPacks';
 
-const provider = packContentProvider([JSON.parse(JSON.stringify(buildSrd51Pack())) as InstalledPack], 'dnd5e-2014' as RulesetId);
+const provider = packContentProvider([shippedSrd51()], 'dnd5e-2014' as RulesetId);
 /** A half-orc sorcerer: 10 12 11 11 12 17 before the half-orc's +2 Strength and +1 Constitution. */
 const sorcerer = (): Entity => createCharacter(provider, {
   id: 'o', name: 'Orclindbad', classId: 'sorcerer', raceId: 'half_orc', backgroundId: 'acolyte', stats: { str: 10, dex: 12, con: 11, int: 11, wis: 12, cha: 17 }, level: 7,

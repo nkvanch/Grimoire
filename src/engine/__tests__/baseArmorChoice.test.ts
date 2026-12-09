@@ -1,15 +1,15 @@
 // Magic armor whose rules leave the base armor open ("Armor (Any Medium or Heavy, Except Hide Armor)": Armor +1, Adamantine Armor,
 // Armor of Resistance) gave no AC at all (found 2026-11-15). The owner now picks the base on the item; its AC and weight follow it.
-import { buildSrd51Pack } from '../../content/packs/srdPacks';
-import { packContentProvider, InstalledPack } from '../../content/provider/contentProvider';
+import { packContentProvider } from '../../content/provider/contentProvider';
 import { createCharacter } from '../../content/provider/createCharacter';
 import { DEFAULT_RULES } from '../defaults';
 import { recomputeDerived } from '../pipeline';
 import { baseArmorChoices, wornGearOf } from '../itemMechanics';
 import { equipItem, setItemChoices } from '../inventory';
 import type { Entity, Item, RulesetId } from '../types';
+import { shippedSrd51 } from '../../packs/testing/shippedPacks';
 
-const provider = packContentProvider([JSON.parse(JSON.stringify(buildSrd51Pack())) as InstalledPack], 'dnd5e-2014' as RulesetId);
+const provider = packContentProvider([shippedSrd51()], 'dnd5e-2014' as RulesetId);
 const item = (id: string, name: string, properties: string[], description = ''): Item => ({
   id, name, weight: 0, cost: '—', properties,
   features: [{ id: `${id}_f`, name, description, source: { kind: 'item', refId: id }, level: null, effects: [], actions: [], choices: [], passive: true }],

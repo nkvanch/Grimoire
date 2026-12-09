@@ -411,7 +411,7 @@ export default function SubclassBuilderScreen() {
             style={[styles.input, { flex: 1 }]}
             value={addName}
             onChangeText={setAddName}
-            placeholder="Feature name (e.g. Storm Aura)"
+            placeholder="Feature name (e.g. Frenzy)"
             placeholderTextColor={Colors.textDim}
             onSubmitEditing={addFeature}
           />

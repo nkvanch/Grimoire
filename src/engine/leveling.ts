@@ -2,7 +2,7 @@ import { officialClasses } from '../content/runtimeRules';
 export { parseStartingItem } from './startingItems';
 import { Entity, CampaignRules, ClassProgression, SpellSlots, asSubclassId, asClassId, CharClass } from './types';
 import { recomputeDerived } from './pipeline';
-import { getSpellSlotsForClassLevel, multiclassCasterLevel, MULTICLASS_SPELLCASTER_SLOTS,
+import { getSpellSlotsForClassLevel, multiclassCasterLevel, MULTICLASS_SPELLCASTER_SLOTS, ownSlotCounts,
          pactSlotTableFor, slotsForLevel, slotsFromCountArray } from '../content/classes/spellSlotTables';
 import { getProgressionForClass } from '../content/classes/progressions';
 import { WARLOCK_SLOTS } from '../content/classes/spellSlotTables';
@@ -301,8 +301,16 @@ export function levelUpClass(
     const pactTable = pactClass ? pactSlotTableFor(pactClass.classId, pactClass.subclassId) ?? WARLOCK_SLOTS : null;
     let normalMax: SpellSlots;
     if (finalClasses.length > 1) {
-      const casterLevel = multiclassCasterLevel(definitions, ruleApplies(entity, 'dnd5e.level_up', HALF_CASTER_ROUND_UP_REVISION));
-      normalMax = casterLevel > 0 ? slotsForLevel(MULTICLASS_SPELLCASTER_SLOTS, casterLevel) : slotsFromCountArray(null);
+      const roundUp = ruleApplies(entity, 'dnd5e.level_up', HALF_CASTER_ROUND_UP_REVISION);
+      // The shared table is for spellcasting from more than one class. With one, that class's own slots stand (audit 2026-12-08, 7).
+      const casters = definitions.filter(c => multiclassCasterLevel([c], roundUp) > 0);
+      if (casters.length === 1) {
+        const own = ownSlotCounts(casters[0]);
+        normalMax = own ? slotsFromCountArray(own) : updated.spellcasting.slots;
+      } else {
+        const casterLevel = multiclassCasterLevel(definitions, roundUp);
+        normalMax = casterLevel > 0 ? slotsForLevel(MULTICLASS_SPELLCASTER_SLOTS, casterLevel) : slotsFromCountArray(null);
+      }
     } else if (pactClass) {
       normalMax = slotsFromCountArray(null);
     } else {

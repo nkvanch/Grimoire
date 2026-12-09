@@ -39,6 +39,16 @@ describe('entityRepo quarantine boundary', () => {
     await expect(repo.loadAllEntities()).resolves.toEqual([good]);
   });
 
+  it('tells the caller which rows it left out, so the screen can say so', async () => {
+    getAllAsync.mockResolvedValue([
+      { id: good.id, kind: good.kind, data: JSON.stringify(good), updatedAt: 2 },
+      { id: 'bad', kind: 'character', data: 'not json{', updatedAt: 1 },
+    ]);
+    const skipped: { id: string; kind: string }[] = [];
+    await repo.loadAllEntities(row => skipped.push({ id: row.id, kind: row.kind }));
+    expect(skipped).toEqual([{ id: 'bad', kind: 'character' }]);
+  });
+
   it('migrates supported legacy data before validation', async () => {
     getAllAsync.mockResolvedValue([{ id: 'legacy', kind: 'character', data: JSON.stringify({ legacyFixture: true }), updatedAt: 1 }]);
     await expect(repo.loadAllEntities()).resolves.toEqual([good]);

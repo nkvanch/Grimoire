@@ -110,6 +110,11 @@ const SECRET_KEY = 'sealed/resume-secret';
 
 type KeptRoom = { key: string };   // the room's Ed25519 public key, base64; "none" is a room that was joined plain only
 
+/** The key this device trusts for the room at an address ("host:port"), or null when it keeps none. */
+export async function trustedRoomKey(kv: KeyValueStore, address: string): Promise<string | null> {
+  return (await kv.get<KeptRoom>(roomKeyOf(address)))?.key ?? null;
+}
+
 export class RoomKeyChangedError extends Error {
   constructor(readonly address: string, readonly newKey: string | null) {
     super(newKey
@@ -299,6 +304,9 @@ class ReplayFirstFrame implements Connection {
   close(): void { this.inner.close(); }
 }
 
+/** A connection that has sent nothing after this long is closed: until its first packet the room does not even know of it. */
+export const FIRST_FRAME_WAIT_MS = 10_000;
+
 export interface SealedServerOptions {
   roomSeed: Uint8Array;
   randomBytes: (n: number) => Uint8Array;
@@ -316,8 +324,10 @@ export class SealedServerTransport implements ServerTransport {
   listen(onConnection: (conn: Connection) => void): Promise<void> {
     return this.inner.listen(conn => {
       let decided = false;
-      conn.onFrame(frame => { if (!decided) { decided = true; this.first(conn, frame, onConnection); } });
-      conn.onClose(() => { decided = true; });
+      const silent = setTimeout(() => { if (!decided) conn.close(); }, FIRST_FRAME_WAIT_MS);
+      (silent as { unref?: () => void }).unref?.();
+      conn.onFrame(frame => { if (!decided) { decided = true; clearTimeout(silent); this.first(conn, frame, onConnection); } });
+      conn.onClose(() => { decided = true; clearTimeout(silent); });
     });
   }
 

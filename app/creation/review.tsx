@@ -8,7 +8,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'expo-router';
 import { useCharacterStore } from '../../src/store/characterStore';
 import { useHomebrewStore } from '../../src/store/homebrewStore';
-import { recomputeDerived } from '../../src/engine/pipeline';
+import { recomputeDerived, effectiveAbilityScores } from '../../src/engine/pipeline';
 import { recalculateAllHP } from '../../src/engine/levelingHp';
 import { getProgressionForClass } from '../../src/content/classes/progressions';
 import { spellRepo } from '../../src/content/spellRepo';
@@ -54,27 +54,15 @@ export default function ReviewScreen() {
   // Early return AFTER all hooks have been called.
   if (!draft) return null;
 
-  const { identity, stats, derived, resources, features, choices } = draft;
+  const { identity, derived, resources, features, choices } = draft;
   const pendingChoices = choices.filter(c => !c.resolved);
   // Display names (same merged official + homebrew content as elsewhere); the stored ids are untouched.
   const labels = resolveIdentityLabels(draft, getMergedContentDB(draft.rulesetId), homebrewSubclasses);
 
-  // Compute race bonuses to show effective scores in the grid
-  const raceBonuses: Partial<Record<Ability, number>> = {};
-  for (const feature of features) {
-    for (const effect of feature.effects) {
-      if (
-        effect.type === 'stat_modifier' &&
-        effect.operation === 'add' &&
-        typeof effect.value === 'number' &&
-        ['str','dex','con','int','wis','cha'].includes(effect.target)
-      ) {
-        const ab = effect.target as Ability;
-        raceBonuses[ab] = (raceBonuses[ab] ?? 0) + (effect.value);
-      }
-    }
-  }
-  const effectiveScore = (ab: Ability) => stats[ab] + (raceBonuses[ab] ?? 0);
+  // The engine's scores, the ones the saved sheet shows: this screen used to add up "add" effects itself and missed the others
+  // (audit 2026-12-08, 18).
+  const scores = effectiveAbilityScores(draft);
+  const effectiveScore = (ab: Ability) => scores[ab];
 
   const mod = (s: number) => {
     const m = Math.floor((s - 10) / 2);

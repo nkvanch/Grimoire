@@ -1,6 +1,5 @@
 // A D&D character's lock and the exact definitions it was resolved with (the desktop app's tests/test_pinning_dnd5e.cpp and
 // test_pinned_content_dnd5e.cpp, on this app's characters and the SRD packs).
-import { buildSrd51Pack, buildSrd521Pack } from '../../../content/packs/srdPacks';
 import { packContentProvider, InstalledPack } from '../../../content/provider/contentProvider';
 import { createCharacter } from '../../../content/provider/createCharacter';
 import { pinningCatalog } from '../../../content/pinningCatalog';
@@ -13,9 +12,10 @@ import {
   extendLockDefinitions, definitionsOf,
 } from '../dnd5ePinning';
 import type { Entity, RulesetId } from '../../types';
+import { shippedSrd51, shippedSrd521 } from '../../../packs/testing/shippedPacks';
 
 const file = <T,>(x: T): T => JSON.parse(JSON.stringify(x));
-const packs = (): InstalledPack[] => [file(buildSrd521Pack()), file(buildSrd51Pack())] as InstalledPack[];
+const packs = (): InstalledPack[] => [file(shippedSrd521()), file(shippedSrd51())] as InstalledPack[];
 const STATS = { str: 15, dex: 14, con: 14, int: 12, wis: 13, cha: 10 };
 const make = (classId: string, level = 1, ruleset: RulesetId = 'dnd5e-2014' as RulesetId, raceId = 'human', backgroundId = 'acolyte'): Entity =>
   createCharacter(packContentProvider(packs(), ruleset), { id: `${classId}-${level}`, name: classId, classId, raceId, backgroundId, stats: STATS, level }, DEFAULT_RULES);

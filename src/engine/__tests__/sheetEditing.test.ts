@@ -1,6 +1,5 @@
 // Editing a character by hand: an ability set by its total, and an owned item customised into the person's own copy.
-import { buildSrd51Pack } from '../../content/packs/srdPacks';
-import { packContentProvider, InstalledPack } from '../../content/provider/contentProvider';
+import { packContentProvider } from '../../content/provider/contentProvider';
 import { createCharacter } from '../../content/provider/createCharacter';
 import { DEFAULT_RULES } from '../defaults';
 import { effectiveAbilityScores, recomputeDerived } from '../pipeline';
@@ -9,8 +8,9 @@ import { itemEditsOf, customizedItem, moveOwnedItem } from '../itemCustomize';
 import { itemRequiresAttunement } from '../itemMechanics';
 import { explainValue } from '../audit';
 import type { Entity, Item, RulesetId } from '../types';
+import { shippedSrd51 } from '../../packs/testing/shippedPacks';
 
-const pack = JSON.parse(JSON.stringify(buildSrd51Pack())) as InstalledPack;
+const pack = shippedSrd51();
 const provider = packContentProvider([pack], 'dnd5e-2014' as RulesetId);
 /** A dwarf fighter: Constitution 14 base, +2 from being a dwarf. */
 const dwarf = (): Entity => createCharacter(provider, {

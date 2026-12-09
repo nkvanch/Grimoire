@@ -157,7 +157,6 @@ const CLASS_DETAIL: Record<string, ClassDetail> = {
     toolProf: 'None',
     spellcasting: true,
   },
-  // No entries for non-SRD classes (Artificer and the private ones): the public app carries no description of them. A class from an installed
   // private pack reads its facts from the class record itself, like the 2024 classes.
 };
 

@@ -23,7 +23,7 @@ import { loadInstalledPacks, deleteInstalledPack } from '../../store/savedData';
 import { isBuiltInRef, type InstalledPack } from '../../engine/contentRecords';
 import { genericKey, planGenericExport } from '../../engine/genericDefinitions';
 import type { Issue } from '../../engine/types';
-import { diagnosePack } from '../../engine/packDiagnostics';
+import { diagnosePack, refsNoOtherPackLists } from '../../engine/packDiagnostics';
 import { makeHomebrewLookup } from '../../store/homebrewLookup';
 import { isOfficialRef, officialRefName } from '../../content/officialRefs';
 import { sortByOption } from '../../content/contentQuery';
@@ -140,16 +140,20 @@ export function InstalledPackagesView() {
     // characters depend on this pack) in the destructive dialog itself.
     const dependents = (diagnostics.get(pack.id) ?? []).filter(i => i.code === 'pack_content_in_use');
     const dependentWarning = dependents.length > 0 ? '\n\n⚠️ ' + dependents.map(i => i.message).join('\n\n⚠️ ') : '';
+    // a record another installed pack also lists stays with that pack
+    const own = refsNoOtherPackLists(pack.id, pack.itemRefs, packs);
+    const shared = pack.itemRefs.length - own.length;
+    const sharedNote = shared > 0 ? ` ${shared} more ${shared === 1 ? 'is' : 'are'} also in another installed pack and will stay.` : '';
     Alert.alert(
       'Remove Pack',
-      `Remove "${pack.name}" and all ${pack.itemRefs.length} item${pack.itemRefs.length !== 1 ? 's' : ''} it installed? This can't be undone.${dependentWarning}`,
+      `Remove "${pack.name}" and all ${own.length} item${own.length !== 1 ? 's' : ''} it installed?${sharedNote} This can't be undone.${dependentWarning}`,
       [
         { text: 'Cancel', style: 'cancel' },
         {
           text: 'Remove', style: 'destructive', onPress: () => { void (async () => {
             setRemovingId(pack.id);
             try {
-              for (const ref of pack.itemRefs) await deleteHomebrewItem(ref.type, ref.id);
+              for (const ref of own) await deleteHomebrewItem(ref.type, ref.id);
               await deleteInstalledPack(pack.id);
               if (useCompendiumModeStore.getState().selectedPackId === pack.id) closePack();
               refresh();

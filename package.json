@@ -1,6 +1,6 @@
 {
   "name": "grimoire",
-  "version": "0.2.12",
+  "version": "0.2.13",
   "license": "GPL-3.0-or-later",
   "main": "index.ts",
   "dependencies": {
@@ -23,6 +23,8 @@
     "expo-sharing": "~56.0.26",
     "expo-sqlite": "~56.0.6",
     "expo-status-bar": "~56.0.4",
+    "jpeg-js": "^0.4.4",
+    "jsqr": "^1.4.0",
     "react": "19.2.3",
     "react-dom": "19.2.3",
     "react-native": "0.85.3",
@@ -72,6 +74,13 @@
           "react-native-tcp-socket"
         ],
         "listUnknownPackages": false
+      }
+    },
+    "autolinking": {
+      "android": {
+        "buildFromSource": [
+          "expo-camera"
+        ]
       }
     }
   },

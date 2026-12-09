@@ -1,16 +1,16 @@
 // Gear that requires attunement and is not attuned still gives its nonmagical benefits (found 2026-11-18 on an Android 15
 // emulator: an unattuned Dragon Scale Mail gave AC as if nothing were worn; an unattuned magic sword had no attack at all).
 // Armor counts as its plain base armor, a weapon attacks as its plain base weapon; the magic waits for attunement.
-import { buildSrd51Pack } from '../../content/packs/srdPacks';
-import { packContentProvider, InstalledPack } from '../../content/provider/contentProvider';
+import { packContentProvider } from '../../content/provider/contentProvider';
 import { createCharacter } from '../../content/provider/createCharacter';
 import { DEFAULT_RULES } from '../defaults';
 import { recomputeDerived } from '../pipeline';
 import { generateAllActionCards } from '../actionCards';
 import { isAppliedFightingStyle } from '../weaponAttackBonuses';
 import type { Entity, Item, RulesetId } from '../types';
+import { shippedSrd51 } from '../../packs/testing/shippedPacks';
 
-const provider = packContentProvider([JSON.parse(JSON.stringify(buildSrd51Pack())) as InstalledPack], 'dnd5e-2014' as RulesetId);
+const provider = packContentProvider([shippedSrd51()], 'dnd5e-2014' as RulesetId);
 const ATTUNE = 'requires attunement';
 const armor = (id: string, name: string, properties: string[], effects: unknown[] = []): Item => ({
   id, name, weight: 0, cost: '—', properties,

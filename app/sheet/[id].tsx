@@ -20,6 +20,7 @@ import { customizedItem, moveOwnedItem, type ItemEdits } from '../../src/engine/
 import { useCampaignStore } from '../../src/store/campaignStore';
 import { useDeviceStore }  from '../../src/store/deviceStore';
 import { recomputeDerived } from '../../src/engine/pipeline';
+import { onCurrent } from '../../src/engine/simulate';
 import { playerEndTurn } from '../../src/engine/combat';
 import { shortRestMinutes, longRestHours } from '../../src/engine/houseRules';
 import { validateEntity } from '../../src/engine/validation';
@@ -168,7 +169,8 @@ export default function CharacterSheetScreen() {
   const mutate = useCallback((updater: (e: Entity) => Entity, label?: string, category?: TimelineCategory, operations?: readonly string[]) => {
     if (!id) return;
     const refusal = updateCharacter(id, e => {
-      const updated = updater(e);
+      // a preview worked out before the character last changed is applied again to the character as it is now
+      const updated = onCurrent(updater(e), e);
       return recomputeDerived(updated, rules, cardContent);
     }, label, category, operations);
     if (refusal) Alert.alert('Not done', refusal);
@@ -230,7 +232,8 @@ export default function CharacterSheetScreen() {
   }, [entity, rules, cardContent, getMergedContentDB, homebrewSubclasses]);
   const handleConfirmPin = useCallback(() => {
     if (!pinPreview || pinPreview.refusal) return;
-    mutate(() => pinPreview.pinned, 'Versions pinned', 'other');
+    // worked out again on the character as it is now: it may have changed with the preview open (audit 2026-12-08, 10)
+    try { mutate(pinToInstalled, 'Versions pinned', 'other'); } catch (e: any) { Alert.alert('Not done', `The versions could not be kept: ${e?.message ?? e}`); }
     setPinPreview(null);
   }, [pinPreview, mutate]);
 

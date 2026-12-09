@@ -162,7 +162,7 @@ export async function validatePackageText(
   // dependency-closure resolution above — a real equality check (item 17)
   // needs the whole local item, not just its display name, so there's no
   // longer a separate name-only lookup to keep in sync with this one.
-  const { conflicts, identical } = detectConflictsDetailed(pack.homebrew, (type, id) => localLookup({ type, id }));
+  const { conflicts, identical } = detectConflictsDetailed(pack.homebrew, (type, id) => localLookup({ type, id }), (type, id) => isOfficialRef({ type, id }));
   const rawName = fileName ?? pack.name ?? 'Imported Package';
   return {
     pack,

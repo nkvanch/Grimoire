@@ -290,6 +290,8 @@ export function useFilteredEntries({
   // already global-filtered above, type-specific filters simply never
   // apply since contentType !== that type) and re-sorts with the mixed
   // A–Z/Content Type/Source sort options. ──
+  // memoized too: rebuilt on each render, All mode sorted everything again on every tap (audit 2026-12-08, finding 20)
+  const results = useMemo((): BrowsableEntry[] => {
   const entriesByType: Record<ContentTypeId, BrowsableEntry[]> = {
     race:       filteredRaces.map(r => raceToBrowsable(r, false)),
     subrace:    filteredSubraces.map(s => subraceToBrowsable(s, false)),
@@ -303,8 +305,10 @@ export function useFilteredEntries({
     condition:  filteredConditions.map(c => conditionToBrowsable(c, false)),
   };
 
-  const results: BrowsableEntry[] = contentType === 'all'
+  return contentType === 'all'
     ? sortByOption(CONTENT_TYPE_ORDER.flatMap(t => entriesByType[t]), mixedSorts, sort)
     : entriesByType[contentType];
+  }, [contentType, mixedSorts, sort, filteredRaces, filteredSubraces, filteredClasses, filteredSubclasses, filteredBackgrounds,
+    filteredFeats, filteredSpells, filteredItems, filteredMonsters, filteredConditions]);
   return { single, results };
 }

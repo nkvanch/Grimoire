@@ -22,6 +22,10 @@ function nativeReady(): boolean {
 /** The phone's socket library passes a native failure as a plain string (its types say Error); the desktop bridge passes an Error. */
 const asError = (err: Error | string): Error => (typeof err === 'string' ? new Error(err) : err);
 
+/** How many connections the room's server holds at once (the desktop's limit). One more is closed at once: a table is a handful of
+ *  devices, and a connection that never joins is closed after ten seconds (host.ts, sealed.ts), so this fills only under a flood. */
+export const MAX_OPEN_CONNECTIONS = 64;
+
 /** Plain words for the ways a join fails most; the code stays on the error. Android's connect timeout reads "... after 5000ms",
  *  its refusal "... after 5000ms: isConnected failed: ECONNREFUSED (Connection refused)"; the desktop's read "connect ECONNREFUSED ip:port". */
 function plainConnectError(e: Error & { code?: unknown }, at: string): Error {
@@ -51,6 +55,7 @@ export class LanServerTransport implements ServerTransport {
     return new Promise((resolve, reject) => {
       if (!nativeReady()) { reject(new Error(NO_NATIVE)); return; }
       const server = TcpSocket.createServer((socket: Socket) => {
+        if (this.open.size >= MAX_OPEN_CONNECTIONS) { socket.destroy(); return; }
         const conn = new SocketConnection(socket);
         this.open.add(conn);
         conn.onClosed(() => this.open.delete(conn));

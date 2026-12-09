@@ -253,6 +253,7 @@ export function JoinModal({ visible, onClose, nickname, onJoined }: { visible: b
       const adapter = storedIdentity.characterId ? await adapterFor(storedIdentity.characterId) : undefined;
       await getSessionRuntime().join({
         host: target.host, port: target.port, nickname: storedIdentity.nickname, wants: storedIdentity.capabilities,
+        ...(peek ? { sessionId: peek.sessionId } : {}),
         ...(adapter && storedIdentity.characterId ? { character: adapter, characterId: storedIdentity.characterId } : {}),
       });
       onClose();
@@ -274,6 +275,7 @@ export function JoinModal({ visible, onClose, nickname, onJoined }: { visible: b
     const characterName = wantPlayer ? characters.find(c => c.id === characterId)?.identity.name?.trim() : undefined;
     await getSessionRuntime().join({
       host: target.host, port: target.port, nickname: nickname.trim() || characterName || 'Player', wants,
+      ...(peek ? { sessionId: peek.sessionId } : {}),
       ...(adapter && characterId ? { character: adapter, characterId } : {}),
     });
     onClose();

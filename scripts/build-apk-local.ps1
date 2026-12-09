@@ -25,6 +25,18 @@ $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
 Set-Location $repo
 
+# .\android is generated from app.json once and then reused. A folder made from an older app.json would ship its old version, backup
+# setting and permissions without a word, so stop when the two do not agree (audit 2026-12-08, 12). -Prebuild makes the folder again.
+if (-not $Prebuild -and (Test-Path 'android\app\build.gradle')) {
+  $want = (Get-Content 'app.json' -Raw | ConvertFrom-Json).expo
+  $gradle = Get-Content 'android\app\build.gradle' -Raw
+  $haveName = if ($gradle -match 'versionName\s+"([^"]+)"') { $Matches[1] } else { '?' }
+  $haveCode = if ($gradle -match 'versionCode\s+(\d+)') { $Matches[1] } else { '?' }
+  if ($haveName -ne $want.version -or $haveCode -ne "$($want.android.versionCode)") {
+    throw "The android folder was generated for $haveName (build $haveCode), but app.json says $($want.version) (build $($want.android.versionCode)). Run again with -Prebuild."
+  }
+}
+
 # --- toolchain (Android Studio's bundled JDK + the SDK already on this machine) ---
 if (-not $env:JAVA_HOME -or -not (Test-Path "$env:JAVA_HOME\bin\java.exe")) {
   $env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jbr'

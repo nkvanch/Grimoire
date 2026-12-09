@@ -145,8 +145,9 @@ export function applyCondition(
     features: [...entity.features, ...newFeatures],
   };
 
-  // 2024 rules: becoming Incapacitated (which Paralyzed, Petrified, Stunned and Unconscious include) ends Concentration.
-  if (entity.rulesetId === 'dnd5e-2024' && INCAPACITATING_2024.has(conditionId) && updated.spellcasting?.concentrating) {
+  // Becoming Incapacitated (which Paralyzed, Petrified, Stunned and Unconscious include) ends Concentration, under the 2014 rules
+  // (SRD 5.1, Concentration) as under the 2024 ones; it used to be 2024 only (audit 2026-12-08, 17c).
+  if (INCAPACITATING.has(conditionId) && updated.spellcasting?.concentrating) {
     const droppedId = updated.spellcasting.concentrating;
     updated = {
       ...updated,
@@ -160,7 +161,7 @@ export function applyCondition(
 }
 
 /** The 2024 conditions that include Incapacitated (SRD 5.2.1 glossary). */
-export const INCAPACITATING_2024: ReadonlySet<string> = new Set(['incapacitated', 'paralyzed', 'petrified', 'stunned', 'unconscious']);
+export const INCAPACITATING: ReadonlySet<string> = new Set(['incapacitated', 'paralyzed', 'petrified', 'stunned', 'unconscious']);
 
 // ── Remove condition ──────────────────────────────────────────────────────────
 

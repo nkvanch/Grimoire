@@ -7,7 +7,7 @@ import { Pressable, TextInput } from '../../src/components/AccessibleControls';
 import { useRouter } from 'expo-router';
 import { useCharacterStore } from '../../src/store/characterStore';
 import { useHomebrewStore } from '../../src/store/homebrewStore';
-import { recomputeDerived } from '../../src/engine/pipeline';
+import { recomputeDerived, effectiveAbilityScores } from '../../src/engine/pipeline';
 import { reapplyResolvedAsi, stripResolvedAsiStats } from '../../src/engine/levelingAsiFeats';
 import { recalculateAllHP } from '../../src/engine/levelingHp';
 import { rollAbilityScoreSet } from '../../src/engine/dice';
@@ -27,27 +27,6 @@ const ABILITY_LABELS: Record<Ability, string> = {
 const STANDARD_ARRAY = [15, 14, 13, 12, 10, 8];
 type Method = 'standard' | 'pointbuy' | 'manual' | 'roll';
 
-function getRaceBonuses(
-  draft: ReturnType<typeof useCharacterStore.getState>['draft']
-): Partial<Record<Ability, number>> {
-  if (!draft) return {};
-  const bonuses: Partial<Record<Ability, number>> = {};
-  for (const feature of draft.features) {
-    for (const effect of feature.effects) {
-      if (
-        effect.type === 'stat_modifier' &&
-        effect.operation === 'add' &&
-        typeof effect.value === 'number' &&
-        ABILITIES.includes(effect.target as Ability)
-      ) {
-        const ab = effect.target as Ability;
-        bonuses[ab] = (bonuses[ab] ?? 0) + (effect.value);
-      }
-    }
-  }
-  return bonuses;
-}
-
 const DEFAULT_SCORES: AbilityScores = { str:10, dex:10, con:10, int:10, wis:10, cha:10 };
 
 export default function ScoresScreen() {
@@ -60,8 +39,6 @@ export default function ScoresScreen() {
   const getMergedContentDB = useHomebrewStore(s => s.getMergedContentDB);
 
   // All hooks must be called before any conditional return
-  const raceBonuses = getRaceBonuses(draft);
-
   // Pre-populate from existing stats if returning to this screen.
   // Re-audit A26: draft.stats is NOT the base score once an ASI has been
   // resolved — a resolved Ability Score Improvement writes its +2/+1+1
@@ -225,6 +202,11 @@ export default function ScoresScreen() {
     router.push('/creation/hub');
   }
 
+  // What the chosen scores become with the draft's own effects (race, background, feats): the engine's numbers, so this screen and the
+  // saved sheet agree. It used to add up "add" effects itself and missed the rest (audit 2026-12-08, 18).
+  const chosen = Object.fromEntries(ABILITIES.map(ab => [ab, getBaseScore(ab) ?? 10])) as AbilityScores;
+  const finalScores = effectiveAbilityScores({ ...draft, stats: chosen });
+
   return (
     <KeyboardAvoidingView
       style={{ flex: 1 }}
@@ -311,7 +293,7 @@ export default function ScoresScreen() {
         {/* Ability rows */}
         {ABILITIES.map(ab => {
           const base  = getBaseScore(ab);
-          const bonus = raceBonuses[ab] ?? 0;
+          const bonus = base === null ? 0 : finalScores[ab] - base;
           return (
             <View key={ab} style={styles.abilityRow}>
               <Text style={styles.abilityLabel}>{ABILITY_LABELS[ab]}</Text>
@@ -346,7 +328,7 @@ export default function ScoresScreen() {
                     />
                     {bonus !== 0 && (
                       <Text style={styles.manualBonus}>
-                        +{bonus} → {parseManualScore(ab) + bonus}
+                        {signed(bonus)} → {parseManualScore(ab) + bonus}
                       </Text>
                     )}
                   </View>
@@ -405,13 +387,16 @@ export default function ScoresScreen() {
   );
 }
 
+// The bonus comes from the species, background and feats together, and can be negative.
+const signed = (n: number) => (n > 0 ? `+${n}` : `${n}`);
+
 function ScoreDisplay({ base, bonus }: { base: number | null; bonus: number }) {
   const total = base !== null ? base + bonus : null;
   const mod   = total !== null ? Math.floor((total - 10) / 2) : null;
   return (
     <View style={sd.box}>
       <Text style={sd.base}>{base ?? '—'}</Text>
-      {bonus !== 0 && base !== null && <Text style={sd.bonus}>+{bonus} race</Text>}
+      {bonus !== 0 && base !== null && <Text style={sd.bonus}>{signed(bonus)} bonus</Text>}
       {total !== null && bonus !== 0 && (
         <Text style={sd.total}>= {total} ({mod! >= 0 ? `+${mod}` : mod})</Text>
       )}

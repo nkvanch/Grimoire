@@ -162,7 +162,6 @@ export function ChoiceResolutionModals({
         </View>
       </Modal>
 
-      {/* Feature-pool resolution modal (Battle Master maneuvers, Ranger Hunter sub-choices) */}
       <Modal visible={poolChoiceOpen !== null} animationType="slide" onRequestClose={() => setPoolChoiceOpen(null)}>
         <View style={styles.asiModalRoot}>
           {(() => {

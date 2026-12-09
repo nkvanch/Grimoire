@@ -4,7 +4,7 @@
 // duplicated or stale, the state survives a save, and a 2014 character never receives 2024-only rules.
 import fs from 'fs';
 import path from 'path';
-import { buildSrd51Pack, buildSrd521Pack, serializePack } from '../packs/srdPacks';
+import { serializePack } from '../packs/srdPacks';
 import { packContentProvider, ContentProvider } from '../provider/contentProvider';
 import { createCharacter, spellCandidates, recomputeContentOf } from '../provider/createCharacter';
 import { levelUpClass, applySubclassToEntity } from '../../engine/leveling';
@@ -21,9 +21,10 @@ import { migrateEntity } from '../../engine/multiclass';
 import { Entity, RulesetId, CharClass } from '../../engine/types';
 import { gainHeroicInspiration, spendHeroicInspiration } from '../../engine/heroicInspiration';
 import { weaponMasteryCapacity, eligibleMasteryWeapons, setWeaponMasteryPicks, masteredWeaponIds } from '../../engine/weaponMastery';
+import { shippedSrd51, shippedSrd521 } from '../../packs/testing/shippedPacks';
 
 const R2024 = 'dnd5e-2024' as RulesetId;
-const packs = [buildSrd51Pack(), buildSrd521Pack()].map(p => JSON.parse(serializePack(p)));
+const packs = [shippedSrd51(), shippedSrd521()].map(p => JSON.parse(serializePack(p)));
 const provider: ContentProvider = packContentProvider(packs, R2024);
 const stats = { str: 15, dex: 14, con: 14, int: 12, wis: 12, cha: 10 };
 const report: Record<string, unknown> = {};

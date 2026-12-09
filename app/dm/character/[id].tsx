@@ -14,6 +14,7 @@ import { useCampaignStore }  from '../../../src/store/campaignStore';
 import { useDeviceStore }   from '../../../src/store/deviceStore';
 import { useHomebrewStore }  from '../../../src/store/homebrewStore';
 import { recomputeDerived }  from '../../../src/engine/pipeline';
+import { onCurrent } from '../../../src/engine/simulate';
 import { playerEndTurn } from '../../../src/engine/combat';
 import { applyHealing } from '../../../src/engine/combatDamage';
 import { endConcentration } from '../../../src/engine/concentration';
@@ -79,7 +80,7 @@ export default function DmCharacterView() {
   // `operations`: as the player's own sheet, a step a pinned character's versions cannot run is refused and the DM is told why (LIFE-004)
   const mutate = useCallback((updater: (e: Entity) => Entity, label?: string, category?: TimelineCategory, operations?: readonly string[]) => {
     if (!id) return;
-    const refusal = updateCharacter(id, e => recomputeDerived(updater(e), rules, cardContent), label, category, operations);
+    const refusal = updateCharacter(id, e => recomputeDerived(onCurrent(updater(e), e), rules, cardContent), label, category, operations);
     if (refusal) Alert.alert('Not done', refusal);
   }, [id, updateCharacter, rules, cardContent]);
   // Closure item 16: same 'End Turn'/'combat' label/category the player's

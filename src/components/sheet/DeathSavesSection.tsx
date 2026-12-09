@@ -1,6 +1,7 @@
 import { useState, useRef } from 'react';
 import { View, Text } from 'react-native';
 import { rollExpression } from '../../engine/dice';
+import { recordDeathSave, rollDeathSave } from '../../engine/combatDamage';
 import { recomputeDerived } from '../../engine/pipeline';
 import { Entity, CampaignRules } from '../../engine/types';
 import { Colors } from '../../theme';
@@ -9,13 +10,14 @@ import { styles } from './tabCharacterStyles';
 
 // ── Death Saves Section ───────────────────────────────────────────────────────
 
+// Every write goes through the engine (rollDeathSave, recordDeathSave), as ONE update: the rules are not worked out here
+// (audit 2026-12-08, 18), and a second write built from the copy the parent still held once put a revived character back to 0 HP.
 export function DeathSavesSection({
-  entity, rules, saves, onSavesChange, onEntityUpdate,
+  entity, rules, saves, onEntityUpdate,
 }: {
   entity: Entity;
   rules: CampaignRules;
   saves: { successes: number; failures: number };
-  onSavesChange: (s: { successes: number; failures: number }) => void;
   onEntityUpdate: (u: Entity) => void;
 }) {
   const isDead   = saves.failures  >= 3;
@@ -29,57 +31,33 @@ export function DeathSavesSection({
     timerRef.current = setTimeout(() => setLastRoll(null), 3000);
   }
 
-  function stabilize() {
-    // 3 successes = STABLE at 0 HP (book rule) — NOT healed. The creature
-    // stops making death saves and stays at 0 HP, unconscious, until healed
-    // by any means. Only a natural 20 heals to 1 HP (see reviveNat20 below).
-    onSavesChange({ ...saves, successes: 3 });
-  }
-
-  function reviveNat20() {
-    // Natural 20 on a death save: regain 1 HP immediately (book rule) and
-    // clear both counters, since the creature is no longer dying.
-    const updated: Entity = {
-      ...entity,
-      resources: { ...entity.resources, hp: { ...entity.resources.hp, current: 1 } },
-    };
-    onEntityUpdate(recomputeDerived(updated, rules));
-    onSavesChange({ successes: 0, failures: 0 });
-  }
-
+  // 3 successes = stable at 0 HP (book rule), NOT healed: only a natural 20 heals, to 1 HP.
   function addSuccess() {
     if (isDead || isStable) return;
-    const next = Math.min(3, saves.successes + 1);
-    if (next >= 3) { stabilize(); showResult('Stable at 0 HP'); }
-    else { onSavesChange({ ...saves, successes: next }); showResult(`Success (${next}/3)`); }
+    const next = recordDeathSave(entity, 'success', rules);
+    onEntityUpdate(next);
+    const n = next.resources.deathSaves.successes;
+    showResult(n >= 3 ? 'Stable at 0 HP' : `Success (${n}/3)`);
   }
 
   function addFailure() {
     if (isDead || isStable) return;
-    const next = Math.min(3, saves.failures + 1);
-    onSavesChange({ ...saves, failures: next });
-    showResult(next >= 3 ? 'Dead' : `Failure (${next}/3)`);
+    const next = recordDeathSave(entity, 'failure', rules);
+    onEntityUpdate(next);
+    const n = next.resources.deathSaves.failures;
+    showResult(n >= 3 ? 'Dead' : `Failure (${n}/3)`);
   }
 
   function handleRoll() {
     if (isDead || isStable) return;
     const result = rollExpression('1d20').total;
-    if (result === 20) {
-      showResult('Natural 20 — revived!');
-      reviveNat20();
-    } else if (result === 1) {
-      const next = Math.min(3, saves.failures + 2);
-      onSavesChange({ ...saves, failures: next });
-      showResult(next >= 3 ? '1 — Dead' : `1 — Two failures! (${next}/3)`);
-    } else if (result >= 10) {
-      const next = Math.min(3, saves.successes + 1);
-      if (next >= 3) { stabilize(); showResult(`${result} — Stable at 0 HP`); }
-      else { onSavesChange({ ...saves, successes: next }); showResult(`${result} — Success (${next}/3)`); }
-    } else {
-      const next = Math.min(3, saves.failures + 1);
-      onSavesChange({ ...saves, failures: next });
-      showResult(next >= 3 ? `${result} — Dead` : `${result} — Failure (${next}/3)`);
-    }
+    const next = rollDeathSave(entity, result, rules);
+    onEntityUpdate(next);
+    const { successes, failures } = next.resources.deathSaves;
+    if (result === 20) showResult('Natural 20 — revived!');
+    else if (result === 1) showResult(failures >= 3 ? '1 — Dead' : `1 — Two failures! (${failures}/3)`);
+    else if (result >= 10) showResult(successes >= 3 ? `${result} — Stable at 0 HP` : `${result} — Success (${successes}/3)`);
+    else showResult(failures >= 3 ? `${result} — Dead` : `${result} — Failure (${failures}/3)`);
   }
 
   const resultColor = !lastRoll ? Colors.textDim
@@ -90,7 +68,7 @@ export function DeathSavesSection({
     <View style={styles.deathSection}>
       <Text style={styles.sectionTitle}>DEATH SAVING THROWS</Text>
       {isDead   && <Text style={styles.deathMsg}>💀 This character has died.</Text>}
-      {isStable && <Text style={styles.stableMsg}>✅ Stable — 1 HP</Text>}
+      {isStable && <Text style={styles.stableMsg}>✅ Stable at 0 HP</Text>}
       {!isDead && !isStable && (
         <>
           <View style={styles.pipRows}>
@@ -129,7 +107,7 @@ export function DeathSavesSection({
         </>
       )}
       {(saves.successes > 0 || saves.failures > 0 || isDead || isStable) && (
-        <Pressable style={styles.deathResetBtn} onPress={() => onSavesChange({ successes: 0, failures: 0 })}>
+        <Pressable style={styles.deathResetBtn} onPress={() => onEntityUpdate(recomputeDerived({ ...entity, resources: { ...entity.resources, deathSaves: { successes: 0, failures: 0, stable: false } } }, rules))}>
           <Text style={styles.deathResetTxt}>↺ Reset Death Saves</Text>
         </Pressable>
       )}

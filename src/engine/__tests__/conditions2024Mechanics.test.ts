@@ -25,9 +25,11 @@ describe('2024 conditions', () => {
     const e = apply(concentrating('dnd5e-2024'), 'stunned', CONDITIONS_2024);
     expect(e.derived.advantageStates.some(a => a.target === 'initiative' && a.state === 'disadvantage')).toBe(true);
   });
-  it('a 2014 character keeps Concentration and has no initiative penalty', () => {
-    const e = apply(concentrating('dnd5e-2014'), 'incapacitated', ALL_CONDITIONS);
-    expect(e.spellcasting!.concentrating).toBe('bless');
+  // This test used to say a 2014 character keeps Concentration. The SRD 5.1 Concentration rules end it when you are incapacitated,
+  // and stunned, paralyzed, petrified and unconscious each include incapacitated (audit 2026-12-08, finding 17c).
+  it.each(['incapacitated', 'stunned'])('%s ends Concentration on a 2014 character too, with no initiative penalty', id => {
+    const e = apply(concentrating('dnd5e-2014'), id, ALL_CONDITIONS);
+    expect(e.spellcasting!.concentrating).toBeNull();
     expect(e.derived.advantageStates.some(a => a.target === 'initiative')).toBe(false);
   });
   it('conditions that do not incapacitate leave Concentration alone', () => {
