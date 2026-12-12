@@ -185,6 +185,9 @@
   // strip lower than the one before, covering it
   let deck = false;
   const STRIP = 28;
+  // in the deck each layer covers the last, so it waits until that one's caption and labels have had their turn
+  const DECK_AT = [[0.3, 0.4], [0.5, 0.6], [0.7, 0.78]];
+  const deckOut = (p, [a, b]) => { const x = clamp((p - a) / (b - a), 0, 1); return 0.5 - Math.cos(Math.PI * x) / 2; };
   function place(rx, ry, depths, fit, tx, ty, outs) {
     if (deck) {
       stack.style.transform = "scale(" + fit + ") translate(" + tx + "px," + ty + "px)";
@@ -219,23 +222,26 @@
     const open = deck ? outline1(3) : outline();
     ends = { closed, open };
   }
-  function renderStack() {
+  function renderStack(p) {
     const span = S.o1 + S.o2 + S.o3, k = span / 3;
     const mix = (key) => ends.closed[key] + (ends.open[key] - ends.closed[key]) * k;
     const fit = deck ? clamp(Math.min(sceneW * 0.98 / mix("w"), sceneH * 0.98 / mix("h")), 0.3, 1)
       : clamp(Math.min(sceneW * 0.9 / mix("w"), sceneH * 0.86 / mix("h")), 0.3, 1.25);
     let depth = 0;
     const depths = layers.map((layer, i) => (depth += i === 0 ? 0 : [S.o1, S.o2, S.o3][i - 1]));
-    const outs = [0, S.o1, S.o2 * S.o1, S.o3 * S.o2 * S.o1];
+    const outs = deck ? [0].concat(DECK_AT.map((at) => deckOut(p, at))) : [0, S.o1, S.o2 * S.o1, S.o3 * S.o2 * S.o1];
     place(S.rx, S.ry, depths, fit, -mix("dx"), -mix("dy"), [1, outs[1], outs[2], outs[3]]);
-    covered = deck ? outs.reduce((top, o, i) => (o > 0.6 ? i : top), 0) : 0;   // in the deck, layers under this one are hidden
     layers.forEach((layer, i) => {
       layer.style.opacity = i === 0 || deck ? 1 : clamp(outs[i] * 3, 0, 1);
       layer.style.zIndex = i;
     });
     dissect.style.setProperty("--blue", S.blue.toFixed(3));
   }
-  let covered = 0;
+  // in the deck a label goes when a later layer slides over the spot it points at
+  const coveredAt = (layer, x, y) => deck && layers.slice(layers.indexOf(layer) + 1).some((up) => {
+    const q = up.getBoundingClientRect();
+    return x >= q.left && x <= q.right && y >= q.top && y <= q.bottom;
+  });
   function drawLeaders(p) {
     const box = pin.getBoundingClientRect(), sceneBox = scene.getBoundingClientRect();
     svg.setAttribute("viewBox", "0 0 " + box.width + " " + box.height);
@@ -243,10 +249,11 @@
     LEADERS.forEach((l) => {
       const t = clamp((p - l.at[0]) / (l.at[1] - l.at[0]), 0, 1);
       const el = stack.querySelector("[data-anchor='" + l.id + "']");
-      if (!el || t <= 0 || layers.indexOf(el.closest(".layer")) < covered) { l.g.style.display = "none"; return; }
-      l.g.style.display = "";
+      if (!el || t <= 0) { l.g.style.display = "none"; return; }
       const r = el.getBoundingClientRect();
       const ax = (l.side === "left" ? r.left : Math.min(r.left + 60, r.right)) - box.left, ay = r.top + r.height / 2 - box.top;
+      if (coveredAt(el.closest(".layer"), ax + box.left, ay + box.top)) { l.g.style.display = "none"; return; }
+      l.g.style.display = "";
       let lx, ly = ay - 18;
       if (l.side === "left") { lx = Math.max(8, sceneBox.left - box.left - 4); }
       else { lx = sceneBox.right - box.left - 12; ly = Math.max(ly, lastRightY + 22); lastRightY = ly; }
@@ -284,7 +291,7 @@
   function frame() {
     const p = still ? 0.89 : progress();
     tl.seek(p * T);
-    renderStack();
+    renderStack(p);
     drawLeaders(p);
     if (!still) showCaption(p);
   }
