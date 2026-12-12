@@ -63,23 +63,16 @@
     <div class="scene" aria-hidden="true">
       <div class="stack">
         <article class="layer l-sheet">
-          <header class="sheet-head">
-            <div><strong>Bram Holt</strong><span>Human, Fighter 5, Soldier</span></div>
-            <div class="die" title="d20">20</div>
-          </header>
-          <div class="sheet-vitals">
-            <div class="hp"><span>Hit points</span><b><i data-hp>44</i> / 44</b><div class="bar"><div></div></div></div>
-            <div class="box" data-anchor="ac"><span>AC</span><b>18</b></div>
-            <div class="box"><span>Init</span><b>+1</b></div>
-            <div class="box"><span>Speed</span><b>30</b></div>
-            <div class="box"><span>Prof</span><b>+3</b></div>
-          </div>
-          <div class="sheet-abilities">
-            <div><span>STR</span><b>+3</b><em>16</em></div><div><span>DEX</span><b>+1</b><em>12</em></div><div><span>CON</span><b>+2</b><em>14</em></div>
-            <div><span>INT</span><b>+0</b><em>10</em></div><div><span>WIS</span><b>+1</b><em>12</em></div><div><span>CHA</span><b>&minus;1</b><em>8</em></div>
-          </div>
-          <div class="sheet-row"><span>Longsword</span><b>+6</b><span>1d8 + 3 slashing</span><span class="mastery">Mastery: Sap</span></div>
-          <div class="sheet-row"><span>Second Wind</span><span class="pips">&#9679;&#9679;&#9679;</span><span>Action Surge</span><span class="pips">&#9679;</span></div>
+          <div class="app-top"><span class="back">&larr; Back</span><strong>Bram Holt</strong><span class="menu">&#8942;</span></div>
+          <div class="app-sub"><span>Lv 5 &middot; Fighter</span>
+            <span class="app-chips"><span class="hp"><b>44</b>HP</span><span data-anchor="ac"><b>18</b>AC</span><span><b>30</b>ft</span></span></div>
+          <div class="app-tabs"><span class="on">Combat</span><span>Actions</span><span>Abilities</span><span>Features</span><span>Items</span></div>
+          <div class="app-toggle"><span class="on">Combat</span><span>Exploration</span></div>
+          <div class="app-card app-hp"><span class="app-label">HIT POINTS</span><b><i data-hp>44</i><small> / 44</small></b><div class="bar"><div></div></div><span class="hint">Tap to damage / heal</span></div>
+          <div class="app-stats"><div><b>18</b><span>AC</span></div><div><b>30ft</b><span>Speed</span></div><div><b>+1</b><span>Init</span></div><div><b>11</b><span>Perc</span></div></div>
+          <div class="app-card app-attack"><span class="app-label">ATTACKS</span><div class="row"><span>Longsword</span><b>+6</b></div><small>1d8 + 3 slashing &middot; Mastery: Sap</small></div>
+          <div class="die" title="d20">20</div>
+          <div class="app-rest"><span>Short Rest<small>1 hour</small></span><span>Long Rest<small>8 hours</small></span></div>
         </article>
         <article class="layer l-file">
           <header><span class="kind">character file</span><span class="path">bram-holt.json (part)</span></header>
@@ -111,6 +104,8 @@
       equipment and spells; this keeps the first three picks.</p>
   </div>
   <div class="device" id="builder-demo">
+   <div class="screen">
+    <div class="app-bar"><span class="back">&larr; Back</span><strong>Create Character</strong></div>
     <div class="picker" role="group" aria-label="Species">
       <p>Species</p>
       <div class="seg" data-group="species"></div>
@@ -124,6 +119,7 @@
       <div class="seg" data-group="background"></div>
     </div>
     <div class="summary" aria-live="polite"></div>
+   </div>
     <div class="code-panel"><header><span class="path" data-panel-path></span><a data-panel-link>Open on GitHub</a></header><pre class="code" data-panel></pre></div>
   </div>
 </section>
@@ -143,6 +139,8 @@
     <p class="links">The code: <a data-link="modifiers"></a>, <a data-link="skillBonus"></a>, <a data-link="armorClass"></a>.</p>
   </div>
   <div class="device" id="sheet-demo">
+   <div class="screen">
+    <div class="app-bar"><span class="back">&larr; Back</span><strong>Bram Holt</strong></div>
     <div class="controls">
       <label class="slider"><span>Strength <b data-out="str">16</b></span><input type="range" min="3" max="20" value="16" data-in="str"></label>
       <div class="seg" role="group" aria-label="Armour" data-group="armour"></div>
@@ -162,6 +160,7 @@
       <button type="button" data-act="rest">Short rest</button>
     </div>
     <p class="log" aria-live="polite"></p>
+   </div>
     <div class="code-panel"><header><span class="path" data-panel-path></span><a data-panel-link>Open on GitHub</a></header><pre class="code" data-panel></pre></div>
   </div>
 </section>
@@ -179,6 +178,8 @@
     <p class="links">The code: <a data-link="resourceAbility"></a>.</p>
   </div>
   <div class="device" id="brew-demo">
+   <div class="screen">
+    <div class="app-bar"><span class="back">&larr; Back</span><strong>New Feature</strong></div>
     <div class="form">
       <label><span>Name</span><input type="text" value="Iron Resolve" maxlength="32" data-in="name"></label>
       <div class="picker"><p>Uses</p><div class="seg" data-group="uses"></div></div>
@@ -188,6 +189,7 @@
       <label class="check"><input type="checkbox" data-in="cap30"> House rule: abilities can reach 30</label>
     </div>
     <div class="card-out" aria-live="polite"></div>
+   </div>
     <div class="code-panel"><header><span class="path">the feature and its pool, as buildTraitFeature sets them (the id starts with the homebrew record's own)</span></header><pre class="code no-n" data-panel-record></pre></div>
     <div class="code-panel"><header><span class="path" data-panel-path></span><a data-panel-link>Open on GitHub</a></header><pre class="code" data-panel></pre></div>
   </div>
