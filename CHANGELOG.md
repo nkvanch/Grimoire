@@ -4,7 +4,9 @@ One entry per build that testers can install. To see which build you have, open 
 
 ## 0.2.13 alpha
 
-Released 9 December 2026. [Download it from GitHub Releases](https://github.com/nkvanch/Grimoire/releases/tag/v0.2.13-alpha).
+Released 12 December 2026. [Download it from GitHub Releases](https://github.com/nkvanch/Grimoire/releases/tag/v0.2.13-alpha).
+
+APK SHA-256: 169e322e497f433d9dc14e978c69adc80d0313736212564562fd294126e52e5b
 
 Same signing key as 0.2.12, so it installs over 0.2.0 to 0.2.12 as a normal update and keeps your characters.
 
