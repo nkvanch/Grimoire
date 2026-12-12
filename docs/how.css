@@ -199,7 +199,7 @@
 .ticks i.on { background: var(--primary); }
 
 @media (max-width: 860px) {
-  .pin { grid-template-columns: 1fr; grid-template-rows: auto 1fr; align-items: start; padding-top: 16px; }
+  .pin { grid-template-columns: 1fr; grid-template-rows: auto 1fr; align-items: start; padding-top: 16px; height: 100svh; }   /* svh: the phone's browser bars stay out of the stage */
   .cap p { font-size: 1rem; }
   .chapter { grid-template-columns: minmax(0, 1fr); }
   .chapter .prose { position: static; }
@@ -217,3 +217,15 @@ pre.code { background: none; border: 0; border-radius: 0; padding: 0; font-size:
 .card-out .card .pips { color: var(--app-gold); letter-spacing: 2px; }
 .card-out .note { background: none; border: 0; border-radius: 0; padding: 0; margin: 6px 0 0; font-size: 0.8rem; }
 .sound { margin-left: 4px; }
+
+/* phone screens: the layers don't fan out sideways (at 384px that shrinks them to 40%), they slide up from the bottom one after
+   another, like the app's bottom sheets, each leaving its title strip showing; how.js reads .stack's width to pick this */
+@media (max-width: 600px) {
+  .cap h1 { font-size: 1.9rem; max-width: none; margin-bottom: 0.5rem; }   /* the captions share one cell: the tallest sets how much room the stage gets */
+  .cap h2 { font-size: 1.35rem; margin-bottom: 0.4rem; }
+  .cap p { font-size: 0.92rem; line-height: 1.5; }
+  .pin { gap: 12px; }
+  .stack { width: min(360px, calc(100vw - 24px)); height: 576px; }
+  .layer.l-sheet { left: calc(50% - 153px); top: 0; }
+  .layer.l-file, .layer.l-pack { bottom: auto; height: 300px; }
+}

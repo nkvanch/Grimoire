@@ -181,7 +181,16 @@
   // the view pulls back as the layers come out: the stack's real outline is measured collapsed and fully spread, and the scale and
   // centring follow the spread between the two
   let sceneW = 800, sceneH = 600, ends = null;
-  function place(rx, ry, depths, fit, tx, ty) {
+  // a phone screen (the CSS narrows .stack below 600px): no tilt, each layer slides up from below the stage and stops one title
+  // strip lower than the one before, covering it
+  let deck = false;
+  const STRIP = 28;
+  function place(rx, ry, depths, fit, tx, ty, outs) {
+    if (deck) {
+      stack.style.transform = "scale(" + fit + ") translate(" + tx + "px," + ty + "px)";
+      layers.forEach((layer, i) => { layer.style.transform = "translate3d(0," + (i * STRIP + (1 - outs[i]) * sceneH * 1.2) + "px," + i + "px)"; });
+      return;
+    }
     stack.style.transform = "scale(" + fit + ") translate(" + tx + "px," + ty + "px) rotateX(" + rx + "deg) rotateY(" + ry + "deg)";
     layers.forEach((layer, i) => {
       layer.style.transform = "translate3d(" + depths[i] * STEP.x + "px," + depths[i] * STEP.y + "px," + (depths[i] * STEP.z + i) + "px)";
@@ -193,29 +202,40 @@
     layers.forEach((layer) => { const q = layer.getBoundingClientRect(); l = Math.min(l, q.left); t = Math.min(t, q.top); r = Math.max(r, q.right); b = Math.max(b, q.bottom); });
     return { w: r - l, h: b - t, dx: (l + r) / 2 - (s.left + s.width / 2), dy: (t + b) / 2 - (s.top + s.height / 2) };
   }
+  // in the deck the waiting layers sit below the stage: measure the sheet alone, or everything up to the last layer
+  function outline1(last) {
+    const s = scene.getBoundingClientRect();
+    let t = Infinity, b = -Infinity, l = Infinity, r = -Infinity;
+    layers.slice(0, last + 1).forEach((layer) => { const q = layer.getBoundingClientRect(); l = Math.min(l, q.left); t = Math.min(t, q.top); r = Math.max(r, q.right); b = Math.max(b, q.bottom); });
+    return { w: r - l, h: b - t, dx: (l + r) / 2 - (s.left + s.width / 2), dy: (t + b) / 2 - (s.top + s.height / 2) };
+  }
   function measure() {
     const r = scene.getBoundingClientRect();
     sceneW = r.width; sceneH = r.height;
-    place(0, 0, [0, 0, 0, 0], 1, 0, 0);
-    const closed = outline();
-    place(16, -26, [0, 1, 2, 3], 1, 0, 0);
-    const open = outline();
+    deck = stack.offsetWidth < 520;
+    place(0, 0, [0, 0, 0, 0], 1, 0, 0, [1, 0, 0, 0]);
+    const closed = deck ? outline1(0) : outline();
+    place(16, -26, [0, 1, 2, 3], 1, 0, 0, [1, 1, 1, 1]);
+    const open = deck ? outline1(3) : outline();
     ends = { closed, open };
   }
   function renderStack() {
     const span = S.o1 + S.o2 + S.o3, k = span / 3;
     const mix = (key) => ends.closed[key] + (ends.open[key] - ends.closed[key]) * k;
-    const fit = clamp(Math.min(sceneW * 0.9 / mix("w"), sceneH * 0.86 / mix("h")), 0.3, 1.25);
+    const fit = deck ? clamp(Math.min(sceneW * 0.98 / mix("w"), sceneH * 0.98 / mix("h")), 0.3, 1)
+      : clamp(Math.min(sceneW * 0.9 / mix("w"), sceneH * 0.86 / mix("h")), 0.3, 1.25);
     let depth = 0;
     const depths = layers.map((layer, i) => (depth += i === 0 ? 0 : [S.o1, S.o2, S.o3][i - 1]));
-    place(S.rx, S.ry, depths, fit, -mix("dx"), -mix("dy"));
     const outs = [0, S.o1, S.o2 * S.o1, S.o3 * S.o2 * S.o1];
+    place(S.rx, S.ry, depths, fit, -mix("dx"), -mix("dy"), [1, outs[1], outs[2], outs[3]]);
+    covered = deck ? outs.reduce((top, o, i) => (o > 0.6 ? i : top), 0) : 0;   // in the deck, layers under this one are hidden
     layers.forEach((layer, i) => {
-      layer.style.opacity = i === 0 ? 1 : clamp(outs[i] * 3, 0, 1);
+      layer.style.opacity = i === 0 || deck ? 1 : clamp(outs[i] * 3, 0, 1);
       layer.style.zIndex = i;
     });
     dissect.style.setProperty("--blue", S.blue.toFixed(3));
   }
+  let covered = 0;
   function drawLeaders(p) {
     const box = pin.getBoundingClientRect(), sceneBox = scene.getBoundingClientRect();
     svg.setAttribute("viewBox", "0 0 " + box.width + " " + box.height);
@@ -223,7 +243,7 @@
     LEADERS.forEach((l) => {
       const t = clamp((p - l.at[0]) / (l.at[1] - l.at[0]), 0, 1);
       const el = stack.querySelector("[data-anchor='" + l.id + "']");
-      if (!el || t <= 0) { l.g.style.display = "none"; return; }
+      if (!el || t <= 0 || layers.indexOf(el.closest(".layer")) < covered) { l.g.style.display = "none"; return; }
       l.g.style.display = "";
       const r = el.getBoundingClientRect();
       const ax = (l.side === "left" ? r.left : Math.min(r.left + 60, r.right)) - box.left, ay = r.top + r.height / 2 - box.top;
