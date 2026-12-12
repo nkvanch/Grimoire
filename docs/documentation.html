@@ -11,20 +11,21 @@
 <script src="theme.js" defer></script>
 </head>
 <body>
+<a class="skip" href="#main">Skip to the content</a>
+<canvas id="ink" aria-hidden="true"></canvas>
 <header class="site"><div class="wrap">
   <a class="brand" href="index.html"><img src="assets/favicon.png" alt="">Grimoire</a>
   <nav aria-label="Main">
+    <a href="index.html#tour">What it does</a>
+    <a href="how-it-works.html">How it works</a>
     <a href="documentation.html" aria-current="page">Documentation</a>
-    <a href="changelog.html">Changelog</a>
-    <a href="feedback.html">Feedback</a>
-    <a href="privacy.html">Privacy</a>
-    <a href="license.html">License</a>
-    <a href="https://github.com/nkvanch/Grimoire">GitHub</a>
+    <a href="index.html#download">Download</a>
+    <a href="https://github.com/nkvanch/Grimoire">Source</a>
   </nav>
   <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch between light and dark mode">Dark</button>
 </div></header>
 
-<main><div class="wrap">
+<main id="main"><div class="wrap">
   <h1>Documentation</h1>
   <p class="lead">Short notes for people who make things: how homebrew, packs, character files and rule profiles fit together, and where the edges are. This describes alpha 0.1.0.</p>
 
@@ -123,8 +124,23 @@
 </div></main>
 
 <footer class="site"><div class="wrap">
+  <nav aria-label="More">
+    <a href="players.html">For players</a>
+    <a href="new-to-rpgs.html">New to the game</a>
+    <a href="developers.html">For developers</a>
+    <a href="documentation.html">Documentation</a>
+    <a href="changelog.html">Changelog</a>
+    <a href="feedback.html">Feedback</a>
+    <a href="privacy.html">Privacy</a>
+    <a href="license.html">License</a>
+    <a href="https://github.com/nkvanch/Grimoire">Source</a>
+  </nav>
   <p>Contact: <a href="mailto:feedback.grimoire@gmail.com">feedback.grimoire@gmail.com</a> &middot; <a href="https://github.com/nkvanch/Grimoire/issues">GitHub issues</a></p>
-  <p>Grimoire is not affiliated with, endorsed by, or sponsored by Wizards of the Coast.</p>
+  <p>Grimoire is not affiliated with, endorsed by, or sponsored by Wizards of the Coast. It includes the System Reference Documents 5.1 and
+    5.2.1 by Wizards of the Coast LLC, under the Creative Commons Attribution 4.0 licence.</p>
+  <p>Code under the GNU General Public License v3.0 or later. Fonts: Atkinson Hyperlegible and Fraunces, under the
+    <a href="fonts/OFL-fraunces.txt">SIL Open Font License</a>.</p>
 </div></footer>
+<script src="site.js"></script>
 </body>
 </html>

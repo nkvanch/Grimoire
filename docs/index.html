@@ -4,106 +4,213 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Grimoire</title>
-<meta name="description" content="A free, open-source 5e-compatible character and campaign app for Android. Works offline, needs no account or external server.">
+<meta name="description" content="A free, open-source Android app for fifth edition tabletop games: guided character creation, a sheet that does the maths and shows its work, homebrew as real rules, and live play at one table.">
 <link rel="icon" href="assets/favicon.png">
+<link rel="preload" href="fonts/fraunces.woff2" as="font" type="font/woff2" crossorigin>
 <script>try{var t=localStorage.getItem('grimoire-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
 <link rel="stylesheet" href="style.css">
 <script src="theme.js" defer></script>
 </head>
 <body>
+<a class="skip" href="#main">Skip to the content</a>
+<canvas id="ink" aria-hidden="true"></canvas>
 <header class="site"><div class="wrap">
   <a class="brand" href="index.html"><img src="assets/favicon.png" alt="">Grimoire</a>
   <nav aria-label="Main">
+    <a href="index.html#tour">What it does</a>
+    <a href="how-it-works.html">How it works</a>
+    <a href="documentation.html">Documentation</a>
+    <a href="index.html#download">Download</a>
+    <a href="https://github.com/nkvanch/Grimoire">Source</a>
+  </nav>
+  <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch between light and dark mode">Dark</button>
+</div></header>
+
+<div class="hero">
+  <div class="hero-body">
+    <div>
+      <h1>A character sheet that does the maths, and lets you write your own rules.</h1>
+      <p class="lede">Grimoire is a free Android app for fifth edition tabletop games. It builds a character with you one question at a time,
+        keeps every number right during play, and holds homebrew that no book contains.</p>
+      <p class="actions">
+        <a class="button" id="dl-hero" data-apk href="https://github.com/nkvanch/Grimoire/releases/latest">Download for Android</a>
+        <a href="app/">Try it in your browser</a>
+      </p>
+      <ul class="facts">
+        <li>Alpha 0.2.13</li>
+        <li>Android 7 or newer</li>
+        <li data-size>about 60 MB</li>
+        <li>Free and open source</li>
+      </ul>
+      <p class="fine">Curious how it adds things up? <a href="how-it-works.html">Take a character apart</a>.</p>
+    </div>
+    <figure class="phone">
+      <img src="img/sheet.jpg" width="720" height="1480" alt="The character sheet of Aria Stonewall, a level 4 fighter: hit points, armour class, speed, initiative, attacks and the rest buttons.">
+    </figure>
+  </div>
+</div>
+
+<main id="main">
+
+<section class="intro">
+  <h2>New to tabletop games?</h2>
+  <div class="cols">
+    <p>Picture a board game with no board. A few friends sit around a table, and each plays one character in a shared story: a knight,
+      a thief, a wizard. One friend, the game master, describes the world and plays everyone else.</p>
+    <p>When a character tries something risky, the player rolls dice, and the numbers on the character sheet decide how it goes. The
+      story is the fun part. The sheet is several pages of numbers that all depend on each other, and keeping it right is the chore.</p>
+  </div>
+  <div class="grid">
+    <a class="card" href="new-to-rpgs.html"><strong>I have never played</strong><span>What a tabletop roleplaying game is, how the dice work, and your first ten minutes.</span></a>
+    <a class="card" href="players.html"><strong>I play D&amp;D</strong><span>Both rulesets, homebrew that works mechanically, DM tools, and what it leaves to the table.</span></a>
+    <a class="card" href="developers.html"><strong>I write code</strong><span>The stack, the data model, signed content packs, live play over the local network, and how to build it.</span></a>
+  </div>
+</section>
+
+<section class="why band">
+  <h2>Why it exists</h2>
+  <p class="section-lede">Grimoire started from three things that went wrong at a real table.</p>
+  <div class="reasons">
+    <div>
+      <h3>The app confused new players</h3>
+      <p>Friends who wanted to try the game were pointed to an existing app. It was made for people who already knew the rules, and it lost them.</p>
+    </div>
+    <div>
+      <h3>No app could hold the character</h3>
+      <p>A character stronger than the rules usually allow, with a strength above 20 and abilities no book describes, had nowhere to live.</p>
+    </div>
+    <div>
+      <h3>Paper is slow</h3>
+      <p>Gain a level, find a magic sword, get poisoned, and a dozen numbers change. On paper you erase and rewrite, and mistakes hide for weeks.</p>
+    </div>
+  </div>
+</section>
+
+<section class="tour" id="tour">
+  <h2>What it does</h2>
+  <div class="tour-grid">
+    <div class="tour-list" role="tablist" aria-label="Parts of the app">
+      <button role="tab" id="t-build" aria-controls="p-tour" aria-selected="true" data-shot="img/create.jpg"
+        data-alt="The Fighter page in character creation: its role, main ability, hit die, complexity and key features.">
+        <strong>A first character in minutes</strong>
+        <span>Character creation asks one thing at a time and shows what each choice means: a class's hit die, what it is good at, and the
+          features it brings. Nothing is missed and no term goes unexplained.</span>
+      </button>
+      <button role="tab" id="t-sheet" aria-controls="p-tour" aria-selected="false" data-shot="img/sheet.jpg"
+        data-alt="The character sheet of Aria Stonewall, a level 4 fighter, with hit points, armour class, attacks and the rest buttons.">
+        <strong>A sheet that shows its work</strong>
+        <span>Take damage, cast a spell, rest for the night, and every number that depends on it updates. Tap a number to see where it
+          comes from. Preview a rest or a level-up before it happens, and undo any step.</span>
+      </button>
+      <button role="tab" id="t-brew" aria-controls="p-tour" aria-selected="false" data-shot="img/homebrew.jpg"
+        data-alt="The Homebrew tab: guided builders for species, subspecies, classes, subclasses, backgrounds, items, spells, features and feats.">
+        <strong>Homebrew, as real rules</strong>
+        <span>Species, classes, subclasses, backgrounds, feats, spells, items, monsters and conditions, built from the same parts as the
+          official ones. Test them before you save, then share them as one file that a friend previews before importing.</span>
+      </button>
+      <button role="tab" id="t-live" aria-controls="p-tour" aria-selected="false" data-shot="img/live.jpg"
+        data-alt="A live session on the DM's phone: the room code, its QR code, and the DM's tools.">
+        <strong>The whole table, connected</strong>
+        <span>The DM hosts a live session on the local Wi-Fi, and players join with the room code or by scanning its QR code, from a
+          phone or the desktop app. No account and no internet. The DM runs fights and decides what each player sees.</span>
+      </button>
+    </div>
+    <figure class="phone tour-shot" id="p-tour" role="tabpanel" aria-labelledby="t-build">
+      <img id="tour-img" src="img/create.jpg" width="720" height="1480" loading="lazy"
+        alt="The Fighter page in character creation: its role, main ability, hit die, complexity and key features.">
+    </figure>
+  </div>
+</section>
+
+<section class="use band" id="use">
+  <h2>How to use it</h2>
+  <ol class="steps">
+    <li><h3>Install it</h3><p>Download the APK on your phone, open it, and allow the install. The steps are <a href="#download">below</a>.
+      Or try it first in your <a href="app/">browser</a>.</p></li>
+    <li><h3>Make a character</h3><p>Tap <em>Create Character</em>, pick the 2014 or the 2024 rules, and answer the questions. The SRD content (the
+      rules Wizards of the Coast publishes free) is already in the app.</p></li>
+    <li><h3>Play from the sheet</h3><p>Tap the hit points to take damage or heal, use the attack and spell cards, and the rest buttons at the end of
+      the day. Tap the armour class or an ability to see how it was worked out.</p></li>
+    <li><h3>Add your own rules</h3><p>Open <em>Homebrew</em> to build anything the books lack, test it, and export it as a pack. A friend imports
+      the pack on their phone, in the browser version or in Grimoire Desktop.</p></li>
+    <li><h3>Bring the table together</h3><p>Open <em>Campaigns</em> and host a live table. Everyone on the same Wi-Fi joins with the room code or its
+      QR code. The DM runs fights and decides what players see.</p></li>
+  </ol>
+</section>
+
+<section class="download" id="download">
+  <h2>Download</h2>
+  <div class="dl-grid">
+    <div>
+      <p class="dl-main"><a class="button" id="dl-main" data-apk href="https://github.com/nkvanch/Grimoire/releases/latest">Download for Android</a></p>
+      <p class="fine">The APK, its checksum and sample packs are on the <a href="https://github.com/nkvanch/Grimoire/releases/latest">latest release</a>.
+        Older versions are on the <a href="https://github.com/nkvanch/Grimoire/releases">releases page</a>. It is a sideloaded alpha, not on the Play Store.</p>
+      <ol class="install">
+        <li>Download the APK on your phone and open it.</li>
+        <li>Android asks to allow installing apps from your browser or file manager. Allow it for that app only, and turn it off again afterwards.</li>
+        <li>Google Play Protect may say the app is unrecognised, because it is not on the Play Store. Choose <em>More details</em>, then
+          <em>Install anyway</em>, if you are comfortable with that. The source is public.</li>
+      </ol>
+    </div>
+    <div class="dl-notes">
+      <h3>Updating</h3>
+      <p>Install the new APK over the old one, and your characters, homebrew and campaigns stay. They live in the app's own storage, so
+        removing the app deletes them: use <em>Backup &amp; Restore</em> to export a backup first.</p>
+      <h3>Checking the download</h3>
+      <p>Each release lists the APK's SHA-256 checksum, and so does the <a href="changelog.html">changelog</a>. To see which build you
+        have, open Android Settings, Apps, Grimoire.</p>
+      <h3>In a browser, or on a computer</h3>
+      <p>The <a href="app/">browser version</a> is the same app, handy for writing homebrew on a computer. It is newer and less tested: no
+        live sessions, no PDF export, and its data stays in that browser. On Windows there is also
+        <a href="https://nkvanch.github.io/Grimoire-Desktop/">Grimoire Desktop</a>, which reads the same characters and packs. There is no
+        iPhone version.</p>
+      <h3>Known limits</h3>
+      <ul>
+        <li>It is an alpha. Expect rough edges, and <a href="feedback.html">tell me where it breaks</a>.</li>
+        <li>Reactions and outcomes are shown as text, not resolved for you.</li>
+        <li>Homebrew is for fifth edition rules only.</li>
+      </ul>
+      <p>The full list is in the <a href="documentation.html#limits">documentation</a>.</p>
+    </div>
+  </div>
+</section>
+
+<section class="promises" id="principles">
+  <h2>What it will not do</h2>
+  <dl>
+    <div><dt>Ask for an account</dt><dd>It works offline. Characters, homebrew and campaigns stay on your phone.</dd></div>
+    <div><dt>Charge you, or track you</dt><dd>It is free and open source under the GPL. No ads, no analytics, no crash reporting. Anyone can read the code, change it, and share it.</dd></div>
+    <div><dt>Play over the internet</dt><dd>It is made for one table. Live sessions stay on your local network, and connections are encrypted. The room code is all a device needs to ask to join, so play on a network you trust.</dd></div>
+    <div><dt>Guess at a ruling</dt><dd>When a rule needs human judgment, the app says so and leaves the decision to the table.</dd></div>
+    <div><dt>Replace the table</dt><dd>Physical dice, miniatures and the DM's word all stay valid. Rolling in the app is optional.</dd></div>
+    <div><dt>Simulate the battle map</dt><dd>It tracks hit points, resources and effects. Distance and position are for the table to decide, and the app records the result.</dd></div>
+    <div><dt>Hide what it automates</dt><dd>Each mechanic is either worked out, tracked for you, or left to the table, and the app says which.</dd></div>
+    <div><dt>Run code from a pack</dt><dd>Packs are plain data, never scripts, and you see what a pack adds before anything is imported.</dd></div>
+    <div><dt>Ship what it may not share</dt><dd>The app holds the free SRD rules and original work. Anything else is homebrew you make or import yourself.</dd></div>
+  </dl>
+</section>
+
+</main>
+
+<footer class="site"><div class="wrap">
+  <nav aria-label="More">
+    <a href="players.html">For players</a>
+    <a href="new-to-rpgs.html">New to the game</a>
+    <a href="developers.html">For developers</a>
     <a href="documentation.html">Documentation</a>
     <a href="changelog.html">Changelog</a>
     <a href="feedback.html">Feedback</a>
     <a href="privacy.html">Privacy</a>
     <a href="license.html">License</a>
-    <a href="https://github.com/nkvanch/Grimoire">GitHub</a>
+    <a href="https://github.com/nkvanch/Grimoire">Source</a>
   </nav>
-  <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch between light and dark mode">Dark</button>
-</div></header>
-
-<main><div class="wrap">
-  <h1>Grimoire</h1>
-  <p class="lead">A free, open-source 5e-compatible character and campaign app for Android. Build the character you actually want, keep it on your own device, and share your creations as one file.</p>
-  <ul class="badges">
-    <li>Alpha 0.2.13</li>
-    <li>Android only</li>
-    <li>Works offline</li>
-    <li>No account, no external server</li>
-    <li>Open source, GPL-3.0-or-later</li>
-  </ul>
-  <div class="actions">
-    <a class="btn primary" href="https://github.com/nkvanch/Grimoire/releases">Download the alpha</a>
-    <a class="btn secondary" href="app/">Try it in your browser</a>
-    <a class="btn secondary" href="feedback.html">Tell me where it breaks</a>
-    <a class="btn secondary" href="https://github.com/nkvanch/Grimoire">Source on GitHub</a>
-  </div>
-
-  <h2 id="guides">Pick a guide</h2>
-  <p>The same app, explained for where you are starting from.</p>
-  <div class="grid">
-    <a class="card" href="players.html"><strong>I play D&amp;D</strong><span>Both rulesets, homebrew that works mechanically, DM tools, and what it leaves to the table.</span></a>
-    <a class="card" href="new-to-rpgs.html"><strong>I have never played</strong><span>What a tabletop roleplaying game is, how the dice work, and your first ten minutes.</span></a>
-    <a class="card" href="developers.html"><strong>I write code</strong><span>The stack, the data model, signed content packs, live play over the LAN, and how to build it.</span></a>
-  </div>
-
-  <h2>Why it exists</h2>
-  <p>I started Grimoire because I could not represent the character I wanted in the tools I tried. Some designs do not fit a fixed list of options: a limited resource, a custom progression, a condition, a passive effect and an active ability, all working together. Grimoire tries to model those as real data instead of a note in a text box.</p>
-  <p>One of the main ideas is that it stays free and open source. There is no price, no account, no ads and no tracking, and the code is public under the GPL-3.0-or-later licence, so anyone can read it, fix it or build on it. The content it ships comes from the System Reference Document, which is released under a Creative Commons licence, and everything else is something you make or import yourself.</p>
-
-  <h2 id="principles">The rules it is built on</h2>
-  <p>These are the decisions I check every feature against. They are why some things are in the app and some are left out on purpose.</p>
-  <div class="grid">
-    <div class="card"><strong>The table comes first</strong><span>Grimoire supports the table, it does not replace it. Physical dice, miniatures, theatre of the mind and the DM's rulings all stay valid, and rolling in the app is optional.</span></div>
-    <div class="card"><strong>It tracks, it does not simulate</strong><span>State, resources, effects and consequences are tracked. There is no battle map, no range or position tracking, and no simulation of the world. If a rule depends on distance, the table decides and the app records the result.</span></div>
-    <div class="card"><strong>It says what is automated</strong><span>A mechanic is either worked out by the app, tracked for you, or left to the table, and the app says which. It never pretends something is automated when it is not.</span></div>
-    <div class="card"><strong>Correct before broad</strong><span>A smaller set of mechanics that are right is better than claiming everything with silent guesses. Features are built from reusable pieces, not one-off special cases.</span></div>
-    <div class="card"><strong>Your data stays yours</strong><span>It works offline with no account. Nothing leaves your device unless you share a file or sync over your own network. A character belongs to the player, and a campaign belongs to the DM.</span></div>
-    <div class="card"><strong>Content is data, not code</strong><span>Rules content comes as packs of plain data, and homebrew is built from the same typed pieces, never from scripts. Sharing a creation means sharing one file that you can inspect.</span></div>
-    <div class="card"><strong>Clear where it came from</strong><span>What ships in the app is SRD content under CC-BY and original work, with its source stated. Anything else is homebrew you bring yourself, so the app and this repository stay safe to distribute.</span></div>
-    <div class="card"><strong>Free and open source</strong><span>No price, no account, no ads. The source is public under GPL-3.0-or-later, so you can check every claim on this page.</span></div>
-  </div>
-
-  <h2>What it does today</h2>
-  <ul>
-    <li><strong>Characters.</strong> Create and level a character, with a full sheet, and export or import it as a file.</li>
-    <li><strong>Homebrew builders.</strong> Races, subraces, classes, subclasses, spells, items, monsters, feats, backgrounds and conditions, with a Test button in most of them so you can see what a piece of content does before you save it.</li>
-    <li><strong>Sharing as one file.</strong> A <code>.grimoire-pack</code> can hold a species, a subclass, the spells it needs and a monster together. Anything it depends on is included automatically, and the person importing sees a preview before anything is added.</li>
-    <li><strong>Custom Rule Profiles.</strong> Named sets of house rules, such as point buy, ability score caps, rest lengths and feat rules, that you can attach to a character.</li>
-    <li><strong>Campaign sync.</strong> A DM hosts, players join with a room code or a QR code, over your local network. Sync is optional.</li>
-    <li><strong>In a browser.</strong> The same app runs in a desktop browser, which is easier for writing homebrew on a computer. Export a <code>.grimoire-pack</code> there and import it on your phone. <a href="documentation.html#browser">Details</a>.</li>
-    <li><strong>Offline.</strong> It works with no internet and needs no account or external server. Everything stays on your device.</li>
-  </ul>
-  <div class="note">
-    <p><strong>What is in the app.</strong> Only content from the System Reference Document 5.1 and 5.2.1 (CC-BY-4.0) and original content. Anything else you play with is homebrew that you create or import yourself. See <a href="license.html">License and content policy</a>.</p>
-  </div>
-
-  <h2>Honest limits</h2>
-  <ul>
-    <li>The Android app is the main build. There is no iOS build.</li>
-    <li>The <a href="app/">browser version</a> is newer and less tested: no live sessions, no PDF export, and its data lives in that browser.</li>
-    <li>It is an alpha. Expect rough edges.</li>
-    <li>Reactive features and outcomes are shown as text and are not resolved automatically.</li>
-    <li>Homebrew is 5e-compatible only.</li>
-    <li>Campaign sync is not encrypted and has no password, so use it on a network you trust. Details are on the <a href="privacy.html">privacy page</a>.</li>
-  </ul>
-
-  <h2>Where to go next</h2>
-  <div class="grid">
-    <a class="card" href="https://github.com/nkvanch/Grimoire/releases"><strong>Download</strong><span>The APK, checksums and sample packs, on GitHub Releases.</span></a>
-    <a class="card" href="documentation.html"><strong>Documentation</strong><span>Homebrew, packs, character files, rule profiles, limits.</span></a>
-    <a class="card" href="changelog.html"><strong>Changelog</strong><span>Which build you have and what changed.</span></a>
-    <a class="card" href="feedback.html"><strong>Feedback</strong><span>What to include so I can reproduce it.</span></a>
-    <a class="card" href="privacy.html"><strong>Privacy</strong><span>What is stored, where, and what leaves your device.</span></a>
-    <a class="card" href="license.html"><strong>License and content policy</strong><span>Code licence, what public packs may contain.</span></a>
-  </div>
-</div></main>
-
-<footer class="site"><div class="wrap">
   <p>Contact: <a href="mailto:feedback.grimoire@gmail.com">feedback.grimoire@gmail.com</a> &middot; <a href="https://github.com/nkvanch/Grimoire/issues">GitHub issues</a></p>
-  <p>Grimoire is not affiliated with, endorsed by, or sponsored by Wizards of the Coast.</p>
+  <p>Grimoire is not affiliated with, endorsed by, or sponsored by Wizards of the Coast. It includes the System Reference Documents 5.1 and
+    5.2.1 by Wizards of the Coast LLC, under the Creative Commons Attribution 4.0 licence.</p>
+  <p>Code under the GNU General Public License v3.0 or later. Fonts: Atkinson Hyperlegible and Fraunces, under the
+    <a href="fonts/OFL-fraunces.txt">SIL Open Font License</a>.</p>
 </div></footer>
+
+<script src="site.js"></script>
 </body>
 </html>
