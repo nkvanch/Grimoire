@@ -92,6 +92,13 @@ header.site .brand img { width: 28px; height: 28px; border-radius: 7px; }
 header.site nav { display: flex; flex-wrap: wrap; gap: 6px 22px; }
 header.site nav a { color: var(--muted); text-decoration: none; }
 header.site nav a:hover, header.site nav a[aria-current="page"] { color: var(--ink); text-decoration: underline; text-decoration-color: var(--primary); }
+/* Phone width: the theme button beside the name, the links one row that scrolls sideways (was 175px tall at 384 wide) */
+@media (max-width: 600px) {
+  header.site .wrap { padding: 12px 0 6px; gap: 8px 12px; }
+  header.site .theme-toggle { order: 1; }
+  header.site nav { order: 2; flex: 1 0 100%; flex-wrap: nowrap; gap: 18px; overflow-x: auto; scrollbar-width: none; padding-bottom: 6px; }
+  header.site nav a { white-space: nowrap; }
+}
 
 /* ── Home page ── */
 .hero { padding: 0 var(--gutter); }
