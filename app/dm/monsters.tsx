@@ -685,7 +685,7 @@ const styles = StyleSheet.create({
     padding: Spacing.md, alignItems: 'center', marginTop: Spacing.md,
   },
   spawnBtnDisabled: { opacity: 0.4 },
-  spawnBtnTxt: { color: Colors.white, fontWeight: FontWeight.bold, fontSize: FontSize.md },
+  spawnBtnTxt: { color: Colors.onAccent, fontWeight: FontWeight.bold, fontSize: FontSize.md },
   closeBtn:    { alignItems: 'center', padding: Spacing.sm },
   closeTxt:    { color: Colors.textSecondary, fontSize: FontSize.md },
 });

@@ -2,6 +2,23 @@
 
 One entry per build that testers can install. To see which build you have, open Android Settings, Apps, Grimoire.
 
+## 0.2.14 alpha
+
+Released 13 December 2026. [Download it from GitHub Releases](https://github.com/nkvanch/Grimoire/releases/tag/v0.2.14-alpha).
+
+Same signing key as 0.2.13, so it installs over 0.2.0 to 0.2.13 as a normal update and keeps your characters.
+
+### New
+
+- New colours: the app now uses the same dark ink and cinnabar red as the website and the desktop app. The small grey text is easier to read.
+
+### Fixed
+
+- Dwarven Toughness (Hill Dwarf) and Draconic Resilience (2014) now add their hit points. Characters made before get them too, without any change to their saved data.
+- A hit point bonus that grows with a class's level counts the levels in that class, not your total level. A Fighter 5 / Sorcerer 1 gets 1 HP from Draconic Resilience, not 6.
+- The Rest preview names the conditions a rest ends ("Blinded", not "blinded").
+- In character creation, the 2024 classes open to their description. They opened to an empty panel.
+
 ## 0.2.13 alpha
 
 Released 12 December 2026. [Download it from GitHub Releases](https://github.com/nkvanch/Grimoire/releases/tag/v0.2.13-alpha).

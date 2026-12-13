@@ -3,31 +3,33 @@
 // Centralized design tokens. Import this everywhere — never hardcode colors.
 // ============================================================================
 
+// Palette 2, "Porcelain, cinnabar" (testers' pick, 2026-12-12): the desktop app's dark set (ui/qml/Theme.qml), same meaning colours.
+// Every text colour is at least 4.5:1 on bg, surface and surfaceHigh. Keep them 6-digit hex: screens append an alpha (Colors.gold + '22').
 export const Colors = {
   // Backgrounds
-  bg:          '#0f0f1a',   // deepest background
-  surface:     '#1a1a2e',   // card / sheet surfaces
-  surfaceHigh: '#222240',   // elevated surface (modals, headers)
-  border:      '#2e2e50',   // subtle dividers
+  bg:          '#0b0b0d',   // deepest background
+  surface:     '#1a191d',   // card / sheet surfaces
+  surfaceHigh: '#1f1e23',   // elevated surface (modals, headers)
+  border:      '#333138',   // subtle dividers
 
-  // Accent
-  gold:        '#c9a84c',   // primary action, headers
-  goldDim:     '#7a6530',   // inactive / muted gold
-  red:         '#c0392b',   // HP, danger
-  redDim:      '#7a2020',
-  blue:        '#2e86c1',   // spell slots, magic
-  blueDim:     '#1a4a6e',
-  green:       '#27ae60',   // healing, success
-  greenDim:    '#1a6e3a',
-  purple:      '#8e44ad',   // conditions, effects
+  // Accent (the names are older than the palette: gold is the main colour, cinnabar now)
+  gold:        '#ff4a47',   // primary action, headers
+  goldDim:     '#602121',   // inactive / muted main colour
+  red:         '#e46c5f',   // HP, danger
+  redDim:      '#5a2a25',
+  blue:        '#6fa8e8',   // spell slots, magic
+  blueDim:     '#22384f',
+  green:       '#62bd90',   // healing, success
+  greenDim:    '#1e4634',
+  purple:      '#b07ad6',   // conditions, effects
 
   // Text
-  textPrimary:   '#f0e6d3',  // parchment-ish white
-  textSecondary: '#9a8f7a',  // muted label
-  textDim:       '#5a5a7a',  // placeholder / disabled
+  textPrimary:   '#e8e8e3',  // main text
+  textSecondary: '#a7a6a9',  // muted label
+  textDim:       '#8e8c92',  // placeholder / disabled (was below 3:1, now 5:1)
 
   // Utility
-  white:       '#ffffff',
+  onAccent:    '#0b0b0d',   // text on a filled main, red, green, blue or purple button (white is 2-3:1 on these)
   transparent: 'transparent',
 };
 

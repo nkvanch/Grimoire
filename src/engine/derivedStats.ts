@@ -28,6 +28,7 @@ import { modifier, proficiencyBonus, abilityDC } from './abilityMath';
 import { collectAllEffects } from './collectEffects';
 import { computeWeaponAttackBonuses } from './weaponAttackBonuses';
 import { resolveSkill, applyAbilitySubstitutions, resolveSavingThrows, halfProficiency } from './skillsAndSaves';
+import { getClassEntry, getClassLevels } from './multiclass';
 
 /** One base_ac_formula effect's resolved value, with enough source identity
  * for audit.ts to label it (recomputeDerived only needs .total). */
@@ -176,6 +177,16 @@ function syncProficiencyResources(entity: Entity): Entity {
   return changed ? { ...entity, resources: { ...entity.resources, custom } } : entity;
 }
 
+/** A class or subclass feature scales with the levels in that class (Draconic Resilience: per Sorcerer level), anything else
+ *  with the character's level (Dwarven Toughness). */
+function levelFor(entity: Entity, featureId: string): number {
+  const source = entity.features.find(f => f.id === featureId)?.source;
+  const entry = source?.kind === 'class' ? getClassEntry(entity, source.refId)
+    : source?.kind === 'subclass' ? getClassLevels(entity).find(c => c.subclassId === source.refId)
+    : undefined;
+  return entry?.level ?? entity.identity.level;
+}
+
 /**
  * Folds the bonuses that depend only on the character's level into each effect's numeric value:
  * `addProficiencyBonus` (Alert: initiative + PB) and `addPerLevel` (Dwarven Toughness: +1 per level).
@@ -188,7 +199,7 @@ export function foldKnownBonuses(effects: ActiveEffect[], entity: Entity): Activ
     const { addProficiencyBonus, addPerLevel } = ae.effect;
     if (!addProficiencyBonus && !addPerLevel) return ae;
     const base = typeof ae.effect.value === 'number' ? ae.effect.value : 0;
-    return { ...ae, effect: { ...ae.effect, value: base + (addProficiencyBonus ? pb : 0) + (addPerLevel ? addPerLevel * entity.identity.level : 0) } };
+    return { ...ae, effect: { ...ae.effect, value: base + (addProficiencyBonus ? pb : 0) + (addPerLevel ? addPerLevel * levelFor(entity, ae.sourceId) : 0) } };
   });
 }
 

@@ -216,7 +216,7 @@ export default function ClassScreen() {
         contentContainerStyle={[styles.list, { paddingBottom: scrollBottomPadding(insets.bottom) }]}
         renderItem={({ item }) => {
           const isOpen    = expanded === item.id;
-          const desc      = CLASS_DESCRIPTIONS[item.id];
+          const desc      = item.description || CLASS_DESCRIPTIONS[item.id];   // a pack's own text first: the 2024 ids are not in the list
           const casterType = CASTER_TYPE[item.id] ?? 'Martial';
           return (
             <View style={styles.itemWrap}>

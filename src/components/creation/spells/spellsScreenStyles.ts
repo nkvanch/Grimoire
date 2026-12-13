@@ -56,7 +56,7 @@ export const styles = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center',
   },
   checkboxSelected: { backgroundColor: Colors.blue, borderColor: Colors.blue },
-  checkmark:        { fontSize: 12, color: Colors.white, fontWeight: FontWeight.bold },
+  checkmark:        { fontSize: 12, color: Colors.onAccent, fontWeight: FontWeight.bold },
   spellCardLeft:    { flex: 1 },
   spellNameRow:     { flexDirection: 'row', alignItems: 'center', gap: Spacing.xs },
   spellName:        { fontSize: FontSize.md, fontWeight: FontWeight.bold, color: Colors.textPrimary },

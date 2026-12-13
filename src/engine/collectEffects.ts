@@ -2,7 +2,7 @@ import { findBeastForm } from '../content/runtimeRules';
 import { effectsInForce, modeKey } from './featureModes';
 import { WornGear, wornGearOf, resolveItemDefinition, itemWearsArmorOrShield, isItemMechanicallyActive, effectiveItemFeatures, statedArmorAc } from './itemMechanics';
 import { isFeatureSuspended } from './suspension';
-import { Entity, ActiveEffect, Ability } from './types';
+import { Entity, ActiveEffect, Ability, Effect } from './types';
 
 // ── Effect collection ─────────────────────────────────────────────────────────
 
@@ -77,6 +77,12 @@ const AC_FORMULA_ABILITIES: Readonly<Record<string, Ability[]>> = {
   draconic_resilience: ['dex'],
 };
 
+/** The per-level HP a saved copy left out: these traits had no effect until per-level HP existed (fixed 2026-12-13). */
+const PER_LEVEL_HP: Readonly<Record<string, number>> = {
+  // shortcut: SRD ids only (this file is public); saved copies of other per-level HP traits stay as saved until re-added
+  dwarven_toughness: 1, draconic_resilience: 1,
+};
+
 /** Whether a situational effect counts: the engine's own answer when it has one, otherwise the player's explicit Yes. */
 function situationalYes(entity: Entity, id: string, worn: WornGear): boolean {
   const observed = OBSERVED_SITUATIONALS[id];
@@ -99,7 +105,11 @@ export function collectAllEffects(entity: Entity, homebrewItems: readonly import
     // were granted at (which is not always <= the character's level in fixtures and mid-creation states).
     if (fi.source.kind === 'race' && fi.level !== null && fi.level > entity.identity.level) continue;
 
-    for (const authored of effectsInForce(fi, entity, fi.id)) {
+    const inForce = effectsInForce(fi, entity, fi.id);
+    const hpPerLevel = PER_LEVEL_HP[fi.id];
+    const withHp: Effect[] = hpPerLevel && !inForce.some(e => e.target === 'max_hp')
+      ? [...inForce, { type: 'stat_modifier', target: 'max_hp', operation: 'add', value: 0, addPerLevel: hpPerLevel, condition: null }] : inForce;
+    for (const authored of withHp) {
       const missing = authored.type === 'base_ac_formula' && !authored.formulaAbilities?.length ? AC_FORMULA_ABILITIES[fi.id] : undefined;
       const effect = missing ? { ...authored, formulaAbilities: missing } : authored;
       if (effect.minLevel && entity.identity.level < effect.minLevel) continue;

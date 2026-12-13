@@ -79,19 +79,11 @@ module.exports = {
   ],
   // Need a device with nothing installed: one checks the first install of a pack, one loads modules afresh (jest.isolateModules),
   // which leaves the packs the set-up installed behind.
-  needsEmptyDevice: [
-    'src/engine/__tests__/packageValidationOfficialRefs.test.ts',
-    'src/io/__tests__/packageIO.test.ts',
-  ],
+  needsEmptyDevice: ['src/engine/__tests__/packageValidationOfficialRefs.test.ts', 'src/io/__tests__/packageIO.test.ts'],
   // Skipped unless the C++ app is built; not checked on this set-up.
   needsNativeApp: [
     'src/engine/__tests__/parityExport.test.ts',
     'src/io/__tests__/nativeHomebrewRoundTrip.test.ts',
     'src/io/__tests__/nativeRoundTrip.test.ts',
-  ],
-  // Fails on the shipped content because of an app bug, reported and not fixed yet (log step 237): the rest preview names a removed
-  // condition from CONDITIONS_BY_ID, which is empty in the built app. Move it back once that is fixed.
-  appBug: [
-    'src/components/sheet/__tests__/RestPreviewModal.test.ts',
   ],
 };

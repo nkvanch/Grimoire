@@ -58,8 +58,8 @@ export const styles = StyleSheet.create({
     paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm,
   },
   attackActionBtnDisabled: { opacity: 0.4 },
-  attackActionBtnTxt: { color: Colors.white, fontSize: FontSize.md, fontWeight: FontWeight.bold },
-  attackActionBtnSub: { color: Colors.white, fontSize: FontSize.sm },
+  attackActionBtnTxt: { color: Colors.onAccent, fontSize: FontSize.md, fontWeight: FontWeight.bold },
+  attackActionBtnSub: { color: Colors.onAccent, fontSize: FontSize.sm },
 
   wildShapeBanner: {
     flexDirection: 'row', alignItems: 'center', gap: Spacing.md,
@@ -70,7 +70,7 @@ export const styles = StyleSheet.create({
   wildShapeBannerTitle: { fontSize: FontSize.md, fontWeight: FontWeight.bold, color: Colors.purple },
   wildShapeBannerSub:   { fontSize: FontSize.sm, color: Colors.textSecondary, marginTop: 2 },
   revertBtn: { backgroundColor: Colors.purple, borderRadius: Radius.md, paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm },
-  revertBtnTxt: { color: Colors.white, fontWeight: FontWeight.bold, fontSize: FontSize.sm },
+  revertBtnTxt: { color: Colors.onAccent, fontWeight: FontWeight.bold, fontSize: FontSize.sm },
 
   // Modal
   modalOverlay: { flex: 1, backgroundColor: '#000000bb', justifyContent: 'flex-end' },

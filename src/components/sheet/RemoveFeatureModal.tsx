@@ -91,5 +91,5 @@ const styles = StyleSheet.create({
     flex: 1, backgroundColor: Colors.red, borderRadius: Radius.md,
     padding: Spacing.md, alignItems: 'center',
   },
-  confirmTxt: { color: Colors.white, fontWeight: FontWeight.bold, fontSize: FontSize.md },
+  confirmTxt: { color: Colors.onAccent, fontWeight: FontWeight.bold, fontSize: FontSize.md },
 });

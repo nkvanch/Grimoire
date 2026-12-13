@@ -358,7 +358,7 @@ export const raceDwarf: Race = {
           name: 'Dwarven Toughness',
           description: 'Your hit point maximum increases by 1, and it increases by 1 every time you gain a level.',
           source: { kind: 'race', refId: 'hill_dwarf' },
-          level: null, effects: [], actions: [], choices: [], passive: true,
+          level: null, effects: [{ type: 'stat_modifier', target: 'max_hp', operation: 'add', value: 0, addPerLevel: 1, condition: null }], actions: [], choices: [], passive: true,
         },
       ],
     },

@@ -177,7 +177,7 @@ const styles = StyleSheet.create({
   dmgBtn:      { backgroundColor: Colors.red },
   healBtn:     { backgroundColor: Colors.green },
   btnDisabled: { opacity: 0.4 },
-  btnTxt:      { color: Colors.white, fontWeight: FontWeight.bold, fontSize: FontSize.md },
+  btnTxt:      { color: Colors.onAccent, fontWeight: FontWeight.bold, fontSize: FontSize.md },
   cancelBtn:   { alignItems: 'center', padding: Spacing.sm },
   cancelTxt:   { color: Colors.textSecondary, fontSize: FontSize.md },
 });

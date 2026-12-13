@@ -573,6 +573,6 @@ const styles = StyleSheet.create({
     padding: Spacing.md, alignItems: 'center',
     marginTop: Spacing.md,
   },
-  encounterBtnTxt: { color: Colors.white, fontWeight: FontWeight.bold, fontSize: FontSize.lg },
+  encounterBtnTxt: { color: Colors.onAccent, fontWeight: FontWeight.bold, fontSize: FontSize.lg },
   libraryBtn: { backgroundColor: Colors.surfaceHigh, borderWidth: 1, borderColor: Colors.gold },
 });

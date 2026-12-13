@@ -41,8 +41,8 @@
 .layer > header .path { opacity: 0.7; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* the drawn sheet: the phone app's sheet screen, in the app's own colours (src/theme.ts) whatever the page's mode */
-.how { --app-bg: #0f0f1a; --app-surface: #1a1a2e; --app-high: #222240; --app-border: #2e2e50; --app-gold: #c9a84c; --app-green: #27ae60;
-  --app-text: #f0e6d3; --app-muted: #9a8f7a; --app-font: Roboto, "Segoe UI", system-ui, sans-serif; --app-bezel: #1a191d; }
+.how { --app-bg: #0b0b0d; --app-surface: #1a191d; --app-high: #1f1e23; --app-border: #333138; --app-gold: #ff4a47; --app-green: #62bd90;
+  --app-text: #e8e8e3; --app-muted: #a7a6a9; --app-font: Roboto, "Segoe UI", system-ui, sans-serif; --app-bezel: #1a191d; }
 .layer.l-sheet { inset: auto; left: 115px; top: -130px; width: 290px; height: 560px; padding: 0; border-radius: 34px;
   border: 8px solid var(--app-bezel); background: var(--app-bg); color: var(--app-text); font-family: var(--app-font); }
 .app-top { display: flex; align-items: center; gap: 10px; padding: 12px 14px 4px; background: var(--app-high); }

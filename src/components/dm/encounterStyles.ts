@@ -200,7 +200,7 @@ export const styles = StyleSheet.create({
     backgroundColor: Colors.red, borderRadius: Radius.lg,
     padding: Spacing.md, alignItems: 'center', marginTop: Spacing.md,
   },
-  startBtnTxt: { color: Colors.white, fontWeight: FontWeight.bold, fontSize: FontSize.lg },
+  startBtnTxt: { color: Colors.onAccent, fontWeight: FontWeight.bold, fontSize: FontSize.lg },
 
   prepPreview: {
     backgroundColor: Colors.surfaceHigh, borderRadius: Radius.lg, borderWidth: 1, borderColor: Colors.gold,

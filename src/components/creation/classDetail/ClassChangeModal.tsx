@@ -103,5 +103,5 @@ const ccStyles = StyleSheet.create({
     paddingVertical: Spacing.sm,
     alignItems: 'center',
   },
-  confirmTxt: { color: Colors.white, fontWeight: FontWeight.bold, fontSize: FontSize.md, textAlign: 'center' },
+  confirmTxt: { color: Colors.onAccent, fontWeight: FontWeight.bold, fontSize: FontSize.md, textAlign: 'center' },
 });

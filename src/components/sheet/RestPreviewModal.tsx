@@ -18,7 +18,7 @@ import { expireOverrides } from '../../engine/dmOverride';
 import { endWildShape } from '../../engine/combatWildShape';
 import { simulate } from '../../engine/simulate';
 import { spellRepo } from '../../content/spellRepo';
-import { CONDITIONS_BY_ID } from '../../content/conditions/index';
+import { lookupConditionFor } from '../../content/conditions/lookup';
 import { Colors, Spacing, Radius, FontSize, FontWeight } from '../../theme';
 
 const SLOT_TIERS = ['1', '2', '3', '4', '5', '6', '7', '8', '9'] as const;
@@ -97,7 +97,7 @@ export function buildRestSummaryRows(before: Entity, after: Entity): Row[] {
   const afterActiveIds = new Set(after.conditionMonitor.active.map(c => c.id));
   const removedConditions = before.conditionMonitor.active.filter(c => !afterActiveIds.has(c.id));
   if (removedConditions.length > 0) {
-    const names = removedConditions.map(c => CONDITIONS_BY_ID[c.id]?.name ?? c.id).join(', ');
+    const names = removedConditions.map(c => lookupConditionFor(c.id, before.rulesetId)?.name ?? c.id).join(', ');
     rows.push({ label: `Conditions removed: ${names}` });
   }
 
