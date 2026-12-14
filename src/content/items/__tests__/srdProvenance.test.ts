@@ -1,5 +1,5 @@
 import { FULL_ITEM_LIBRARY } from '../index';
-import { hasVerifiedPublicItemProvenance, itemProvenance } from '../srdProvenance';
+import { hasVerifiedPublicItemProvenance } from '../srdProvenance';
 import { GENERATED_SRD_ITEMS } from '../generatedSrdItems';
 
 describe('SRD item provenance public gate', () => {

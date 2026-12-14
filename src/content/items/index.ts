@@ -1096,7 +1096,7 @@ const CLASSIFIED_IMPORTED_ITEMS: Item[] = IMPORTED_ITEMS.map(i => applyItemOverr
 })));
 
 // The public tree keeps only the 5e item ids that are also SRD 5.2.1 items (catalogItemIds5e.json): enough to decide which 5.5e items need the _2024 id.
-export const CATALOG_ITEM_IDS_5E = new Set<string>(catalogItemIds5e as string[]);
+export const CATALOG_ITEM_IDS_5E = new Set<string>(catalogItemIds5e);
 
 export const FULL_ITEM_LIBRARY: Item[] = [
   ...CORE_ITEMS,

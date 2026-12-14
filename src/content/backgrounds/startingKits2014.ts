@@ -3,7 +3,6 @@
 // a trophy, a letter) are named in the prompt only. A background with a pick (an instrument, artisan's tools, a gaming set) gets one
 // option per pick, each carrying the whole kit.
 import { Background, ChoiceDefinition, BACKGROUND_CHOICE_PREFIX } from '../../engine/types';
-import { ALL_TOOLS } from '../tools';
 
 /** The catalog id of a tool: its name as an id ("Carpenter's Tools" is carpenter_s_tools). */
 const itemIdOf = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');

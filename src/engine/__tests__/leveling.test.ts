@@ -901,36 +901,6 @@ describe('applySubclassToEntity', () => {
     expect(updated.identity.classes!.find(c => c.classId === 'fighter')!.subclassId).toBe('champion'); // untouched
     expect(updated.identity.subclassId).toBe('champion'); // legacy scalar still mirrors the PRIMARY class
   });
-
-  // SUBCLASS-CHANGE-1: regression lock for the reported bug (creation-flow
-  // subclass selection became permanently unreachable once resolved) and
-  // its real correctness fix (re-applying was purely additive — the OLD
-  // subclass's features/resources were never removed, so changing your
-  // mind stacked both subclasses' grants). Fixtures below explicitly set
-  // each feature's own `source` (matching how real subclass content is
-  // authored — deriveSubclassId's own scan requires this), unlike
-  // championProgression() above whose bare feature literals fall back to
-  // applyGrant's generic 'class' tag and would NOT exercise this path.
-  function battleMasterProgression(): import('../types').ClassProgression {
-    return {
-      classId: 'fighter',
-      entries: [{
-        level: 3, hpDie: 10,
-        grants: [
-          {
-            kind: 'feature',
-            value: {
-              id: 'combat_superiority', name: 'Combat Superiority', description: '',
-              source: { kind: 'subclass', refId: 'battle_master' },
-              effects: [], actions: [], choices: [], passive: true,
-            },
-          },
-          { kind: 'resource', value: { resourceId: 'superiority_dice', name: 'Superiority Dice', maximum: 4, recharge: 'short_rest' } },
-        ],
-        choices: [],
-      }],
-    };
-  }
   function championProgressionSourced(): import('../types').ClassProgression {
     return {
       classId: 'fighter',

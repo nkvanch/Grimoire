@@ -3,7 +3,6 @@
 // All 13 PHB backgrounds.
 // ============================================================================
 import { Background, BACKGROUND_CHOICE_PREFIX } from '../../engine/types';
-import { ALL_TOOLS } from '../tools';
 import { BACKGROUNDS_2024, bgAcolyte2024 } from './backgrounds2024';
 import { withStartingKit } from './startingKits2014';
 export { bgAcolyte2024 };

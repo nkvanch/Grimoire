@@ -48,7 +48,6 @@ while (queue.length) {
   const f = queue.shift()!;
   for (const i of runtimeImports(f)) if (!reached.has(i)) { reached.add(i); queue.push(i); }
 }
-const reachedRel = [...reached].map(rel);
 
 describe('the app ships no built-in catalog', () => {
   it('Metro replaces every catalog module, and each replacement exists', () => {

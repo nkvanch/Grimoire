@@ -1,5 +1,5 @@
-import { EQUIPMENT_2024, EQUIPMENT_2024_IDS, ARMOR_IDS_2024 } from '../items/equipment2024';
-import { TOOL_ROWS, GEAR_ROWS, VARIANT_ROWS, MOUNT_ROWS } from '../items/equipment2024Data';
+import { ARMOR_IDS_2024 } from '../items/equipment2024';
+import { TOOL_ROWS, GEAR_ROWS } from '../items/equipment2024Data';
 import { FULL_ITEM_LIBRARY } from '../items';
 import { WEAPON_MASTERY_TABLE } from '../weaponMastery';
 import { buildSrd521Pack } from '../packs/srdPacks';

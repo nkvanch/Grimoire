@@ -4,13 +4,10 @@
 // screen builds one comes out the same as from the hardcoded catalog.
 import { buildSrd51Pack, buildSrd521Pack, serializePack } from '../../packs/srdPacks';
 import { packContentProvider, InstalledPack } from '../contentProvider';
-import { setOfficialContentProvider, officialContentVersion } from '../../officialSource';
+import { setOfficialContentProvider } from '../../officialSource';
 import { globalContentDB } from '../../classes/library';
 import { subclassEntriesForClassMerged } from '../../subclasses/subclassBrowse';
 import { useHomebrewStore } from '../../../store/homebrewStore';
-import { officialContentDB } from '../../officialCatalog';
-import { isOfficialRef } from '../../officialRefs';
-import { currentContentExposure } from '../../contentExposure';
 import { makeEmptyEntity, DEFAULT_RULES } from '../../../engine/defaults';
 import { acquireClass, levelUpClass, applySubclassToEntity } from '../../../engine/leveling';
 import { getProgressionForClass, mergeSubclassIntoProgression } from '../../classes/progressions';

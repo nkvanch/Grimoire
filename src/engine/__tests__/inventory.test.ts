@@ -2,7 +2,7 @@
 import { equipItem, unequipItem, itemRequiresAttunement, attunementCap, countAttuned, toggleAttunement } from '../inventory';
 import { recomputeDerived } from '../pipeline';
 import { makeEmptyEntity, DEFAULT_RULES } from '../defaults';
-import { Entity, Item, ItemInstance, FeatureInstance } from '../types';
+import { Entity, Item, ItemInstance } from '../types';
 
 function withCarried(inst: ItemInstance): Entity {
   const e = makeEmptyEntity('inv-test');
@@ -233,14 +233,6 @@ describe('unequipItem', () => {
     expect(after.inventory.carried.map(i => i.id).sort()).toEqual(['ring-a', 'ring-b']);
   });
 });
-
-function withFeatureId(entity: Entity, id: string): Entity {
-  const feature: FeatureInstance = {
-    id, name: id, description: '', source: { kind: 'class', refId: 'test' },
-    level: null, effects: [], actions: [], choices: [], passive: true, isActive: true,
-  };
-  return { ...entity, features: [...entity.features, feature] };
-}
 
 describe('itemRequiresAttunement', () => {
   it('is true when properties disclose attunement, case-insensitively', () => {

@@ -1,6 +1,5 @@
 /** @jest-environment node */
 import extraction from '../../../../third_party/wotc/srd/5.1/extracted/items.json';
-import canonicalMap from '../srdCanonicalMap.json';
 
 const records = extraction.records;
 const find = (name: string) => records.find(record => record.name === name);

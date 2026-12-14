@@ -11,7 +11,7 @@ import {
 } from '../officialCatalog';
 import { buildLibraryEntries, filterLibraryEntries, DEFAULT_LIBRARY_FILTER } from '../homebrewLibrary';
 import { matchesSearchText } from '../contentQuery';
-import { isContentExposed, selectExposedContent } from '../contentExposure';
+import { selectExposedContent } from '../contentExposure';
 import { FULL_SPELL_LIBRARY } from '../spells/index';
 import { FULL_ITEM_LIBRARY } from '../items/index';
 

@@ -208,7 +208,7 @@ const PACT_SLOT_TABLES: Record<string, SpellSlotRow[]> = {
   warlock_2024: WARLOCK_SLOTS,
 };
 
-export function pactSlotTableFor(classId: string, subclassId: string | null): SpellSlotRow[] | null {
+export function pactSlotTableFor(classId: string, _subclassId: string | null): SpellSlotRow[] | null {
   return PACT_SLOT_TABLES[classId] ?? null;
 }
 

@@ -2,8 +2,6 @@
 // FILE: src/content/subclasses/rogue.ts
 // ============================================================================
 import { ClassProgression, } from '../../engine/types';
-import { THIRD_CASTER_SLOTS } from '../classes/spellSlotTables';
-import { ALL_TOOLS } from '../tools';
 
 export type SubclassProgression = ClassProgression & { name: string };
 

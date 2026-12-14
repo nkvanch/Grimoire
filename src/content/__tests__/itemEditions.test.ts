@@ -1,10 +1,8 @@
 import { buildSrd51Pack, buildSrd521Pack, serializePack } from '../packs/srdPacks';
 import { PackStore, installOfficialPack, resetOfficialPackService } from '../../packs/officialPackService';
 import { clearOfficialPacks } from '../officialPacks';
-import { getOfficialContentProvider } from '../officialSource';
 import { itemsForRuleset, itemIdCandidates, baseItemId, editionItemId, asEditionItem } from '../itemEditions';
 import { itemIdForCharacter } from '../itemForCharacter';
-import { mergeItemIndex, resolveItemById } from '../contentResolution';
 import { itemRepo } from '../itemRepo';
 import { RulesetId } from '../../engine/types';
 

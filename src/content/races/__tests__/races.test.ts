@@ -151,7 +151,6 @@ describe('Half-Elf — flexible ASI (real mechanism, was flavor-only before)', (
 });
 
 describe('Variant Human', () => {
-  const variant = raceHuman.subraces!.find(s => s.id === 'variant_human')!;
 
   it('is an optional subrace — plain Human stays fully selectable', () => {
     expect(raceHuman.subracesOptional).toBe(true);

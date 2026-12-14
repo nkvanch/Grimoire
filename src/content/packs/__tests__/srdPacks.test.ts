@@ -43,8 +43,6 @@ describe('first-party SRD packs', () => {
   });
 
   it('can never carry private or non-SRD content', () => {
-    const ids = new Set([...all(a), ...all(b)].map(r => r.id));
-    const text = serializePack(a) + serializePack(b);
     for (const r of a.homebrew!.classes as { srd?: boolean }[]) expect(r.srd).toBe(true);
     for (const r of a.homebrew!.items as { srd?: boolean }[]) expect(r.srd).not.toBe(false);
   });
