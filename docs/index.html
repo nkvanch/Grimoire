@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Grimoire</title>
 <meta name="description" content="A free, open-source Android app for fifth edition tabletop games: guided character creation, a sheet that does the maths and shows its work, homebrew as real rules, and live play at one table.">
-<link rel="icon" href="assets/favicon.png">
+<link rel="icon" href="assets/logo.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/fraunces.woff2" as="font" type="font/woff2" crossorigin>
 <script>try{var t=localStorage.getItem('grimoire-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
 <link rel="stylesheet" href="style.css">
@@ -15,10 +15,11 @@
 <a class="skip" href="#main">Skip to the content</a>
 <canvas id="ink" aria-hidden="true"></canvas>
 <header class="site"><div class="wrap">
-  <a class="brand" href="index.html"><img src="assets/favicon.png" alt="">Grimoire</a>
+  <a class="brand" href="index.html"><img src="assets/logo.svg" alt="">Grimoire</a>
   <nav aria-label="Main">
     <a href="index.html#tour">What it does</a>
     <a href="how-it-works.html">How it works</a>
+    <a href="guide.html">Guide</a>
     <a href="documentation.html">Documentation</a>
     <a href="index.html#download">Download</a>
     <a href="https://github.com/nkvanch/Grimoire">Source</a>
@@ -61,6 +62,7 @@
       story is the fun part. The sheet is several pages of numbers that all depend on each other, and keeping it right is the chore.</p>
   </div>
   <div class="grid">
+    <a class="card" href="guide.html"><strong>I just want to play</strong><span>Five steps to a character and a game night, then every screen explained with pictures.</span></a>
     <a class="card" href="new-to-rpgs.html"><strong>I have never played</strong><span>What a tabletop roleplaying game is, how the dice work, and your first ten minutes.</span></a>
     <a class="card" href="players.html"><strong>I play D&amp;D</strong><span>Both rulesets, homebrew that works mechanically, DM tools, and what it leaves to the table.</span></a>
     <a class="card" href="developers.html"><strong>I write code</strong><span>The stack, the data model, signed content packs, live play over the local network, and how to build it.</span></a>
@@ -97,13 +99,13 @@
           features it brings. Nothing is missed and no term goes unexplained.</span>
       </button>
       <button role="tab" id="t-sheet" aria-controls="p-tour" aria-selected="false" data-shot="img/sheet.jpg"
-        data-alt="The character sheet of Aria Stonewall, a level 4 fighter, with hit points, armour class, attacks and the rest buttons.">
+        data-alt="The character sheet of Aria Stonewall, a level 4 fighter, with hit points, armour class, level up and the rest buttons.">
         <strong>A sheet that shows its work</strong>
         <span>Take damage, cast a spell, rest for the night, and every number that depends on it updates. Tap a number to see where it
           comes from. Preview a rest or a level-up before it happens, and undo any step.</span>
       </button>
       <button role="tab" id="t-brew" aria-controls="p-tour" aria-selected="false" data-shot="img/homebrew.jpg"
-        data-alt="The Homebrew tab: guided builders for species, subspecies, classes, subclasses, backgrounds, items, spells, features and feats.">
+        data-alt="The Homebrew tab: guided builders for races, subraces, classes, subclasses, backgrounds, items and spells.">
         <strong>Homebrew, as real rules</strong>
         <span>Species, classes, subclasses, backgrounds, feats, spells, items, monsters and conditions, built from the same parts as the
           official ones. Test them before you save, then share them as one file that a friend previews before importing.</span>
@@ -194,6 +196,7 @@
 
 <footer class="site"><div class="wrap">
   <nav aria-label="More">
+    <a href="guide.html">Guide</a>
     <a href="players.html">For players</a>
     <a href="new-to-rpgs.html">New to the game</a>
     <a href="developers.html">For developers</a>

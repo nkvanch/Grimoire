@@ -264,3 +264,10 @@ footer.site nav a { color: var(--text); }
   padding: 5px 12px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--muted);
 }
 .theme-toggle:hover { color: var(--ink); border-color: var(--primary-text); }
+
+/* Guide: text beside a phone screenshot; the picture goes under the text on a narrow screen */
+.shot-row { display: grid; grid-template-columns: minmax(0, 1fr) 210px; gap: 20px 36px; align-items: start; margin: 0 0 2.2rem; max-width: 980px; }
+.shot-row figure { margin: 0; }
+.shot-row img { display: block; width: 100%; height: auto; border: 6px solid var(--bezel); border-radius: 24px; background: #0b0b0d; }
+.shot-row ol.steps { margin: 0; }
+@media (max-width: 720px) { .shot-row { grid-template-columns: 1fr; } .shot-row figure { max-width: 220px; } }
