@@ -4,7 +4,7 @@
 // features for a matching key to decide whether to show a "Summon X"
 // button — this is a plain lookup table, not a new engine mechanism, so
 // adding a companion later is just adding an entry here plus authoring the
-import { CompanionTemplate } from '../../engine/companion';
+import type { CompanionTemplate } from '../../engine/companion';
 
 export const COMPANION_TEMPLATES_BY_GRANT_FEATURE: Record<string, CompanionTemplate> = {
 };

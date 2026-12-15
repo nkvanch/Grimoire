@@ -14,7 +14,7 @@ const sources = (dir: string): string[] => fs.readdirSync(dir, { withFileTypes: 
 });
 const resolve = (from: string, spec: string) => {
   const base = path.resolve(path.dirname(from), spec);
-  return ['', '.ts', '.tsx', '/index.ts', '/index.tsx'].map(x => base + x).find(c => fs.existsSync(c) && fs.statSync(c).isFile());
+  return ['', '.ts', '.tsx', '/index.ts', '/index.tsx'].map(x => path.normalize(base + x)).find(c => fs.existsSync(c) && fs.statSync(c).isFile());
 };
 
 it('src and app have no runtime import cycles', () => {
