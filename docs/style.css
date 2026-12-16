@@ -300,3 +300,6 @@ html[data-app="desktop"] [data-app-block="desktop"] { order: -1; }
 .copy:hover { border-color: var(--primary-text); }
 .app-switch.in-header { margin: 0; }
 .app-switch.in-header button { font-size: 0.88rem; min-height: 34px; padding: 4px 12px; }
+
+/* the desktop guide's pictures are wide: the whole window, full width */
+.full-guide .desk-shot img { max-width: 100%; width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--line); }
