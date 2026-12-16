@@ -8,7 +8,6 @@
 <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
 <script>try{var t=localStorage.getItem('grimoire-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
 <link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="guide-spiral.css">
 <script src="theme.js" defer></script>
 </head>
 <body>
@@ -30,8 +29,8 @@
 <main id="main"><div class="wrap">
   <p class="kicker">Guide</p>
   <h1>Using Grimoire, screen by screen</h1>
-  <p class="lead">Scroll through the steps. Tap the card in front to read more. The pictures are from the app with its sample
-    character, Aria Stonewall.</p>
+  <p class="lead">If you just want to play, the first section is all you need. The rest walks through every screen you will use at the table,
+    in the order you will meet them. The pictures are from the app with its sample character, Aria Stonewall.</p>
   <ul class="guide-switch" aria-label="Guides">
     <li><a href="guide.html" aria-current="page">I just want to play</a></li>
     <li><a href="players.html">I play D&amp;D</a></li>
@@ -39,14 +38,24 @@
     <li><a href="developers.html">I write code</a></li>
   </ul>
 
+  <div class="toc"><ul>
+    <li><a href="#play">Just want to play? Five steps</a></li>
+    <li><a href="#tabs">The five tabs at the bottom</a></li>
+    <li><a href="#create">Making a character</a></li>
+    <li><a href="#sheet">The character sheet</a></li>
+    <li><a href="#damage">Taking damage and healing</a></li>
+    <li><a href="#actions">Attacking and using abilities</a></li>
+    <li><a href="#conditions">Conditions</a></li>
+    <li><a href="#rests">Short and long rests</a></li>
+    <li><a href="#level">Levelling up</a></li>
+    <li><a href="#items">Items and armour</a></li>
+    <li><a href="#mistakes">Fixing mistakes</a></li>
+    <li><a href="#campaigns">Campaigns</a></li>
+    <li><a href="#live">Live play at the table</a></li>
+    <li><a href="#next">Where to go next</a></li>
+  </ul></div>
 
-</div>
-<section class="spiral" aria-label="The guide, step by step">
-  <div class="pin"><div class="far"></div><div class="floor"><div class="grid"></div></div><div class="dust"></div><div class="world"><div class="spine"></div></div><p class="count" aria-live="polite"></p></div>
-</section>
-<div class="wrap">
-  <details class="full-guide" id="guide-full" open><summary>Read the whole guide as text</summary>
-  <h2 id="play" data-shot="img/guide/start.jpg" data-line="Five steps from download to your first game night.">Just want to play? Five steps</h2>
+  <h2 id="play">Just want to play? Five steps</h2>
   <div class="shot-row">
     <ol class="steps">
       <li><strong>Get the app.</strong> Download it for Android from the <a href="index.html#download">home page</a>, or
@@ -63,7 +72,7 @@
     <figure><img src="img/guide/start.jpg" width="1080" height="2250" loading="lazy" alt="The last welcome screen, with the buttons Try Sample Character and Create My Own."></figure>
   </div>
 
-  <h2 id="tabs" data-shot="img/homebrew.jpg" data-pos="bottom" data-line="Home, Campaigns, Characters, Homebrew and Compendium.">The five tabs at the bottom</h2>
+  <h2 id="tabs">The five tabs at the bottom</h2>
   <dl class="terms">
     <dt>Home</dt><dd>Your last character and your open campaign, one tap away, plus Create Character and Roll Dice.</dd>
     <dt>Campaigns</dt><dd>For the person running the game, and for joining a live session. See <a href="#campaigns">Campaigns</a>.</dd>
@@ -72,7 +81,7 @@
     <dt>Compendium</dt><dd>Look up any race, class, spell, item, monster or rule. Search, filter by type, star your favourites.</dd>
   </dl>
 
-  <h2 id="create" data-shot="img/guide/creation.jpg" data-line="Start with race, class or scores. Next always finds what is missing.">Making a character</h2>
+  <h2 id="create">Making a character</h2>
   <div class="shot-row">
     <div>
       <p>Tap <em>+ New</em> on Characters, or <em>Create Character</em> on Home. The first screen, <strong>Character Basics</strong>, asks
@@ -88,7 +97,7 @@
     <figure><img src="img/guide/creation.jpg" width="1080" height="2250" loading="lazy" alt="The Character Creation screen: where to begin, and the progress list with a mark beside each step."></figure>
   </div>
 
-  <h2 id="sheet" data-shot="img/sheet.jpg" data-line="Every number is worked out for you. Tap one to see how.">The character sheet</h2>
+  <h2 id="sheet">The character sheet</h2>
   <div class="shot-row">
     <div>
       <p>The top of the sheet is always there: <em>Back</em>, the name, the undo and redo arrows, and the <strong>⋮</strong> menu. Below
@@ -118,7 +127,7 @@
     <figure><img src="img/guide/breakdown.jpg" width="1080" height="2250" loading="lazy" alt="The Armor Class breakdown: 12 equals 10 base plus 2 Dexterity modifier."></figure>
   </div>
 
-  <h2 id="damage" data-shot="img/guide/damage.jpg" data-line="Tap your hit points, type the amount, press Damage or Heal.">Taking damage and healing</h2>
+  <h2 id="damage">Taking damage and healing</h2>
   <div class="shot-row">
     <div>
       <p>Tap the big hit points number. Type the amount, then press <em>Damage</em> or <em>Heal</em>. You can say what kind of damage it
@@ -130,7 +139,7 @@
     <figure><img src="img/guide/damage.jpg" width="1080" height="2250" loading="lazy" alt="The damage and heal window: an amount field, optional damage types, and Damage and Heal buttons."></figure>
   </div>
 
-  <h2 id="actions" data-shot="img/guide/actions.jpg" data-line="Press Use on a card. It says what to roll.">Attacking and using abilities</h2>
+  <h2 id="actions">Attacking and using abilities</h2>
   <div class="shot-row">
     <div>
       <p>Open the <strong>Actions</strong> tab and press <em>Use</em> on a card. An attack offers <em>Roll to hit</em> and shows the total;
@@ -142,7 +151,7 @@
     <figure><img src="img/guide/actions.jpg" width="1080" height="2250" loading="lazy" alt="The Actions tab: Unarmed Strike, Second Wind and Action Surge cards, each with a Use button."></figure>
   </div>
 
-  <h2 id="conditions" data-shot="img/guide/conditions.jpg" data-line="Add one, pick how long, and its effects are counted for you.">Conditions</h2>
+  <h2 id="conditions">Conditions</h2>
   <div class="shot-row">
     <div>
       <p>When something blinds, frightens or poisons your character, find <strong>Conditions</strong> on the Combat tab and press
@@ -154,7 +163,7 @@
     <figure><img src="img/guide/conditions.jpg" width="1080" height="2250" loading="lazy" alt="The Conditions box with Blinded until the next rest, and the effects Blinded has listed below it."></figure>
   </div>
 
-  <h2 id="rests" data-shot="img/guide/rest.jpg" data-line="See what comes back before you confirm.">Short and long rests</h2>
+  <h2 id="rests">Short and long rests</h2>
   <div class="shot-row">
     <div>
       <p>The two buttons at the bottom of every tab are <em>Short Rest</em> (1 hour) and <em>Long Rest</em> (8 hours). Pressing one first
@@ -166,7 +175,7 @@
     <figure><img src="img/guide/rest.jpg" width="1080" height="2250" loading="lazy" alt="The Long Rest preview: hit points from 19 to 28, and Blinded removed, with Cancel and Confirm."></figure>
   </div>
 
-  <h2 id="level" data-shot="img/guide/improvement.jpg" data-line="Press Level Up, then make each choice the new level brings.">Levelling up</h2>
+  <h2 id="level">Levelling up</h2>
   <div class="shot-row">
     <div>
       <p>When your DM says you level up, press <em>Level Up</em> on the Combat tab. You see the new maximum hit points and hit dice
@@ -178,7 +187,7 @@
     <figure><img src="img/guide/improvement.jpg" width="1080" height="2250" loading="lazy" alt="The Ability Score Improvement screen: +2 to one ability, +1 to two, or a feat."></figure>
   </div>
 
-  <h2 id="items" data-shot="img/guide/equip.jpg" data-line="Equip your armour first: starting gear is carried, not worn.">Items and armour</h2>
+  <h2 id="items">Items and armour</h2>
   <div class="shot-row">
     <div>
       <p>A new character's starting gear is <strong>carried</strong>, not worn. Open the Items tab and press <em>Equip</em> on your
@@ -190,12 +199,12 @@
     <figure><img src="img/guide/equip.jpg" width="1080" height="2250" loading="lazy" alt="Equipping chain mail: a window showing Armor Class going from 12 to 16, with Cancel and Confirm."></figure>
   </div>
 
-  <h2 id="mistakes" data-shot="img/guide/menu.jpg" data-line="Undo anything. History and Versions keep the rest.">Fixing mistakes</h2>
+  <h2 id="mistakes">Fixing mistakes</h2>
   <p>Every change can be undone with the curved arrow at the top of the sheet, and redone with the one next to it. <em>History</em> in the
     ⋮ menu lists the changes in order. <em>Versions</em> saves a copy of the whole character you can go back to later, which is handy
     before a big level-up. When the app has a number wrong for your table, <em>Free Edit</em> lets you set it by hand.</p>
 
-  <h2 id="campaigns" data-shot="img/guide/campaign.jpg" data-line="For the DM: rules, notes, quests and fights, all offline.">Campaigns</h2>
+  <h2 id="campaigns">Campaigns</h2>
   <div class="shot-row">
     <div>
       <p>A campaign is mostly for the person running the game. Type your name and press <em>Create Campaign</em>. Five short steps follow:
@@ -208,7 +217,7 @@
     <figure><img src="img/guide/campaign.jpg" width="1080" height="2250" loading="lazy" alt="An open campaign: Open DM Dashboard, Close Campaign / Switch, private DM notes and quests."></figure>
   </div>
 
-  <h2 id="live" data-shot="img/live.jpg" data-line="Host a room, share the code, everyone joins on the same Wi-Fi.">Live play at the table</h2>
+  <h2 id="live">Live play at the table</h2>
   <p>Live play connects everyone's devices in the same room: phones, and the <a href="https://nkvanch.github.io/Grimoire-Desktop/">desktop
     app</a>. It runs over the local Wi-Fi, or a phone's hotspot. There is no internet, no account and no server. One device is the
     <strong>host</strong>, which runs the connection. That can be the DM's phone, but it does not have to be.</p>
@@ -259,8 +268,6 @@
     been tested with one phone and a computer, not with several phones together. If something goes wrong,
     <a href="feedback.html">tell me</a>.</p></div>
 
-  </details>
-
   <h2 id="next">Where to go next</h2>
   <div class="grid">
     <a class="card" href="new-to-rpgs.html"><strong>I have never played</strong><span>What a tabletop roleplaying game is, and the words you will hear.</span></a>
@@ -289,8 +296,6 @@
   <p>Code under the GNU General Public License v3.0 or later. Fonts: Atkinson Hyperlegible and Fraunces, under the
     <a href="fonts/OFL-fraunces.txt">SIL Open Font License</a>.</p>
 </div></footer>
-<dialog class="guide-detail" aria-label="Details"><div class="bar"><button class="close button" type="button">Close</button></div><div class="body"></div></dialog>
 <script src="site.js"></script>
-<script src="guide-spiral.js"></script>
 </body>
 </html>
