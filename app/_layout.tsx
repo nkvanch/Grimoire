@@ -16,7 +16,7 @@ import { useLayout } from '../src/platform/layout';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Colors } from '../src/theme';
 import { ErrorBoundary } from '../src/components/ErrorBoundary';
-import { initDb, isStorageLockError } from '../src/db/db';
+import { initDb, webStorageProblem } from '../src/db/db';
 import { spellRepo } from '../src/content/spellRepo';
 import { itemRepo } from '../src/content/itemRepo';
 import { getMeta, setMeta } from '../src/db/appMetaRepo';
@@ -32,13 +32,21 @@ import { loadDraftState } from '../src/db/draftRepo';
 import { openRevisionStore } from '../src/store/pinningService';
 
 /** Shown on the web when the database file stays locked: Grimoire is open in another tab or window. */
-function StorageBlockedScreen() {
+function StorageBlockedScreen({ problem }: { problem: 'locked' | 'unavailable' }) {
   return (
     <View style={styles.boot}>
-      <Text style={styles.blockedTitle}>Grimoire is open somewhere else</Text>
-      <Text style={styles.bootTxt}>
-        Its storage can only be used by one tab or window at a time. Close the other Grimoire tab or window, then reload this page.
-      </Text>
+      {problem === 'locked' ? (<>
+        <Text style={styles.blockedTitle}>Grimoire is open somewhere else</Text>
+        <Text style={styles.bootTxt}>
+          Its storage can only be used by one tab or window at a time. Close the other Grimoire tab or window, then reload this page.
+        </Text>
+      </>) : (<>
+        <Text style={styles.blockedTitle}>This browser cannot keep your characters</Text>
+        <Text style={styles.bootTxt}>
+          Grimoire needs a full browser such as Chrome, Safari, Firefox or Edge. If you opened this link inside Instagram, Facebook or
+          another app, open its menu (the three dots) and choose Open in browser.
+        </Text>
+      </>)}
       <Pressable style={styles.blockedBtn} onPress={() => { if (typeof window !== 'undefined') window.location.reload(); }}>
         <Text style={styles.blockedBtnTxt}>Reload</Text>
       </Pressable>
@@ -72,7 +80,7 @@ export default function RootLayout() {
   useKeepAwake();
 
   const [dbReady, setDbReady] = useState(false);
-  const [storageBlocked, setStorageBlocked] = useState(false);
+  const [storageProblem, setStorageProblem] = useState<'locked' | 'unavailable' | null>(null);
   const router = useRouter();
 
   const loadCharacters = useCharacterStore(s => s.loadCharacters);
@@ -97,8 +105,9 @@ export default function RootLayout() {
           await initDb();
         } catch (e) {
           console.error('[_layout] initDb failed — character storage unavailable this session:', e);
-          // On the web the file stays locked while another tab or window has the app open: say so instead of running on a dead store.
-          if (Platform.OS === 'web' && isStorageLockError(e)) setStorageBlocked(true);
+          // On the web the app cannot run without its store (another tab holds it, or the browser has no storage): say so instead of
+          // running on a dead store that fails later with "Database not initialized".
+          if (Platform.OS === 'web') setStorageProblem(webStorageProblem(e));
         }
 
         // 1b. The revisions characters are pinned to (LIFE-004). Without it they are kept for this session only.
@@ -268,7 +277,7 @@ export default function RootLayout() {
     return () => { cancelled = true; };
   }, [dbReady]);
 
-  if (storageBlocked) return <StorageBlockedScreen />;
+  if (storageProblem) return <StorageBlockedScreen problem={storageProblem} />;
   if (!dbReady) return <BootScreen />;
 
   return (

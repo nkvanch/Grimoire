@@ -18,6 +18,14 @@ export function isStorageLockError(e: unknown): boolean {
 }
 
 /**
+ * Why the database did not open on the web: the file is held by another page ('locked'), or the browser has no storage the app can
+ * use at all ('unavailable'), as in the in-app browsers of Instagram and Facebook, which have no service workers or file storage.
+ */
+export function webStorageProblem(e: unknown): 'locked' | 'unavailable' {
+  return isStorageLockError(e) ? 'locked' : 'unavailable';
+}
+
+/**
  * Opens the database. On the web (the browser app and the desktop app) the file is locked by whichever page holds it, and a page
  * that is reloading or being replaced releases it a moment late, so a held lock is retried for about twelve seconds before giving
  * up. Anywhere else a single attempt is made, as before.

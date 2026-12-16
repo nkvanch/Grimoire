@@ -32,6 +32,14 @@ describe('database open on the web', () => {
     expect(isStorageLockError(new Error('disk full'))).toBe(false);
   });
 
+  it('tells a held file apart from a browser that has no storage for the app at all', () => {
+    // An in-app browser (Instagram, Facebook) has no service worker or file storage: the database never opens there.
+    const { webStorageProblem } = require('../db');
+    expect(webStorageProblem(lockError())).toBe('locked');
+    expect(webStorageProblem(new Error('Failed to initialize AccessHandlePoolVFS'))).toBe('unavailable');
+    expect(webStorageProblem(new TypeError('navigator.storage.getDirectory is not a function'))).toBe('unavailable');
+  });
+
   it('keeps trying while the file is locked, then opens', async () => {
     openSpy.mockRejectedValueOnce(lockError()).mockRejectedValueOnce(lockError()).mockResolvedValue(fakeDb);
     const { initDb } = require('../db');
