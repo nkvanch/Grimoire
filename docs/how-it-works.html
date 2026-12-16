@@ -8,11 +8,12 @@
 <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/fraunces.woff2" as="font" type="font/woff2" crossorigin>
 <script>try{var t=localStorage.getItem('grimoire-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+<script>(function(){var r=document.documentElement,a=null;try{a=new URLSearchParams(location.search).get('app');if(a==='phone'||a==='desktop')localStorage.setItem('grimoire-app',a);else a=localStorage.getItem('grimoire-app')}catch(e){}if(a!=='phone'&&a!=='desktop')a=(matchMedia('(pointer: fine)').matches&&innerWidth>=900)?'desktop':'phone';r.setAttribute('data-app',a);if(a==='desktop')location.replace('how-it-works-desktop.html'+location.hash)})()</script>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="how.css">
 <script src="theme.js" defer></script>
 </head>
-<body class="how">
+<body class="how" data-page-desktop="how-it-works-desktop.html">
 <a class="skip" href="#main">Skip to the content</a>
 <canvas id="ink" aria-hidden="true"></canvas>
 <header class="site"><div class="wrap">
@@ -25,6 +26,7 @@
     <a href="index.html#download">Download</a>
     <a href="https://github.com/nkvanch/Grimoire">Source</a>
   </nav>
+  <div class="app-switch in-header" role="group" aria-label="Which app"><button type="button" data-pick="phone">Phone app</button><button type="button" data-pick="desktop">Desktop app</button></div>
   <button type="button" class="sound" aria-pressed="false">Sound off</button>
   <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch between light and dark mode">Dark</button>
 </div></header>
@@ -244,6 +246,7 @@
 <script src="vendor/anime.umd.min.js"></script>
 <script src="excerpts.js"></script>
 <script src="site.js"></script>
+<script src="app-switch.js"></script>
 <script src="how.js"></script>
 </body>
 </html>

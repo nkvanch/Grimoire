@@ -74,10 +74,11 @@
     }
   }
 
-  // ── Tour tabs (home page): arrow keys move between them, as tabs should ──
-  const tabs = Array.from(document.querySelectorAll(".tour-list [role=tab]"));
-  const img = document.getElementById("tour-img"), panel = document.getElementById("p-tour");
-  if (tabs.length && img && panel) {
+  // ── Tour tabs (home page; one tour per app): arrow keys move between them, as tabs should ──
+  document.querySelectorAll(".tour-grid").forEach((grid) => {
+    const tabs = Array.from(grid.querySelectorAll(".tour-list [role=tab]"));
+    const panel = grid.querySelector(".tour-shot"), img = panel && panel.querySelector("img");
+    if (!tabs.length || !img) return;
     const select = (tab, focus) => {
       tabs.forEach((t) => { const on = t === tab; t.setAttribute("aria-selected", on); t.tabIndex = on ? 0 : -1; });
       img.src = tab.dataset.shot;
@@ -96,7 +97,17 @@
       });
     });
     tabs.forEach((t) => { const pre = new Image(); pre.src = t.dataset.shot; });
-  }
+  });
+
+  // ── Copy a checksum ──
+  document.querySelectorAll("[data-copy]").forEach((button) => {
+    button.addEventListener("click", async () => {
+      const text = document.getElementById(button.dataset.copy).textContent.trim();
+      try { await navigator.clipboard.writeText(text); button.textContent = "Copied"; }
+      catch { button.textContent = "Select and copy it"; }
+      setTimeout(() => { button.textContent = "Copy"; }, 2000);
+    });
+  });
 
   // ── The newest release: the buttons open the releases page; when a release has an APK, they download it directly ──
   const buttons = document.querySelectorAll("[data-apk]");
@@ -109,13 +120,41 @@
         const version = release.tag_name.replace(/^v/, "").replace(/-alpha$/, "");
         // the page's own "Alpha x.y.z" line is kept up to date by the release scripts; this covers a release made after the page.
         // A page published before its release is ahead of "latest": then the page stays as written and the links go to the releases page.
-        const facts = Array.from(document.querySelectorAll("ul.facts li")).filter((li) => /^Alpha \d/.test(li.textContent));
+        const facts = Array.from(document.querySelectorAll("ul.facts li:not([data-version-desktop])")).filter((li) => /^Alpha \d/.test(li.textContent));
         const nums = (v) => v.split(".").map(Number);
         const behind = (a, b) => { const x = nums(a), y = nums(b); for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] < y[i]; return false; };
         if (facts.some((li) => behind(version, li.textContent.slice(6).trim()))) return;
         buttons.forEach((a) => { a.href = apk.browser_download_url; });
         facts.forEach((li) => { li.textContent = "Alpha " + version; });
         document.querySelectorAll("[data-size]").forEach((s) => { s.textContent = "about " + Math.round(apk.size / 1e6) + " MB"; });
+      })
+      .catch(() => {});   // offline or rate-limited: the links written in the page still work
+  }
+  // ── The desktop app (Windows zip, Linux AppImage): a Linux visitor gets the AppImage in the hero; a newer release moves the links ──
+  const winHero = document.getElementById("dl-hero-desktop"), win = document.getElementById("dl-win"), linux = document.getElementById("dl-linux");
+  if (winHero && win && linux) {
+    const onLinux = /Linux/.test(navigator.userAgent) && !/Android/.test(navigator.userAgent);
+    if (onLinux) { winHero.href = linux.href; winHero.textContent = "Download for Linux"; }
+    const SHIPPED = "v0.1.2-alpha";
+    fetch("https://api.github.com/repos/nkvanch/Grimoire-Desktop/releases/latest", { headers: { Accept: "application/vnd.github+json" } })
+      .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+      .then((release) => {
+        if (!release || release.tag_name === SHIPPED) return;
+        const zip = (release.assets || []).find((a) => /windows-x64\.zip$/.test(a.name));
+        const appImage = (release.assets || []).find((a) => /linux-x86_64\.AppImage$/.test(a.name));
+        if (!zip) return;
+        win.href = zip.browser_download_url;
+        if (appImage) linux.href = appImage.browser_download_url;
+        winHero.href = (onLinux && appImage ? appImage : zip).browser_download_url;
+        const version = release.tag_name.replace(/^v/, "").replace("-", " ");
+        document.querySelectorAll("[data-version-desktop]").forEach((s) => { s.textContent = s.tagName === "LI" ? "Alpha " + version.replace(/ alpha$/, "") : "Version " + version; });
+        document.querySelectorAll("[data-size-desktop]").forEach((s) => { s.textContent = "about " + Math.round(zip.size / 1e6) + " MB"; });
+        if (appImage) document.querySelectorAll("[data-size-linux]").forEach((s) => { s.textContent = "about " + Math.round(appImage.size / 1e6) + " MB"; });
+        const note = document.getElementById("sum-text-desktop"), link = document.createElement("a");
+        link.href = release.html_url;
+        link.textContent = "release page";
+        if (note) note.replaceChildren("The checksums of this version are in the .sha256 files on its ", link, ".");
+        document.querySelectorAll(".sum").forEach((p) => { p.hidden = true; });
       })
       .catch(() => {});   // offline or rate-limited: the links written in the page still work
   }
