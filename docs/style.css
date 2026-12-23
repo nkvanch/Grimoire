@@ -1,7 +1,7 @@
 /* The Grimoire site (the phone app's), in the look of the desktop app's site.
-   Colour roles (60-30-10): base 60%, surface 25%, primary 10% (red), accent 5% (grey), ink for all text. Palette 2, "Porcelain,
-   cinnabar" (#fffffa porcelain, #515052 grey, #000103 black, #333138 graphite, #ff312e cinnabar), the one testers chose for the desktop
-   app on 2026-12-12. Light and dark follow the system until the person picks one with the header button (data-theme on <html>).
+   Colour roles (60-30-10): base 60%, surface 25%, primary 10% (gold), accent 5% (dull bronze), ink for all text. The same
+   colours as the apps: near-black or bone, and one gold, chosen on 2026-12-23. Light and dark
+   follow the system until the person picks one with the header button (data-theme on <html>).
    The older page names (--bg, --panel, --gold...) are kept as aliases so page-specific styles still work. */
 
 @font-face { font-family: "Atkinson Hyperlegible"; font-style: normal; font-weight: 400; font-display: swap; src: url("fonts/atkinson-hyperlegible-400.woff2") format("woff2"); }
@@ -10,37 +10,37 @@
 @font-face { font-family: "Fraunces"; font-style: normal; font-weight: 500 650; font-display: swap; src: url("fonts/fraunces.woff2") format("woff2"); }
 
 :root {
-  --base: #f3f3ee;
-  --surface: #fffffa;
-  --line: #d6d5d2;
-  --primary: #ff312e;
-  --primary-hover: #ff5a57;
-  --primary-text: #c8201d;   /* for links: 5.1:1 on the base */
-  --on-primary: #000103;
-  --accent: #515052;
-  --focus: #333138;
-  --ink: #000103;
-  --text: #1c1b1f;
-  --muted: #515052;
-  --select: #ffd0cf;
-  --bezel: #1a191d;
+  --base: #e9e6dd;
+  --surface: #f7f5ee;
+  --line: #cbc5b4;
+  --primary: #694f1c;
+  --primary-hover: #7d6027;
+  --primary-text: #694f1c;   /* for links: 6.2:1 on the base */
+  --on-primary: #ffffff;
+  --accent: #665c44;
+  --focus: #1b1915;
+  --ink: #1b1915;
+  --text: #1b1915;
+  --muted: #474236;
+  --select: #e0d2ad;
+  --bezel: #1f1d19;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --base: #0b0b0d;
-    --surface: #1a191d;
-    --line: #333138;
-    --primary: #ff4a47;
-    --primary-hover: #ff6e6b;
-    --primary-text: #ff6e6b;
-    --on-primary: #000103;
-    --accent: #8a898c;
-    --focus: #fffffa;
-    --ink: #fffffa;
-    --text: #e8e8e3;
-    --muted: #a7a6a9;
-    --bezel: #333138;
+    --base: #131210;
+    --surface: #1f1d19;
+    --line: #38342c;
+    --primary: #d2b06a;
+    --primary-hover: #e0c488;
+    --primary-text: #d2b06a;
+    --on-primary: #17130a;
+    --accent: #8f8468;
+    --focus: #f0eadc;
+    --ink: #f0eadc;
+    --text: #e6dfd0;
+    --muted: #b9b09d;
+    --bezel: #38342c;
     color-scheme: dark;
   }
 }
@@ -64,7 +64,7 @@
 html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; background: var(--base); }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 body { margin: 0; color: var(--text); font: 1.0625rem/1.6 var(--sans); }
-::selection { background: var(--select); color: #221e3a; }
+::selection { background: var(--select); color: #1b1915; }
 img { max-width: 100%; height: auto; display: block; }
 a { color: var(--primary-text); text-underline-offset: 0.18em; overflow-wrap: anywhere; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 2px; }
@@ -118,7 +118,7 @@ ul.facts li + li::before { content: "·"; margin: 0 0.55em; }
 
 /* A phone picture: the screenshot in a plain rounded bezel */
 .phone { margin: 0; width: min(100%, 330px); }
-.phone img { width: 100%; border: 9px solid var(--bezel); border-radius: 34px; box-shadow: 0 24px 60px rgba(0, 1, 3, 0.28); background: #0f0f1a; }
+.phone img { width: 100%; border: 9px solid var(--bezel); border-radius: 34px; box-shadow: 0 24px 60px rgba(19, 18, 16, 0.28); background: #131210; }
 
 main > section { max-width: 1200px; margin: 0 auto; padding: clamp(56px, 8vw, 104px) var(--gutter); }
 /* Surface bands run the full width without a wrapper */
@@ -250,13 +250,13 @@ footer.site nav a { color: var(--text); }
 /* The header button sets data-theme on <html>; these sets repeat the two above for that case. (theme-toggle.js in the export looks for
    the marker above and leaves this file alone when it is there.) */
 :root[data-theme="light"] {
-  --base: #f3f3ee; --surface: #fffffa; --line: #d6d5d2; --primary: #ff312e; --primary-hover: #ff5a57; --primary-text: #c8201d;
-  --on-primary: #000103; --accent: #515052; --focus: #333138; --ink: #000103; --text: #1c1b1f; --muted: #515052; --bezel: #1a191d;
+  --base: #e9e6dd; --surface: #f7f5ee; --line: #cbc5b4; --primary: #694f1c; --primary-hover: #7d6027; --primary-text: #694f1c;
+  --on-primary: #ffffff; --accent: #665c44; --focus: #1b1915; --ink: #1b1915; --text: #1b1915; --muted: #474236; --bezel: #1f1d19;
   color-scheme: light;
 }
 :root[data-theme="dark"] {
-  --base: #0b0b0d; --surface: #1a191d; --line: #333138; --primary: #ff4a47; --primary-hover: #ff6e6b; --primary-text: #ff6e6b;
-  --on-primary: #000103; --accent: #8a898c; --focus: #fffffa; --ink: #fffffa; --text: #e8e8e3; --muted: #a7a6a9; --bezel: #333138;
+  --base: #131210; --surface: #1f1d19; --line: #38342c; --primary: #d2b06a; --primary-hover: #e0c488; --primary-text: #d2b06a;
+  --on-primary: #17130a; --accent: #8f8468; --focus: #f0eadc; --ink: #f0eadc; --text: #e6dfd0; --muted: #b9b09d; --bezel: #38342c;
   color-scheme: dark;
 }
 .theme-toggle {
@@ -268,7 +268,7 @@ footer.site nav a { color: var(--text); }
 /* Guide: text beside a phone screenshot; the picture goes under the text on a narrow screen */
 .shot-row { display: grid; grid-template-columns: minmax(0, 1fr) 210px; gap: 20px 36px; align-items: start; margin: 0 0 2.2rem; max-width: 980px; }
 .shot-row figure { margin: 0; }
-.shot-row img { display: block; width: 100%; height: auto; border: 6px solid var(--bezel); border-radius: 24px; background: #0b0b0d; }
+.shot-row img { display: block; width: 100%; height: auto; border: 6px solid var(--bezel); border-radius: 24px; background: #131210; }
 .shot-row ol.steps { margin: 0; }
 @media (max-width: 720px) { .shot-row { grid-template-columns: 1fr; } .shot-row figure { max-width: 220px; } }
 
@@ -285,7 +285,7 @@ html:not([data-app]) .app-switch { display: none; }
 .app-switch button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 /* desktop pictures: a window, not a phone */
 .desk { margin: 0; }
-.desk img { width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--line); box-shadow: 0 18px 50px rgba(0, 1, 3, 0.22); }
+.desk img { width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--line); box-shadow: 0 18px 50px rgba(19, 18, 16, 0.22); }
 .hero-desk { max-width: 1200px; margin: 0 auto clamp(24px, 4vw, 48px); }
 html[data-app="desktop"] .hero-body { grid-template-columns: minmax(0, 1fr); }
 html[data-app="desktop"] .tour-grid { grid-template-columns: minmax(260px, 0.9fr) 2fr; }

@@ -1,12 +1,23 @@
 /* "How it works": the dissection stage (anime.js-style), the chapters with working pieces, the progress ticks.
    Colours come from the same roles as the home page; the stage uses the palette's dark set (--stage*), whatever the mode. */
 :root {
-  --stage: #0b0b0d;
-  --stage-surface: #1a191d;
-  --stage-line: #333138;
-  --stage-text: #e8e8e3;
-  --stage-muted: #a7a6a9;
+  --stage: #131210;
+  --stage-surface: #1f1d19;
+  --stage-line: #38342c;
+  --stage-text: #f0eadc;
+  --stage-muted: #c5bcaa;
+  --stage-primary: #d2b06a;
+  --stage-accent: #8f8468;
+  --page-primary: var(--primary);
+  --page-accent: var(--accent);
 }
+
+/* the light theme's bronze cannot be seen on the dark stage: there the accents are the dark set's, and turn into the page's as the stage does */
+.dissect {
+  --primary: color-mix(in srgb, var(--stage-primary) calc((1 - var(--blue)) * 100%), var(--page-primary));
+  --accent: color-mix(in srgb, var(--stage-accent) calc((1 - var(--blue)) * 100%), var(--page-accent));
+}
+.code-panel, .cell, .card-out { --primary: var(--stage-primary); --accent: var(--stage-accent); }
 
 .sound { font: inherit; color: var(--muted); background: none; border: 1px solid var(--line); border-radius: 5px; padding: 2px 10px; cursor: pointer; }
 .sound[aria-pressed="true"] { color: var(--ink); border-color: var(--primary); }
@@ -42,8 +53,8 @@
 .layer > header .path { opacity: 0.7; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* the drawn sheet: the phone app's sheet screen, in the app's own colours (src/theme.ts) whatever the page's mode */
-.how { --app-bg: #0b0b0d; --app-surface: #1a191d; --app-high: #1f1e23; --app-border: #333138; --app-gold: #ff4a47; --app-green: #62bd90;
-  --app-text: #e8e8e3; --app-muted: #a7a6a9; --app-font: Roboto, "Segoe UI", system-ui, sans-serif; --app-bezel: #1a191d; }
+.how { --app-bg: #131210; --app-surface: #1f1d19; --app-high: #2e2b25; --app-border: #38342c; --app-gold: #d2b06a; --app-green: #9fc79a;
+  --app-text: #f0eadc; --app-muted: #c5bcaa; --app-font: Roboto, "Segoe UI", system-ui, sans-serif; --app-bezel: #1f1d19; }
 .layer.l-sheet { inset: auto; left: 115px; top: -130px; width: 290px; height: 560px; padding: 0; border-radius: 34px;
   border: 8px solid var(--app-bezel); background: var(--app-bg); color: var(--app-text); font-family: var(--app-font); }
 .app-top { display: flex; align-items: center; gap: 10px; padding: 12px 14px 4px; background: var(--app-high); }
@@ -126,7 +137,7 @@
 .device { display: grid; gap: 16px; justify-items: center; }
 .device > .code-panel { justify-self: stretch; }
 .screen { width: min(100%, 360px); box-sizing: border-box; display: grid; gap: 12px; padding: 0 0 16px; overflow: hidden; background: var(--app-bg);
-  color: var(--app-text); font-family: var(--app-font); border: 9px solid var(--app-bezel); border-radius: 34px; box-shadow: 0 24px 60px rgba(11, 11, 13, 0.3); }
+  color: var(--app-text); font-family: var(--app-font); border: 9px solid var(--app-bezel); border-radius: 34px; box-shadow: 0 24px 60px rgba(19, 18, 16, 0.3); }
 .screen > :not(.app-bar) { margin: 0 14px; }
 .screen p { margin: 0; }
 .app-bar { display: flex; align-items: baseline; gap: 12px; padding: 14px 16px 12px; background: var(--app-high); border-bottom: 1px solid var(--app-border); }
