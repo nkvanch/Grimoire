@@ -12,7 +12,7 @@
 <script>(function(){var r=document.documentElement,a=null;try{a=new URLSearchParams(location.search).get('app');if(a==='phone'||a==='desktop')localStorage.setItem('grimoire-app',a);else a=localStorage.getItem('grimoire-app')}catch(e){}if(a!=='phone'&&a!=='desktop')a=(matchMedia('(pointer: fine)').matches&&innerWidth>=900)?'desktop':'phone';r.setAttribute('data-app',a);if(a==='phone')location.replace('how-it-works.html'+location.hash)})()</script>
 <link rel="stylesheet" href="style-desktop.css">
 <link rel="stylesheet" href="how-desktop.css">
-<link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+<link rel="icon" href="assets/logo.svg?v=2" type="image/svg+xml">
 </head>
 <body class="how" data-page-phone="how-it-works.html">
 <a class="skip" href="#main">Skip to the content</a>
