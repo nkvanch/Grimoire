@@ -31,6 +31,12 @@ const emptyCatalog = new Map([
   ['rules/rulesReference2024Data.ts', 'rulesReference2024Data.ts'], ['builtinHomebrew.ts', 'builtinHomebrew.ts'],
 ].map(([from, to]) => [path.resolve(__dirname, 'src/content', from), path.resolve(__dirname, 'src/content/empty', to)]));
 
+// The private packs are bundled only when the private build has put their files in assets/packs/private (src/packs/privateBundledPacks.ts).
+// Metro resolves every require when it bundles, so all three files must be there or none is used.
+if (!['grimoire.nonsrd.5.1', 'grimoire.srd.5.1.unverified', 'grimoire-private-homebrew'].every(f => require('fs').existsSync(path.resolve(__dirname, `assets/packs/private/${f}.json`)))) {
+  emptyCatalog.set(path.resolve(__dirname, 'src/packs/privateBundledPacks.ts'), path.resolve(__dirname, 'src/packs/empty/privateBundledPacks.ts'));
+}
+
 // Metro remembers where an import leads for a whole folder, not for one file, so the files that need the real react-native have a folder of their own.
 const appFile = /^(app|src)[\\/](?!components[\\/]native[\\/])/;
 config.resolver.resolveRequest = (context, moduleName, platform) => {
@@ -38,8 +44,10 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
     return { type: 'sourceFile', filePath: path.resolve(__dirname, 'src/platform/tcpSocket.web.ts') };
   }
   // the app's own files get Text and TextInput in the app's typefaces (src/components/native/reactNative.ts)
-  if (moduleName === 'react-native' && appFile.test(path.relative(__dirname, context.originModulePath))) {
-    return { type: 'sourceFile', filePath: path.resolve(__dirname, 'src/components/native/reactNative.ts') };
+  // on web Babel has already turned the import into one of react-native-web's own file for Text or TextInput
+  const native = moduleName === 'react-native' ? 'reactNative.ts' : /^react-native-web\/dist\/exports\/(Text|TextInput)$/.exec(moduleName)?.[1].concat('.web.ts');
+  if (native && appFile.test(path.relative(__dirname, context.originModulePath))) {
+    return { type: 'sourceFile', filePath: path.resolve(__dirname, 'src/components/native', native) };
   }
   const resolved = context.resolveRequest(context, moduleName, platform);
   if (resolved?.type !== 'sourceFile') return resolved;
