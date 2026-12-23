@@ -84,7 +84,7 @@ export function SubclassList({
     <>
       <View style={styles.divider} />
       <Pressable style={styles.subclassDropdownHeader} onPress={() => setSubclassesOpen(o => !o)}>
-        <Text style={styles.subclassHeading}>SUBCLASSES ({allSubs.length})</Text>
+        <Text style={styles.subclassHeading}>Subclasses ({allSubs.length})</Text>
         <Text style={styles.subclassDropdownCaret}>{subclassesOpen ? '▲' : '▼'}</Text>
       </Pressable>
       {subclassesOpen && (

@@ -87,10 +87,10 @@ export function GrantRewardModal({ visible, entity, rules, onConfirm, onCancel }
 const styles = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: '#000000cc', justifyContent: 'center', padding: Spacing.md },
   sheet: { backgroundColor: Colors.surfaceHigh, borderRadius: Radius.lg, padding: Spacing.md, gap: Spacing.sm },
-  title: { fontSize: FontSize.lg, fontWeight: FontWeight.bold, color: Colors.gold, textAlign: 'center' },
+  title: { fontSize: FontSize.lg, fontWeight: FontWeight.bold, color: Colors.textPrimary, textAlign: 'center' },
   note: { fontSize: FontSize.sm, color: Colors.textSecondary, textAlign: 'center' },
   empty: { fontSize: FontSize.md, color: Colors.textDim, textAlign: 'center', paddingVertical: Spacing.md },
-  card: { backgroundColor: Colors.surface, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.border, padding: Spacing.sm, gap: Spacing.xs },
+  card: { backgroundColor: Colors.surface, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.surface, padding: Spacing.sm, gap: Spacing.xs },
   cardTitle: { fontSize: FontSize.md, color: Colors.textPrimary, fontWeight: FontWeight.bold },
   cardSub: { fontSize: FontSize.xs, color: Colors.textDim },
   tierBtn: { backgroundColor: Colors.surfaceHigh, borderRadius: Radius.sm, borderWidth: 1, borderColor: Colors.gold, padding: Spacing.sm },

@@ -55,7 +55,7 @@ export function BannedSubclassesSection({
 
   return (
     <View style={styles.section}>
-      <Text style={styles.sectionLabel}>BANNED SUBCLASSES</Text>
+      <Text style={styles.sectionLabel}>Banned subclasses</Text>
       <Text style={styles.emptyNote}>
         A banned subclass can still be taken. A character in this campaign who has one is marked, and the session log notes when one is
         taken.

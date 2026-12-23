@@ -38,7 +38,7 @@ export function MissingPacksBanner({ entity }: { entity: Entity }) {
 
 const styles = StyleSheet.create({
   banner: { backgroundColor: Colors.gold + '18', borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.gold + '88', padding: Spacing.md, gap: Spacing.xs, marginBottom: Spacing.sm },
-  title: { fontSize: FontSize.md, color: Colors.gold, fontWeight: FontWeight.bold },
+  title: { fontSize: FontSize.md, color: Colors.textPrimary, fontWeight: FontWeight.bold },
   body: { fontSize: FontSize.sm, color: Colors.textPrimary },
   btn: { alignSelf: 'flex-start', backgroundColor: Colors.gold, borderRadius: Radius.md, paddingVertical: 8, paddingHorizontal: Spacing.md },
   btnTxt: { color: Colors.bg, fontWeight: FontWeight.bold },

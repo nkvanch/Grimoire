@@ -34,7 +34,7 @@ export function HitDiceSection({ resources, hitDieChoiceNeeded, hitDieEntry, spe
       {/* Hit Dice */}
       <View style={styles.section}>
         <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>HIT DICE</Text>
+          <Text style={styles.sectionTitle}>Hit dice</Text>
           <Text style={styles.hitDiceCount}>
             {resources.hitDice.remaining}/{resources.hitDice.total}  ·  {
               // A mixed multiclass pool (see HitDiceBlock's doc comment)

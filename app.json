@@ -2,11 +2,11 @@
   "expo": {
     "name": "Grimoire",
     "slug": "grimoire",
-    "version": "0.2.14",
+    "version": "0.2.15",
     "scheme": "dndapp",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "dark",
+    "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.nkvanch.grimoire",
@@ -17,14 +17,14 @@
     "android": {
       "softwareKeyboardLayoutMode": "resize",
       "adaptiveIcon": {
-        "backgroundColor": "#1a1a2e",
+        "backgroundColor": "#131210",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.nkvanch.grimoire",
-      "versionCode": 19,
+      "versionCode": 20,
       "allowBackup": false,
       "permissions": [
         "ACCESS_WIFI_STATE",
@@ -53,13 +53,36 @@
       "expo-secure-store",
       "expo-sharing",
       [
+        "expo-font",
+        {
+          "android": {
+            "fonts": [
+              {
+                "fontFamily": "Grimoire Text",
+                "fontDefinitions": [
+                  { "path": "./assets/fonts/ui/GrimoireText-Regular.ttf", "weight": 400 },
+                  { "path": "./assets/fonts/ui/GrimoireText-Medium.ttf", "weight": 500 },
+                  { "path": "./assets/fonts/ui/GrimoireText-SemiBold.ttf", "weight": 600 },
+                  { "path": "./assets/fonts/ui/GrimoireText-Bold.ttf", "weight": 700 }
+                ]
+              },
+              {
+                "fontFamily": "Grimoire Display",
+                "fontDefinitions": [{ "path": "./assets/fonts/ui/GrimoireDisplay-SemiBold.ttf", "weight": 600 }]
+              }
+            ]
+          }
+        }
+      ],
+      [
         "expo-camera",
         {
           "barcodeScannerEnabled": false,
           "recordAudioAndroid": false
         }
       ],
-      "./plugins/withoutMlKit"
+      "./plugins/withoutMlKit",
+      "./plugins/androidAccent"
     ],
     "extra": {
       "router": {

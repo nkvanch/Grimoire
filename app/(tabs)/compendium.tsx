@@ -340,10 +340,6 @@ function OfficialCompendiumView() {
   // the results instead of permanently eating screen space.
   const listHeader = (
     <>
-      <View style={styles.header}>
-        <Text style={styles.subtitle}>{contentType === 'all' ? 'All Content' : CONTENT_TYPE_LABELS[contentType]}</Text>
-      </View>
-
       <View style={styles.searchWrap}>
         <View style={styles.searchRow}>
           <TextInput
@@ -562,33 +558,27 @@ function OfficialCompendiumView() {
           renderItem={withGridCell<(typeof results)[number]>(columns, ({ item: entry }) => {
             const isFavorite = favorites.has(favoriteKey(entry.type, entry.id));
             const expanded = expandedId === `${entry.type}:${entry.id}`;
-            const visual = CONTENT_TYPE_VISUALS[entry.type];
-            const accent = Colors[visual.accent];
+            const accent = Colors[CONTENT_TYPE_VISUALS[entry.type].accent];
             return (
               <Pressable
-                style={[styles.row, { borderLeftColor: accent }]}
+                style={styles.row}
                 onPress={() => setExpandedId(expanded ? null : `${entry.type}:${entry.id}`)}
               >
                 <View style={styles.rowHeader}>
                   <View style={styles.rowNameLine}>
-                    <View style={[styles.typeBadge, { borderColor: accent + '88', backgroundColor: accent + '22' }]}>
-                      <Text style={[styles.typeBadgeTxt, { color: accent }]}>{visual.icon} {CONTENT_TYPE_LABELS[entry.type]}</Text>
-                    </View>
                     <RecordIcon record={entry.raw} size={22} />
                     <Text style={styles.rowName}>{entry.name}</Text>
                     <EditionBadge item={entry} official={!entry.isHomebrew} />
                     {!entry.isHomebrew && isNonSrd(entry.srd, entry.rulesetId) && <NonSrdBadge />}
                   </View>
                   <View style={styles.rowBadges}>
-                    <View style={[styles.provBadge, entry.isHomebrew ? styles.provBadgeHomebrew : styles.provBadgeOfficial]}>
-                      <Text style={styles.provBadgeTxt}>{entry.isHomebrew ? 'Homebrew' : 'Official'}</Text>
-                    </View>
+                    {entry.isHomebrew && <View style={styles.provBadge}><Text style={styles.provBadgeTxt}>Homebrew</Text></View>}
                     <Pressable hitSlop={8} onPress={e => { e.stopPropagation(); toggleFavorite(entry.type, entry.id); }}>
                       <Text style={styles.starTxt}>{isFavorite ? '⭐' : '☆'}</Text>
                     </Pressable>
                   </View>
                 </View>
-                <Text style={styles.rowSummary}>{summaryLine(entry)}</Text>
+                <Text style={styles.rowSummary}><Text style={[styles.rowType, { color: accent }]}>{CONTENT_TYPE_LABELS[entry.type]}</Text>  {summaryLine(entry)}</Text>
                 {expanded && (() => {
                   const detail = entryDetail(entry);
                   return (

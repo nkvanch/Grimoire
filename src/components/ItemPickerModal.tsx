@@ -286,13 +286,13 @@ const s = StyleSheet.create({
   filterBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.xs },
   filterToggle: {
     backgroundColor: Colors.surface, borderRadius: Radius.md,
-    borderWidth: 1, borderColor: Colors.border,
+    borderWidth: 1, borderColor: Colors.surface,
     paddingHorizontal: Spacing.sm, paddingVertical: 5,
   },
   filterToggleTxt: { fontSize: FontSize.sm, color: Colors.textSecondary, fontWeight: FontWeight.bold },
   filterPanel: {
     backgroundColor: Colors.surface, borderRadius: Radius.md,
-    borderWidth: 1, borderColor: Colors.border,
+    borderWidth: 1, borderColor: Colors.surface,
     padding: Spacing.xs, gap: 2,
   },
   results: { maxHeight: 340 },
@@ -312,7 +312,7 @@ const s = StyleSheet.create({
   rowName: { fontSize: FontSize.md, fontWeight: FontWeight.bold, color: Colors.textPrimary },
   rowMeta: { fontSize: FontSize.xs, color: Colors.textDim, marginTop: 1 },
   addBtn: {
-    backgroundColor: Colors.gold + '22', borderRadius: Radius.full,
+    backgroundColor: Colors.gold + '22', borderRadius: Radius.md,
     borderWidth: 1, borderColor: Colors.gold + '66',
     paddingHorizontal: Spacing.sm, paddingVertical: 4,
   },

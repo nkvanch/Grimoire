@@ -10,13 +10,13 @@ export const styles = StyleSheet.create({
   abiBox:  { flex: 1, alignItems: 'center', gap: 4 },
   abiLabel:{ fontSize: FontSize.xs, color: Colors.textSecondary },
   abiInput:{ backgroundColor: Colors.surface, borderRadius: Radius.sm, borderWidth: 1, borderColor: Colors.border, padding: Spacing.xs, color: Colors.textPrimary, width: '100%', textAlign: 'center' },
-  chip:      { backgroundColor: Colors.surfaceHigh, borderRadius: Radius.sm, paddingHorizontal: Spacing.sm, paddingVertical: 4, borderWidth: 1, borderColor: Colors.border },
-  chipActive:{ borderColor: Colors.gold, backgroundColor: Colors.gold + '22' },
+  chip:      { backgroundColor: Colors.surfaceHigh, borderRadius: Radius.sm, paddingHorizontal: Spacing.sm, paddingVertical: 4, borderWidth: 1, borderColor: Colors.surfaceHigh },
+  chipActive:{ borderColor: Colors.gold, backgroundColor: Colors.picked },
   chipTxt:   { fontSize: FontSize.xs, color: Colors.textSecondary },
-  chipTxtActive: { color: Colors.gold, fontWeight: FontWeight.bold },
+  chipTxtActive: { color: Colors.pickedInk, fontWeight: FontWeight.bold },
   chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.xs },
   effectGroupBlock: { marginTop: Spacing.xs, gap: 4 },
-  effectGroupLabel: { fontSize: 10, color: Colors.textDim, letterSpacing: 1, fontWeight: FontWeight.bold, textTransform: 'uppercase' },
+  effectGroupLabel: { fontSize: 10, color: Colors.textDim, letterSpacing: 1, fontWeight: FontWeight.bold },
   searchResults: {
     backgroundColor: Colors.surfaceHigh, borderRadius: Radius.md,
     borderWidth: 1, borderColor: Colors.border, marginTop: 4, overflow: 'hidden',
@@ -35,7 +35,7 @@ export const styles = StyleSheet.create({
   selectedSpellTxt: { color: Colors.textPrimary, fontSize: FontSize.md, fontWeight: FontWeight.bold },
   selectedSpellChange: { color: Colors.gold, fontSize: FontSize.xs, fontWeight: FontWeight.bold },
   spellGrantCard: {
-    backgroundColor: Colors.surfaceHigh, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.border,
+    backgroundColor: Colors.surfaceHigh, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.surfaceHigh,
     padding: Spacing.sm, gap: 6,
   },
   spellGrantName: { flex: 1, color: Colors.textPrimary, fontSize: FontSize.sm, fontWeight: FontWeight.bold },
@@ -45,7 +45,7 @@ export const styles = StyleSheet.create({
 
   traitCard: {
     flexDirection: 'row', alignItems: 'center',
-    backgroundColor: Colors.surface, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.border,
+    backgroundColor: Colors.surface, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.surface,
     padding: Spacing.sm,
   },
   traitCardName: { fontSize: FontSize.md, fontWeight: FontWeight.bold, color: Colors.textPrimary },
@@ -58,9 +58,9 @@ export const styles = StyleSheet.create({
     borderTopLeftRadius: Radius.lg, borderTopRightRadius: Radius.lg,
     padding: Spacing.lg, maxHeight: '85%',
   },
-  traitModalTitle: { fontSize: FontSize.lg, fontWeight: FontWeight.bold, color: Colors.gold, marginBottom: Spacing.md, textAlign: 'center' },
+  traitModalTitle: { fontSize: FontSize.lg, fontWeight: FontWeight.bold, color: Colors.textPrimary, marginBottom: Spacing.md, textAlign: 'center' },
   effectPanel: {
-    backgroundColor: Colors.surface, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.border,
+    backgroundColor: Colors.surface, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.surface,
     padding: Spacing.sm, gap: Spacing.sm, marginTop: Spacing.xs,
   },
   effectNote: { fontSize: FontSize.xs, color: Colors.textDim, lineHeight: 16, fontStyle: 'italic' },

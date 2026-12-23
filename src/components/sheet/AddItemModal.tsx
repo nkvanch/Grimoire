@@ -49,37 +49,37 @@ const ITEM_CATEGORIES: ItemCategory[] = [
   // ── Magic equipment, sub-typed like mundane gear ──
   {
     label: 'Magic Weapons — Martial Melee',
-    emoji: '✨⚔️',
+    emoji: '⚔️',
     test: i => isMagic(i) && isWeapon(i) && !isRangedWeapon(i) && isMartialWeapon(i),
   },
   {
     label: 'Magic Weapons — Simple Melee',
-    emoji: '✨🗡️',
+    emoji: '🗡️',
     test: i => isMagic(i) && isWeapon(i) && !isRangedWeapon(i) && !isMartialWeapon(i),
   },
   {
     label: 'Magic Weapons — Martial Ranged',
-    emoji: '✨🏹',
+    emoji: '🏹',
     test: i => isMagic(i) && isWeapon(i) && isRangedWeapon(i) && isMartialWeapon(i),
   },
   {
     label: 'Magic Weapons — Simple Ranged',
-    emoji: '✨🎟️',
+    emoji: '🎟️',
     test: i => isMagic(i) && isWeapon(i) && isRangedWeapon(i) && !isMartialWeapon(i),
   },
   {
     label: 'Magic Weapons — Other',
-    emoji: '✨☄️',
+    emoji: '☄️',
     test: i => isMagic(i) && isWeapon(i),  // weapon but base type unidentifiable
   },
-  { label: 'Magic Heavy Armor',  emoji: '✨🛡️', test: i => isMagic(i) && isArmor(i, 'heavy') },
-  { label: 'Magic Medium Armor', emoji: '✨🥋', test: i => isMagic(i) && isArmor(i, 'medium') },
-  { label: 'Magic Light Armor',  emoji: '✨👕', test: i => isMagic(i) && isArmor(i, 'light') },
-  { label: 'Magic Armor — Other', emoji: '✨🧥', test: i => isMagic(i) && isArmorItem(i) },
-  { label: 'Magic Shields',      emoji: '✨🔰', test: i => isMagic(i) && isShield(i) },
-  { label: 'Magic Ammunition',   emoji: '✨🎯', test: i => isMagic(i) && isAmmo(i) },
-  { label: 'Magic Tools & Kits', emoji: '✨🔧', test: i => isMagic(i) && isToolOrKit(i) },
-  { label: 'Magic Focuses',      emoji: '✨🔮', test: i => isMagic(i) && isFocus(i) },
+  { label: 'Magic Heavy Armor',  emoji: '🛡️', test: i => isMagic(i) && isArmor(i, 'heavy') },
+  { label: 'Magic Medium Armor', emoji: '🥋', test: i => isMagic(i) && isArmor(i, 'medium') },
+  { label: 'Magic Light Armor',  emoji: '👕', test: i => isMagic(i) && isArmor(i, 'light') },
+  { label: 'Magic Armor — Other', emoji: '🧥', test: i => isMagic(i) && isArmorItem(i) },
+  { label: 'Magic Shields',      emoji: '🔰', test: i => isMagic(i) && isShield(i) },
+  { label: 'Magic Ammunition',   emoji: '🎯', test: i => isMagic(i) && isAmmo(i) },
+  { label: 'Magic Tools & Kits', emoji: '🔧', test: i => isMagic(i) && isToolOrKit(i) },
+  { label: 'Magic Focuses',      emoji: '🔮', test: i => isMagic(i) && isFocus(i) },
   { label: 'Wondrous & Other Magic', emoji: '✨', test: i => isMagic(i) }, // remaining magic
 
   // ── Mundane weapons by category ──

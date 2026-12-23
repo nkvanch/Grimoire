@@ -226,7 +226,7 @@ export function InstalledPackagesView() {
 
           {d?.groups.map(g => (
             <View key={g.type} style={styles.card}>
-              <Text style={styles.groupTitle}>{CONTENT_TYPE_PLURALS[g.type][1].toUpperCase()} ({g.entries.length})</Text>
+              <Text style={styles.groupTitle}>{CONTENT_TYPE_PLURALS[g.type][1]} ({g.entries.length})</Text>
               {g.entries.map(e => {
                 const href = e.missing ? null : editHrefFor(e.type, e.id);
                 return (
@@ -247,7 +247,7 @@ export function InstalledPackagesView() {
 
           {d?.own.map(g => (
             <View key={`own:${g.label}`} style={styles.card}>
-              <Text style={styles.groupTitle}>{g.label.toUpperCase()} ({g.entries.length})</Text>
+              <Text style={styles.groupTitle}>{g.label} ({g.entries.length})</Text>
               {g.entries.map(e => (
                 <Pressable
                   key={e.key}
@@ -264,7 +264,7 @@ export function InstalledPackagesView() {
 
           {d && d.externalDeps.length > 0 && (
             <View style={styles.card}>
-              <Text style={styles.groupTitle}>DEPENDS ON (outside this pack)</Text>
+              <Text style={styles.groupTitle}>Depends on (outside this pack)</Text>
               {d.externalDeps.map(dep => (
                 <View key={`${dep.type}:${dep.id}`} style={styles.entryRow}>
                   <Text style={[styles.entryName, dep.missing && styles.entryMissing]}>{dep.missing ? `(missing: ${dep.id})` : dep.name}</Text>
@@ -391,16 +391,15 @@ const styles = StyleSheet.create({
   },
   chipRow:        { flexGrow: 0 },
   chipRowContent: { gap: Spacing.xs, paddingVertical: 2 },
-  chip: { backgroundColor: Colors.surface, borderRadius: Radius.full, borderWidth: 1, borderColor: Colors.border, paddingHorizontal: Spacing.sm, paddingVertical: 4 },
-  chipActive:    { backgroundColor: Colors.gold + '22', borderColor: Colors.gold + '66' },
+  chip: { backgroundColor: Colors.surface, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.surface, paddingHorizontal: Spacing.sm, paddingVertical: 4 },
+  chipActive:    { backgroundColor: Colors.picked, borderColor: Colors.gold },
   chipTxt:       { fontSize: FontSize.xs, color: Colors.textSecondary, fontWeight: FontWeight.bold },
-  chipTxtActive: { color: Colors.gold },
+  chipTxtActive: { color: Colors.pickedInk },
 
-  // Packages use package-type/status accents, not the content-type colours.
   packRow: {
     flexDirection: 'row', alignItems: 'center', gap: Spacing.sm,
     backgroundColor: Colors.surface, borderRadius: Radius.md,
-    borderWidth: 1, borderLeftWidth: 4, borderColor: Colors.border, borderLeftColor: Colors.goldDim,
+    borderWidth: 1, borderColor: Colors.surface,
     padding: Spacing.sm,
   },
   packInfo: { flex: 1, gap: 3 },
@@ -416,9 +415,9 @@ const styles = StyleSheet.create({
 
   backRow: { alignSelf: 'flex-start', paddingVertical: 4 },
   backTxt: { fontSize: FontSize.md, color: Colors.gold, fontWeight: FontWeight.bold },
-  card: { backgroundColor: Colors.surface, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.border, padding: Spacing.sm, gap: Spacing.xs },
+  card: { backgroundColor: Colors.surface, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.surface, padding: Spacing.sm, gap: Spacing.xs },
   actionRow: { flexDirection: 'row', gap: Spacing.xs, marginTop: Spacing.xs },
-  actionBtn: { backgroundColor: Colors.surfaceHigh, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.border, paddingHorizontal: Spacing.sm, paddingVertical: 6 },
+  actionBtn: { backgroundColor: Colors.surfaceHigh, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.surfaceHigh, paddingHorizontal: Spacing.sm, paddingVertical: 6 },
   actionBtnTxt: { fontSize: FontSize.xs, color: Colors.textPrimary, fontWeight: FontWeight.bold },
   groupTitle: { fontSize: FontSize.xs, color: Colors.textSecondary, fontWeight: FontWeight.bold, letterSpacing: 1 },
   entryRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: Colors.border },

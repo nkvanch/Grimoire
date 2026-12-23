@@ -165,11 +165,11 @@ const styles = StyleSheet.create({
   typeChipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
   typeChip: {
     backgroundColor: Colors.surface, borderRadius: Radius.sm,
-    paddingHorizontal: Spacing.sm, paddingVertical: 3, borderWidth: 1, borderColor: Colors.border,
+    paddingHorizontal: Spacing.sm, paddingVertical: 3, borderWidth: 1, borderColor: Colors.surface,
   },
-  typeChipActive: { borderColor: Colors.gold, backgroundColor: Colors.gold + '22' },
+  typeChipActive: { borderColor: Colors.gold, backgroundColor: Colors.picked },
   typeChipTxt:    { fontSize: 11, color: Colors.textSecondary },
-  typeChipTxtActive: { color: Colors.gold, fontWeight: FontWeight.bold },
+  typeChipTxtActive: { color: Colors.pickedInk, fontWeight: FontWeight.bold },
   btnRow:      { flexDirection: 'row', gap: Spacing.sm },
   btn: {
     flex: 1, borderRadius: Radius.md, padding: Spacing.md, alignItems: 'center',

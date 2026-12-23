@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { View, Text, KeyboardAvoidingView, Platform } from 'react-native';
 import { loadInstalledPacks } from '../../store/savedData';
 import { InstalledPack } from '../../engine/contentRecords';
-import { Quest, SessionLogEntry } from '../../engine/types';
+import { Campaign, Quest, SessionLogEntry } from '../../engine/types';
 import { useCharacterStore } from '../../store/characterStore';
 import { identityLabelsFor } from '../../store/identityLabelsFor';
 import { Colors } from '../../theme';
@@ -34,7 +34,7 @@ export function NotesSection({ notes, editable, onChange }: {
 
   return (
     <View style={styles.section}>
-      <Text style={styles.sectionLabel}>DM NOTES (PRIVATE, NOT SENT TO PLAYERS)</Text>
+      <Text style={styles.sectionLabel}>DM notes (private, not sent to players)</Text>
       {editable ? (
         <TextInput
           style={[styles.input, styles.notesInput]}
@@ -112,7 +112,7 @@ export function QuestsSection({ quests, editable, onUpdate }: {
 
   return (
     <View style={styles.section}>
-      <Text style={styles.sectionLabel}>QUESTS</Text>
+      <Text style={styles.sectionLabel}>Quests</Text>
 
       {quests.length === 0 ? (
         <Text style={styles.emptyNote}>{editable ? 'No quests yet. Add one below.' : 'No quests yet.'}</Text>
@@ -199,7 +199,7 @@ export function SessionLogSection({ log, editable, onUpdate }: {
 
   return (
     <View style={styles.section}>
-      <Text style={styles.sectionLabel}>SESSION LOG</Text>
+      <Text style={styles.sectionLabel}>Session log</Text>
 
       {log.length === 0 ? (
         <Text style={styles.emptyNote}>
@@ -289,7 +289,7 @@ export function CampaignContentSection({ bannedPackIds, onUpdate }: {
 
   return (
     <View style={styles.section}>
-      <Text style={styles.sectionLabel}>CAMPAIGN CONTENT</Text>
+      <Text style={styles.sectionLabel}>Campaign content</Text>
       <Text style={styles.emptyNote}>
         Ban an installed homebrew pack from this campaign. Its content can still be taken: a character here who has some is marked, and
         the session log notes when it is taken.
@@ -316,14 +316,15 @@ export function CampaignContentSection({ bannedPackIds, onUpdate }: {
 
 // ── Party Section ─────────────────────────────────────────────────────────────
 
-export function PartySection({ characterIds }: { characterIds: string[] }) {
+export function PartySection({ characterIds, party = [] }: { characterIds: string[]; party?: Campaign['party'] }) {
   const characters = useCharacterStore(s => s.characters);
   const partyChars = characters.filter(c => characterIds.includes(c.id));
-  if (partyChars.length === 0) return null;
+  const remembered = party.filter(m => !partyChars.some(c => c.id === m.characterId));
+  if (partyChars.length === 0 && remembered.length === 0) return null;
 
   return (
     <View style={styles.section}>
-      <Text style={styles.sectionLabel}>PARTY</Text>
+      <Text style={styles.sectionLabel}>Party</Text>
       {partyChars.map(c => {
         const hpPct   = c.resources.hp.maximum > 0
           ? c.resources.hp.current / c.resources.hp.maximum : 0;
@@ -350,6 +351,17 @@ export function PartySection({ characterIds }: { characterIds: string[] }) {
           </View>
         );
       })}
+      {remembered.map(m => (
+        <View key={m.characterId} style={styles.partyCard}>
+          <View style={styles.partyInfo}>
+            <Text style={styles.partyName}>{m.name || 'Unnamed'}</Text>
+            <Text style={styles.partySub}>Joined a live session · last seen {formatDate(m.seenAt)}</Text>
+          </View>
+          <View style={styles.partyRight}>
+            <Text style={[styles.hpTxt, { color: Colors.textSecondary }]}>{m.hp}/{m.maxHp} HP · AC {m.ac}</Text>
+          </View>
+        </View>
+      ))}
     </View>
   );
 }

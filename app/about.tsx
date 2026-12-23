@@ -7,7 +7,7 @@ import { ScrollView } from '../src/components/Lists';
 import { Pressable } from '../src/components/AccessibleControls';
 import Constants from 'expo-constants';
 import { useSafeGoBack } from '../src/hooks/useSafeGoBack';
-import { Colors, Spacing, Radius, FontSize, FontWeight } from '../src/theme';
+import { Fonts, Colors, Spacing, Radius, FontSize, FontWeight } from '../src/theme';
 
 const SRD_URL = 'https://dnd.wizards.com/resources/systems-reference-document';
 // app.json is the one place the version is set (the Android build and the public export take it from there).
@@ -82,10 +82,20 @@ export default function AboutScreen() {
         </Text>
       </Section>
 
-      <Section title="Fonts">
+      <Section title="Fonts and icons">
         <Text style={styles.body}>
-          The PDF character sheet uses Cormorant Garamond, EB Garamond, Outfit, JetBrains Mono, Space Grotesk and Inter. Each is
+          The app uses EB Garamond and Atkinson Hyperlegible Next, with the icons drawn into them. The PDF character sheet uses Cormorant Garamond, EB Garamond, Outfit, JetBrains Mono, Space Grotesk and Inter. Each is
           copyright its own authors and is used under the SIL Open Font License 1.1.
+        </Text>
+        <Text style={[styles.body, styles.bodySpaced]}>
+          The icons are Phosphor Icons, copyright (c) 2020-2021 Phosphor Icons, used under the{' '}
+          <Text
+            style={styles.link}
+            onPress={() => { void Linking.openURL('https://github.com/phosphor-icons/core/blob/main/LICENSE'); }}
+          >
+            MIT License
+          </Text>
+          .
         </Text>
       </Section>
 
@@ -104,7 +114,7 @@ export default function AboutScreen() {
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <View style={styles.section}>
-      <Text style={styles.sectionTitle}>{title.toUpperCase()}</Text>
+      <Text style={styles.sectionTitle}>{title}</Text>
       <View style={styles.sectionBody}>{children}</View>
     </View>
   );
@@ -126,16 +136,14 @@ const styles = StyleSheet.create({
 
   section:      { gap: Spacing.sm },
   sectionTitle: {
-    fontSize:      FontSize.xs,
-    fontWeight:    FontWeight.bold,
-    color:         Colors.textSecondary,
-    letterSpacing: 2,
+    fontSize: FontSize.lg, fontFamily: Fonts.display,
+    color: Colors.textPrimary,
   },
   sectionBody: {
     backgroundColor: Colors.surface,
     borderRadius:    Radius.lg,
     borderWidth:     1,
-    borderColor:     Colors.border,
+    borderColor:     Colors.surface,
     padding:         Spacing.md,
     gap:             Spacing.sm,
   },

@@ -90,7 +90,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.md,
     paddingVertical:   Spacing.xs,
   },
-  useBtnDisabled: { backgroundColor: Colors.surfaceHigh, borderWidth: 1, borderColor: Colors.border },
+  useBtnDisabled: { backgroundColor: Colors.surfaceHigh, borderWidth: 1, borderColor: Colors.surfaceHigh },
   useBtnTxt:      { color: Colors.bg, fontWeight: FontWeight.bold, fontSize: FontSize.sm },
   cancelTxt:      { color: Colors.textSecondary, fontSize: FontSize.sm },
 });

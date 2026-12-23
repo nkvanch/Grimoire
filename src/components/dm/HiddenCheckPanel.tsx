@@ -56,8 +56,8 @@ export function HiddenCheckPanel({ party }: { party: Entity[] }) {
 }
 
 const styles = StyleSheet.create({
-  card:  { backgroundColor: Colors.surface, borderRadius: Radius.lg, padding: Spacing.md, borderWidth: 1, borderColor: Colors.border, gap: Spacing.sm },
-  title: { color: Colors.gold, fontWeight: FontWeight.bold, fontSize: FontSize.sm },
+  card:  { backgroundColor: Colors.surface, borderRadius: Radius.lg, padding: Spacing.md, borderWidth: 1, borderColor: Colors.surface, gap: Spacing.sm },
+  title: { color: Colors.textPrimary, fontWeight: FontWeight.bold, fontSize: FontSize.sm },
   hint:  { color: Colors.textSecondary, fontSize: FontSize.xs },
   chips: { flexDirection: 'row', gap: Spacing.xs, flexWrap: 'wrap' },
   chip:  { borderWidth: 1, borderColor: Colors.border, borderRadius: Radius.md, paddingHorizontal: Spacing.sm, paddingVertical: Spacing.xs },

@@ -470,7 +470,7 @@ export default function EncounterScreen() {
             </View>
           )}
 
-          <Text style={styles.sectionLabel}>ADD COMBATANTS</Text>
+          <Text style={styles.sectionLabel}>Add combatants</Text>
           {characters.map(c => {
             const inCombat = entities.some(e => e.id === c.id);
             return (
@@ -541,7 +541,7 @@ export default function EncounterScreen() {
             as a reminder, never auto-fired. */}
         {activeSource && activeSource.waves.length > 0 && (
           <View style={styles.waveSection}>
-            <Text style={styles.sectionLabel}>REINFORCEMENTS</Text>
+            <Text style={styles.sectionLabel}>Reinforcements</Text>
             {activeSource.waves.map(w => {
               const pendingCount = activeSource.combatants
                 .filter(c => c.waveId === w.id)

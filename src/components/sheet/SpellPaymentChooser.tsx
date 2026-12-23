@@ -3,6 +3,7 @@ import { View, Text, StyleSheet } from 'react-native';
 import { Pressable } from '../AccessibleControls';
 import { Modal } from '../AppModal';
 import { Entity, ActionCard, ActivationOption } from '../../engine/types';
+import { Colors, Radius } from '../../theme';
 import { legalSpellPaymentOptions, SpellPaymentOption } from '../../engine/spellPayment';
 
 /** Selection has no entity side effects. Cancel only discards the pending intent. */
@@ -44,8 +45,8 @@ export function useSpellPayment(entity: Entity) {
   return { requestPayment, paymentChooser };
 }
 const styles = StyleSheet.create({
-  overlay: { flex: 1, backgroundColor: '#0009', justifyContent: 'center', padding: 24 },
-  panel: { backgroundColor: '#fff', borderRadius: 12, padding: 20 },
+  overlay: { flex: 1, backgroundColor: '#000000bb', justifyContent: 'center', padding: 24 },
+  panel: { backgroundColor: Colors.surface, borderRadius: Radius.lg, padding: 20 },
   title: { fontSize: 20, fontWeight: 'bold', marginBottom: 12 },
   button: { padding: 12, minHeight: 44 },
 });

@@ -20,9 +20,11 @@ function tsxFiles(dir: string, acc: string[] = []): string[] {
   return acc;
 }
 
+// AppText is the text field in the app's typefaces that AccessibleControls builds on (metro.config.js puts it in react-native's place)
+const APP_TEXT = path.join(ROOT, 'src/components/native/AppText.tsx');
 it('no file but AccessibleControls takes Pressable or TextInput from react-native', () => {
   const bad = [...tsxFiles(path.join(ROOT, 'app')), ...tsxFiles(path.join(ROOT, 'src'))]
-    .filter(f => f !== OWN)
+    .filter(f => f !== OWN && f !== APP_TEXT)
     .filter(f => /import\s*\{[^}]*\b(Pressable|TextInput)\b[^}]*\}\s*from\s*['"]react-native['"]/.test(fs.readFileSync(f, 'utf8')))
     .map(f => path.relative(ROOT, f));
   expect(bad).toEqual([]);

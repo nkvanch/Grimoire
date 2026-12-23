@@ -44,10 +44,10 @@ export function flattenSubraces(races: Race[]): SubraceWithParent[] {
 }
 
 /** `accent` names a theme colour (src/theme.ts Colors); the screen looks it up, so content does not import the theme. */
-export type ContentTypeVisual = { accent: 'green' | 'gold' | 'goldDim' | 'textSecondary' | 'red' | 'blue' | 'purple'; icon: string };
+export type ContentTypeVisual = { accent: 'green' | 'gold' | 'textSecondary' | 'red' | 'blue' | 'purple'; icon: string };
 export const CONTENT_TYPE_VISUALS: Record<ContentTypeId, ContentTypeVisual> = {
   race: { accent: 'green', icon: '◈' }, subrace: { accent: 'green', icon: '◇' },
-  class: { accent: 'gold', icon: '◆' }, subclass: { accent: 'goldDim', icon: '◇' },
+  class: { accent: 'gold', icon: '◆' }, subclass: { accent: 'gold', icon: '◇' },
   background: { accent: 'textSecondary', icon: '▣' }, feat: { accent: 'red', icon: '✦' },
   spell: { accent: 'blue', icon: '✧' }, item: { accent: 'gold', icon: '▰' },
   monster: { accent: 'red', icon: '▲' }, condition: { accent: 'purple', icon: '●' },

@@ -162,7 +162,7 @@ export default function GameEditScreen() {
           onChangeText={t => setRecord(r => ({ ...r, description: t }))}
         />
 
-        <Text style={styles.section}>WHAT PLAYERS SEE OF A COMBATANT</Text>
+        <Text style={styles.section}>What players see of a combatant</Text>
         {side.standIn.map(f => {
           const v = levelOf(f.id);
           const level = v?.level ?? 'shown';
@@ -205,7 +205,7 @@ export default function GameEditScreen() {
             </Text>
           ))}
 
-        <Text style={styles.section}>A STAND-IN</Text>
+        <Text style={styles.section}>A stand-in</Text>
         <Text style={styles.dim}>The fields a prepared fight's stand-in has, each with its starting value.</Text>
         {side.standIn.map((f, i) => (
           <View key={f.id} style={styles.card}>
@@ -270,7 +270,7 @@ export default function GameEditScreen() {
           </Pressable>
         </View>
 
-        <Text style={styles.section}>INITIATIVE</Text>
+        <Text style={styles.section}>Initiative</Text>
         <Text style={styles.label}>Die</Text>
         <TextInput
           style={styles.input}
@@ -292,7 +292,7 @@ export default function GameEditScreen() {
           ))}
         </View>
 
-        <Text style={styles.section}>SESSION PREP HOLDS</Text>
+        <Text style={styles.section}>Session prep holds</Text>
         <View style={styles.chips}>
           {PREP_PARTS.map(p => (
             <Chip
@@ -312,7 +312,7 @@ export default function GameEditScreen() {
           })}
         </View>
 
-        <Text style={styles.section}>WHAT PLAYERS SEE</Text>
+        <Text style={styles.section}>What players see</Text>
         <View style={[styles.row, styles.top]}>
           <View style={[styles.card, styles.grow]} testID="game-preview-dm">
             <Text style={styles.cardTitle}>The DM sees</Text>
@@ -403,7 +403,7 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.surface,
     borderRadius: Radius.lg,
     borderWidth: 1,
-    borderColor: Colors.border,
+    borderColor: Colors.surface,
     padding: Spacing.md,
     gap: 4,
   },
@@ -415,19 +415,19 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.surfaceHigh,
     borderRadius: Radius.sm,
     borderWidth: 1,
-    borderColor: Colors.border,
+    borderColor: Colors.surfaceHigh,
     paddingHorizontal: Spacing.sm,
     paddingVertical: 4,
   },
-  chipOn: { backgroundColor: Colors.gold + '22', borderColor: Colors.gold },
+  chipOn: { backgroundColor: Colors.picked, borderColor: Colors.gold },
   chipTxt: { fontSize: FontSize.xs, color: Colors.textSecondary, fontWeight: FontWeight.bold },
-  chipTxtOn: { color: Colors.gold },
+  chipTxtOn: { color: Colors.pickedInk },
   smallBtn: {
     alignSelf: 'flex-start',
     backgroundColor: Colors.surfaceHigh,
     borderRadius: Radius.sm,
     borderWidth: 1,
-    borderColor: Colors.border,
+    borderColor: Colors.surfaceHigh,
     paddingHorizontal: Spacing.sm,
     paddingVertical: 4,
   },

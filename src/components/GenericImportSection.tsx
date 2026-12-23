@@ -15,7 +15,7 @@ import {
   type GenericResolution,
 } from '../engine/genericDefinitions';
 import type { ConflictResolution } from '../engine/packageConflicts';
-import { Colors, Spacing, Radius, FontSize, FontWeight } from '../theme';
+import { Colors, Spacing, Radius, Fonts, FontSize, FontWeight } from '../theme';
 
 export function GenericImportSection({
   sort,
@@ -38,7 +38,7 @@ export function GenericImportSection({
   const identical = sort.identical.filter(d => !copied.has(d.type)).length;
   return (
     <View style={styles.section} testID="import-preview-generic">
-      <Text style={styles.sectionTitle}>YOUR OWN CATEGORIES ({sort.incoming.length})</Text>
+      <Text style={styles.sectionTitle}>Your own categories ({sort.incoming.length})</Text>
       {note && <Text style={styles.note}>{note}</Text>}
       {groupByCategory(sort.incoming, names).map(g => (
         <View key={g.type}>
@@ -87,11 +87,11 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.surface,
     borderRadius: Radius.lg,
     borderWidth: 1,
-    borderColor: Colors.border,
+    borderColor: Colors.surface,
     padding: Spacing.md,
     gap: Spacing.xs,
   },
-  sectionTitle: { fontSize: FontSize.xs, fontWeight: FontWeight.bold, color: Colors.textSecondary, letterSpacing: 1 },
+  sectionTitle: { fontSize: FontSize.lg, fontFamily: Fonts.display, color: Colors.textPrimary },
   groupTitle: { fontSize: FontSize.xs, fontWeight: FontWeight.bold, color: Colors.textDim, marginTop: Spacing.xs },
   body: { fontSize: FontSize.sm, color: Colors.textPrimary, lineHeight: 20 },
   note: { fontSize: FontSize.xs, color: Colors.textSecondary, lineHeight: 16 },
@@ -104,11 +104,11 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.surfaceHigh,
     borderRadius: Radius.sm,
     borderWidth: 1,
-    borderColor: Colors.border,
+    borderColor: Colors.surfaceHigh,
     paddingHorizontal: Spacing.sm,
     paddingVertical: 4,
   },
-  btnActive: { backgroundColor: Colors.gold + '22', borderColor: Colors.gold },
+  btnActive: { backgroundColor: Colors.picked, borderColor: Colors.gold },
   btnTxt: { fontSize: FontSize.xs, color: Colors.textSecondary, fontWeight: FontWeight.bold },
-  btnTxtActive: { color: Colors.gold },
+  btnTxtActive: { color: Colors.pickedInk },
 });

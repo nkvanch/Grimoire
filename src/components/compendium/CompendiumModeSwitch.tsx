@@ -5,7 +5,7 @@
 // gold selected state, no navigation.
 import { View, Text, StyleSheet } from 'react-native';
 import { Pressable } from '../AccessibleControls';
-import { Colors, Spacing, Radius, FontSize, FontWeight } from '../../theme';
+import { Colors, Spacing, FontSize, FontWeight } from '../../theme';
 import { COMPENDIUM_MODES, COMPENDIUM_MODE_LABELS, CompendiumMode } from '../../content/compendiumModes';
 
 export function CompendiumModeSwitch({ mode, onChange }: { mode: CompendiumMode; onChange: (m: CompendiumMode) => void }) {
@@ -38,10 +38,9 @@ const styles = StyleSheet.create({
   },
   modeBtn: {
     flex: 1, paddingVertical: Spacing.sm, alignItems: 'center',
-    backgroundColor: Colors.surface, borderRadius: Radius.md,
-    borderWidth: 1, borderColor: Colors.border,
+    borderBottomWidth: 2, borderBottomColor: 'transparent',
   },
-  modeBtnActive: { backgroundColor: Colors.gold + '22', borderColor: Colors.gold },
+  modeBtnActive: { borderBottomColor: Colors.gold },
   modeTxt:       { fontSize: FontSize.sm, color: Colors.textSecondary, fontWeight: FontWeight.bold },
-  modeTxtActive: { color: Colors.gold },
+  modeTxtActive: { color: Colors.textPrimary },
 });

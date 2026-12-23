@@ -107,7 +107,7 @@ export function PendingChoicesSection({
 
   if (pendingChoices.length === 0) return null;
   return (
-    <CollapsibleGroup title={`PENDING CHOICES (${pendingChoices.length})`}>
+    <CollapsibleGroup title={`Pending choices (${pendingChoices.length})`}>
       {pendingChoices.map(c => {
         const def = c.definition;
         const isSkill = def.kind === 'skill' && (Array.isArray(def.pool) || def.pool === 'all');

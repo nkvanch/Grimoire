@@ -25,8 +25,8 @@ export function OfficialPackImportCard({ preview, busy, onInstall, onCancel }: {
     <View style={styles.card} testID="official-pack-preview">
       {/* the gold badge is for a pack a trusted key signed: a file can call itself first-party (audit 2026-12-08, 13) */}
       {preview.signature.status === 'valid'
-        ? <Text style={styles.badge}>OFFICIAL CONTENT PACK</Text>
-        : <Text style={[styles.badge, { color: Colors.red }]}>CONTENT PACK, NOT VERIFIED</Text>}
+        ? <Text style={styles.badge}>Official content pack</Text>
+        : <Text style={[styles.badge, { color: Colors.red }]}>Content pack, not verified</Text>}
       <Text style={styles.name}>{m.name}</Text>
       <Text style={styles.meta}>Version {m.version} · {m.ruleset} · {m.license}</Text>
       {preview.signature.status === 'valid'
@@ -54,7 +54,7 @@ const styles = StyleSheet.create({
   body: { fontSize: FontSize.sm, color: Colors.textPrimary, lineHeight: 19 },
   attribution: { fontSize: FontSize.xs, color: Colors.textDim, lineHeight: 16 },
   row: { flexDirection: 'row', gap: Spacing.sm, marginTop: Spacing.xs },
-  cancel: { flex: 1, backgroundColor: Colors.surfaceHigh, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.border, padding: Spacing.md, alignItems: 'center' },
+  cancel: { flex: 1, backgroundColor: Colors.surfaceHigh, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.surfaceHigh, padding: Spacing.md, alignItems: 'center' },
   cancelTxt: { color: Colors.textSecondary, fontWeight: FontWeight.bold },
   confirm: { flex: 1, backgroundColor: Colors.gold, borderRadius: Radius.md, padding: Spacing.md, alignItems: 'center' },
   confirmTxt: { color: Colors.bg, fontWeight: FontWeight.bold },

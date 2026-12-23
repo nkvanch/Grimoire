@@ -45,7 +45,7 @@ export function OtherEditionNote({ item }: { item: { rulesetId?: RulesetId } }) 
 
 const styles = StyleSheet.create({
   badge: {
-    backgroundColor: Colors.surfaceHigh, borderRadius: Radius.full, borderWidth: 1, borderColor: Colors.border,
+    backgroundColor: Colors.surfaceHigh, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.surfaceHigh,
     paddingHorizontal: Spacing.sm, paddingVertical: 2,
   },
   badge2024: { backgroundColor: Colors.gold + '22', borderColor: Colors.gold + '88' },

@@ -287,17 +287,17 @@ export function FreeEditModal({ visible, entity, rules, onApply, onClose }: Prop
 
             {/* Ability Scores */}
             {stage >= 1 && (<>
-            <Text style={styles.section}>ABILITY SCORES — TOTAL</Text>
+            <Text style={styles.section}>Ability scores — total</Text>
             {ABILITIES.map(ab=><NumRow key={ab+'-total'} id={'total:'+ab} label={ab.toUpperCase()} value={effectiveScores[ab]} onChange={handleNum} hint={totalHint(entity.stats[ab], effectiveScores[ab])} />)}
             </>)}
             {stage >= 2 && (<>
-            <Text style={styles.section}>MANUAL OVERRIDES — ABILITIES</Text>
+            <Text style={styles.section}>Manual overrides — abilities</Text>
             {ABILITIES.map(ab=><DerivedRow key={ab+'-override'} label={ab.toUpperCase()} calculated={calculatedScores[ab]} characterValue={characterEntity.stats[ab]} current={effectiveScores[ab]} stat={ab} onSet={overrideDerived} onClear={clearDerived} overridden={freeEditOverrides.some(o=>o.stat===ab)} dmValue={(entity.dmOverrides??[]).filter(o=>o.active&&o.stat===ab).at(-1)?.value} />)}
             </>)}
 
             {stage >= 3 && (<>
             {/* Hit Dice */}
-            <Text style={styles.section}>HIT DICE</Text>
+            <Text style={styles.section}>Hit dice</Text>
             <View style={styles.row}>
               <Text style={styles.rowLabel}>Die size</Text>
               <View style={styles.segmented}>
@@ -323,7 +323,7 @@ export function FreeEditModal({ visible, entity, rules, onApply, onClose }: Prop
             />
 
             {/* Movement & Defense */}
-            <Text style={styles.section}>MOVEMENT & DEFENSE</Text>
+            <Text style={styles.section}>Movement & defense</Text>
             <NumRow id="speed" label="Base speed (ft)" value={entity.resources.speed} onChange={handleNum} hint="Changes underlying character data" />
             <DerivedRow label="Speed override" calculated={calculatedEntity.derived.speed} characterValue={characterEntity.derived.speed} current={entity.derived.speed} stat="speed" onSet={overrideDerived} onClear={clearDerived} overridden={freeEditOverrides.some(o=>o.stat==='speed')} />
             <NumRow
@@ -337,7 +337,7 @@ export function FreeEditModal({ visible, entity, rules, onApply, onClose }: Prop
 
             {stage >= 4 && (<>
             {/* Derived display overrides */}
-            <Text style={styles.section}>DERIVED (DISPLAY)</Text>
+            <Text style={styles.section}>Derived (display)</Text>
             <DerivedRow
               label="Initiative"
               calculated={calculatedEntity.derived.initiative}
@@ -373,14 +373,14 @@ export function FreeEditModal({ visible, entity, rules, onApply, onClose }: Prop
             />
 
 
-            <Text style={styles.section}>SAVING THROW OVERRIDES</Text>
+            <Text style={styles.section}>Saving throw overrides</Text>
             {ABILITIES.map(ab=>{const stat='savingThrows.'+ab;return <DerivedRow key={stat} label={ab.toUpperCase()+' save'} calculated={calculatedEntity.derived.savingThrows[ab]} characterValue={characterEntity.derived.savingThrows[ab]} dmValue={(entity.dmOverrides??[]).filter(o=>o.active&&o.stat===stat).at(-1)?.value} current={entity.derived.savingThrows[ab]} stat={stat} onSet={overrideDerived} onClear={clearDerived} overridden={freeEditOverrides.some(o=>o.stat===stat)} />})}
             </>)}
 
             {/* Spell Slots */}
             {stage >= 5 && entity.spellcasting && (
               <>
-                <Text style={styles.section}>SPELL SLOTS (per tier)</Text>
+                <Text style={styles.section}>Spell slots (per tier)</Text>
                 {SLOT_TIERS.map(t => {
                   const slot = entity.spellcasting!.slots[t];
                   return (
@@ -400,7 +400,7 @@ export function FreeEditModal({ visible, entity, rules, onApply, onClose }: Prop
             {/* Active free-edit overrides summary */}
             {freeEditOverrides.length > 0 && (
               <View style={styles.activeBox}>
-                <Text style={styles.activeTitle}>ACTIVE CHARACTER OVERRIDES</Text>
+                <Text style={styles.activeTitle}>Active character overrides</Text>
                 {freeEditOverrides.map(o => (
                   <View key={o.id} style={styles.activeRow}>
                     <Text style={styles.activeTxt}>{o.stat} = {o.value}</Text>
@@ -476,7 +476,7 @@ const styles = StyleSheet.create({
     padding: Spacing.md, gap: Spacing.sm, paddingBottom: Spacing.xl + DONE_BUTTON_LIFT, height: SHEET_MAX_HEIGHT, maxHeight: SHEET_MAX_HEIGHT,
   },
   header: { alignItems: 'center', gap: 2 },
-  title:    { fontSize: FontSize.lg, fontWeight: FontWeight.bold, color: Colors.gold },
+  title:    { fontSize: FontSize.lg, fontWeight: FontWeight.bold, color: Colors.textPrimary },
   subtitle: { fontSize: FontSize.xs, color: Colors.textDim },
 
   scrollArea: { flex: 1, minHeight: 1 },
@@ -497,7 +497,7 @@ const styles = StyleSheet.create({
   stepper: { flexDirection: 'row', alignItems: 'center', gap: Spacing.xs },
   stepBtn: {
     width: 32, height: 32, borderRadius: Radius.md,
-    backgroundColor: Colors.surface, borderWidth: 1, borderColor: Colors.border,
+    backgroundColor: Colors.surface, borderWidth: 1, borderColor: Colors.surface,
     alignItems: 'center', justifyContent: 'center',
   },
   stepTxt: { fontSize: FontSize.lg, color: Colors.gold, fontWeight: FontWeight.bold },
@@ -516,11 +516,11 @@ const styles = StyleSheet.create({
   segmented: { flexDirection: 'row', gap: 4 },
   segBtn: {
     paddingHorizontal: Spacing.sm, paddingVertical: 6, borderRadius: Radius.md,
-    backgroundColor: Colors.surface, borderWidth: 1, borderColor: Colors.border,
+    backgroundColor: Colors.surface, borderWidth: 1, borderColor: Colors.surface,
   },
-  segBtnActive: { backgroundColor: Colors.gold + '33', borderColor: Colors.gold },
+  segBtnActive: { backgroundColor: Colors.picked, borderColor: Colors.gold },
   segTxt:       { fontSize: FontSize.sm, color: Colors.textSecondary },
-  segTxtActive: { color: Colors.gold, fontWeight: FontWeight.bold },
+  segTxtActive: { color: Colors.pickedInk, fontWeight: FontWeight.bold },
 
   clearBtn: {
     width: 32, height: 32, borderRadius: Radius.md,
@@ -531,7 +531,7 @@ const styles = StyleSheet.create({
 
   activeBox: {
     backgroundColor: Colors.surface, borderRadius: Radius.md,
-    borderWidth: 1, borderColor: Colors.border, padding: Spacing.sm,
+    borderWidth: 1, borderColor: Colors.surface, padding: Spacing.sm,
     gap: Spacing.xs, marginTop: Spacing.md,
   },
   activeTitle: { fontSize: FontSize.xs, color: Colors.textDim, letterSpacing: 2 },

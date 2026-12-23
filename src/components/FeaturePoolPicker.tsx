@@ -158,7 +158,7 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.bg },
   content:   { padding: Spacing.lg, paddingBottom: Spacing.xxl },
   headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  heading:   { flex: 1, fontSize: FontSize.xl, fontWeight: FontWeight.black, color: Colors.gold, marginBottom: Spacing.xs },
+  heading:   { flex: 1, fontSize: FontSize.xl, fontWeight: FontWeight.black, color: Colors.textPrimary, marginBottom: Spacing.xs },
   close:     { fontSize: FontSize.xl, color: Colors.textSecondary, paddingLeft: Spacing.md },
   count:     { fontSize: FontSize.sm, color: Colors.gold, fontWeight: FontWeight.bold, marginBottom: Spacing.md },
   empty:     { fontSize: FontSize.sm, color: Colors.textDim, fontStyle: 'italic', textAlign: 'center', padding: Spacing.lg },
@@ -166,7 +166,7 @@ const styles = StyleSheet.create({
   list: { gap: Spacing.sm, marginBottom: Spacing.lg },
   row: {
     backgroundColor: Colors.surface, borderRadius: Radius.lg,
-    borderWidth: 1, borderColor: Colors.border, padding: Spacing.md,
+    borderWidth: 1, borderColor: Colors.surface, padding: Spacing.md,
   },
   rowSelected: { borderColor: Colors.gold, backgroundColor: Colors.gold + '22' },
   rowLocked: { opacity: 0.55 },

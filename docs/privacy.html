@@ -29,12 +29,13 @@
 <main id="main"><div class="wrap">
   <h1>Privacy</h1>
   <p class="lead">Short version: Grimoire keeps your data on your device. I run no server for it, I collect nothing, and the app has no accounts, analytics, ads or crash reporting.</p>
-  <p>This page describes alpha 0.2.14. Last updated 9 December 2026.</p>
+  <p>This page describes alpha 0.2.15. Last updated 23 December 2026.</p>
 
   <h2>What is stored, and where</h2>
   <ul>
     <li><strong>Characters, homebrew, campaigns and settings</strong> are stored in a database inside the app, on your phone.</li>
     <li><strong>A random device ID</strong> is created the first time you run the app. It is kept in Android's secure storage and in the app database. It only identifies your device to a campaign session you join or host. It is not linked to your name, email or any account.</li>
+    <li><strong>When you host a live session as its DM</strong>, the campaign you had open keeps one line for each character that joined: its name, hit points and armour class. It is there so you see your party when no session runs, and it stays on your phone.</li>
     <li><strong>In the browser version</strong>, the same data (characters, homebrew, campaigns, settings and installed packs) is stored in this browser's own storage on your computer. It stays on that computer and is deleted if you clear the site's data.</li>
     <li><strong>Files you export</strong> (characters, homebrew packs, backups, PDFs) go exactly where you choose to save or share them. Grimoire does not keep a copy anywhere else.</li>
   </ul>
@@ -43,7 +44,7 @@
   <h2>What leaves your device</h2>
   <p>Nothing, unless you use a live session or share a file yourself. The app does not contact my servers or any third party on its own. There are none to contact, and the code has no analytics, advertising or crash-reporting libraries. The source is public, so you can check.</p>
   <p>Opening the browser version loads its page and code from GitHub Pages, which hosts this site, like any web page; GitHub may log that visit under its own privacy statement. After the page has loaded, the app sends nothing anywhere.</p>
-  <p>The About screen has links to the SRD and its licence. They open in your browser only when you tap them.</p>
+  <p>The About screen links to the SRD and the licences, and Help in Settings links to the guides on this site. They open in your browser only when you tap them.</p>
 
   <h2 id="sync">Live sessions</h2>
   <p>When you host or join a live session, Grimoire connects the phones at your table directly over your local Wi-Fi. It does not use the internet or any server, and nothing leaves your network. Campaigns are kept only on the DM's phone and are not sent anywhere.</p>

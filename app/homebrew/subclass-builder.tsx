@@ -382,7 +382,7 @@ export default function SubclassBuilderScreen() {
         ) : (
           sortedLevels.map(lvl => (
             <View key={lvl} style={styles.featureLevelGroup}>
-              <Text style={styles.featureLevelLabel}>LEVEL {lvl}</Text>
+              <Text style={styles.featureLevelLabel}>Level {lvl}</Text>
               {featuresByLevel.get(lvl)!.map(f => (
                 <Pressable key={f.localId} style={styles.featureItem} onPress={() => setOpenFeatureId(f.localId)}>
                   <View style={styles.featureItemBody}>
@@ -431,7 +431,7 @@ export default function SubclassBuilderScreen() {
         ) : (
           Array.from(new Set(levelChoicesList.map(c => c.level))).sort((a, b) => a - b).map(lvl => (
             <View key={lvl} style={styles.featureLevelGroup}>
-              <Text style={styles.featureLevelLabel}>LEVEL {lvl}</Text>
+              <Text style={styles.featureLevelLabel}>Level {lvl}</Text>
               {levelChoicesList.filter(c => c.level === lvl).map(c => (
                 <Pressable key={c.localId} style={styles.featureItem} onPress={() => setOpenChoiceId(c.localId)}>
                   <View style={styles.featureItemBody}>
@@ -525,7 +525,7 @@ const styles = StyleSheet.create({
 
   parentResults: {
     backgroundColor: Colors.surface, borderRadius: Radius.md,
-    borderWidth: 1, borderColor: Colors.border, marginTop: 4, overflow: 'hidden',
+    borderWidth: 1, borderColor: Colors.surface, marginTop: 4, overflow: 'hidden',
   },
   parentResultRow: {
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
@@ -543,7 +543,7 @@ const styles = StyleSheet.create({
   featureItem: {
     flexDirection: 'row', alignItems: 'flex-start',
     backgroundColor: Colors.surface, borderRadius: Radius.md,
-    borderWidth: 1, borderColor: Colors.border,
+    borderWidth: 1, borderColor: Colors.surface,
     padding: Spacing.sm, gap: Spacing.sm,
   },
   featureItemBody:  { flex: 1 },
@@ -557,7 +557,7 @@ const styles = StyleSheet.create({
   inlineAddTxt: { color: Colors.bg, fontWeight: FontWeight.bold, fontSize: FontSize.sm },
 
   footer:   { flexDirection: 'row', gap: Spacing.sm, padding: Spacing.sm, backgroundColor: Colors.surfaceHigh, borderTopWidth: 1, borderTopColor: Colors.border },
-  testBtn:  { flex: 1, backgroundColor: Colors.surface, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.border, padding: Spacing.md, alignItems: 'center' },
+  testBtn:  { flex: 1, backgroundColor: Colors.surface, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.surface, padding: Spacing.md, alignItems: 'center' },
   testBtnTxt: { color: Colors.textSecondary, fontWeight: FontWeight.bold, fontSize: FontSize.md },
   saveBtn:  { flex: 1, backgroundColor: Colors.gold, borderRadius: Radius.md, padding: Spacing.md, alignItems: 'center' },
   btnDisabled: { opacity: 0.4 },

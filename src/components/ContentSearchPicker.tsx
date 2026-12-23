@@ -66,7 +66,7 @@ const styles = StyleSheet.create({
   },
   results: {
     marginTop: Spacing.xs, backgroundColor: Colors.surface, borderRadius: Radius.md,
-    borderWidth: 1, borderColor: Colors.border, overflow: 'hidden',
+    borderWidth: 1, borderColor: Colors.surface, overflow: 'hidden',
   },
   resultRow: {
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',

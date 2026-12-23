@@ -357,7 +357,7 @@ export function ChoiceDefinitionListEditor({ choices, onChange, addLabel, allowP
 
 const styles = StyleSheet.create({
   poolPanel: {
-    backgroundColor: Colors.surface, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.border,
+    backgroundColor: Colors.surface, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.surface,
     padding: Spacing.sm, gap: Spacing.sm, marginTop: Spacing.xs,
   },
   poolSizeNote: { fontSize: FontSize.xs, color: Colors.textDim, marginTop: 4 },
@@ -367,7 +367,7 @@ const styles = StyleSheet.create({
   },
   errorTxt: { color: Colors.red, fontSize: FontSize.xs },
   addBtn: {
-    backgroundColor: Colors.surfaceHigh, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.border,
+    backgroundColor: Colors.surfaceHigh, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.surfaceHigh,
     borderStyle: 'dashed', padding: Spacing.sm, alignItems: 'center',
   },
   addBtnTxt: { color: Colors.gold, fontWeight: FontWeight.bold, fontSize: FontSize.sm },

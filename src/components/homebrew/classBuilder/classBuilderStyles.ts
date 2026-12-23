@@ -1,5 +1,5 @@
 import { StyleSheet } from 'react-native';
-import { Colors, Spacing, FontSize, FontWeight, Radius } from '../../../theme';
+import { Colors, Spacing, Fonts, FontSize, FontWeight, Radius } from '../../../theme';
 
 // ── Styles ────────────────────────────────────────────────────────────────────
 
@@ -33,7 +33,7 @@ export const styles = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center',
   },
   sectionNumTxt: { fontSize: FontSize.xs, color: Colors.gold, fontWeight: FontWeight.bold },
-  sectionTitle:  { fontSize: FontSize.md, fontWeight: FontWeight.bold, color: Colors.textPrimary },
+  sectionTitle:  { fontSize: FontSize.lg, fontFamily: Fonts.display, color: Colors.textPrimary },
 
   // Form elements
   fieldLabel: {
@@ -59,11 +59,11 @@ export const styles = StyleSheet.create({
   chip: {
     backgroundColor: Colors.surface, borderRadius: Radius.md,
     paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm,
-    borderWidth: 1, borderColor: Colors.border,
+    borderWidth: 1, borderColor: Colors.surface,
   },
-  chipActive:    { borderColor: Colors.gold, backgroundColor: Colors.gold + '22' },
+  chipActive:    { borderColor: Colors.gold, backgroundColor: Colors.picked },
   chipTxt:       { color: Colors.textSecondary, fontWeight: FontWeight.bold, fontSize: FontSize.sm },
-  chipTxtActive: { color: Colors.gold },
+  chipTxtActive: { color: Colors.pickedInk },
 
   inlineAddRow: { flexDirection: 'row', gap: Spacing.sm, marginTop: Spacing.xs },
   inlineAddBtn: { backgroundColor: Colors.gold, borderRadius: Radius.md, paddingHorizontal: Spacing.md, justifyContent: 'center' },
@@ -71,7 +71,7 @@ export const styles = StyleSheet.create({
 
   equipResults: {
     backgroundColor: Colors.surface, borderRadius: Radius.md,
-    borderWidth: 1, borderColor: Colors.border, marginTop: 4, overflow: 'hidden',
+    borderWidth: 1, borderColor: Colors.surface, marginTop: 4, overflow: 'hidden',
   },
   equipResultRow: {
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
@@ -103,7 +103,7 @@ export const styles = StyleSheet.create({
   styleRow: {
     flexDirection: 'row', alignItems: 'center', gap: Spacing.sm,
     padding: Spacing.sm, borderRadius: Radius.md,
-    backgroundColor: Colors.surface, borderWidth: 1, borderColor: Colors.border,
+    backgroundColor: Colors.surface, borderWidth: 1, borderColor: Colors.surface,
   },
   styleRowActive:  { borderColor: Colors.gold, backgroundColor: Colors.gold + '11' },
   styleRadio: {
@@ -127,7 +127,7 @@ export const styles = StyleSheet.create({
   featureItem: {
     flexDirection: 'row', alignItems: 'flex-start',
     backgroundColor: Colors.surface, borderRadius: Radius.md,
-    borderWidth: 1, borderColor: Colors.border,
+    borderWidth: 1, borderColor: Colors.surface,
     padding: Spacing.sm, gap: Spacing.sm,
   },
   featureItemBody:  { flex: 1 },
@@ -147,12 +147,12 @@ export const styles = StyleSheet.create({
   asiGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm, marginTop: Spacing.xs },
   asiCell: {
     width: 40, height: 40, borderRadius: Radius.md,
-    backgroundColor: Colors.surface, borderWidth: 1, borderColor: Colors.border,
+    backgroundColor: Colors.surface, borderWidth: 1, borderColor: Colors.surface,
     alignItems: 'center', justifyContent: 'center',
   },
-  asiCellActive:    { borderColor: Colors.gold, backgroundColor: Colors.gold + '22' },
+  asiCellActive:    { borderColor: Colors.gold, backgroundColor: Colors.picked },
   asiCellTxt:       { fontSize: FontSize.sm, color: Colors.textSecondary, fontWeight: FontWeight.bold },
-  asiCellTxtActive: { color: Colors.gold },
+  asiCellTxtActive: { color: Colors.pickedInk },
 
   // Footer
   footer: {
@@ -160,7 +160,7 @@ export const styles = StyleSheet.create({
     padding: Spacing.sm, backgroundColor: Colors.surfaceHigh,
     borderTopWidth: 1, borderTopColor: Colors.border,
   },
-  testBtn:     { flex: 1, backgroundColor: Colors.surface, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.border, padding: Spacing.md, alignItems: 'center' },
+  testBtn:     { flex: 1, backgroundColor: Colors.surface, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.surface, padding: Spacing.md, alignItems: 'center' },
   testBtnTxt:  { color: Colors.textSecondary, fontWeight: FontWeight.bold, fontSize: FontSize.md },
   saveBtn:     { flex: 1, backgroundColor: Colors.gold, borderRadius: Radius.md, padding: Spacing.md, alignItems: 'center' },
   btnDisabled: { opacity: 0.4 },
@@ -171,7 +171,7 @@ export const styles = StyleSheet.create({
   modalSheet: {
     backgroundColor: Colors.surfaceHigh,
     borderTopLeftRadius: Radius.lg, borderTopRightRadius: Radius.lg,
-    borderTopWidth: 1, borderColor: Colors.border,
+    borderTopWidth: 1, borderColor: Colors.surfaceHigh,
     padding: Spacing.lg, gap: Spacing.sm,
     paddingBottom: Spacing.xxl,
   },
@@ -179,7 +179,7 @@ export const styles = StyleSheet.create({
   modalBtns:  { flexDirection: 'row', gap: Spacing.sm, marginTop: Spacing.sm },
   modalCancelBtn: {
     flex: 1, backgroundColor: Colors.surface, borderRadius: Radius.md,
-    borderWidth: 1, borderColor: Colors.border, padding: Spacing.sm, alignItems: 'center',
+    borderWidth: 1, borderColor: Colors.surface, padding: Spacing.sm, alignItems: 'center',
   },
   modalCancelTxt: { color: Colors.textSecondary, fontWeight: FontWeight.bold },
   modalAddBtn:    { flex: 2, backgroundColor: Colors.gold, borderRadius: Radius.md, padding: Spacing.sm, alignItems: 'center' },

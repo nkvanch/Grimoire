@@ -178,25 +178,21 @@ const styles = StyleSheet.create({
   emptyNote: { color: Colors.textDim, fontSize: FontSize.sm, fontStyle: 'italic' },
 
   layerTabs: { flexDirection: 'row', gap: Spacing.xs, marginBottom: Spacing.md },
-  layerTab: {
-    flex: 1, alignItems: 'center', paddingVertical: Spacing.sm,
-    borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.border,
-    backgroundColor: Colors.surface,
-  },
-  layerTabActive: { backgroundColor: Colors.gold + '22', borderColor: Colors.gold },
+  layerTab: { flex: 1, alignItems: 'center', paddingVertical: Spacing.sm, borderBottomWidth: 2, borderBottomColor: 'transparent' },
+  layerTabActive: { borderBottomColor: Colors.gold },
   layerTabTxt: { fontSize: FontSize.sm, color: Colors.textSecondary, fontWeight: FontWeight.bold },
-  layerTabTxtActive: { color: Colors.gold },
+  layerTabTxtActive: { color: Colors.textPrimary },
 
   featCard: {
     backgroundColor: Colors.surface, borderRadius: Radius.md,
-    borderWidth: 1, borderColor: Colors.border, padding: Spacing.sm, gap: 4,
+    borderWidth: 1, borderColor: Colors.surface, padding: Spacing.sm, gap: 4,
   },
   featCardHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   featCardName: { fontSize: FontSize.md, color: Colors.textPrimary, fontWeight: FontWeight.bold, flex: 1 },
   featCaret: { fontSize: FontSize.xs, color: Colors.textDim, marginLeft: Spacing.sm },
   featLevelBadge: {
-    backgroundColor: Colors.surfaceHigh, borderRadius: Radius.full,
-    borderWidth: 1, borderColor: Colors.border,
+    backgroundColor: Colors.surfaceHigh, borderRadius: Radius.md,
+    borderWidth: 1, borderColor: Colors.surfaceHigh,
     paddingHorizontal: Spacing.sm, paddingVertical: 1,
   },
   featLevelTxt: { fontSize: FontSize.xs, color: Colors.textSecondary, fontWeight: FontWeight.bold },
@@ -217,7 +213,7 @@ const styles = StyleSheet.create({
   progFeatWrap: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 4 },
   progFeatLink: { fontSize: FontSize.sm, color: Colors.gold, fontWeight: FontWeight.bold },
 
-  noteCard: { backgroundColor: Colors.surfaceHigh, borderRadius: Radius.md, padding: Spacing.md, borderWidth: 1, borderColor: Colors.border },
+  noteCard: { backgroundColor: Colors.surfaceHigh, borderRadius: Radius.md, padding: Spacing.md, borderWidth: 1, borderColor: Colors.surfaceHigh },
   noteTxt: { color: Colors.textSecondary, fontSize: FontSize.sm, lineHeight: 20 },
 
   backBtn: { marginTop: Spacing.lg, alignItems: 'center', paddingVertical: Spacing.sm },

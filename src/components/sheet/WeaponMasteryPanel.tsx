@@ -35,7 +35,7 @@ export function WeaponMasteryPanel({ entity, onEntityUpdate }: { entity: Entity;
       <View style={styles.card}>
         <View style={styles.head}>
           <View style={{ flex: 1 }}>
-            <Text style={styles.kicker}>WEAPON MASTERY</Text>
+            <Text style={styles.kicker}>Weapon mastery</Text>
             <Text style={styles.title}>{mastered.length} of {capacity} weapon kinds mastered</Text>
           </View>
           <Pressable style={styles.btn} onPress={begin} accessibilityLabel="Choose mastered weapons">
@@ -84,7 +84,7 @@ export function WeaponMasteryPanel({ entity, onEntityUpdate }: { entity: Entity;
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: Colors.surface, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.border, padding: Spacing.sm, marginBottom: Spacing.sm, gap: Spacing.xs },
+  card: { backgroundColor: Colors.surface, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.surface, padding: Spacing.sm, marginBottom: Spacing.sm, gap: Spacing.xs },
   head: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
   kicker: { fontSize: FontSize.xs, color: Colors.gold, fontWeight: FontWeight.bold, letterSpacing: 0.5 },
   title: { fontSize: FontSize.md, color: Colors.textPrimary, fontWeight: FontWeight.bold },
@@ -97,14 +97,14 @@ const styles = StyleSheet.create({
   hint: { color: Colors.textDim, fontSize: FontSize.xs },
   backdrop: { flex: 1, backgroundColor: '#000000cc', justifyContent: 'center', padding: Spacing.md },
   sheet: { backgroundColor: Colors.surfaceHigh, borderRadius: Radius.lg, padding: Spacing.md, gap: Spacing.sm },
-  sheetTitle: { fontSize: FontSize.lg, fontWeight: FontWeight.bold, color: Colors.gold, textAlign: 'center' },
+  sheetTitle: { fontSize: FontSize.lg, fontWeight: FontWeight.bold, color: Colors.textPrimary, textAlign: 'center' },
   sheetNote: { fontSize: FontSize.sm, color: Colors.textSecondary, textAlign: 'center' },
-  pick: { flexDirection: 'row', justifyContent: 'space-between', backgroundColor: Colors.surface, borderRadius: Radius.sm, borderWidth: 1, borderColor: Colors.border, padding: Spacing.sm },
+  pick: { flexDirection: 'row', justifyContent: 'space-between', backgroundColor: Colors.surface, borderRadius: Radius.sm, borderWidth: 1, borderColor: Colors.surface, padding: Spacing.sm },
   pickOn: { borderColor: Colors.gold },
   pickTxt: { color: Colors.textPrimary, fontSize: FontSize.md },
   pickProp: { color: Colors.textDim, fontSize: FontSize.sm },
   actions: { flexDirection: 'row', gap: Spacing.sm },
-  cancel: { flex: 1, backgroundColor: Colors.surface, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.border, padding: Spacing.md, alignItems: 'center' },
+  cancel: { flex: 1, backgroundColor: Colors.surface, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.surface, padding: Spacing.md, alignItems: 'center' },
   cancelTxt: { color: Colors.textSecondary, fontWeight: FontWeight.bold, fontSize: FontSize.md },
   confirm: { flex: 1, backgroundColor: Colors.gold, borderRadius: Radius.md, padding: Spacing.md, alignItems: 'center' },
   confirmTxt: { color: Colors.bg, fontWeight: FontWeight.bold, fontSize: FontSize.md },

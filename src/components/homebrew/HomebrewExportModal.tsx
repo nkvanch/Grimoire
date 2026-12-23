@@ -80,7 +80,7 @@ export function HomebrewExportModal({ visible, entry, onClose }: Props) {
             <Text style={s.title}>Export Homebrew</Text>
             <Text style={s.sub}>One entry, plus anything it needs to work. The file imports through Homebrew → Import Homebrew.</Text>
 
-            <Text style={s.section}>PRIMARY CONTENT</Text>
+            <Text style={s.section}>Primary content</Text>
             {primary ? (
               <Text style={s.row}>✓ {primary.name} <Text style={s.type}>({PACKAGE_TYPE_LABELS[primary.type][0]})</Text></Text>
             ) : (
@@ -89,7 +89,7 @@ export function HomebrewExportModal({ visible, entry, onClose }: Props) {
 
             {plan && plan.dependencies.length > 0 && (
               <>
-                <Text style={s.section}>REQUIRED DEPENDENCIES ({plan.dependencies.length}) · INCLUDED AUTOMATICALLY</Text>
+                <Text style={s.section}>Required dependencies ({plan.dependencies.length}) · INCLUDED AUTOMATICALLY</Text>
                 {plan.dependencies.map(d => (
                   <Text key={`${d.type}:${d.id}`} style={s.row}>
                     🔗 {d.name} <Text style={s.type}>({PACKAGE_TYPE_LABELS[d.type][0]})</Text>
@@ -133,7 +133,7 @@ const s = StyleSheet.create({
     backgroundColor: Colors.surfaceHigh, borderTopLeftRadius: Radius.lg, borderTopRightRadius: Radius.lg,
     padding: Spacing.lg, maxHeight: '85%',
   },
-  title: { fontSize: FontSize.lg, fontWeight: FontWeight.bold, color: Colors.gold },
+  title: { fontSize: FontSize.lg, fontWeight: FontWeight.bold, color: Colors.textPrimary },
   sub: { fontSize: FontSize.xs, color: Colors.textDim, marginTop: 2, marginBottom: Spacing.sm },
   section: { fontSize: FontSize.xs, fontWeight: FontWeight.bold, color: Colors.textSecondary, letterSpacing: 1, marginTop: Spacing.md, marginBottom: Spacing.xs },
   row: { fontSize: FontSize.md, color: Colors.textPrimary, marginBottom: 3 },
@@ -142,7 +142,7 @@ const s = StyleSheet.create({
   warn: { fontSize: FontSize.xs, color: Colors.red, marginTop: Spacing.xs, lineHeight: 16 },
   summary: { fontSize: FontSize.sm, color: Colors.textSecondary, marginTop: Spacing.md, fontStyle: 'italic' },
   btnRow: { flexDirection: 'row', gap: Spacing.sm, marginTop: Spacing.lg, marginBottom: Spacing.sm },
-  cancelBtn: { flex: 1, backgroundColor: Colors.surface, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.border, paddingVertical: Spacing.sm, alignItems: 'center' },
+  cancelBtn: { flex: 1, backgroundColor: Colors.surface, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.surface, paddingVertical: Spacing.sm, alignItems: 'center' },
   cancelTxt: { color: Colors.textSecondary, fontWeight: FontWeight.bold },
   secondaryBtn: { flex: 1, backgroundColor: Colors.surface, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.gold + '66', paddingVertical: Spacing.sm, alignItems: 'center' },
   secondaryTxt: { color: Colors.gold, fontWeight: FontWeight.bold },

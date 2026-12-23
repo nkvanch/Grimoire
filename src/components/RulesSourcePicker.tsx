@@ -52,7 +52,7 @@ export function RulesSourcePicker({ value, onChange }: { value: RulesChoice; onC
       <Text style={styles.title}>Rules</Text>
       <Text style={styles.sub}>Choose the rules this character is built under. That ruleset's content is suggested first as you build.</Text>
 
-      <Text style={styles.group}>CAMPAIGN SETTING</Text>
+      <Text style={styles.group}>Campaign setting</Text>
       {campaign ? (
         <View style={styles.row}>
           <Chip
@@ -65,7 +65,7 @@ export function RulesSourcePicker({ value, onChange }: { value: RulesChoice; onC
         <Text style={styles.hint}>Open a campaign to use its rules here.</Text>
       )}
 
-      <Text style={styles.group}>CUSTOM</Text>
+      <Text style={styles.group}>Custom</Text>
       <View style={styles.row}>
         {custom.map(p => (
           <Chip key={p.id} label={p.name} active={value.source === 'custom' && value.profileId === p.id}
@@ -75,7 +75,7 @@ export function RulesSourcePicker({ value, onChange }: { value: RulesChoice; onC
       </View>
       {custom.length === 0 && <Text style={styles.hint}>Your saved rule profiles will appear here.</Text>}
 
-      <Text style={styles.group}>OFFICIAL RULE SETS</Text>
+      <Text style={styles.group}>Official rule sets</Text>
       <View style={styles.row}>
         {RULE_PRESETS.map(p => (
           <Chip key={p.rulesetId} label={p.name.replace(' — as written', '')}
@@ -106,17 +106,17 @@ function Chip({ label, active, onPress, dashed }: { label: string; active: boole
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: Colors.surface, borderRadius: Radius.lg, borderWidth: 1, borderColor: Colors.border, padding: Spacing.md, marginBottom: Spacing.sm, gap: Spacing.xs },
+  card: { backgroundColor: Colors.surface, borderRadius: Radius.lg, borderWidth: 1, borderColor: Colors.surface, padding: Spacing.md, marginBottom: Spacing.sm, gap: Spacing.xs },
   title: { fontSize: FontSize.md, fontWeight: FontWeight.bold, color: Colors.textPrimary },
   sub: { fontSize: FontSize.xs, color: Colors.textSecondary },
   group: { fontSize: FontSize.xs, fontWeight: FontWeight.bold, color: Colors.gold, letterSpacing: 0.5, marginTop: Spacing.sm },
   hint: { fontSize: FontSize.xs, color: Colors.textDim },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.xs },
-  chip: { paddingHorizontal: Spacing.md, paddingVertical: Spacing.xs, borderRadius: Radius.full, borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.surfaceHigh },
-  chipOn: { borderColor: Colors.gold, backgroundColor: Colors.gold + '22' },
+  chip: { paddingHorizontal: Spacing.md, paddingVertical: Spacing.xs, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.surfaceHigh, backgroundColor: Colors.surfaceHigh },
+  chipOn: { borderColor: Colors.gold, backgroundColor: Colors.picked },
   chipDashed: { borderStyle: 'dashed' },
   chipTxt: { fontSize: FontSize.sm, color: Colors.textSecondary },
-  chipTxtOn: { color: Colors.gold, fontWeight: FontWeight.bold },
+  chipTxtOn: { color: Colors.pickedInk, fontWeight: FontWeight.bold },
   detail: { marginTop: Spacing.sm, padding: Spacing.sm, borderRadius: Radius.md, backgroundColor: Colors.surfaceHigh, gap: 2 },
   detailTitle: { fontSize: FontSize.sm, fontWeight: FontWeight.bold, color: Colors.textPrimary },
   detailLine: { fontSize: FontSize.xs, color: Colors.textSecondary },

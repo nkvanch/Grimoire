@@ -34,7 +34,7 @@ export function HeroicInspirationPanel({ entity, onEntityUpdate }: { entity: Ent
     <View style={[styles.card, has && styles.cardOn]} accessibilityLabel={has ? 'Heroic Inspiration: you have it' : 'Heroic Inspiration: you do not have it'}>
       <View style={styles.head}>
         <View style={{ flex: 1 }}>
-          <Text style={styles.kicker}>HEROIC INSPIRATION</Text>
+          <Text style={styles.kicker}>Heroic inspiration</Text>
           <Text style={[styles.title, has && styles.titleOn]}>{has ? '★ You have it' : 'None'}</Text>
         </View>
         {has ? (
@@ -67,7 +67,7 @@ export function HeroicInspirationPanel({ entity, onEntityUpdate }: { entity: Ent
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: Colors.surface, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.border, padding: Spacing.md, marginBottom: Spacing.md, gap: 6 },
+  card: { backgroundColor: Colors.surface, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.surface, padding: Spacing.md, marginBottom: Spacing.md, gap: 6 },
   cardOn: { borderColor: Colors.gold },
   head: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
   kicker: { color: Colors.textSecondary, fontSize: FontSize.xs, fontWeight: FontWeight.bold, letterSpacing: 1 },

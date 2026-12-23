@@ -394,9 +394,9 @@ const csStyles = StyleSheet.create({
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
     backgroundColor: Colors.surface, borderRadius: Radius.md,
     paddingVertical: Spacing.sm, paddingHorizontal: Spacing.md,
-    borderWidth: 1, borderColor: Colors.border,
+    borderWidth: 1, borderColor: Colors.surface,
   },
-  title: { fontSize: FontSize.sm, fontWeight: FontWeight.bold, color: Colors.textSecondary, textTransform: 'uppercase', letterSpacing: 1 },
+  title: { fontSize: FontSize.sm, fontWeight: FontWeight.bold, color: Colors.textSecondary, letterSpacing: 1 },
   caret: { fontSize: FontSize.sm, color: Colors.textDim },
   body:  { backgroundColor: Colors.surfaceHigh, borderRadius: Radius.md, padding: Spacing.md, marginTop: 2 },
 });

@@ -31,7 +31,7 @@ export function NotesSection({ notes, onChange }: { notes: StructuredNotes; onCh
 
   return (
     <View style={styles.section}>
-      <Text style={styles.sectionTitle}>NOTES & CLUES</Text>
+      <Text style={styles.sectionTitle}>Notes & clues</Text>
       {NOTE_CATEGORIES.map(({ key, label }) => (
         <View key={key} style={styles.noteCat}>
           <Text style={styles.noteCatLabel}>{label}</Text>

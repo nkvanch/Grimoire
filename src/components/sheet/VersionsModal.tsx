@@ -84,9 +84,9 @@ export function VersionsModal({ visible, notes, onPin, preview, onConfirm, onBac
 const styles = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: '#000000cc', justifyContent: 'center', padding: Spacing.md },
   sheet: { backgroundColor: Colors.surfaceHigh, borderRadius: Radius.lg, padding: Spacing.md, gap: Spacing.sm, maxHeight: '90%' },
-  title: { fontSize: FontSize.lg, fontWeight: FontWeight.bold, color: Colors.gold, textAlign: 'center' },
+  title: { fontSize: FontSize.lg, fontWeight: FontWeight.bold, color: Colors.textPrimary, textAlign: 'center' },
   body: { fontSize: FontSize.sm, color: Colors.textPrimary },
-  rowsBox: { backgroundColor: Colors.surface, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.border, padding: Spacing.sm, maxHeight: 320 },
+  rowsBox: { backgroundColor: Colors.surface, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.surface, padding: Spacing.sm, maxHeight: 320 },
   rowTxt: { fontSize: FontSize.sm, color: Colors.gold },
   refusal: { fontSize: FontSize.sm, color: Colors.red },
   pinBtn: { borderWidth: 1, borderColor: Colors.gold, borderRadius: Radius.md, padding: Spacing.md, alignItems: 'center' },

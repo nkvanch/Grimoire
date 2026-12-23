@@ -3,7 +3,7 @@
 import { gridKey, gridProps, withGridCell } from '../../src/components/GridCell';
 import { useListColumns, useLayout } from '../../src/platform/layout';
 import { identityLabelsFor } from '../../src/store/identityLabelsFor';
-import { RecordIcon } from '../../src/components/RecordPicture';
+import { HitDie, Seal } from '../../src/components/Pieces';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { View, Text, StyleSheet, Platform } from 'react-native';
 import { FlatList, ScrollView } from '../../src/components/Lists';
@@ -27,11 +27,6 @@ function CharacterCard({
   onDelete?: () => void;
 }) {
   const { identity, resources, derived } = character;
-  const hpPercent = resources.hp.maximum > 0
-    ? resources.hp.current / resources.hp.maximum
-    : 1;
-  const hpColor = hpPercent > 0.5 ? Colors.green : hpPercent > 0.25 ? Colors.gold : Colors.red;
-
   return (
     <Pressable
       style={styles.card}
@@ -42,38 +37,23 @@ function CharacterCard({
         ? ({ onContextMenu: (e: { preventDefault?: () => void }) => { e.preventDefault?.(); onLongPress(); } } as object)
         : {})}
     >
-      <RecordIcon record={{ imageUri: identity.portraitUri }} size={44} />
+      <Seal name={identity.name} imageUri={identity.portraitUri} size={52} />
       <View style={styles.cardMain}>
         <Text style={styles.cardName}>{identity.name || 'Unnamed'}</Text>
         <Text style={styles.cardSub}>
-          Level {identity.level}  ·  {identityLabelsFor(character).class || '—'}  ·  {identityLabelsFor(character).race || '—'}
+          Level {identity.level} {identityLabelsFor(character).race || '—'} {identityLabelsFor(character).class || '—'}
         </Text>
+        <Text style={styles.cardSub}>AC {derived.ac}, {derived.speed} ft</Text>
         {campaignName && (
           <View style={styles.campaignBadge}>
             <Text style={styles.campaignBadgeTxt}>🗺️ {campaignName}</Text>
           </View>
         )}
 
-        <View style={styles.hpRow}>
-          <View style={styles.hpBarOuter}>
-            <View style={[styles.hpBarFill, {
-              width: `${Math.round(Math.max(0, Math.min(1, hpPercent)) * 100)}%` as any,
-              backgroundColor: hpColor,
-            }]} />
-          </View>
-          <Text style={styles.hpText}>{resources.hp.current}/{resources.hp.maximum} HP</Text>
-        </View>
       </View>
 
-      <View style={styles.cardBadges}>
-        <View style={styles.badge}>
-          <Text style={styles.badgeLabel}>AC</Text>
-          <Text style={styles.badgeValue}>{derived.ac}</Text>
-        </View>
-        <View style={styles.badge}>
-          <Text style={styles.badgeLabel}>Spd</Text>
-          <Text style={styles.badgeValue}>{derived.speed}</Text>
-        </View>
+      <View accessible accessibilityLabel={`Hit points: ${resources.hp.current} of ${resources.hp.maximum}`}>
+        <HitDie value={resources.hp.current} maximum={resources.hp.maximum} size={64} />
       </View>
 
       {onDelete && (
@@ -225,7 +205,7 @@ export default function CharactersScreen() {
       <View style={styles.header}>
         <Text style={styles.title}>Characters</Text>
         <View style={styles.headerActions}>
-          <Pressable style={styles.settingsBtn} onPress={() => router.push('/settings')}>
+          <Pressable accessibilityLabel="Settings" style={styles.settingsBtn} onPress={() => router.push('/settings')}>
             <Text style={styles.settingsBtnText}>⚙️</Text>
           </Pressable>
           <Pressable testID="import-character" accessibilityRole="button" accessibilityLabel="Import Character" style={styles.importBtn} onPress={() => router.push('/import-character')}>
@@ -368,15 +348,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.md,
     paddingTop:        Spacing.xl + 8,
     paddingBottom:     Spacing.md,
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.border,
   },
-  title:      { fontSize: FontSize.xl, fontWeight: FontWeight.bold, color: Colors.gold },
+  title:      { fontSize: FontSize.xxl, color: Colors.textPrimary },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
   settingsBtn:     { padding: Spacing.sm },
-  settingsBtnText: { fontSize: 20 },
-  importBtn: { borderWidth: 1, borderColor: Colors.gold, borderRadius: Radius.md, paddingHorizontal: Spacing.sm, paddingVertical: Spacing.sm },
-  importBtnText: { color: Colors.gold, fontSize: FontSize.sm, fontWeight: FontWeight.bold },
+  settingsBtnText: { fontSize: 20, color: Colors.textPrimary },
+  importBtn: { backgroundColor: Colors.surfaceHigh, borderRadius: Radius.md, paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm },
+  importBtnText: { color: Colors.textPrimary, fontSize: FontSize.sm, fontWeight: FontWeight.bold },
   newBtn: {
     backgroundColor: Colors.gold,
     paddingHorizontal: Spacing.md,
@@ -392,7 +370,7 @@ const styles = StyleSheet.create({
   collapsedLabel: { fontSize: FontSize.sm, fontWeight: FontWeight.bold, color: Colors.textPrimary },
   collapsedChips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.xs, flexShrink: 1 },
   summaryChip: {
-    backgroundColor: Colors.gold + '22', borderRadius: Radius.full, borderWidth: 1, borderColor: Colors.gold + '66',
+    backgroundColor: Colors.gold + '22', borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.gold + '66',
     paddingHorizontal: Spacing.sm, paddingVertical: 2,
   },
   summaryChipTxt: { fontSize: FontSize.xs, color: Colors.gold, fontWeight: FontWeight.bold },
@@ -415,16 +393,16 @@ const styles = StyleSheet.create({
   },
   sortFilterLabel: {
     fontSize: FontSize.xs, color: Colors.textDim, fontWeight: FontWeight.bold,
-    letterSpacing: 1, textTransform: 'uppercase',
+    letterSpacing: 1, 
   },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.xs },
   chip: {
-    backgroundColor: Colors.surface, borderRadius: Radius.full, borderWidth: 1,
-    borderColor: Colors.border, paddingHorizontal: Spacing.sm, paddingVertical: 4,
+    backgroundColor: Colors.surface, borderRadius: Radius.md, borderWidth: 1,
+    borderColor: Colors.surface, paddingHorizontal: Spacing.sm, paddingVertical: 4,
   },
-  chipActive: { borderColor: Colors.gold, backgroundColor: Colors.gold + '22' },
+  chipActive: { borderColor: Colors.gold, backgroundColor: Colors.picked },
   chipTxt:    { fontSize: FontSize.xs, color: Colors.textSecondary, fontWeight: FontWeight.bold },
-  chipTxtActive: { color: Colors.gold },
+  chipTxtActive: { color: Colors.pickedInk },
 
   campaignBadge: { alignSelf: 'flex-start', marginTop: 2 },
   campaignBadgeTxt: { fontSize: FontSize.xs, color: Colors.gold },
@@ -438,35 +416,15 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.surface,
     borderRadius:    Radius.lg,
     borderWidth:     1,
-    borderColor:     Colors.border,
+    borderColor:     Colors.surface,
     padding:         Spacing.md,
     flexDirection:   'row',
     alignItems:      'center',
     gap:             Spacing.md,
   },
   cardMain: { flex: 1, gap: 4 },
-  cardName: { fontSize: FontSize.lg, fontWeight: FontWeight.bold, color: Colors.textPrimary },
+  cardName: { fontSize: FontSize.xl, color: Colors.textPrimary },
   cardSub:  { fontSize: FontSize.sm, color: Colors.textSecondary },
-
-  hpRow:    { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, marginTop: 4 },
-  hpBarOuter: {
-    flex: 1, height: 4, backgroundColor: Colors.border,
-    borderRadius: Radius.full, overflow: 'hidden',
-  },
-  hpBarFill: { height: '100%', borderRadius: Radius.full },
-  hpText:    { fontSize: FontSize.xs, color: Colors.textSecondary },
-
-  cardBadges: { gap: Spacing.xs },
-  badge: {
-    backgroundColor: Colors.surfaceHigh,
-    borderRadius:    Radius.sm,
-    paddingHorizontal: Spacing.sm,
-    paddingVertical:   2,
-    alignItems:      'center',
-    minWidth:        44,
-  },
-  badgeLabel: { fontSize: FontSize.xs, color: Colors.textSecondary },
-  badgeValue: { fontSize: FontSize.md, fontWeight: FontWeight.bold, color: Colors.textPrimary },
 
   empty: {
     flex: 1, alignItems: 'center', justifyContent: 'center',

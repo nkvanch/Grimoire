@@ -145,7 +145,7 @@ function TabInventoryInner({
       {/* Carry Weight */}
       <View style={styles.section}>
         <View style={styles.weightHeader}>
-          <Text style={styles.sectionTitle}>WEIGHT</Text>
+          <Text style={styles.sectionTitle}>Weight</Text>
           <Text style={[styles.weightValue, { color: weightColor }]}>
             {Math.round(totalWeight * 10) / 10} / {carryCapacity} lbs
           </Text>
@@ -170,7 +170,7 @@ function TabInventoryInner({
       {/* Currency */}
       <View style={styles.section}>
         <View style={styles.sectionHeaderRow}>
-          <Text style={styles.sectionTitle}>CURRENCY</Text>
+          <Text style={styles.sectionTitle}>Currency</Text>
           <Pressable style={styles.editCurrBtn} onPress={() => setCurrOpen(true)}>
             <Text style={styles.editCurrTxt}>Edit</Text>
           </Pressable>
@@ -188,7 +188,7 @@ function TabInventoryInner({
       {/* Attunement — only shown once the character owns something that needs it */}
       {[...inventory.equipped, ...inventory.carried].some(inst => itemRequiresAttunement(allItems.find(i => i.id === inst.itemId))) && (
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>ATTUNEMENT ({attunedCount}/{attuneCap})</Text>
+          <Text style={styles.sectionTitle}>Attunement ({attunedCount}/{attuneCap})</Text>
         </View>
       )}
 
@@ -216,7 +216,7 @@ function TabInventoryInner({
       {onSaveLoadout && (
         <View style={styles.section}>
           <View style={styles.sectionHeaderRow}>
-            <Text style={styles.sectionTitle}>LOADOUTS ({(entity.loadouts ?? []).length})</Text>
+            <Text style={styles.sectionTitle}>Loadouts ({(entity.loadouts ?? []).length})</Text>
           </View>
           <View style={styles.loadoutSaveRow}>
             <TextInput {...NAME_INPUT}
@@ -260,7 +260,7 @@ function TabInventoryInner({
       {/* Equipped */}
       <View style={styles.section}>
         <View style={styles.sectionHeaderRow}>
-          <Text style={styles.sectionTitle}>EQUIPPED ({inventory.equipped.length})</Text>
+          <Text style={styles.sectionTitle}>Equipped ({inventory.equipped.length})</Text>
           <Pressable style={styles.addBtn} onPress={() => setAddOpen(true)}>
             <Text style={styles.addBtnTxt}>+ Add Item</Text>
           </Pressable>
@@ -290,7 +290,7 @@ function TabInventoryInner({
       {/* Carried */}
       <View style={styles.section}>
         <View style={styles.sectionHeaderRow}>
-          <Text style={styles.sectionTitle}>CARRIED ({inventory.carried.length})</Text>
+          <Text style={styles.sectionTitle}>Carried ({inventory.carried.length})</Text>
           {inventory.equipped.length > 0 ? null : (
             <Pressable style={styles.addBtn} onPress={() => setAddOpen(true)}>
               <Text style={styles.addBtnTxt}>+ Add Item</Text>

@@ -51,7 +51,7 @@ export default function FeatureChoicesScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.bg, padding: Spacing.lg },
-  progress: { fontSize: FontSize.sm, fontWeight: FontWeight.bold, color: Colors.textSecondary, marginBottom: Spacing.sm, textTransform: 'uppercase', letterSpacing: 1 },
+  progress: { fontSize: FontSize.sm, fontWeight: FontWeight.bold, color: Colors.textSecondary, marginBottom: Spacing.sm, letterSpacing: 1 },
   backBtn: { marginTop: Spacing.md, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.border, paddingVertical: Spacing.md, alignItems: 'center' },
   backBtnText: { fontSize: FontSize.md, color: Colors.textSecondary },
 });

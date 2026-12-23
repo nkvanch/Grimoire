@@ -12,7 +12,7 @@ import { modifier, effectiveAbilityScores, recomputeDerived } from '../../engine
 import { applyDmOverride, getActiveOverrides, cancelDmOverride } from '../../engine/dmOverride';
 import { AuditModal } from './AuditModal';
 import { proficiencyLabel } from '../../content/identityLabels';
-import { Colors, Spacing, Radius, FontSize, FontWeight } from '../../theme';
+import { Colors, Spacing, Radius, Fonts, FontSize, FontWeight } from '../../theme';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 const ABILITIES: { key: Ability; label: string }[] = [
@@ -305,19 +305,19 @@ const pStyles = StyleSheet.create({
     padding: Spacing.lg, gap: Spacing.sm, maxHeight: '85%',
   },
   title: { fontSize: FontSize.xl, fontWeight: FontWeight.bold, color: Colors.textPrimary, textAlign: 'center', marginBottom: Spacing.sm },
-  sectionLabel: { fontSize: FontSize.xs, color: Colors.textDim, fontWeight: FontWeight.bold, letterSpacing: 1, marginTop: Spacing.sm },
+  sectionLabel: { fontSize: FontSize.lg, fontFamily: Fonts.display, color: Colors.textPrimary, marginTop: Spacing.sm },
   chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.xs, marginTop: Spacing.xs },
   chip: {
-    backgroundColor: Colors.surface, borderRadius: Radius.full, borderWidth: 1, borderColor: Colors.border,
+    backgroundColor: Colors.surface, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.surface,
     paddingHorizontal: Spacing.sm, paddingVertical: 4,
   },
-  chipActive:    { borderColor: Colors.gold, backgroundColor: Colors.gold + '22' },
+  chipActive:    { borderColor: Colors.gold, backgroundColor: Colors.picked },
   chipExpertise: { borderColor: Colors.blue, backgroundColor: Colors.blue + '22' },
   chipTxt:       { fontSize: FontSize.xs, color: Colors.textSecondary, fontWeight: FontWeight.bold },
-  chipTxtActive: { color: Colors.gold },
+  chipTxtActive: { color: Colors.pickedInk },
   itemChip: {
     flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: Colors.blue + '22',
-    borderRadius: Radius.full, borderWidth: 1, borderColor: Colors.blue + '55',
+    borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.blue + '55',
     paddingHorizontal: Spacing.sm, paddingVertical: 4,
   },
   itemChipTxt: { fontSize: FontSize.xs, color: Colors.textPrimary, fontWeight: FontWeight.bold },
@@ -329,11 +329,11 @@ const pStyles = StyleSheet.create({
   },
   addBtn: { backgroundColor: Colors.gold, borderRadius: Radius.md, paddingHorizontal: Spacing.md, justifyContent: 'center' },
   addBtnTxt: { color: Colors.bg, fontWeight: FontWeight.bold, fontSize: FontSize.sm },
-  doneBtn: { backgroundColor: Colors.surface, borderRadius: Radius.md, padding: Spacing.md, alignItems: 'center', marginTop: Spacing.md, borderWidth: 1, borderColor: Colors.border },
+  doneBtn: { backgroundColor: Colors.surface, borderRadius: Radius.md, padding: Spacing.md, alignItems: 'center', marginTop: Spacing.md, borderWidth: 1, borderColor: Colors.surface },
   doneBtnTxt: { color: Colors.textSecondary, fontSize: FontSize.md, fontWeight: FontWeight.bold },
   bonusToggle: { marginTop: Spacing.sm },
   bonusPanel: {
-    backgroundColor: Colors.surface, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.border,
+    backgroundColor: Colors.surface, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.surface,
     padding: Spacing.sm, marginTop: Spacing.xs, gap: 4,
   },
   bonusGroupLabel: {
@@ -399,16 +399,14 @@ function TabAbilitiesInner({ entity, rules, isDm, campaignId, deviceId, onEntity
 
       {/* Ability Scores */}
       <View style={styles.section}>
-        <Text style={styles.sectionTitle}>ABILITY SCORES</Text>
+        <Text style={styles.sectionTitle}>Ability scores</Text>
         <View style={styles.abilityGrid}>
           {ABILITIES.map(({ key, label }) => {
             const score  = effectiveStats[key];   // effective = base + race/feat bonuses
             const mod    = modifier(score);
             const modStr = mod >= 0 ? `+${mod}` : String(mod);
             return (
-              <Pressable key={key} style={styles.abilityBox}
-                onPress={() => openAudit(key, label)}
-              >
+              <Pressable key={key} style={styles.abilityBox} onPress={() => openAudit(key, label)}>
                 <Text style={styles.abilityLabel}>{label}</Text>
                 <Text style={styles.abilityMod}>{modStr}</Text>
                 <Text style={styles.abilityScore}>{score}</Text>
@@ -426,7 +424,7 @@ function TabAbilitiesInner({ entity, rules, isDm, campaignId, deviceId, onEntity
           these categories. */}
       <View style={styles.section}>
         <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>PROFICIENCIES</Text>
+          <Text style={styles.sectionTitle}>Proficiencies</Text>
           <Pressable style={styles.editBtn} onPress={() => setProfOpen(true)}>
             <Text style={styles.editBtnTxt}>✎ Edit</Text>
           </Pressable>
@@ -446,7 +444,7 @@ function TabAbilitiesInner({ entity, rules, isDm, campaignId, deviceId, onEntity
 
       {/* Saving Throws */}
       <View style={styles.section}>
-        <Text style={styles.sectionTitle}>SAVING THROWS</Text>
+        <Text style={styles.sectionTitle}>Saving throws</Text>
         {ABILITIES.map(({ key, label }) => {
           const val = derived.savingThrows[key];
           const proficient = proficiencies.savingThrows.includes(key);
@@ -465,7 +463,7 @@ function TabAbilitiesInner({ entity, rules, isDm, campaignId, deviceId, onEntity
 
       {/* Passive Scores */}
       <View style={styles.section}>
-        <Text style={styles.sectionTitle}>PASSIVE SCORES</Text>
+        <Text style={styles.sectionTitle}>Passive scores</Text>
         {PASSIVES.map(({ skill, stat, label }) => (
           <Pressable key={skill} style={styles.saveRow} onPress={() => openAudit(stat, label)}>
             <Text style={styles.saveLabel}>{label}</Text>
@@ -476,7 +474,7 @@ function TabAbilitiesInner({ entity, rules, isDm, campaignId, deviceId, onEntity
 
       {/* Skills */}
       <View style={styles.section}>
-        <Text style={styles.sectionTitle}>SKILLS</Text>
+        <Text style={styles.sectionTitle}>Skills</Text>
         {sheetSkills().map(({ name, label, ability }) => {
           const entry  = skills.skills[name];
           const val    = entry?.bonus ?? 0;
@@ -531,16 +529,13 @@ export const TabAbilities = memo(TabAbilitiesInner);
 
 const styles = StyleSheet.create({
   scroll:   { flex: 1 },
-  content:  { padding: Spacing.md, gap: Spacing.md, paddingBottom: Spacing.xxl },
+  content:  { padding: Spacing.md, gap: Spacing.lg, paddingBottom: Spacing.xxl },
 
-  section: {
-    backgroundColor: Colors.surface, borderRadius: Radius.lg,
-    borderWidth: 1, borderColor: Colors.border, padding: Spacing.md, gap: Spacing.sm,
-  },
-  sectionTitle: { fontSize: FontSize.xs, color: Colors.textSecondary, letterSpacing: 2, fontWeight: FontWeight.bold },
+  section: { gap: Spacing.sm },
+  sectionTitle: { fontSize: FontSize.lg, fontFamily: Fonts.display, color: Colors.textPrimary, },
   sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   editBtn: {
-    backgroundColor: Colors.gold + '22', borderRadius: Radius.full, borderWidth: 1, borderColor: Colors.gold + '66',
+    backgroundColor: Colors.gold + '22', borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.gold + '66',
     paddingHorizontal: Spacing.sm, paddingVertical: 2,
   },
   editBtnTxt: { fontSize: FontSize.xs, color: Colors.gold, fontWeight: FontWeight.bold },
@@ -551,13 +546,12 @@ const styles = StyleSheet.create({
 
   abilityGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm },
   abilityBox: {
-    flex: 1, minWidth: 80, backgroundColor: Colors.surfaceHigh,
-    borderRadius: Radius.lg, borderWidth: 1, borderColor: Colors.border,
-    padding: Spacing.sm, alignItems: 'center', gap: 2,
+    width: '31%', flexGrow: 1, minHeight: 96, alignItems: 'center', justifyContent: 'center', paddingVertical: Spacing.sm,
+    backgroundColor: Colors.surface, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.surface,
   },
-  abilityLabel: { fontSize: FontSize.xs, color: Colors.textSecondary, letterSpacing: 1 },
-  abilityMod:   { fontSize: FontSize.xl, fontWeight: FontWeight.bold, color: Colors.textPrimary },
-  abilityScore: { fontSize: FontSize.sm, color: Colors.textDim },
+  abilityLabel: { fontSize: FontSize.sm, fontWeight: FontWeight.bold, color: Colors.textSecondary },
+  abilityMod:   { fontSize: FontSize.hero, color: Colors.textPrimary },
+  abilityScore: { fontSize: FontSize.sm, color: Colors.textSecondary },
 
   saveRow: {
     flexDirection: 'row', alignItems: 'center', gap: Spacing.sm,

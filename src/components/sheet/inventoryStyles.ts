@@ -1,5 +1,5 @@
 import { StyleSheet } from 'react-native';
-import { Colors, Radius, Spacing, FontSize, FontWeight } from '../../theme';
+import { Colors, Radius, Spacing, Fonts, FontSize, FontWeight } from '../../theme';
 
 export const addStyles = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: '#000000bb', justifyContent: 'flex-end' },
@@ -12,7 +12,7 @@ export const addStyles = StyleSheet.create({
   title:  { fontSize: FontSize.lg, fontWeight: FontWeight.bold, color: Colors.textPrimary },
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   quickToggle: {
-    backgroundColor: Colors.gold + '22', borderRadius: Radius.full,
+    backgroundColor: Colors.gold + '22', borderRadius: Radius.md,
     borderWidth: 1, borderColor: Colors.gold + '66',
     paddingHorizontal: Spacing.sm, paddingVertical: 3,
   },
@@ -38,24 +38,24 @@ export const addStyles = StyleSheet.create({
   quickAddBtnTxt: { color: Colors.bg, fontWeight: FontWeight.bold, fontSize: FontSize.sm },
   chipRowContent: { gap: Spacing.xs, paddingVertical: 2 },
   chip: {
-    backgroundColor: Colors.surface, borderRadius: Radius.full,
-    borderWidth: 1, borderColor: Colors.border,
+    backgroundColor: Colors.surface, borderRadius: Radius.md,
+    borderWidth: 1, borderColor: Colors.surface,
     paddingHorizontal: Spacing.sm, paddingVertical: 4,
   },
-  chipActive: { backgroundColor: Colors.gold + '22', borderColor: Colors.gold },
+  chipActive: { backgroundColor: Colors.picked, borderColor: Colors.gold },
   chipTxt:       { fontSize: FontSize.xs, color: Colors.textSecondary },
-  chipTxtActive: { color: Colors.gold, fontWeight: FontWeight.bold },
+  chipTxtActive: { color: Colors.pickedInk, fontWeight: FontWeight.bold },
   attunementToggle: { alignSelf: 'flex-start', marginBottom: Spacing.sm },
   filterBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: Spacing.xs, marginBottom: 2 },
   filterToggle: {
     backgroundColor: Colors.surface, borderRadius: Radius.md,
-    borderWidth: 1, borderColor: Colors.border,
+    borderWidth: 1, borderColor: Colors.surface,
     paddingHorizontal: Spacing.sm, paddingVertical: 5,
   },
   filterToggleTxt: { fontSize: FontSize.sm, color: Colors.textSecondary, fontWeight: FontWeight.bold },
   filterPanel: {
     backgroundColor: Colors.surface, borderRadius: Radius.md,
-    borderWidth: 1, borderColor: Colors.border,
+    borderWidth: 1, borderColor: Colors.surface,
     padding: Spacing.xs, marginBottom: Spacing.xs,
   },
   search: {
@@ -90,7 +90,7 @@ export const addStyles = StyleSheet.create({
   itemCost:     { fontSize: FontSize.xs, color: Colors.gold, marginTop: 1 },
   itemActions:  { alignItems: 'flex-end', gap: 4 },
   addBtn: {
-    backgroundColor: Colors.gold + '22', borderRadius: Radius.full,
+    backgroundColor: Colors.gold + '22', borderRadius: Radius.md,
     borderWidth: 1, borderColor: Colors.gold + '66',
     paddingHorizontal: Spacing.sm, paddingVertical: 3,
   },
@@ -133,7 +133,7 @@ export const infuseStyles = StyleSheet.create({
   pickList:  { maxHeight: 140 },
   row: {
     backgroundColor: Colors.surface, borderRadius: Radius.sm,
-    borderWidth: 1, borderColor: Colors.border,
+    borderWidth: 1, borderColor: Colors.surface,
     padding: Spacing.sm, marginBottom: 4,
   },
   rowSelected: { borderColor: Colors.gold, backgroundColor: Colors.gold + '22' },
@@ -142,13 +142,10 @@ export const infuseStyles = StyleSheet.create({
 
 export const styles = StyleSheet.create({
   scroll:   { flex: 1 },
-  content:  { padding: Spacing.md, gap: Spacing.md, paddingBottom: Spacing.xxl },
+  content:  { padding: Spacing.md, gap: Spacing.lg, paddingBottom: Spacing.xxl },
 
-  section: {
-    backgroundColor: Colors.surface, borderRadius: Radius.lg,
-    borderWidth: 1, borderColor: Colors.border, padding: Spacing.md, gap: Spacing.sm,
-  },
-  sectionTitle: { fontSize: FontSize.xs, color: Colors.textSecondary, letterSpacing: 2, fontWeight: FontWeight.bold },
+  section: { gap: Spacing.sm },
+  sectionTitle: { fontSize: FontSize.lg, fontFamily: Fonts.display, color: Colors.textPrimary, },
   sectionHeaderRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
 
   // Weight
@@ -156,9 +153,9 @@ export const styles = StyleSheet.create({
   weightValue:    { fontSize: FontSize.sm, fontWeight: FontWeight.bold },
   weightBarOuter: {
     width: '100%', height: 6, backgroundColor: Colors.border,
-    borderRadius: Radius.full, overflow: 'hidden', marginTop: 2,
+    borderRadius: Radius.md, overflow: 'hidden', marginTop: 2,
   },
-  weightBarFill: { height: '100%', borderRadius: Radius.full },
+  weightBarFill: { height: '100%', borderRadius: Radius.md },
   overweight:    { fontSize: FontSize.xs, color: Colors.red },
   largePCNote:   {
     fontSize: FontSize.xs, color: Colors.gold, lineHeight: 16,
@@ -169,7 +166,7 @@ export const styles = StyleSheet.create({
   // Currency
   editCurrBtn: {
     backgroundColor: Colors.surfaceHigh, borderRadius: Radius.sm,
-    borderWidth: 1, borderColor: Colors.border,
+    borderWidth: 1, borderColor: Colors.surfaceHigh,
     paddingHorizontal: Spacing.sm, paddingVertical: 2,
   },
   editCurrTxt:  { fontSize: FontSize.xs, color: Colors.textSecondary, fontWeight: FontWeight.bold },
@@ -180,7 +177,7 @@ export const styles = StyleSheet.create({
 
   // Add item button
   addBtn: {
-    backgroundColor: Colors.gold + '22', borderRadius: Radius.full,
+    backgroundColor: Colors.gold + '22', borderRadius: Radius.md,
     borderWidth: 1, borderColor: Colors.gold + '66',
     paddingHorizontal: Spacing.sm, paddingVertical: 2,
   },
@@ -212,7 +209,7 @@ export const styles = StyleSheet.create({
   qtyStepper: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
   qtyBtn: {
     width: 28, height: 28, borderRadius: Radius.sm, backgroundColor: Colors.surfaceHigh,
-    borderWidth: 1, borderColor: Colors.border, alignItems: 'center', justifyContent: 'center',
+    borderWidth: 1, borderColor: Colors.surfaceHigh, alignItems: 'center', justifyContent: 'center',
   },
   qtyBtnTxt: { fontSize: FontSize.md, fontWeight: FontWeight.bold, color: Colors.gold },
   qtyValue:  { fontSize: FontSize.md, fontWeight: FontWeight.bold, color: Colors.textPrimary, minWidth: 24, textAlign: 'center' },
@@ -234,11 +231,11 @@ export const styles = StyleSheet.create({
   baseArmorList: { gap: Spacing.xs, paddingHorizontal: Spacing.md, paddingBottom: Spacing.xs },
   baseArmorOption: {
     minHeight: 44, justifyContent: 'center', paddingHorizontal: Spacing.md,
-    borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.surfaceHigh,
+    borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.surfaceHigh, backgroundColor: Colors.surfaceHigh,
   },
-  baseArmorOptionOn: { borderColor: Colors.gold, backgroundColor: Colors.gold + '14' },
+  baseArmorOptionOn: { borderColor: Colors.gold, backgroundColor: Colors.picked },
   baseArmorOptionTxt: { color: Colors.textPrimary, fontSize: FontSize.sm },
-  baseArmorOptionTxtOn: { color: Colors.gold, fontWeight: FontWeight.bold },
+  baseArmorOptionTxtOn: { color: Colors.pickedInk, fontWeight: FontWeight.bold },
   removeInfusionBtn: {
     alignItems: 'center', paddingVertical: Spacing.xs, marginBottom: Spacing.xs,
     backgroundColor: Colors.red + '11', borderRadius: Radius.sm,
@@ -254,7 +251,7 @@ export const styles = StyleSheet.create({
   toggleBtn: {
     backgroundColor: Colors.surfaceHigh, borderRadius: Radius.md,
     paddingHorizontal: Spacing.sm, paddingVertical: 4,
-    borderWidth: 1, borderColor: Colors.border,
+    borderWidth: 1, borderColor: Colors.surfaceHigh,
   },
   toggleBtnEquipped: { borderColor: Colors.gold + '88', backgroundColor: Colors.gold + '22' },
   toggleTxt:         { fontSize: FontSize.sm, color: Colors.textSecondary },
@@ -263,7 +260,7 @@ export const styles = StyleSheet.create({
   attuneBtn: {
     backgroundColor: Colors.surfaceHigh, borderRadius: Radius.md,
     paddingHorizontal: Spacing.sm, paddingVertical: 4,
-    borderWidth: 1, borderColor: Colors.border,
+    borderWidth: 1, borderColor: Colors.surfaceHigh,
   },
   attuneBtnActive: { borderColor: Colors.purple + '88', backgroundColor: Colors.purple + '22' },
   attuneTxt:        { fontSize: FontSize.sm, color: Colors.textSecondary },

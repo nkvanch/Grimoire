@@ -26,7 +26,7 @@ export function NoCampaignView({
 
         <>
           <View style={[styles.nicknameRow, { alignSelf: 'stretch' }]}>
-            <Text style={styles.nickLabel}>YOUR NAME</Text>
+            <Text style={styles.nickLabel}>Your name</Text>
             <TextInput {...NAME_INPUT} style={styles.nickInput} value={nickname}
               onChangeText={onNicknameChange}
               placeholder="Enter your name…" placeholderTextColor={Colors.textDim} />

@@ -1,6 +1,6 @@
 // Styles shared by the Prepared Encounter editor (app/dm/encounter-builder.tsx) and its parts.
 import { StyleSheet } from 'react-native';
-import { Colors, Spacing, Radius, FontSize, FontWeight } from '../../../theme';
+import { Colors, Spacing, Radius, Fonts, FontSize, FontWeight } from '../../../theme';
 
 export const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: Colors.bg },
@@ -42,11 +42,11 @@ export const styles = StyleSheet.create({
     backgroundColor: Colors.surface,
     borderRadius: Radius.lg,
     borderWidth: 1,
-    borderColor: Colors.border,
+    borderColor: Colors.surface,
     padding: Spacing.md,
     gap: Spacing.xs,
   },
-  sectionTitle: { fontSize: FontSize.md, fontWeight: FontWeight.bold, color: Colors.gold },
+  sectionTitle: { fontSize: FontSize.lg, fontFamily: Fonts.display, color: Colors.textPrimary },
   sectionSub: { fontSize: FontSize.xs, color: Colors.textDim, marginBottom: Spacing.xs },
   fieldLabel: { fontSize: FontSize.xs, color: Colors.textSecondary, fontWeight: FontWeight.bold, marginTop: Spacing.xs },
   input: {
@@ -65,14 +65,14 @@ export const styles = StyleSheet.create({
   chip: {
     paddingHorizontal: Spacing.sm,
     paddingVertical: 6,
-    borderRadius: Radius.full,
+    borderRadius: Radius.md,
     borderWidth: 1,
     borderColor: Colors.border,
     backgroundColor: Colors.bg,
   },
-  chipActive: { backgroundColor: Colors.gold, borderColor: Colors.gold },
+  chipActive: { backgroundColor: Colors.picked, borderColor: Colors.gold },
   chipTxt: { fontSize: FontSize.xs, color: Colors.textSecondary },
-  chipTxtActive: { color: Colors.bg, fontWeight: FontWeight.bold },
+  chipTxtActive: { color: Colors.pickedInk, fontWeight: FontWeight.bold },
   tagInputRow: { flexDirection: 'row', gap: Spacing.xs, marginTop: 4 },
   tagAddBtn: {
     backgroundColor: Colors.bg,
@@ -86,7 +86,7 @@ export const styles = StyleSheet.create({
   tagRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, marginTop: 4 },
   tag: {
     backgroundColor: Colors.bg,
-    borderRadius: Radius.full,
+    borderRadius: Radius.md,
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderWidth: 1,
@@ -124,7 +124,7 @@ export const styles = StyleSheet.create({
     borderRadius: Radius.md,
     backgroundColor: Colors.surface,
     borderWidth: 1,
-    borderColor: Colors.border,
+    borderColor: Colors.surface,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -159,11 +159,11 @@ export const styles = StyleSheet.create({
     backgroundColor: Colors.bg,
     borderWidth: 1,
     borderColor: Colors.border,
-    borderRadius: Radius.full,
+    borderRadius: Radius.md,
     paddingHorizontal: 8,
     paddingVertical: 4,
   },
-  rewardKindTxt: { fontSize: 10, color: Colors.textSecondary, textTransform: 'uppercase' },
+  rewardKindTxt: { fontSize: 10, color: Colors.textSecondary },
   pickerBackdrop: {},
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'flex-end' },
   pickerSheet: {

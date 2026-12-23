@@ -138,7 +138,7 @@ export default function OwnCategoryEditScreen() {
           onPick={k => setRecord(r => withMember(r, 'part', k === 'part' ? true : undefined))}
         />
 
-        <Text style={styles.section}>FIELDS ({fields.length})</Text>
+        <Text style={styles.section}>Fields ({fields.length})</Text>
         {fields.map((f, i) => (
           <FieldCard
             key={i}
@@ -547,7 +547,7 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.surface,
     borderRadius: Radius.lg,
     borderWidth: 1,
-    borderColor: Colors.border,
+    borderColor: Colors.surface,
     padding: Spacing.md,
     gap: 4,
   },
@@ -559,20 +559,20 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.surfaceHigh,
     borderRadius: Radius.sm,
     borderWidth: 1,
-    borderColor: Colors.border,
+    borderColor: Colors.surfaceHigh,
     paddingHorizontal: Spacing.sm,
     paddingVertical: 4,
   },
-  chipOn: { backgroundColor: Colors.gold + '22', borderColor: Colors.gold },
+  chipOn: { backgroundColor: Colors.picked, borderColor: Colors.gold },
   chipTxt: { fontSize: FontSize.xs, color: Colors.textSecondary, fontWeight: FontWeight.bold },
-  chipTxtOn: { color: Colors.gold },
+  chipTxtOn: { color: Colors.pickedInk },
   nested: { borderLeftWidth: 2, borderLeftColor: Colors.border, paddingLeft: Spacing.sm, gap: 4 },
   smallBtn: {
     alignSelf: 'flex-start',
     backgroundColor: Colors.surfaceHigh,
     borderRadius: Radius.sm,
     borderWidth: 1,
-    borderColor: Colors.border,
+    borderColor: Colors.surfaceHigh,
     paddingHorizontal: Spacing.sm,
     paddingVertical: 4,
   },

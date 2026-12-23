@@ -155,7 +155,7 @@ function MonsterPreview({ template, isHomebrew, onSpawn, onClose }: {
             {template.features.length > 0 && (
               <>
                 <View style={styles.divider} />
-                <Text style={styles.featuresTitle}>ACTIONS & TRAITS</Text>
+                <Text style={styles.featuresTitle}>Actions & traits</Text>
                 {template.features.map(f => (
                   <View key={f.id} style={styles.featureBlock}>
                     <Text style={styles.featureName}>{f.name}.</Text>
@@ -581,12 +581,12 @@ const styles = StyleSheet.create({
   },
 
   filtersToggle: {
-    borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.border,
+    borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.surface,
     backgroundColor: Colors.surface, paddingHorizontal: Spacing.sm, justifyContent: 'center',
   },
-  filtersToggleActive: { backgroundColor: Colors.gold, borderColor: Colors.gold },
+  filtersToggleActive: { backgroundColor: Colors.picked, borderColor: Colors.gold },
   filtersToggleTxt:     { fontSize: FontSize.sm, color: Colors.textSecondary, fontWeight: FontWeight.bold },
-  filtersToggleTxtActive: { color: Colors.bg },
+  filtersToggleTxtActive: { color: Colors.pickedInk },
 
   filterPanel: {
     backgroundColor: Colors.surfaceHigh, paddingHorizontal: Spacing.sm, paddingBottom: Spacing.sm, gap: 4,
@@ -594,19 +594,19 @@ const styles = StyleSheet.create({
   },
   chipRow: { flexDirection: 'row', gap: Spacing.xs, flexWrap: 'wrap' },
   chip: {
-    paddingHorizontal: Spacing.sm, paddingVertical: 4, borderRadius: Radius.full,
-    borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.surface,
+    paddingHorizontal: Spacing.sm, paddingVertical: 4, borderRadius: Radius.md,
+    borderWidth: 1, borderColor: Colors.surface, backgroundColor: Colors.surface,
   },
-  chipActive:   { backgroundColor: Colors.gold, borderColor: Colors.gold },
+  chipActive:   { backgroundColor: Colors.picked, borderColor: Colors.gold },
   chipTxt:      { fontSize: FontSize.xs, color: Colors.textSecondary, fontWeight: FontWeight.bold },
-  chipTxtActive:{ color: Colors.bg },
+  chipTxtActive:{ color: Colors.pickedInk },
 
   activeFilterRow: {
     flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: Spacing.xs,
     paddingHorizontal: Spacing.sm, paddingTop: Spacing.xs,
   },
   activeChip: {
-    backgroundColor: Colors.gold + '22', borderRadius: Radius.full,
+    backgroundColor: Colors.gold + '22', borderRadius: Radius.md,
     borderWidth: 1, borderColor: Colors.gold + '66',
     paddingHorizontal: Spacing.sm, paddingVertical: 2,
   },
@@ -626,7 +626,7 @@ const styles = StyleSheet.create({
 
   monsterRow: {
     backgroundColor: Colors.surface, borderRadius: Radius.md,
-    borderWidth: 1, borderColor: Colors.border,
+    borderWidth: 1, borderColor: Colors.surface,
     padding: Spacing.sm, flexDirection: 'row',
     alignItems: 'center', justifyContent: 'space-between',
   },
@@ -657,11 +657,11 @@ const styles = StyleSheet.create({
   hpModeRow:   { flexDirection: 'row', gap: Spacing.xs, marginTop: 4, marginBottom: 4 },
   hpModeChip: {
     paddingHorizontal: Spacing.sm, paddingVertical: 4, borderRadius: Radius.sm,
-    borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.surface,
+    borderWidth: 1, borderColor: Colors.surface, backgroundColor: Colors.surface,
   },
-  hpModeChipActive:   { backgroundColor: Colors.gold + '33', borderColor: Colors.gold },
+  hpModeChipActive:   { backgroundColor: Colors.picked, borderColor: Colors.gold },
   hpModeChipTxt:      { fontSize: FontSize.xs, color: Colors.textSecondary },
-  hpModeChipTxtActive:{ color: Colors.gold, fontWeight: FontWeight.bold },
+  hpModeChipTxtActive:{ color: Colors.pickedInk, fontWeight: FontWeight.bold },
   hpManualRow:   { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, marginBottom: 4, flexWrap: 'wrap' },
   hpManualLabel: { fontSize: FontSize.sm, color: Colors.textSecondary },
   hpManualInput: {

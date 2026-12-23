@@ -153,7 +153,7 @@ export function GlobalDiceRoller({ bottom = 88, right = 16 }: Props) {
             {history.length > 1 && (
               <View style={styles.historySection}>
                 <Pressable testID="recent-rolls" accessibilityLabel="Recent Rolls" onPress={() => setHistoryOpen(value => !value)}>
-                  <Text style={styles.historyTitle}>RECENT ROLLS {historyOpen ? '▲' : '▼'}</Text>
+                  <Text style={styles.historyTitle}>Recent rolls {historyOpen ? '▲' : '▼'}</Text>
                 </Pressable>
                 {historyOpen && <ScrollView style={styles.historyList} nestedScrollEnabled>
                   {history.slice(1).map(r => (
@@ -206,7 +206,7 @@ const styles = StyleSheet.create({
   quickBtn: {
     backgroundColor: Colors.surface, borderRadius: Radius.sm,
     paddingHorizontal: Spacing.sm, paddingVertical: Spacing.xs,
-    borderWidth: 1, borderColor: Colors.border,
+    borderWidth: 1, borderColor: Colors.surface,
   },
   quickBtnTxt: { color: Colors.textPrimary, fontSize: FontSize.sm, fontWeight: FontWeight.bold },
 
@@ -232,7 +232,7 @@ const styles = StyleSheet.create({
   advRow: { flexDirection: 'row', gap: Spacing.sm },
   advBtn: {
     flex: 1, backgroundColor: Colors.surface, borderRadius: Radius.md,
-    borderWidth: 1, borderColor: Colors.border,
+    borderWidth: 1, borderColor: Colors.surface,
     paddingVertical: Spacing.sm, alignItems: 'center',
   },
   advBtnTxt: { color: Colors.textPrimary, fontSize: FontSize.sm, fontWeight: FontWeight.bold },

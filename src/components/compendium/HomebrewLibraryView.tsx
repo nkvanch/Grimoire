@@ -172,7 +172,7 @@ export function HomebrewLibraryView() {
     const desc = expanded ? descriptionOf(entry) : undefined;
     const ruleset = rulesetIdOf(item);
     return (
-      <View style={[styles.row, styles[`accent_${type}`] ?? null]} testID={`homebrew-row-${key}`}>
+      <View style={styles.row} testID={`homebrew-row-${key}`}>
         <View style={styles.rowTop}>
           {selectMode && (
             <Pressable style={[styles.checkbox, isSelected && styles.checkboxChecked]} onPress={() => toggleSelected(type, item.id)}>
@@ -394,13 +394,13 @@ const styles = StyleSheet.create({
   headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   count:   { fontSize: FontSize.sm, color: Colors.textSecondary, fontWeight: FontWeight.bold },
   selectBtn: {
-    backgroundColor: Colors.surfaceHigh, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.border,
+    backgroundColor: Colors.surfaceHigh, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.surfaceHigh,
     paddingHorizontal: Spacing.sm, paddingVertical: 4,
   },
   selectBtnTxt: { fontSize: FontSize.xs, color: Colors.textSecondary, fontWeight: FontWeight.bold },
   ownLink: {
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: Colors.surface,
-    borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.border, paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm,
+    borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.surface, paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm,
   },
   ownLinkTxt: { fontSize: FontSize.sm, color: Colors.gold, fontWeight: FontWeight.bold },
   selectBar: {
@@ -427,32 +427,18 @@ const styles = StyleSheet.create({
   chipRow:        { flexGrow: 0 },
   chipRowContent: { gap: Spacing.xs, paddingVertical: 2 },
   chip: {
-    backgroundColor: Colors.surface, borderRadius: Radius.full,
-    borderWidth: 1, borderColor: Colors.border,
+    backgroundColor: Colors.surface, borderRadius: Radius.md,
+    borderWidth: 1, borderColor: Colors.surface,
     paddingHorizontal: Spacing.sm, paddingVertical: 4,
   },
-  chipActive:    { backgroundColor: Colors.gold + '22', borderColor: Colors.gold + '66' },
+  chipActive:    { backgroundColor: Colors.picked, borderColor: Colors.gold },
   chipTxt:       { fontSize: FontSize.xs, color: Colors.textSecondary, fontWeight: FontWeight.bold },
-  chipTxtActive: { color: Colors.gold },
+  chipTxtActive: { color: Colors.pickedInk },
 
-  // Cards keep a thin type-colour accent on the left edge (same idea as the
-  // Official list), never a saturated card body.
   row: {
     backgroundColor: Colors.surface, borderRadius: Radius.md,
-    borderWidth: 1, borderLeftWidth: 4, borderColor: Colors.border, padding: Spacing.sm, gap: Spacing.xs,
+    borderWidth: 1, borderColor: Colors.surface, padding: Spacing.sm, gap: Spacing.xs,
   },
-  accent_race:       { borderLeftColor: Colors.green },
-  accent_subrace:    { borderLeftColor: Colors.green },
-  accent_class:      { borderLeftColor: Colors.gold },
-  accent_subclass:   { borderLeftColor: Colors.gold },
-  accent_feat:       { borderLeftColor: Colors.gold },
-  accent_spell:      { borderLeftColor: Colors.blue },
-  accent_spellList:  { borderLeftColor: Colors.blue },
-  accent_condition:  { borderLeftColor: Colors.blue },
-  accent_background: { borderLeftColor: Colors.purple },
-  accent_item:       { borderLeftColor: Colors.red },
-  accent_monster:    { borderLeftColor: Colors.red },
-  accent_feature:    { borderLeftColor: Colors.textDim },
   rowTop: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
   libraryInfo: { flex: 1, gap: 4 },
   libraryName: { fontSize: FontSize.md, lineHeight: 20, color: Colors.textPrimary, fontWeight: FontWeight.bold },
@@ -465,7 +451,7 @@ const styles = StyleSheet.create({
   usedByBadge:    { backgroundColor: Colors.blue + '22', borderRadius: Radius.sm, borderWidth: 1, borderColor: Colors.blue + '66', paddingHorizontal: 6, paddingVertical: 2 },
   usedByBadgeTxt: { fontSize: FontSize.xs, color: Colors.blue, fontWeight: FontWeight.bold },
   actions: { flexDirection: 'row', gap: Spacing.xs },
-  libBtn: { backgroundColor: Colors.surfaceHigh, borderRadius: Radius.sm, padding: Spacing.xs, borderWidth: 1, borderColor: Colors.border },
+  libBtn: { backgroundColor: Colors.surfaceHigh, borderRadius: Radius.sm, padding: Spacing.xs, borderWidth: 1, borderColor: Colors.surfaceHigh },
   libBtnTxt: { fontSize: FontSize.md },
   detail:    { borderTopWidth: 1, borderTopColor: Colors.border, paddingTop: Spacing.xs, gap: 4 },
   detailTxt: { fontSize: FontSize.sm, color: Colors.textSecondary },

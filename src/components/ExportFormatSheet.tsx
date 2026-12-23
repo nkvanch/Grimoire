@@ -86,13 +86,13 @@ const styles = StyleSheet.create({
     padding: Spacing.md, gap: Spacing.sm, paddingBottom: Spacing.xl,
   },
   header: { alignItems: 'center', gap: 2, marginBottom: Spacing.xs },
-  title:    { fontSize: FontSize.lg, fontWeight: FontWeight.bold, color: Colors.gold },
+  title:    { fontSize: FontSize.lg, fontWeight: FontWeight.bold, color: Colors.textPrimary },
   subtitle: { fontSize: FontSize.xs, color: Colors.textDim },
 
   row: {
     flexDirection: 'row', alignItems: 'center', gap: Spacing.sm,
     backgroundColor: Colors.surface, borderRadius: Radius.md,
-    borderWidth: 1, borderColor: Colors.border,
+    borderWidth: 1, borderColor: Colors.surface,
     padding: Spacing.md,
   },
   rowDisabled: { opacity: 0.4 },

@@ -16,7 +16,7 @@ import { FEATS_BY_ID } from '../../src/content/feats/index';
 import { globalContentDB } from '../../src/content/classes/library';
 import { Entity, ChoiceState } from '../../src/engine/types';
 import { usePendingSelectionStore } from '../../src/store/pendingSelectionStore';
-import { Colors, Spacing, Radius, FontSize, FontWeight } from '../../src/theme';
+import { Fonts, Colors, Spacing, Radius, FontSize, FontWeight } from '../../src/theme';
 import { SafeBottomView } from '../../src/components/SafeBottomView';
 
 /** Builds a fresh, unresolved feat choice anchored at level 1 for the picker. */
@@ -101,7 +101,7 @@ export default function CreationFeatsScreen() {
         </Text>
       </View>
 
-      <Text style={styles.sectionLabel}>FEATS TAKEN ({takenFeats.length})</Text>
+      <Text style={styles.sectionLabel}>Feats taken ({takenFeats.length})</Text>
       {takenFeats.length === 0 ? (
         <Text style={styles.emptyNote}>No feats yet.</Text>
       ) : (
@@ -169,24 +169,24 @@ const styles = StyleSheet.create({
 
   infoCard: {
     backgroundColor: Colors.surfaceHigh, borderRadius: Radius.md,
-    borderWidth: 1, borderColor: Colors.border, padding: Spacing.md, marginBottom: Spacing.lg,
+    borderWidth: 1, borderColor: Colors.surfaceHigh, padding: Spacing.md, marginBottom: Spacing.lg,
   },
   infoTxt: { fontSize: FontSize.sm, color: Colors.textSecondary, lineHeight: 20 },
 
-  sectionLabel: { fontSize: FontSize.sm, fontWeight: FontWeight.bold, color: Colors.textSecondary, letterSpacing: 1, marginBottom: Spacing.sm },
+  sectionLabel: { fontSize: FontSize.lg, fontFamily: Fonts.display, color: Colors.textPrimary, marginBottom: Spacing.sm },
   emptyNote: { fontSize: FontSize.sm, color: Colors.textDim, fontStyle: 'italic', marginBottom: Spacing.md },
 
   featRow: {
     flexDirection: 'row', alignItems: 'center', gap: Spacing.sm,
     backgroundColor: Colors.surface, borderRadius: Radius.md,
-    borderWidth: 1, borderColor: Colors.border,
+    borderWidth: 1, borderColor: Colors.surface,
     padding: Spacing.md, marginBottom: Spacing.sm,
   },
   featName:   { fontSize: FontSize.md, fontWeight: FontWeight.bold, color: Colors.textPrimary },
   featDesc:   { fontSize: FontSize.sm, color: Colors.textSecondary, marginTop: 2, lineHeight: 18 },
   featSource: { fontSize: FontSize.xs, color: Colors.textDim, marginTop: 2, opacity: 0.7 },
   removeBtn: {
-    backgroundColor: Colors.red + '22', borderRadius: Radius.full,
+    backgroundColor: Colors.red + '22', borderRadius: Radius.md,
     borderWidth: 1, borderColor: Colors.red + '55',
     paddingHorizontal: Spacing.sm, paddingVertical: 4,
   },

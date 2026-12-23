@@ -14,6 +14,7 @@ import { spellRepo } from '../src/content/spellRepo';
 import { spellIdsOnEntity } from '../src/content/spellRepo.types';
 import { Colors, Spacing, Radius, FontSize, FontWeight } from '../src/theme';
 import { reportFailure } from '../src/utils/alert';
+import { HELP_LINKS, openHelp } from '../src/components/HelpLinks';
 
 const PANELS = [
   {
@@ -27,7 +28,7 @@ const PANELS = [
     body: "Everything lives on your device. A live session connects phones directly over the same WiFi \u2014 no account, no internet required, no data leaves the room.",
   },
   {
-    emoji: '\u2728',
+    emoji: '🎲',
     title: 'Ready to start?',
     body: 'Create your own character, or explore a ready-made level-3 Fighter to see how everything works first.',
   },
@@ -124,6 +125,9 @@ export default function OnboardingScreen() {
           >
             <Text style={styles.createBtnTxt}>Create My Own</Text>
           </Pressable>
+          <Pressable onPress={() => openHelp(HELP_LINKS[0].url)} accessibilityRole="link" testID="onboarding-guide">
+            <Text style={styles.guideTxt}>New here? How to use the app ↗</Text>
+          </Pressable>
         </View>
       )}
     </View>
@@ -140,6 +144,7 @@ const styles = StyleSheet.create({
   },
   skipBtn: { alignSelf: 'flex-end' },
   skipTxt: { color: Colors.textSecondary, fontSize: FontSize.md, fontWeight: FontWeight.bold },
+  guideTxt: { color: Colors.textSecondary, fontSize: FontSize.sm, textAlign: 'center', textDecorationLine: 'underline', paddingVertical: Spacing.sm },
 
   content: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: Spacing.md },
   emoji: { fontSize: 64 },

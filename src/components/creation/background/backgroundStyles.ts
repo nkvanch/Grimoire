@@ -1,5 +1,5 @@
 import { StyleSheet } from 'react-native';
-import { Colors, Spacing, Radius, FontSize, FontWeight } from '../../../theme';
+import { Colors, Spacing, Radius, Fonts, FontSize, FontWeight } from '../../../theme';
 
 export const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.bg },
@@ -44,14 +44,14 @@ export const styles = StyleSheet.create({
   filtersToggle: {
     borderRadius: Radius.md,
     borderWidth: 1,
-    borderColor: Colors.border,
+    borderColor: Colors.surface,
     backgroundColor: Colors.surface,
     paddingHorizontal: Spacing.sm,
     paddingVertical: Spacing.sm,
   },
-  filtersToggleActive: { borderColor: Colors.gold, backgroundColor: Colors.gold + '22' },
+  filtersToggleActive: { borderColor: Colors.gold, backgroundColor: Colors.picked },
   filtersToggleTxt: { fontSize: FontSize.xs, color: Colors.textSecondary, fontWeight: FontWeight.bold },
-  filtersToggleTxtActive: { color: Colors.gold },
+  filtersToggleTxtActive: { color: Colors.pickedInk },
   filterPanel: { marginBottom: Spacing.xs },
   list: { paddingHorizontal: Spacing.lg },
   row: {
@@ -84,7 +84,7 @@ export const styles = StyleSheet.create({
   },
   createNewBtn: {
     backgroundColor: Colors.gold + '22',
-    borderRadius: Radius.full,
+    borderRadius: Radius.md,
     borderWidth: 1,
     borderColor: Colors.gold + '66',
     paddingHorizontal: Spacing.sm,
@@ -94,7 +94,7 @@ export const styles = StyleSheet.create({
   homebrewEmptyText: { fontSize: FontSize.sm, color: Colors.textDim, fontStyle: 'italic', paddingVertical: Spacing.sm },
   homebrewTag: {
     backgroundColor: Colors.gold + '22',
-    borderRadius: Radius.full,
+    borderRadius: Radius.md,
     borderWidth: 1,
     borderColor: Colors.gold + '66',
     paddingHorizontal: Spacing.sm,
@@ -103,7 +103,7 @@ export const styles = StyleSheet.create({
   homebrewTagTxt: { fontSize: FontSize.xs, color: Colors.gold, fontWeight: FontWeight.bold },
   rulesetTag: {
     backgroundColor: Colors.textSecondary + '22',
-    borderRadius: Radius.full,
+    borderRadius: Radius.md,
     borderWidth: 1,
     borderColor: Colors.textSecondary + '66',
     paddingHorizontal: Spacing.sm,
@@ -113,11 +113,9 @@ export const styles = StyleSheet.create({
   backBtn: { paddingHorizontal: Spacing.lg, paddingTop: Spacing.md, paddingBottom: Spacing.xs },
   backBtnText: { fontSize: FontSize.md, color: Colors.gold, fontWeight: FontWeight.bold },
   sectionTitle: {
-    fontSize: FontSize.sm,
-    fontWeight: FontWeight.bold,
-    color: Colors.textSecondary,
-    textTransform: 'uppercase',
-    letterSpacing: 1,
+    fontSize: FontSize.lg,
+    fontFamily: Fonts.display,
+    color: Colors.textPrimary,
     marginBottom: Spacing.sm,
   },
   bullet: { fontSize: FontSize.md, color: Colors.textPrimary, marginBottom: Spacing.xs },

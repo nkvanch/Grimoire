@@ -1,14 +1,16 @@
 // app/(tabs)/_layout.tsx
 // Bottom tab navigator — 5 sections: Home, Campaigns, Characters, Homebrew, Compendium.
 import { Tabs } from 'expo-router';
-import { Text, StyleSheet, Platform, useWindowDimensions } from 'react-native';
+import { Text, View, StyleSheet, Platform, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Colors, FontSize } from '../../src/theme';
+import { Colors, Fonts, FontSize, Radius } from '../../src/theme';
 import { useLayout, SIDEBAR_WIDTH } from '../../src/platform/layout';
 
 function TabIcon({ glyph, focused }: { glyph: string; focused: boolean }) {
   return (
-    <Text style={[styles.icon, focused && styles.iconActive]}>{glyph}</Text>
+    <View style={[styles.icon, focused && styles.iconActive]}>
+      <Text style={[styles.glyph, focused && styles.glyphActive]}>{glyph}</Text>
+    </View>
   );
 }
 
@@ -30,12 +32,12 @@ export default function TabLayout() {
           : {
               ...styles.bar,
               paddingBottom: insets.bottom || 8,
-              height:        60 + (insets.bottom || 0),
+              height:        66 + (insets.bottom || 0),
             },
         tabBarItemStyle:      isWide ? styles.sidebarItem : undefined,
-        tabBarActiveBackgroundColor:   isWide ? Colors.gold + '22' : undefined,
+        tabBarActiveBackgroundColor:   isWide ? Colors.surface : undefined,
         tabBarInactiveBackgroundColor: isWide ? 'transparent' : undefined,
-        tabBarActiveTintColor:   Colors.gold,
+        tabBarActiveTintColor:   Colors.textPrimary,
         tabBarInactiveTintColor: Colors.textDim,
         tabBarLabelStyle:     isWide ? styles.sidebarLabel : narrowWeb ? (width < 340 ? styles.labelNarrower : styles.labelNarrow) : styles.label,
       }}
@@ -86,22 +88,25 @@ export default function TabLayout() {
 
 const styles = StyleSheet.create({
   bar: {
-    backgroundColor: Colors.surfaceHigh,
-    borderTopColor:  Colors.border,
-    borderTopWidth:  1,
-    height:          60,
+    backgroundColor: Colors.bg,
+    borderTopWidth:  0,
+    elevation:       0,
+    height:          66,
     paddingBottom:   8,
   },
   label: {
+    fontFamily: Fonts.text,   // the navigation library draws the labels itself
     fontSize:   FontSize.xs,
     fontWeight: '600',
   },
   labelNarrower: {
+    fontFamily: Fonts.text,
     fontSize:   9,
     fontWeight: '600',
     marginHorizontal: -3,
   },
   labelNarrow: {
+    fontFamily: Fonts.text,
     fontSize:   10,
     fontWeight: '600',
     marginHorizontal: -2,
@@ -112,7 +117,7 @@ const styles = StyleSheet.create({
     minWidth:          SIDEBAR_WIDTH,
     maxWidth:          SIDEBAR_WIDTH,
     backgroundColor:   Colors.surfaceHigh,
-    borderColor:       Colors.border,
+    borderColor:       Colors.surfaceHigh,
     borderRightColor:  Colors.border,
     borderRightWidth:  1,
     borderTopWidth:    0,
@@ -120,22 +125,21 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
   },
   sidebarItem: {
-    borderRadius:      10,
+    borderRadius:      Radius.md,
     paddingVertical:   10,
     paddingHorizontal: 12,
     marginBottom:      4,
     justifyContent:    'flex-start',
   },
   sidebarLabel: {
+    fontFamily: Fonts.text,
     fontSize:   FontSize.md,
     fontWeight: '600',
     marginLeft: 10,
   },
-  icon: {
-    fontSize:   22,
-    opacity:    0.5,
-  },
-  iconActive: {
-    opacity: 1,
-  },
+  // the picked tab's icon sits on a lozenge, in the main colour
+  icon:        { minWidth: 56, height: 32, borderRadius: Radius.md, alignItems: 'center', justifyContent: 'center' },
+  iconActive:  { backgroundColor: Colors.surfaceHigh },
+  glyph:       { fontSize: 21, color: Colors.textSecondary },
+  glyphActive: { color: Colors.gold },
 });

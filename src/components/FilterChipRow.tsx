@@ -7,7 +7,7 @@
 import { View, Text, StyleSheet } from 'react-native';
 import { ScrollView } from './Lists';
 import { Pressable } from './AccessibleControls';
-import { Colors, Spacing, Radius, FontSize, FontWeight } from '../theme';
+import { Colors, Spacing, Radius, Fonts, FontSize, FontWeight } from '../theme';
 
 export type ChipOption<T extends string> = { id: T; label: string };
 
@@ -158,8 +158,7 @@ export function ZeroResultsState({
 const styles = StyleSheet.create({
   section: { marginBottom: Spacing.sm },
   sectionLabel: {
-    fontSize: FontSize.xs, fontWeight: FontWeight.bold, color: Colors.textDim,
-    letterSpacing: 1, textTransform: 'uppercase',
+    fontSize: FontSize.lg, fontFamily: Fonts.display, color: Colors.textPrimary, 
     paddingHorizontal: Spacing.lg, marginBottom: 4,
   },
   row: {
@@ -167,19 +166,19 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.lg, marginBottom: Spacing.sm,
   },
   chip: {
-    paddingHorizontal: Spacing.sm, paddingVertical: 4, borderRadius: Radius.full,
-    borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.surface,
+    paddingHorizontal: Spacing.sm, paddingVertical: 4, borderRadius: Radius.md,
+    borderWidth: 1, borderColor: Colors.surface, backgroundColor: Colors.surface,
   },
-  chipActive:   { backgroundColor: Colors.gold, borderColor: Colors.gold },
+  chipActive:   { backgroundColor: Colors.picked, borderColor: Colors.gold },
   chipTxt:      { fontSize: FontSize.xs, color: Colors.textSecondary, fontWeight: FontWeight.bold },
-  chipTxtActive: { color: Colors.bg },
+  chipTxtActive: { color: Colors.pickedInk },
 
   activeRow: {
     flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: Spacing.xs,
     paddingHorizontal: Spacing.lg, paddingBottom: Spacing.xs,
   },
   activeChip: {
-    backgroundColor: Colors.gold + '22', borderRadius: Radius.full,
+    backgroundColor: Colors.gold + '22', borderRadius: Radius.md,
     borderWidth: 1, borderColor: Colors.gold + '66',
     paddingHorizontal: Spacing.sm, paddingVertical: 2,
   },

@@ -5,7 +5,7 @@ export const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.bg },
   content:   { padding: Spacing.lg },
   footer:    { paddingHorizontal: Spacing.lg, paddingTop: Spacing.sm },
-  heading:   { fontSize: FontSize.xxl, fontWeight: FontWeight.black, color: Colors.gold, marginBottom: Spacing.xs },
+  heading:   { fontSize: FontSize.xxl, fontWeight: FontWeight.black, color: Colors.textPrimary, marginBottom: Spacing.xs },
   sub:       { fontSize: FontSize.md, color: Colors.textSecondary, marginBottom: Spacing.lg },
   search: {
     backgroundColor: Colors.surface, borderRadius: Radius.md,
@@ -16,12 +16,12 @@ export const styles = StyleSheet.create({
   controlsRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: Spacing.xs, marginBottom: Spacing.sm },
   searchFlex: { flex: 1, marginBottom: 0 },
   filtersToggle: {
-    paddingHorizontal: Spacing.sm, paddingVertical: 4, borderRadius: Radius.full,
-    borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.surface,
+    paddingHorizontal: Spacing.sm, paddingVertical: 4, borderRadius: Radius.md,
+    borderWidth: 1, borderColor: Colors.surface, backgroundColor: Colors.surface,
   },
-  filtersToggleActive: { backgroundColor: Colors.gold, borderColor: Colors.gold },
+  filtersToggleActive: { backgroundColor: Colors.picked, borderColor: Colors.gold },
   filtersToggleTxt:    { fontSize: FontSize.xs, color: Colors.textSecondary, fontWeight: FontWeight.bold },
-  filtersToggleTxtActive: { color: Colors.bg },
+  filtersToggleTxtActive: { color: Colors.pickedInk },
   filterPanel: { marginBottom: Spacing.xs },
   choiceBlock:  { marginBottom: Spacing.xl },
   levelHeaderRow: {
@@ -43,7 +43,7 @@ export const styles = StyleSheet.create({
   choiceCountDone: { color: Colors.green, fontWeight: FontWeight.bold },
   spellCard: {
     padding: Spacing.md, borderRadius: Radius.md,
-    backgroundColor: Colors.surface, borderWidth: 1, borderColor: Colors.border,
+    backgroundColor: Colors.surface, borderWidth: 1, borderColor: Colors.surface,
     marginBottom: Spacing.sm,
   },
   spellCardSelected: { borderColor: Colors.blue, backgroundColor: Colors.blueDim },
@@ -61,7 +61,7 @@ export const styles = StyleSheet.create({
   spellNameRow:     { flexDirection: 'row', alignItems: 'center', gap: Spacing.xs },
   spellName:        { fontSize: FontSize.md, fontWeight: FontWeight.bold, color: Colors.textPrimary },
   homebrewTag: {
-    backgroundColor: Colors.gold + '22', borderRadius: Radius.full,
+    backgroundColor: Colors.gold + '22', borderRadius: Radius.md,
     borderWidth: 1, borderColor: Colors.gold + '66',
     paddingHorizontal: Spacing.sm, paddingVertical: 1,
   },
@@ -88,13 +88,13 @@ export const styles = StyleSheet.create({
     gap: Spacing.xs, marginBottom: Spacing.md,
   },
   createSpellBtn: {
-    backgroundColor: Colors.gold + '22', borderRadius: Radius.full,
+    backgroundColor: Colors.gold + '22', borderRadius: Radius.md,
     borderWidth: 1, borderColor: Colors.gold + '66',
     paddingHorizontal: Spacing.sm, paddingVertical: 3,
   },
-  createSpellBtnActive: { backgroundColor: Colors.gold, borderColor: Colors.gold },
+  createSpellBtnActive: { backgroundColor: Colors.picked, borderColor: Colors.gold },
   createSpellTxt: { fontSize: FontSize.xs, color: Colors.gold, fontWeight: FontWeight.bold },
-  createSpellTxtActive: { color: Colors.bg },
+  createSpellTxtActive: { color: Colors.pickedInk },
   levelHeaderChevron: { fontSize: FontSize.sm, color: Colors.textDim },
   additionalSpellSection: {
     marginTop: Spacing.md, marginBottom: Spacing.lg, paddingTop: Spacing.lg,
@@ -113,7 +113,7 @@ export const styles = StyleSheet.create({
   menuTitle: { fontSize: FontSize.lg, fontWeight: FontWeight.bold, color: Colors.textPrimary, marginBottom: Spacing.xs },
   menuSub: { fontSize: FontSize.sm, color: Colors.textSecondary, marginBottom: Spacing.sm },
   menuBtn: {
-    backgroundColor: Colors.surface, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.border,
+    backgroundColor: Colors.surface, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.surface,
     padding: Spacing.md, alignItems: 'center',
   },
   menuBtnTxt: { fontSize: FontSize.md, fontWeight: FontWeight.bold, color: Colors.textPrimary },

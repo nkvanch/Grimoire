@@ -77,9 +77,9 @@ export function ContentPacksPrompt({ visible, onClose, preselect = [] }: {
 const styles = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: '#000000cc', justifyContent: 'center', padding: Spacing.md },
   sheet: { backgroundColor: Colors.surfaceHigh, borderRadius: Radius.lg, padding: Spacing.md, gap: Spacing.sm },
-  title: { fontSize: FontSize.xl, fontWeight: FontWeight.black, color: Colors.gold, textAlign: 'center' },
+  title: { fontSize: FontSize.xl, fontWeight: FontWeight.black, color: Colors.textPrimary, textAlign: 'center' },
   sub: { fontSize: FontSize.sm, color: Colors.textSecondary, textAlign: 'center' },
-  row: { backgroundColor: Colors.surface, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.border, padding: Spacing.sm, marginBottom: Spacing.xs, gap: 2 },
+  row: { backgroundColor: Colors.surface, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.surface, padding: Spacing.sm, marginBottom: Spacing.xs, gap: 2 },
   rowOn: { borderColor: Colors.gold },
   name: { fontSize: FontSize.md, color: Colors.textPrimary, fontWeight: FontWeight.bold },
   desc: { fontSize: FontSize.sm, color: Colors.textSecondary },

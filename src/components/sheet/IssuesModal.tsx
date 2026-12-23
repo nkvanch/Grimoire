@@ -61,12 +61,12 @@ const styles = StyleSheet.create({
     borderRadius: Radius.lg,
     padding: Spacing.md, gap: Spacing.sm,
   },
-  title: { fontSize: FontSize.lg, fontWeight: FontWeight.bold, color: Colors.gold, textAlign: 'center' },
+  title: { fontSize: FontSize.lg, fontWeight: FontWeight.bold, color: Colors.textPrimary, textAlign: 'center' },
   emptyTxt: { fontSize: FontSize.md, color: Colors.textDim, textAlign: 'center', paddingVertical: Spacing.md },
 
   rowsBox: {
     backgroundColor: Colors.surface, borderRadius: Radius.md,
-    borderWidth: 1, borderColor: Colors.border, padding: Spacing.sm, gap: Spacing.sm,
+    borderWidth: 1, borderColor: Colors.surface, padding: Spacing.sm, gap: Spacing.sm,
   },
   row: { paddingVertical: 2 },
   rowTxt: { fontSize: FontSize.sm, fontWeight: FontWeight.medium },

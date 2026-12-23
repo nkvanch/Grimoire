@@ -6,7 +6,7 @@ const mockPush = jest.fn();
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: jest.fn(), replace: jest.fn() }), useLocalSearchParams: () => ({}) }));
 jest.mock('../components/live/LiveSessionStart', () => {
   const { Text } = require('react-native');
-  return { HostModal: ({ visible }: { visible: boolean }) => (visible ? <Text>HOST-MODAL</Text> : null), JoinModal: () => null };
+  return { HostModal: ({ visible, onHosted }: { visible: boolean; onHosted?: () => void }) => (visible ? <Text testID="host-modal" onPress={onHosted}>HOST-MODAL</Text> : null), JoinModal: () => null };
 });
 jest.mock('../components/CampaignPacksNote', () => ({ CampaignPacksNote: () => null }));
 jest.mock('../db/packRegistryRepo', () => ({ loadInstalledPacks: () => Promise.resolve([]) }));
@@ -23,6 +23,7 @@ import { useCampaignStore } from '../store/campaignStore';
 import { useDeviceStore } from '../store/deviceStore';
 import * as campaignRepo from '../db/campaignRepo';
 import { Campaign } from '../engine/types';
+import { useSessionRuntime } from '../session/runtime';
 
 const texts = (r: TestRenderer.ReactTestRenderer): string[] => {
   const out: string[] = [];
@@ -133,6 +134,24 @@ describe('Create Campaign wizard, through the real screen', () => {
     expect(s.activeCampaign?.joinCode).toBe('');
     expect(saved).toHaveLength(1);
     expect(saved[0].joinCode).toBe('');
+  });
+
+  it('a room that started opens on its own screen, where its code is', async () => {
+    const r = await mountAndCreate();
+    await press(r, 'campaign-host-live-session');
+    await press(r, 'host-modal');
+    expect(mockPush).toHaveBeenLastCalledWith('/live?open=1');
+  });
+
+  it('while the room runs, the button goes back to it and never starts a second one', async () => {
+    const r = await mountAndCreate();
+    mockPush.mockClear();
+    await act(async () => { useSessionRuntime.setState({ mode: 'hosting' }); });
+    expect(screenText(r)).toContain('Open Live Table');
+    await press(r, 'campaign-host-live-session');
+    expect(mockPush).toHaveBeenCalledWith('/live?open=1');
+    expect(screenText(r)).not.toContain('HOST-MODAL');
+    await act(async () => { useSessionRuntime.setState({ mode: 'idle' }); });
   });
 });
 

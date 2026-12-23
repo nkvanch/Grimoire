@@ -42,7 +42,7 @@ export function StatRowSection({ derived, entity, openAudit, favoriteCards, hand
           go-to ability doesn't need a tab switch mid-combat. */}
       {favoriteCards.length > 0 && (
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>FAVORITES</Text>
+          <Text style={styles.sectionTitle}>Favorites</Text>
           {favoriteCards.map(c => (
             <ActionCardRow
               key={actionCardIdentity(c)}

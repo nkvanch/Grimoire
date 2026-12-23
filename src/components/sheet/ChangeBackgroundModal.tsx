@@ -27,7 +27,7 @@ import { backgroundSkillGrants, backgroundSortOptions } from '../../content/back
 import { sortByOption, OfficialFilter, matchesOfficialFilter } from '../../content/contentQuery';
 import { SortControl } from '../SortControl';
 import { MultiSelectChipRow, FilterSection, OfficialHomebrewChipRow, ActiveFilterChips, ZeroResultsState } from '../FilterChipRow';
-import { Colors, Spacing, Radius, FontSize, FontWeight } from '../../theme';
+import { Colors, Spacing, Radius, Fonts, FontSize, FontWeight } from '../../theme';
 
 const ABILITIES: Ability[] = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
 
@@ -331,7 +331,7 @@ const styles = StyleSheet.create({
     borderRadius: Radius.lg,
     padding: Spacing.md, gap: Spacing.sm, maxHeight: '85%',
   },
-  title: { fontSize: FontSize.lg, fontWeight: FontWeight.bold, color: Colors.gold, textAlign: 'center' },
+  title: { fontSize: FontSize.lg, fontWeight: FontWeight.bold, color: Colors.textPrimary, textAlign: 'center' },
 
   searchInput: {
     backgroundColor: Colors.surface, borderRadius: Radius.md,
@@ -340,12 +340,12 @@ const styles = StyleSheet.create({
   },
   controlsRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.sm, marginTop: Spacing.xs },
   filtersToggle: {
-    backgroundColor: Colors.surface, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.border,
+    backgroundColor: Colors.surface, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.surface,
     paddingHorizontal: Spacing.sm, paddingVertical: 6,
   },
-  filtersToggleActive: { backgroundColor: Colors.gold + '22', borderColor: Colors.gold },
+  filtersToggleActive: { backgroundColor: Colors.picked, borderColor: Colors.gold },
   filtersToggleTxt: { fontSize: FontSize.xs, color: Colors.textSecondary, fontWeight: FontWeight.bold },
-  filtersToggleTxtActive: { color: Colors.gold },
+  filtersToggleTxtActive: { color: Colors.pickedInk },
   filterPanel: { marginTop: Spacing.xs },
   resultsScroll: { maxHeight: 260, marginTop: Spacing.xs },
   resultRow: {
@@ -356,25 +356,25 @@ const styles = StyleSheet.create({
   resultAdd: { color: Colors.gold, fontWeight: FontWeight.bold, fontSize: FontSize.xs },
 
   section: { gap: Spacing.xs },
-  sectionTitle: { fontSize: FontSize.sm, fontWeight: FontWeight.bold, color: Colors.textPrimary },
+  sectionTitle: { fontSize: FontSize.lg, fontFamily: Fonts.display, color: Colors.textPrimary },
 
   subModeRow: { flexDirection: 'row', gap: Spacing.sm },
   subModeBtn: {
     flex: 1, backgroundColor: Colors.surface, borderRadius: Radius.md,
-    borderWidth: 1, borderColor: Colors.border, padding: Spacing.sm, alignItems: 'center',
+    borderWidth: 1, borderColor: Colors.surface, padding: Spacing.sm, alignItems: 'center',
   },
-  subModeBtnActive: { backgroundColor: Colors.gold + '33', borderColor: Colors.gold },
+  subModeBtnActive: { backgroundColor: Colors.picked, borderColor: Colors.gold },
   subModeTxt: { color: Colors.textSecondary, fontSize: FontSize.sm },
-  subModeTxtActive: { color: Colors.gold, fontWeight: FontWeight.bold },
+  subModeTxtActive: { color: Colors.pickedInk, fontWeight: FontWeight.bold },
 
   abilityRow: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.xs },
   abilityBtn: {
     backgroundColor: Colors.surface, borderRadius: Radius.md,
-    borderWidth: 1, borderColor: Colors.border, paddingVertical: Spacing.xs, paddingHorizontal: Spacing.sm,
+    borderWidth: 1, borderColor: Colors.surface, paddingVertical: Spacing.xs, paddingHorizontal: Spacing.sm,
   },
-  abilityBtnActive: { backgroundColor: Colors.gold + '33', borderColor: Colors.gold },
+  abilityBtnActive: { backgroundColor: Colors.picked, borderColor: Colors.gold },
   abilityTxt: { color: Colors.textSecondary, fontSize: FontSize.sm },
-  abilityTxtActive: { color: Colors.gold, fontWeight: FontWeight.bold },
+  abilityTxtActive: { color: Colors.pickedInk, fontWeight: FontWeight.bold },
 
   checklistRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, paddingVertical: 4 },
   checklistCheckbox: { fontSize: FontSize.md, color: Colors.gold },
@@ -383,7 +383,7 @@ const styles = StyleSheet.create({
 
   rowsBox: {
     backgroundColor: Colors.surface, borderRadius: Radius.md,
-    borderWidth: 1, borderColor: Colors.border, padding: Spacing.sm, gap: Spacing.xs,
+    borderWidth: 1, borderColor: Colors.surface, padding: Spacing.sm, gap: Spacing.xs,
   },
   row: { paddingVertical: 2 },
   rowTxt: { fontSize: FontSize.sm, color: Colors.textPrimary },
@@ -392,14 +392,14 @@ const styles = StyleSheet.create({
   actions: { flexDirection: 'row', gap: Spacing.sm, marginTop: Spacing.sm },
   cancelBtn: {
     flex: 1, backgroundColor: Colors.surface, borderRadius: Radius.md,
-    borderWidth: 1, borderColor: Colors.border, padding: Spacing.md, alignItems: 'center',
+    borderWidth: 1, borderColor: Colors.surface, padding: Spacing.md, alignItems: 'center',
   },
   cancelTxt: { color: Colors.textSecondary, fontWeight: FontWeight.bold, fontSize: FontSize.md },
   confirmBtn: {
     flex: 1, backgroundColor: Colors.gold, borderRadius: Radius.md,
     padding: Spacing.md, alignItems: 'center',
   },
-  confirmBtnDisabled: { backgroundColor: Colors.surface, borderColor: Colors.border, borderWidth: 1 },
+  confirmBtnDisabled: { backgroundColor: Colors.surface, borderColor: Colors.surface, borderWidth: 1 },
   confirmTxt: { color: Colors.bg, fontWeight: FontWeight.bold, fontSize: FontSize.md },
   discardBtn: { alignItems: 'center', padding: Spacing.sm },
   discardTxt: { color: Colors.red, fontSize: FontSize.sm },

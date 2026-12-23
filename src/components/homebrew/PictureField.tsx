@@ -100,7 +100,7 @@ const styles = StyleSheet.create({
   link: { color: Colors.gold, fontSize: FontSize.sm, fontWeight: FontWeight.bold },
   remove: { color: Colors.red, fontSize: FontSize.sm, fontWeight: FontWeight.bold },
   add: {
-    backgroundColor: Colors.surface, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.border,
+    backgroundColor: Colors.surface, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.surface,
     borderStyle: 'dashed', padding: Spacing.md, alignItems: 'center',
   },
   addTxt: { color: Colors.textSecondary, fontSize: FontSize.sm, fontWeight: FontWeight.bold },

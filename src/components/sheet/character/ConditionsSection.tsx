@@ -23,7 +23,7 @@ export function ConditionsSection({ setCondModal, exhaustion, entity, resources,
       {/* Conditions + Exhaustion */}
       <View style={styles.section}>
         <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>CONDITIONS</Text>
+          <Text style={styles.sectionTitle}>Conditions</Text>
           <Pressable style={styles.addBtn} onPress={() => setCondModal(true)}>
             <Text style={styles.addBtnTxt}>+ Add</Text>
           </Pressable>
@@ -42,7 +42,7 @@ export function ConditionsSection({ setCondModal, exhaustion, entity, resources,
         {/* Stabilized — shown when at 0 HP with 3 death save successes */}
         {entity.resources.hp.current <= 0 && resources.deathSaves.successes >= 3 && (
           <View style={styles.stabilizedChip}>
-            <Text style={styles.stabilizedTxt}>♥ STABILIZED</Text>
+            <Text style={styles.stabilizedTxt}>♥ Stabilized</Text>
           </View>
         )}
 

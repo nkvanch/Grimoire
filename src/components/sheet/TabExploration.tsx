@@ -212,7 +212,7 @@ function TabExplorationInner({
       </View>
 
       {/* Travel */}
-      <Section title="TRAVEL" action={{ label: '✎ Edit', onPress: () => setMovementOpen(true) }}>
+      <Section title="Travel" action={{ label: '✎ Edit', onPress: () => setMovementOpen(true) }}>
         {moveRows.map(r => (
           <View key={r.label} style={styles.travelRow}>
             <Text style={styles.travelLabel}>{r.label}</Text>
@@ -224,7 +224,7 @@ function TabExplorationInner({
       </Section>
 
       {/* Passives */}
-      <Section title="PASSIVE SCORES">
+      <Section title="Passive scores">
         <View style={styles.passiveRow}>
           <Passive label="Perception" value={derived.passivePerception} />
           <Passive label="Investigation" value={derived.passiveInvestigation} />
@@ -233,7 +233,7 @@ function TabExplorationInner({
       </Section>
 
       {/* Vision & senses */}
-      <Section title="VISION & SENSES" action={{ label: '✎ Edit', onPress: () => setSensesOpen(true) }}>
+      <Section title="Vision & senses" action={{ label: '✎ Edit', onPress: () => setSensesOpen(true) }}>
         {derived.senses.length === 0
           ? <Text style={styles.emptyNote}>Normal vision only</Text>
           : <View style={styles.chipWrap}>
@@ -264,19 +264,19 @@ function TabExplorationInner({
       </Section>
 
       {/* Languages */}
-      <Section title="LANGUAGES">
+      <Section title="Languages">
         {languages.length === 0 ? <Text style={styles.emptyNote}>None</Text>
           : <View style={styles.chipWrap}>{languages.map(l => <Tag key={l} text={proficiencyLabel(l)} />)}</View>}
       </Section>
 
       {/* Tools */}
-      <Section title="TOOLS">
+      <Section title="Tools">
         {tools.length === 0 ? <Text style={styles.emptyNote}>None</Text>
           : <View style={styles.chipWrap}>{tools.map(t => <Tag key={t} text={proficiencyLabel(t)} />)}</View>}
       </Section>
 
       {/* Conditions — add/remove */}
-      <Section title="CONDITIONS" action={{ label: '+ Add', onPress: () => setCondOpen(true) }}>
+      <Section title="Conditions" action={{ label: '+ Add', onPress: () => setCondOpen(true) }}>
         {conditions.length === 0 && conditionMonitor.exhaustion === 0
           ? <Text style={styles.emptyNote}>None</Text>
           : <View style={styles.chipWrap}>
@@ -294,11 +294,11 @@ function TabExplorationInner({
       {/* Features & abilities — favorites always visible (collapsible),
           full list tucked behind a dropdown so this section stays compact. */}
       <Section
-        title="FEATURES & ABILITIES"
+        title="Features & abilities"
         action={{ label: '+ Feat', onPress: () => setAddFeatOpen(true) }}
       >
         <Pressable style={styles.subHeader} onPress={() => setFavoritesCollapsed(v => !v)}>
-          <Text style={styles.subHeaderTxt}>★ FAVORITES ({favoriteFeatures.length})</Text>
+          <Text style={styles.subHeaderTxt}>★ Favorites ({favoriteFeatures.length})</Text>
           <Text style={styles.chevron}>{favoritesCollapsed ? '▸' : '▾'}</Text>
         </Pressable>
         {!favoritesCollapsed && (
@@ -311,7 +311,7 @@ function TabExplorationInner({
         )}
 
         <Pressable style={styles.subHeader} onPress={() => setFeaturesExpanded(v => !v)}>
-          <Text style={styles.subHeaderTxt}>ALL FEATURES ({allFeatures.length})</Text>
+          <Text style={styles.subHeaderTxt}>All features ({allFeatures.length})</Text>
           <Text style={styles.chevron}>{featuresExpanded ? '▾' : '▸'}</Text>
         </Pressable>
         {featuresExpanded && (
@@ -326,7 +326,7 @@ function TabExplorationInner({
 
       {/* Spells — grouped by level, tap for description */}
       {entity.spellcasting && (
-        <Section title="SPELLS">
+        <Section title="Spells">
           {/* Slots */}
           <View style={styles.slotsWrap}>
             {Object.entries(entity.spellcasting.slots)
@@ -346,7 +346,7 @@ function TabExplorationInner({
       )}
 
       {/* Inventory quick view */}
-      <Section title="INVENTORY">
+      <Section title="Inventory">
         {allInv.length === 0 ? <Text style={styles.emptyNote}>Empty</Text>
           : allInv.map((inst, idx) => (
               <View key={`${inst.itemId}_${idx}`} style={styles.invRow}>

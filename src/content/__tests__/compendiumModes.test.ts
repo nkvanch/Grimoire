@@ -32,7 +32,7 @@ describe('Compendium modes (A, B)', () => {
     expect(parseCompendiumMode(3)).toBeNull();
   });
 
-  it('the shell renders the segmented switch and mounts only the active mode', () => {
+  it('the shell renders the mode tabs and mounts only the active mode', () => {
     const shell = readCompendium();
     expect(shell).toMatch(/<CompendiumModeSwitch mode=\{mode\}/);
     expect(shell).toMatch(/mode === 'official' && <OfficialCompendiumView/);
@@ -40,9 +40,9 @@ describe('Compendium modes (A, B)', () => {
     expect(shell).toMatch(/mode === 'packages' && <InstalledPackagesView/);
     const sw = read('src/components/compendium/CompendiumModeSwitch.tsx');
     expect(sw).toContain("compendium-mode-");
-    // same visual language as the sheet's Combat / Exploration switch
+    // underlined words, the same as the sheet's tab bar
     const sheet = readSheetScreen();
-    for (const token of ['flexDirection: \'row\'', 'Colors.gold + \'22\'', 'FontWeight.bold']) {
+    for (const token of ['flexDirection: \'row\'', 'borderBottomColor: Colors.gold', 'FontWeight.bold']) {
       expect(sw).toContain(token);
       expect(sheet).toContain(token);
     }

@@ -29,7 +29,7 @@ export function LevelChoicesSection({ levelChoicesList, setOpenChoiceId, deleteL
       ) : (
         Array.from(new Set(levelChoicesList.map(c => c.level))).sort((a, b) => a - b).map(lvl => (
           <View key={lvl} style={styles.featureLevelGroup}>
-            <Text style={styles.featureLevelLabel}>LEVEL {lvl}</Text>
+            <Text style={styles.featureLevelLabel}>Level {lvl}</Text>
             {levelChoicesList.filter(c => c.level === lvl).map(c => (
               <Pressable key={c.localId} style={styles.featureItem} onPress={() => setOpenChoiceId(c.localId)}>
                 <View style={styles.featureItemBody}>

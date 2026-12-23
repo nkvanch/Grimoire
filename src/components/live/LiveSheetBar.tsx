@@ -61,7 +61,7 @@ export function LiveSheetBar({ characterId }: { characterId: string }) {
         accessibilityRole="button"
         accessibilityLabel={`Live session, ${state}, ${asks}. Opens the table.`}
       >
-        <Text style={[s.live, (offline || ended) && s.liveOff]}>LIVE</Text>
+        <Text style={[s.live, (offline || ended) && s.liveOff]}>Live</Text>
         {!!code && <Text style={s.code}>{code}</Text>}
         <Text style={[s.state, (offline || ended) && s.stateOff]}>{state}</Text>
         {!ended && pending.length > 0 && <Text style={s.asks}>{asks}</Text>}
@@ -120,7 +120,7 @@ const s = StyleSheet.create({
     fontWeight: FontWeight.bold,
     fontSize: FontSize.xs,
     paddingHorizontal: 6,
-    borderRadius: Radius.full,
+    borderRadius: Radius.md,
   },
   open: { marginLeft: 'auto', color: Colors.gold, fontSize: FontSize.sm, fontWeight: FontWeight.bold },
   backdrop: { flex: 1, justifyContent: 'center', padding: Spacing.md, backgroundColor: '#000000cc' },
@@ -132,5 +132,5 @@ const s = StyleSheet.create({
     padding: Spacing.md,
     gap: Spacing.sm,
   },
-  title: { color: Colors.gold, fontSize: FontSize.lg, fontWeight: FontWeight.bold },
+  title: { color: Colors.textPrimary, fontSize: FontSize.lg, fontWeight: FontWeight.bold },
 });

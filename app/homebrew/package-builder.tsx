@@ -187,7 +187,7 @@ export default function PackageBuilderScreen() {
           windowSize={9}
           ListHeaderComponent={visibleGeneric.length > 0 ? (
             <View style={{ gap: Spacing.xs }} testID="package-builder-own">
-              <Text style={s.section}>YOUR OWN CATEGORIES</Text>
+              <Text style={s.section}>Your own categories</Text>
               {visibleGeneric.map(d => {
                 const key = genericKey(d);
                 const picked = explicitGeneric.includes(key);
@@ -276,7 +276,7 @@ export default function PackageBuilderScreen() {
           <View style={s.countCell}><Text style={s.countNum} testID="package-count-total">{selectedCount + dependencyCount}</Text><Text style={s.countLbl}>Total exported</Text></View>
         </View>
 
-        <Text style={s.section}>SELECTED BY YOU ({selectedCount})</Text>
+        <Text style={s.section}>Selected by you ({selectedCount})</Text>
         {selectedGroups.map(g => (
           <View key={g.type} style={s.group}>
             <Text style={s.groupTitle}>{PACKAGE_TYPE_LABELS[g.type][g.entries.length === 1 ? 0 : 1]}</Text>
@@ -309,7 +309,7 @@ export default function PackageBuilderScreen() {
 
         {dependencyCount > 0 && (
           <>
-            <Text style={s.section}>INCLUDED AUTOMATICALLY ({dependencyCount})</Text>
+            <Text style={s.section}>Included automatically ({dependencyCount})</Text>
             <Text style={s.note}>Required for the selected content to work. They can't be removed without removing what needs them.</Text>
             {dependencyGroups.map(g => (
               <View key={g.type} style={s.group}>
@@ -374,13 +374,13 @@ const s = StyleSheet.create({
   controls: { paddingHorizontal: Spacing.lg, paddingTop: Spacing.sm, gap: Spacing.xs },
   search: { backgroundColor: Colors.surface, borderWidth: 1, borderColor: Colors.border, borderRadius: Radius.md, paddingHorizontal: Spacing.sm, paddingVertical: 8, fontSize: FontSize.md, color: Colors.textPrimary },
   chipRow: { gap: Spacing.xs, paddingVertical: 2 },
-  chip: { backgroundColor: Colors.surface, borderRadius: Radius.full, borderWidth: 1, borderColor: Colors.border, paddingHorizontal: Spacing.sm, paddingVertical: 4 },
-  chipActive: { backgroundColor: Colors.gold + '22', borderColor: Colors.gold + '66' },
+  chip: { backgroundColor: Colors.surface, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.surface, paddingHorizontal: Spacing.sm, paddingVertical: 4 },
+  chipActive: { backgroundColor: Colors.picked, borderColor: Colors.gold },
   chipTxt: { fontSize: FontSize.xs, color: Colors.textSecondary, fontWeight: FontWeight.bold },
-  chipTxtActive: { color: Colors.gold },
+  chipTxtActive: { color: Colors.pickedInk },
   list: { padding: Spacing.lg, gap: Spacing.xs },
   empty: { color: Colors.textDim, fontStyle: 'italic', fontSize: FontSize.sm, textAlign: 'center', paddingVertical: Spacing.lg },
-  row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, backgroundColor: Colors.surface, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.border, padding: Spacing.sm },
+  row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, backgroundColor: Colors.surface, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.surface, padding: Spacing.sm },
   rowPicked: { borderColor: Colors.gold, backgroundColor: Colors.gold + '10' },
   checkbox: { width: 24, height: 24, borderRadius: 5, borderWidth: 2, borderColor: Colors.border, alignItems: 'center', justifyContent: 'center' },
   checkboxChecked: { backgroundColor: Colors.gold, borderColor: Colors.gold },
@@ -401,11 +401,11 @@ const s = StyleSheet.create({
   inputMulti: { minHeight: 60, textAlignVertical: 'top' },
   twoCol: { flexDirection: 'row', gap: Spacing.sm },
   counts: { flexDirection: 'row', gap: Spacing.xs, marginTop: Spacing.md },
-  countCell: { flex: 1, backgroundColor: Colors.surface, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.border, paddingVertical: Spacing.sm, alignItems: 'center' },
+  countCell: { flex: 1, backgroundColor: Colors.surface, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.surface, paddingVertical: Spacing.sm, alignItems: 'center' },
   countNum: { fontSize: FontSize.xl, fontWeight: FontWeight.bold, color: Colors.gold },
   countLbl: { fontSize: FontSize.xs, color: Colors.textSecondary, textAlign: 'center' },
   section: { fontSize: FontSize.xs, fontWeight: FontWeight.bold, color: Colors.textSecondary, letterSpacing: 1, marginTop: Spacing.md },
-  group: { backgroundColor: Colors.surface, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.border, padding: Spacing.sm, gap: 4, marginTop: Spacing.xs },
+  group: { backgroundColor: Colors.surface, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.surface, padding: Spacing.sm, gap: 4, marginTop: Spacing.xs },
   groupTitle: { fontSize: FontSize.xs, color: Colors.textDim, fontWeight: FontWeight.bold },
   entryRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   entryCol: { gap: 1 },

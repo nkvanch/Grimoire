@@ -31,7 +31,7 @@ export function SpellPickLists({
       {targets.cantrips > 0 && (
         <View style={styles.choiceBlock}>
           <Pressable style={styles.levelHeaderRow} onPress={() => setCantripsOpen(o => !o)}>
-            <Text style={styles.levelHeader}>CANTRIPS</Text>
+            <Text style={styles.levelHeader}>Cantrips</Text>
             <View style={styles.levelHeaderLine} />
             <Text style={[styles.levelHeaderCount, cantripsDone && styles.choiceCountDone]}>
               {pickedCantrips.length}/{targets.cantrips}
@@ -57,7 +57,7 @@ export function SpellPickLists({
       {targets.spells > 0 && (
         <View style={styles.choiceBlock}>
           <Pressable style={styles.levelHeaderRow} onPress={() => setSpellsOpen(o => !o)}>
-            <Text style={styles.levelHeader}>1ST-LEVEL SPELLS</Text>
+            <Text style={styles.levelHeader}>1St-level spells</Text>
             <View style={styles.levelHeaderLine} />
             <Text style={[styles.levelHeaderCount, spellsDone && styles.choiceCountDone]}>
               {pickedSpells.length}/{targets.spells}

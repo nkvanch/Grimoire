@@ -428,13 +428,13 @@ const styles = StyleSheet.create({
   hint:      { fontSize: FontSize.sm, color: Colors.textSecondary, marginBottom: Spacing.md, textAlign: 'center' },
 
   tabs: { flexDirection: 'row', gap: Spacing.sm, marginBottom: Spacing.lg },
-  tab: { flex: 1, paddingVertical: Spacing.sm, borderRadius: Radius.md, backgroundColor: Colors.surface, borderWidth: 1, borderColor: Colors.border, alignItems: 'center' },
-  tabActive:     { backgroundColor: Colors.gold, borderColor: Colors.gold },
+  tab: { flex: 1, paddingVertical: Spacing.sm, borderRadius: Radius.md, backgroundColor: Colors.surface, borderWidth: 1, borderColor: Colors.surface, alignItems: 'center' },
+  tabActive:     { backgroundColor: Colors.picked, borderColor: Colors.gold },
   tabText:       { fontSize: FontSize.sm, fontWeight: FontWeight.bold, color: Colors.textSecondary },
-  tabTextActive: { color: Colors.bg },
+  tabTextActive: { color: Colors.pickedInk },
 
   arrayRow: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm, marginBottom: Spacing.lg, justifyContent: 'center' },
-  arrayVal: { width: 48, height: 48, borderRadius: Radius.md, backgroundColor: Colors.surface, borderWidth: 1, borderColor: Colors.border, alignItems: 'center', justifyContent: 'center' },
+  arrayVal: { width: 48, height: 48, borderRadius: Radius.md, backgroundColor: Colors.surface, borderWidth: 1, borderColor: Colors.surface, alignItems: 'center', justifyContent: 'center' },
   arrayValUsed:     { opacity: 0.3 },
   arrayValSelected: { borderColor: Colors.gold, backgroundColor: Colors.goldDim },
   arrayValText:     { fontSize: FontSize.md, fontWeight: FontWeight.bold, color: Colors.textPrimary },
@@ -446,7 +446,7 @@ const styles = StyleSheet.create({
   abilityBoxFilled: { borderColor: Colors.green },
 
   stepper: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
-  stepBtn: { width: 32, height: 32, borderRadius: Radius.md, backgroundColor: Colors.surface, borderWidth: 1, borderColor: Colors.border, alignItems: 'center', justifyContent: 'center' },
+  stepBtn: { width: 32, height: 32, borderRadius: Radius.md, backgroundColor: Colors.surface, borderWidth: 1, borderColor: Colors.surface, alignItems: 'center', justifyContent: 'center' },
   stepDisabled:{opacity:0.35},
   stepBtnText: { fontSize: FontSize.lg, fontWeight: FontWeight.bold, color: Colors.gold },
 

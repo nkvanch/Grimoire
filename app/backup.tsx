@@ -18,7 +18,7 @@ import { categoryLabel, genericKey, genericRowType, sortGenericImport } from '..
 import { desktopPartCounts } from '../src/engine/desktopBackup';
 import { restoreDesktopParts } from '../src/store/desktopRestore';
 import { useSafeGoBack } from '../src/hooks/useSafeGoBack';
-import { Colors, Spacing, Radius, FontSize, FontWeight } from '../src/theme';
+import { Fonts, Colors, Spacing, Radius, FontSize, FontWeight } from '../src/theme';
 
 /** The ids of the characters the last restore added (new ones and copies), for "Delete what this restore added". */
 const RESTORE_ADDED_KEY = 'backup.lastRestoreAdded';
@@ -384,7 +384,7 @@ export default function BackupScreen() {
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <View style={styles.section}>
-      <Text style={styles.sectionTitle}>{title.toUpperCase()}</Text>
+      <Text style={styles.sectionTitle}>{title}</Text>
       <View style={styles.sectionBody}>{children}</View>
     </View>
   );
@@ -395,9 +395,9 @@ const styles = StyleSheet.create({
   matchRow:       { flexDirection: 'row', alignItems: 'center', gap: Spacing.xs },
   matchName:      { flex: 1, fontSize: FontSize.sm, color: Colors.textPrimary },
   matchChip:      { borderRadius: Radius.sm, borderWidth: 1, borderColor: Colors.border, paddingHorizontal: Spacing.sm, paddingVertical: 4 },
-  matchChipOn:    { backgroundColor: Colors.gold + '22', borderColor: Colors.gold },
+  matchChipOn:    { backgroundColor: Colors.picked, borderColor: Colors.gold },
   matchChipTxt:   { fontSize: FontSize.xs, color: Colors.textSecondary, fontWeight: FontWeight.bold },
-  matchChipTxtOn: { color: Colors.gold },
+  matchChipTxtOn: { color: Colors.pickedInk },
   screen:  { flex: 1, backgroundColor: Colors.bg },
   content: { padding: Spacing.lg, paddingBottom: Spacing.xxl, gap: Spacing.lg },
 
@@ -412,10 +412,10 @@ const styles = StyleSheet.create({
   title: { fontSize: FontSize.xl, fontWeight: FontWeight.bold, color: Colors.textPrimary },
 
   section:      { gap: Spacing.sm },
-  sectionTitle: { fontSize: FontSize.xs, fontWeight: FontWeight.bold, color: Colors.textSecondary, letterSpacing: 2 },
+  sectionTitle: { fontSize: FontSize.lg, fontFamily: Fonts.display, color: Colors.textPrimary, },
   sectionBody: {
     backgroundColor: Colors.surface, borderRadius: Radius.lg,
-    borderWidth: 1, borderColor: Colors.border,
+    borderWidth: 1, borderColor: Colors.surface,
     padding: Spacing.md, gap: Spacing.sm,
   },
   body: { fontSize: FontSize.sm, color: Colors.textPrimary, lineHeight: 20 },
@@ -464,7 +464,7 @@ const styles = StyleSheet.create({
   previewBtnRow: { flexDirection: 'row', gap: Spacing.sm, marginTop: Spacing.sm },
   previewCancelBtn: {
     flex: 1, backgroundColor: Colors.surface, borderRadius: Radius.md,
-    borderWidth: 1, borderColor: Colors.border, paddingVertical: Spacing.sm, alignItems: 'center',
+    borderWidth: 1, borderColor: Colors.surface, paddingVertical: Spacing.sm, alignItems: 'center',
   },
   previewCancelTxt: { color: Colors.textSecondary, fontWeight: FontWeight.bold, fontSize: FontSize.sm },
   previewConfirmBtn: {

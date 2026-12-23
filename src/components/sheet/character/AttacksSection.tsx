@@ -18,7 +18,7 @@ export function AttacksSection({ weapons, derived, setMovementOpen, setSensesOpe
     <>
       {/* Weapon Attacks */}
       <View style={styles.section}>
-        <Text style={styles.sectionTitle}>ATTACKS</Text>
+        <Text style={styles.sectionTitle}>Attacks</Text>
         {weapons.length === 0 ? (
           <Text style={styles.emptyNote}>No weapons equipped</Text>
         ) : (
@@ -53,7 +53,7 @@ export function AttacksSection({ weapons, derived, setMovementOpen, setSensesOpe
         return (
           <View style={styles.section}>
             <View style={styles.sectionHeader}>
-              <Text style={styles.sectionTitle}>MOVEMENT</Text>
+              <Text style={styles.sectionTitle}>Movement</Text>
               <Pressable style={styles.sectionActionBtn} onPress={() => setMovementOpen(true)}>
                 <Text style={styles.sectionActionTxt}>✎ Edit</Text>
               </Pressable>
@@ -78,7 +78,7 @@ export function AttacksSection({ weapons, derived, setMovementOpen, setSensesOpe
           darkness, tracking an invisible enemy, etc.). */}
       <View style={styles.section}>
         <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>SENSES</Text>
+          <Text style={styles.sectionTitle}>Senses</Text>
           <Pressable style={styles.sectionActionBtn} onPress={() => setSensesOpen(true)}>
             <Text style={styles.sectionActionTxt}>✎ Edit</Text>
           </Pressable>

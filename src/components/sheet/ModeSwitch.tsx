@@ -32,9 +32,9 @@ export function ModeSwitch({ feature, entity, modeKey, onSet }: {
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: Spacing.xs, paddingVertical: Spacing.xs },
-  label: { fontSize: FontSize.xs, fontWeight: FontWeight.bold, color: Colors.textSecondary, letterSpacing: 1, textTransform: 'uppercase', marginRight: Spacing.xs },
-  chip: { minHeight: 44, paddingHorizontal: Spacing.md, borderRadius: Radius.full, borderWidth: 1, borderColor: Colors.border, justifyContent: 'center' },
-  chipOn: { backgroundColor: Colors.gold, borderColor: Colors.gold },
+  label: { fontSize: FontSize.xs, fontWeight: FontWeight.bold, color: Colors.textSecondary, letterSpacing: 1, marginRight: Spacing.xs },
+  chip: { minHeight: 44, paddingHorizontal: Spacing.md, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.border, justifyContent: 'center' },
+  chipOn: { backgroundColor: Colors.picked, borderColor: Colors.gold },
   chipTxt: { color: Colors.textPrimary, fontSize: FontSize.sm },
-  chipTxtOn: { color: Colors.bg, fontWeight: FontWeight.bold },
+  chipTxtOn: { color: Colors.pickedInk, fontWeight: FontWeight.bold },
 });

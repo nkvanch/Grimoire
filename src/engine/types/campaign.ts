@@ -57,6 +57,8 @@ export type Campaign = {
   rules:        CampaignRules;
   playerIds:    string[];
   characterIds: string[];
+  /** Characters players joined this DM's Live Sessions with, as last seen: the summary a session shares, not the sheet (engine/campaignParty.ts). */
+  party?:       { characterId: string; name: string; hp: number; maxHp: number; ac: number; seenAt: number }[];
   notes:        string;
   createdAt:    number;
   /** DM-authored session summaries, newest first. */

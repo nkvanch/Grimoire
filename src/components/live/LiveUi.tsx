@@ -5,7 +5,7 @@ import { ScrollView } from '../Lists';
 import { Pressable, TextInput } from '../AccessibleControls';
 import { useSafeGoBack } from '../../hooks/useSafeGoBack';
 import { SafeBottomView } from '../SafeBottomView';
-import { Colors, Spacing, Radius, FontSize, FontWeight } from '../../theme';
+import { Colors, Spacing, Radius, Fonts, FontSize, FontWeight } from '../../theme';
 
 export function LiveScreen({ title, subtitle, children, right, backTo = '/live' }: {
   title: string; subtitle?: string; children: ReactNode; right?: ReactNode; backTo?: string;
@@ -143,9 +143,9 @@ const s = StyleSheet.create({
   scroll: { flex: 1 },
   content: { padding: Spacing.md, gap: Spacing.md },
   section: { gap: Spacing.sm },
-  sectionTitle: { fontSize: FontSize.sm, fontWeight: FontWeight.bold, color: Colors.gold, textTransform: 'uppercase', letterSpacing: 1 },
+  sectionTitle: { fontSize: FontSize.lg, fontFamily: Fonts.display, color: Colors.textPrimary, },
   hint: { fontSize: FontSize.xs, color: Colors.textDim, lineHeight: 16 },
-  card: { backgroundColor: Colors.surface, borderRadius: Radius.lg, borderWidth: 1, borderColor: Colors.border, padding: Spacing.md, gap: 6 },
+  card: { backgroundColor: Colors.surface, borderRadius: Radius.lg, borderWidth: 1, borderColor: Colors.surface, padding: Spacing.md, gap: 6 },
   cardSecret: { borderColor: Colors.purple },
   cardWarn: { borderColor: Colors.gold },
   btn: { backgroundColor: Colors.gold, borderRadius: Radius.md, paddingVertical: 10, paddingHorizontal: Spacing.md, alignItems: 'center', minHeight: 44, justifyContent: 'center' },
@@ -156,18 +156,18 @@ const s = StyleSheet.create({
   btnTxt: { color: Colors.bg, fontWeight: FontWeight.bold, fontSize: FontSize.md },
   btnTxtAlt: { color: Colors.textPrimary },
   btnTxtSmall: { fontSize: FontSize.sm },
-  chip: { paddingHorizontal: Spacing.sm, paddingVertical: 8, borderRadius: Radius.full, borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.surface },
-  chipActive: { backgroundColor: Colors.gold, borderColor: Colors.gold },
+  chip: { paddingHorizontal: Spacing.sm, paddingVertical: 8, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.surface, backgroundColor: Colors.surface },
+  chipActive: { backgroundColor: Colors.picked, borderColor: Colors.gold },
   chipTxt: { color: Colors.textSecondary, fontSize: FontSize.sm, fontWeight: FontWeight.bold },
-  chipTxtActive: { color: Colors.bg },
+  chipTxtActive: { color: Colors.pickedInk },
   field: { gap: 4 },
   fieldLabel: { fontSize: FontSize.xs, color: Colors.textSecondary, fontWeight: FontWeight.bold },
   input: { backgroundColor: Colors.surface, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.border, padding: Spacing.sm, color: Colors.textPrimary, fontSize: FontSize.md },
   inputMulti: { minHeight: 70, textAlignVertical: 'top' },
   row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
   rowWrap: { flexWrap: 'wrap' },
-  badge: { borderWidth: 1, borderRadius: Radius.full, paddingHorizontal: 8, paddingVertical: 2 },
-  badgeTxt: { fontSize: 11, fontWeight: FontWeight.bold, textTransform: 'uppercase' },
+  badge: { borderWidth: 1, borderRadius: Radius.md, paddingHorizontal: 8, paddingVertical: 2 },
+  badgeTxt: { fontSize: 11, fontWeight: FontWeight.bold, },
   muted: { color: Colors.textDim, fontSize: FontSize.sm, lineHeight: 18 },
   body: { color: Colors.textPrimary, fontSize: FontSize.md },
   bold: { fontWeight: FontWeight.bold },

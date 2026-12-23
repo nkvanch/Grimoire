@@ -34,7 +34,7 @@ export function OfficialPacksSection() {
 
   return (
     <View style={styles.wrap} testID="official-packs-section">
-      <Text style={styles.title}>OFFICIAL CONTENT PACKS</Text>
+      <Text style={styles.title}>Official content packs</Text>
       {packs.map(p => {
         const m = p.manifest;
         return (
@@ -58,7 +58,7 @@ export function OfficialPacksSection() {
 
 const styles = StyleSheet.create({
   wrap: { backgroundColor: Colors.surface, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.gold + '66', padding: Spacing.sm, gap: Spacing.xs, marginBottom: Spacing.sm },
-  title: { fontSize: FontSize.xs, color: Colors.gold, fontWeight: FontWeight.bold, letterSpacing: 1 },
+  title: { fontSize: FontSize.xs, color: Colors.textPrimary, fontWeight: FontWeight.bold, letterSpacing: 1 },
   row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
   name: { fontSize: FontSize.md, color: Colors.textPrimary, fontWeight: FontWeight.bold },
   ver: { fontSize: FontSize.sm, color: Colors.textSecondary, fontWeight: FontWeight.normal },

@@ -3,7 +3,7 @@ import { View, Text, StyleSheet } from 'react-native';
 import { ScrollView } from '../../Lists';
 import { Pressable } from '../../AccessibleControls';
 import { Modal } from '../../AppModal';
-import { Colors, Spacing, Radius, FontSize, FontWeight } from '../../../theme';
+import { Colors, Spacing, Radius, Fonts, FontSize, FontWeight } from '../../../theme';
 
 export type ChangePrompt = { lines: string[]; className: string; onConfirm: () => void };
 
@@ -79,10 +79,10 @@ const ccStyles = StyleSheet.create({
     maxHeight: '75%',
     gap: Spacing.md,
   },
-  title: { fontSize: FontSize.lg, fontWeight: FontWeight.bold, color: Colors.gold, textAlign: 'center' },
+  title: { fontSize: FontSize.lg, fontWeight: FontWeight.bold, color: Colors.textPrimary, textAlign: 'center' },
   body: { maxHeight: 320 },
   line: { fontSize: FontSize.sm, color: Colors.textPrimary, lineHeight: 20 },
-  sectionLabel: { fontSize: FontSize.sm, color: Colors.textSecondary, fontWeight: FontWeight.bold, marginTop: 2 },
+  sectionLabel: { fontSize: FontSize.lg, fontFamily: Fonts.display, color: Colors.textPrimary, marginTop: 2 },
   bullet: { fontSize: FontSize.sm, color: Colors.textPrimary, lineHeight: 20, paddingLeft: Spacing.sm },
   spacer: { height: Spacing.xs },
   btnRow: { flexDirection: 'row', gap: Spacing.sm },
@@ -91,7 +91,7 @@ const ccStyles = StyleSheet.create({
     backgroundColor: Colors.surface,
     borderRadius: Radius.md,
     borderWidth: 1,
-    borderColor: Colors.border,
+    borderColor: Colors.surface,
     paddingVertical: Spacing.sm,
     alignItems: 'center',
   },

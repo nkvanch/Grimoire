@@ -254,7 +254,7 @@ const styles = StyleSheet.create({
   content:   { padding: Spacing.lg },
   footer:    { paddingHorizontal: Spacing.lg, paddingTop: Spacing.sm },
   headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  heading:   { flex: 1, flexShrink: 1, fontSize: FontSize.xxl, fontWeight: FontWeight.black, color: Colors.gold, marginBottom: Spacing.xs },
+  heading:   { flex: 1, flexShrink: 1, fontSize: FontSize.xxl, fontWeight: FontWeight.black, color: Colors.textPrimary, marginBottom: Spacing.xs },
   close:     { fontSize: FontSize.xl, color: Colors.textSecondary, paddingLeft: Spacing.md },
   sub:       { fontSize: FontSize.md, color: Colors.textSecondary },
   count:     { fontSize: FontSize.sm, color: Colors.gold, fontWeight: FontWeight.bold },
@@ -269,11 +269,11 @@ const styles = StyleSheet.create({
   empty: { fontSize: FontSize.sm, color: Colors.textDim, fontStyle: 'italic', textAlign: 'center', padding: Spacing.lg },
 
   group:      { marginBottom: Spacing.md },
-  groupLabel: { fontSize: FontSize.xs, color: Colors.textSecondary, fontWeight: FontWeight.bold, letterSpacing: 1, textTransform: 'uppercase', marginBottom: Spacing.xs },
+  groupLabel: { fontSize: FontSize.xs, color: Colors.textSecondary, fontWeight: FontWeight.bold, letterSpacing: 1, marginBottom: Spacing.xs },
   list:       { gap: Spacing.sm },
   row: {
     backgroundColor: Colors.surface, borderRadius: Radius.lg,
-    borderWidth: 1, borderColor: Colors.border, padding: Spacing.md,
+    borderWidth: 1, borderColor: Colors.surface, padding: Spacing.md,
   },
   rowSelected: { borderColor: Colors.gold, backgroundColor: Colors.gold + '22' },
   rowDisabled: { opacity: 0.4 },

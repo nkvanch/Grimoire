@@ -237,7 +237,7 @@ const styles = StyleSheet.create({
   hpPill: {
     backgroundColor: Colors.surface, borderRadius: Radius.md,
     paddingHorizontal: Spacing.sm, paddingVertical: 4, alignItems: 'center',
-    borderWidth: 1, borderColor: Colors.border,
+    borderWidth: 1, borderColor: Colors.surface,
   },
   hpPillTxt:   { fontSize: FontSize.md, fontWeight: FontWeight.bold, color: Colors.green },
   hpPillLabel: { fontSize: FontSize.xs, color: Colors.textDim },

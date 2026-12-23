@@ -228,7 +228,7 @@ export function QuickPanel({ entity, rules, onUpdate, onRuling, onClose }: Quick
           <Text style={styles.qBtnTxt}>💚 Heal</Text>
         </Pressable>
         <Pressable style={[styles.qBtn, styles.qBtnPurple]} onPress={() => setMode('condition')}>
-          <Text style={styles.qBtnTxt}>🔮 Cond</Text>
+          <Text style={styles.qBtnTxt}>🩹 Cond</Text>
         </Pressable>
         <Pressable style={[styles.qBtn, styles.qBtnDark]} onPress={submitKill}>
           <Text style={styles.qBtnTxt}>💀 Kill</Text>

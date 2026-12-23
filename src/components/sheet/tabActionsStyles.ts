@@ -1,27 +1,23 @@
 import { StyleSheet } from 'react-native';
-import { Spacing, FontSize, Colors, FontWeight, Radius } from '../../theme';
+import { Spacing, Fonts, FontSize, Colors, FontWeight, Radius } from '../../theme';
 
 export const styles = StyleSheet.create({
   scroll:  { flex: 1 },
-  content: { padding: Spacing.md, gap: Spacing.md, paddingBottom: Spacing.xxl },
+  content: { padding: Spacing.md, gap: Spacing.lg, paddingBottom: Spacing.xxl },
 
   section:      { gap: Spacing.sm },
-  sectionTitle: { fontSize: FontSize.xs, color: Colors.textSecondary, letterSpacing: 2, fontWeight: FontWeight.bold },
+  sectionTitle: { fontSize: FontSize.lg, fontFamily: Fonts.display, color: Colors.textPrimary, },
 
   universalHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 2 },
   universalChevron: { fontSize: FontSize.xs, color: Colors.textDim },
   universalRow: {
-    backgroundColor: Colors.surface, borderRadius: Radius.md,
-    borderWidth: 1, borderColor: Colors.border,
-    padding: Spacing.sm, marginTop: Spacing.xs, gap: 2,
+    paddingVertical: Spacing.sm, gap: 2, borderBottomWidth: 1, borderBottomColor: Colors.border,
   },
   universalName:   { fontSize: FontSize.sm, fontWeight: FontWeight.bold, color: Colors.textPrimary },
   universalBlurb:  { fontSize: FontSize.xs, color: Colors.textSecondary, lineHeight: 17 },
 
   card: {
-    backgroundColor: Colors.surface, borderRadius: Radius.lg,
-    borderWidth: 1, borderColor: Colors.border, borderLeftWidth: 4,
-    padding: Spacing.md, flexDirection: 'row', alignItems: 'center', gap: Spacing.md,
+    paddingVertical: Spacing.sm, flexDirection: 'row', alignItems: 'center', gap: Spacing.md, borderBottomWidth: 1, borderBottomColor: Colors.border,
   },
   star:       { fontSize: FontSize.lg, color: Colors.textDim },
   starActive: { color: Colors.gold },
@@ -34,9 +30,11 @@ export const styles = StyleSheet.create({
   cardOutcome: { fontSize: FontSize.xs, color: Colors.textSecondary, marginTop: 1 },
   cardUnavail: { fontSize: FontSize.xs, color: Colors.red, marginTop: 2 },
 
-  useBtn:            { backgroundColor: Colors.gold, borderRadius: Radius.md, paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm },
-  useBtnDisabled:    { backgroundColor: Colors.surfaceHigh, borderWidth: 1, borderColor: Colors.border },
-  useBtnTxt:         { color: Colors.bg, fontWeight: FontWeight.bold, fontSize: FontSize.sm },
+  useBtn:            { backgroundColor: Colors.surfaceHigh, borderRadius: Radius.md, paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm },
+  useBtnReady:       { backgroundColor: Colors.picked },   // it can be used now
+  useBtnDisabled:    { backgroundColor: Colors.surface },
+  useBtnTxt:         { color: Colors.textPrimary, fontWeight: FontWeight.bold, fontSize: FontSize.sm },
+  useBtnTxtReady:    { color: Colors.pickedInk },
   useBtnTxtDisabled: { color: Colors.textDim },
 
   empty:      { alignItems: 'center', gap: Spacing.sm, paddingTop: Spacing.xxl },
@@ -47,7 +45,7 @@ export const styles = StyleSheet.create({
   endTurnBtn: {
     alignSelf: 'flex-start', marginBottom: Spacing.sm,
     backgroundColor: Colors.surface, borderRadius: Radius.md,
-    borderWidth: 1, borderColor: Colors.border,
+    borderWidth: 1, borderColor: Colors.surface,
     paddingHorizontal: Spacing.sm, paddingVertical: 6,
   },
   endTurnBtnTxt: { color: Colors.textSecondary, fontSize: FontSize.sm, fontWeight: FontWeight.bold },
@@ -96,7 +94,7 @@ export const styles = StyleSheet.create({
   rollBtn:     { backgroundColor: Colors.gold, borderRadius: Radius.md, paddingHorizontal: Spacing.lg, paddingVertical: Spacing.sm },
   rollBtnTxt:  { color: Colors.bg, fontWeight: FontWeight.bold, fontSize: FontSize.md },
   critToggle: {
-    borderRadius: Radius.full, borderWidth: 1, borderColor: Colors.border,
+    borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.border,
     paddingHorizontal: Spacing.sm, paddingVertical: 4,
   },
   critToggleActive:    { borderColor: Colors.red, backgroundColor: Colors.red + '22' },
@@ -118,7 +116,7 @@ export const styles = StyleSheet.create({
   // Activation option picker (A-57)
   optionRow: {
     backgroundColor: Colors.surface, borderRadius: Radius.md,
-    borderWidth: 1, borderColor: Colors.border,
+    borderWidth: 1, borderColor: Colors.surface,
     padding: Spacing.sm,
   },
   optionLabel: { fontSize: FontSize.md, fontWeight: FontWeight.bold, color: Colors.textPrimary },

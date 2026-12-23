@@ -66,7 +66,7 @@ const styles = StyleSheet.create({
   prompt:    { fontSize: FontSize.md, color: Colors.textSecondary, marginBottom: Spacing.lg, lineHeight: 22 },
   optionList: {
     backgroundColor: Colors.surface, borderRadius: Radius.lg,
-    borderWidth: 1, borderColor: Colors.border, overflow: 'hidden',
+    borderWidth: 1, borderColor: Colors.surface, overflow: 'hidden',
   },
   optionRow: {
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',

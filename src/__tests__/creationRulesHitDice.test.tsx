@@ -39,7 +39,7 @@ async function openResting(rulesetId: RulesetId | null) {
       </SafeAreaProvider>,
     );
   });
-  let header: ReactTestInstance | null = textNode('RESTING') ?? null;
+  let header: ReactTestInstance | null = textNode('Resting') ?? null;
   while (header && typeof header.props.onPress !== 'function') header = header.parent;
   await act(async () => header!.props.onPress());
 }

@@ -23,7 +23,7 @@ export function RoomCodeCard({ code }: { code: string }) {
 
 const s = StyleSheet.create({
   wrap: { alignItems: 'center', gap: Spacing.xs, paddingVertical: Spacing.sm },
-  label: { fontSize: FontSize.xs, color: Colors.textSecondary, fontWeight: FontWeight.bold, textTransform: 'uppercase', letterSpacing: 1 },
+  label: { fontSize: FontSize.xs, color: Colors.textSecondary, fontWeight: FontWeight.bold, letterSpacing: 1 },
   code: { fontSize: FontSize.xl, color: Colors.gold, fontWeight: FontWeight.bold, letterSpacing: 6 },
   qrWrap: { backgroundColor: '#fff', padding: Spacing.sm, borderRadius: Radius.md, marginVertical: Spacing.xs },
   hint: { fontSize: FontSize.xs, color: Colors.textDim, textAlign: 'center', maxWidth: 260 },

@@ -190,7 +190,7 @@ export default function FeatureEditorScreen() {
 
         {effects.length > 0 && (
           <View style={styles.effectsList}>
-            <Text style={styles.fieldLabel}>EFFECTS ({effects.length})</Text>
+            <Text style={styles.fieldLabel}>Effects ({effects.length})</Text>
             {effects.map((e, i) => (
               <EffectRow key={i} effect={e} onRemove={() => setEffects(prev => prev.filter((_, j) => j !== i))} />
             ))}
@@ -232,26 +232,26 @@ const styles = StyleSheet.create({
   fieldLabel: { fontSize: FontSize.xs, color: Colors.textSecondary, letterSpacing: 1, fontWeight: FontWeight.bold },
   input:   { backgroundColor: Colors.surface, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.border, padding: Spacing.sm, color: Colors.textPrimary, fontSize: FontSize.md },
   textArea:{ minHeight: 100 },
-  toggle:  { backgroundColor: Colors.surface, borderRadius: Radius.md, padding: Spacing.sm, alignItems: 'center', borderWidth: 1, borderColor: Colors.border },
-  toggleActive: { borderColor: Colors.gold, backgroundColor: Colors.gold + '22' },
+  toggle:  { backgroundColor: Colors.surface, borderRadius: Radius.md, padding: Spacing.sm, alignItems: 'center', borderWidth: 1, borderColor: Colors.surface },
+  toggleActive: { borderColor: Colors.gold, backgroundColor: Colors.picked },
   toggleTxt:    { color: Colors.textSecondary, fontSize: FontSize.sm },
-  toggleTxtActive: { color: Colors.gold, fontWeight: FontWeight.bold },
+  toggleTxtActive: { color: Colors.pickedInk, fontWeight: FontWeight.bold },
   effectsList: { gap: Spacing.xs },
   effectRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, backgroundColor: Colors.surfaceHigh, borderRadius: Radius.sm, padding: Spacing.sm },
   effectTxt:  { flex: 1, fontSize: FontSize.sm, color: Colors.textSecondary, fontFamily: 'monospace' },
   removeBtn:  { color: Colors.red, fontSize: FontSize.md },
-  addEffectPanel: { backgroundColor: Colors.surface, borderRadius: Radius.lg, borderWidth: 1, borderColor: Colors.border, padding: Spacing.md, gap: Spacing.sm },
+  addEffectPanel: { backgroundColor: Colors.surface, borderRadius: Radius.lg, borderWidth: 1, borderColor: Colors.surface, padding: Spacing.md, gap: Spacing.sm },
   addEffectTitle: { fontSize: FontSize.sm, fontWeight: FontWeight.bold, color: Colors.textSecondary },
-  chip:      { backgroundColor: Colors.surfaceHigh, borderRadius: Radius.sm, paddingHorizontal: Spacing.sm, paddingVertical: 4, borderWidth: 1, borderColor: Colors.border },
-  chipActive:{ borderColor: Colors.gold, backgroundColor: Colors.gold + '22' },
+  chip:      { backgroundColor: Colors.surfaceHigh, borderRadius: Radius.sm, paddingHorizontal: Spacing.sm, paddingVertical: 4, borderWidth: 1, borderColor: Colors.surfaceHigh },
+  chipActive:{ borderColor: Colors.gold, backgroundColor: Colors.picked },
   chipTxt:   { fontSize: FontSize.xs, color: Colors.textSecondary },
-  chipTxtActive: { color: Colors.gold, fontWeight: FontWeight.bold },
+  chipTxtActive: { color: Colors.pickedInk, fontWeight: FontWeight.bold },
   effectInputRow: { flexDirection: 'row', gap: Spacing.xs, alignItems: 'center' },
   addBtn:    { backgroundColor: Colors.gold, borderRadius: Radius.md, paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm },
   btnDisabled: { opacity: 0.4 },
   addBtnTxt: { color: Colors.bg, fontWeight: FontWeight.bold, fontSize: FontSize.sm },
   footer:    { flexDirection: 'row', gap: Spacing.sm, padding: Spacing.sm, backgroundColor: Colors.surfaceHigh, borderTopWidth: 1, borderTopColor: Colors.border },
-  testBtn:   { flex: 1, backgroundColor: Colors.surface, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.border, padding: Spacing.md, alignItems: 'center' },
+  testBtn:   { flex: 1, backgroundColor: Colors.surface, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.surface, padding: Spacing.md, alignItems: 'center' },
   testBtnTxt:{ color: Colors.textSecondary, fontWeight: FontWeight.bold, fontSize: FontSize.md },
   saveBtn:   { flex: 1, backgroundColor: Colors.gold, borderRadius: Radius.md, padding: Spacing.md, alignItems: 'center' },
   saveBtnTxt:{ color: Colors.bg, fontWeight: FontWeight.bold, fontSize: FontSize.md },

@@ -51,7 +51,7 @@ const ppStyles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: Colors.surface,
     borderWidth: 1,
-    borderColor: Colors.border,
+    borderColor: Colors.surface,
     borderRadius: Radius.md,
     padding: Spacing.sm,
   },
@@ -61,7 +61,7 @@ const ppStyles = StyleSheet.create({
   dropdown: {
     backgroundColor: Colors.surface,
     borderWidth: 1,
-    borderColor: Colors.border,
+    borderColor: Colors.surface,
     borderRadius: Radius.md,
     marginTop: 2,
     overflow: 'hidden',

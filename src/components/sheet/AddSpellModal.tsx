@@ -156,7 +156,7 @@ export function AddSpellModal({ visible, entity, onAdd, onClose, initialOfficial
     const levels = Array.from(m.keys()).sort((a, b) => a - b);
     return levels.map(lvl => ({
       level: lvl,
-      title: lvl === 0 ? 'CANTRIPS' : `LEVEL ${lvl}`,
+      title: lvl === 0 ? 'Cantrips' : `Level ${lvl}`,
       data:  sortByOption(m.get(lvl)!, sortOptions, sort),
     }));
   }, [filtered, sort, sortOptions]);
@@ -390,7 +390,7 @@ const s = StyleSheet.create({
   headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   title: { fontSize: FontSize.lg, fontWeight: FontWeight.bold, color: Colors.textPrimary },
   clearBtn: {
-    backgroundColor: Colors.red + '22', borderRadius: Radius.full,
+    backgroundColor: Colors.red + '22', borderRadius: Radius.md,
     borderWidth: 1, borderColor: Colors.red + '44',
     paddingHorizontal: Spacing.sm, paddingVertical: 3,
   },
@@ -399,13 +399,13 @@ const s = StyleSheet.create({
   filterBarLeft: { flexDirection: 'row', alignItems: 'center', gap: Spacing.xs },
   filterToggle: {
     backgroundColor: Colors.surface, borderRadius: Radius.md,
-    borderWidth: 1, borderColor: Colors.border,
+    borderWidth: 1, borderColor: Colors.surface,
     paddingHorizontal: Spacing.sm, paddingVertical: 5,
   },
   filterToggleTxt: { fontSize: FontSize.sm, color: Colors.textSecondary, fontWeight: FontWeight.bold },
   filterPanel: {
     backgroundColor: Colors.surface, borderRadius: Radius.md,
-    borderWidth: 1, borderColor: Colors.border,
+    borderWidth: 1, borderColor: Colors.surface,
     padding: Spacing.xs, gap: 2, marginBottom: Spacing.xs,
   },
   search: {
@@ -418,13 +418,13 @@ const s = StyleSheet.create({
   chipRow: { flexGrow: 0, marginBottom: 2 },
   chipRowContent: { gap: Spacing.xs, paddingVertical: 2 },
   chip: {
-    backgroundColor: Colors.surface, borderRadius: Radius.full,
-    borderWidth: 1, borderColor: Colors.border,
+    backgroundColor: Colors.surface, borderRadius: Radius.md,
+    borderWidth: 1, borderColor: Colors.surface,
     paddingHorizontal: Spacing.sm, paddingVertical: 4,
   },
-  chipActive: { backgroundColor: Colors.gold + '22', borderColor: Colors.gold },
+  chipActive: { backgroundColor: Colors.picked, borderColor: Colors.gold },
   chipTxt:       { fontSize: FontSize.xs, color: Colors.textSecondary },
-  chipTxtActive: { color: Colors.gold, fontWeight: FontWeight.bold },
+  chipTxtActive: { color: Colors.pickedInk, fontWeight: FontWeight.bold },
 
   results: { maxHeight: 420, marginTop: Spacing.xs },
   empty: { color: Colors.textDim, fontStyle: 'italic', textAlign: 'center', padding: Spacing.lg },
@@ -455,12 +455,12 @@ const s = StyleSheet.create({
   spellMeta:     { fontSize: FontSize.xs, color: Colors.textDim, marginTop: 1 },
   spellDesc:     { fontSize: FontSize.sm, color: Colors.textSecondary, marginTop: Spacing.xs, lineHeight: 19 },
   hbTag: {
-    backgroundColor: Colors.gold + '22', borderRadius: Radius.full,
+    backgroundColor: Colors.gold + '22', borderRadius: Radius.md,
     borderWidth: 1, borderColor: Colors.gold + '66', paddingHorizontal: 5, paddingVertical: 1,
   },
   hbTagTxt: { fontSize: 9, color: Colors.gold, fontWeight: FontWeight.bold },
   addBtn: {
-    backgroundColor: Colors.gold + '22', borderRadius: Radius.full,
+    backgroundColor: Colors.gold + '22', borderRadius: Radius.md,
     borderWidth: 1, borderColor: Colors.gold + '66',
     paddingHorizontal: Spacing.sm, paddingVertical: 4,
   },

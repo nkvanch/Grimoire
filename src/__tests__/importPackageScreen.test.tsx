@@ -57,7 +57,7 @@ describe('first import (nothing installed matches)', () => {
     const t = joined(r);
     expect(t).toContain('Understudy Test Pack');
     expect(t).not.toContain('Updating installed pack');
-    expect(t).not.toContain('UPDATE AVAILABLE');
+    expect(t).not.toContain('Update available');
     expect(texts(r)).not.toContain('Update');
     expect(texts(r)).toContain('Import All'); // 2 items (subclass + its condition dependency)
   });
@@ -80,7 +80,7 @@ describe('the same pack is already installed', () => {
     mockInstalled.current = [{ id: 'pkg_understudy', name: 'Understudy Test Pack', importedAt: 1, itemRefs: [], packageVersion: '0.9' }];
     const r = await openPreview({ ...buildUnderstudyPack(), packageId: 'pkg_understudy' });
     const t = joined(r);
-    expect(t).toContain('UPDATE AVAILABLE');
+    expect(t).toContain('Update available');
     expect(texts(r).join('')).toContain('"Understudy Test Pack" is already installed');
     expect(t).toContain('Update Pack');
     expect(t).toContain('Install As Separate Copy');
@@ -130,7 +130,7 @@ describe('records of the person\'s own categories in the preview', () => {
   it('lists them under their category, and offers Keep Local, Replace or Import As Copy for one that differs', async () => {
     const mine = { ...dilettante, name: 'My Dilettante', record: { id: 'dilettante', name: 'My Dilettante' } };
     const r = await openPreview({ ...buildUnderstudyPack(), packageId: 'pkg_own' }, sortGenericImport([occupation, dilettante], [mine]));
-    expect(texts(r).join('')).toContain('YOUR OWN CATEGORIES (2)');
+    expect(texts(r).join('')).toContain('Your own categories (2)');
     expect(texts(r)).toEqual(expect.arrayContaining(['Categories', 'Occupation']));
     expect(texts(r).join('')).toMatch(/Local: "My Dilettante" +→ +Incoming: "Dilettante"/);
     expect(texts(r)).toEqual(expect.arrayContaining(['Keep Local', 'Replace']));

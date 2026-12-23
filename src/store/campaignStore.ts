@@ -20,6 +20,15 @@ function genId(): string {
   return Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
 }
 
+// Changes to saved campaigns run one after another. Two at once would start from the same record, and the later save would undo the
+// earlier one (the DM's notes, while a player's hit points change in a Live Session).
+let lastChange: Promise<unknown> = Promise.resolve();
+function inTurn(change: () => Promise<void>): Promise<void> {
+  const done = lastChange.then(change);
+  lastChange = done.catch(() => {});   // the caller gets the failure; the next change does not wait for it
+  return done;
+}
+
 // ── Store ─────────────────────────────────────────────────────────────────────
 
 type CampaignStore = {
@@ -130,7 +139,7 @@ export const useCampaignStore = create<CampaignStore>((set, get) => ({
     return campaign;
   },
 
-  assignCharacterToCampaign: async (characterId, campaignId) => {
+  assignCharacterToCampaign: (characterId, campaignId) => inTurn(async () => {
     const campaign = await loadCampaign(campaignId);
     if (!campaign) throw new Error(`Campaign ${campaignId} not found.`);
 
@@ -149,7 +158,7 @@ export const useCampaignStore = create<CampaignStore>((set, get) => ({
           state.activeCampaign?.id === campaignId ? updated : state.activeCampaign,
       }));
     }
-  },
+  }),
 
   setActiveCampaign: (campaign) => {
     const session = useDeviceStore.getState().session;
@@ -157,7 +166,7 @@ export const useCampaignStore = create<CampaignStore>((set, get) => ({
     set({ activeCampaign: campaign, isDm });
   },
 
-  updateCampaign: async (id, updater) => {
+  updateCampaign: (id, updater) => inTurn(async () => {
     const { campaigns } = get();
     const existing = campaigns.find(c => c.id === id);
     if (!existing) return;
@@ -170,7 +179,7 @@ export const useCampaignStore = create<CampaignStore>((set, get) => ({
       activeCampaign:
         state.activeCampaign?.id === id ? updated : state.activeCampaign,
     }));
-  },
+  }),
 
   leaveCampaign: async () => {
     if (!get().activeCampaign) return;
@@ -179,12 +188,12 @@ export const useCampaignStore = create<CampaignStore>((set, get) => ({
     await useDeviceStore.getState().setCampaignId(null);
   },
 
-  deleteCampaignPermanently: async (id) => {
+  deleteCampaignPermanently: (id) => inTurn(async () => {   // a save still running would bring the deleted campaign back
     const { activeCampaign, leaveCampaign } = get();
     if (activeCampaign?.id === id) await leaveCampaign();
     await deleteCampaign(id);
     set(state => ({ campaigns: state.campaigns.filter(c => c.id !== id) }));
-  },
+  }),
 
   switchToCampaign: async (campaignId) => {
     const { campaigns, activeCampaign } = get();

@@ -31,7 +31,7 @@ import { buildSimpleCustomItem } from '../../src/content/items/itemBrowse';
 import { describeConstraint, reopenEquipmentChoice, skipEquipmentChoice, skipRemainingEquipment, addAdditionalEquipment, additionalEquipment, removeAdditionalEquipment } from '../../src/content/items/equipmentDisplay';
 import { ItemPickerModal } from '../../src/components/ItemPickerModal';
 import { Alert, reportFailure } from '../../src/utils/alert';
-import { Colors, Spacing, Radius, FontSize, FontWeight, scrollBottomPadding } from '../../src/theme';
+import { Fonts, Colors, Spacing, Radius, FontSize, FontWeight, scrollBottomPadding } from '../../src/theme';
 import { SafeBottomView } from '../../src/components/SafeBottomView';
 import { NAME_INPUT } from '../../src/components/nameInput';
 import { usesSpellsStep } from '../../src/content/creationProgress';
@@ -518,17 +518,17 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.bg },
   content:   { padding: Spacing.lg },
   footer:    { paddingHorizontal: Spacing.lg, paddingTop: Spacing.sm },
-  heading:   { fontSize: FontSize.xxl, fontWeight: FontWeight.black, color: Colors.gold, marginBottom: Spacing.xs },
+  heading:   { fontSize: FontSize.xxl, fontWeight: FontWeight.black, color: Colors.textPrimary, marginBottom: Spacing.xs },
   sub:       { fontSize: FontSize.md, color: Colors.textSecondary, marginBottom: Spacing.md },
   progressPanel: {
-    backgroundColor: Colors.surface, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.border,
+    backgroundColor: Colors.surface, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.surface,
     padding: Spacing.md, marginBottom: Spacing.lg,
   },
   progressHeading: { fontSize: FontSize.md, fontWeight: FontWeight.bold, color: Colors.textPrimary, marginBottom: Spacing.sm },
   groupRow: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.xs },
   groupChip: {
     fontSize: FontSize.xs, color: Colors.textSecondary, backgroundColor: Colors.surfaceHigh,
-    borderRadius: Radius.full, borderWidth: 1, borderColor: Colors.border,
+    borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.surfaceHigh,
     paddingHorizontal: Spacing.sm, paddingVertical: 3,
   },
   ineligibleBanner: {
@@ -544,7 +544,7 @@ const styles = StyleSheet.create({
   option: {
     flexDirection: 'row', alignItems: 'center', gap: Spacing.md,
     padding: Spacing.md, borderRadius: Radius.md,
-    backgroundColor: Colors.surface, borderWidth: 1, borderColor: Colors.border,
+    backgroundColor: Colors.surface, borderWidth: 1, borderColor: Colors.surface,
     marginBottom: Spacing.sm,
   },
   optionSelected:     { borderColor: Colors.gold },
@@ -561,7 +561,7 @@ const styles = StyleSheet.create({
     marginTop: Spacing.md, marginBottom: Spacing.lg, paddingTop: Spacing.lg,
     borderTopWidth: 1, borderTopColor: Colors.border,
   },
-  sectionHeading: { fontSize: FontSize.md, fontWeight: FontWeight.bold, color: Colors.textPrimary, marginBottom: Spacing.sm },
+  sectionHeading: { fontSize: FontSize.lg, fontFamily: Fonts.display, color: Colors.textPrimary, marginBottom: Spacing.sm },
   addItemBtn: {
     borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.border,
     paddingVertical: Spacing.sm, alignItems: 'center', marginTop: Spacing.sm,
@@ -593,7 +593,7 @@ const styles = StyleSheet.create({
   },
   menuTitle: { fontSize: FontSize.lg, fontWeight: FontWeight.bold, color: Colors.textPrimary, marginBottom: Spacing.sm },
   menuBtn: {
-    backgroundColor: Colors.surface, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.border,
+    backgroundColor: Colors.surface, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.surface,
     padding: Spacing.md, alignItems: 'center',
   },
   menuBtnTxt: { fontSize: FontSize.md, fontWeight: FontWeight.bold, color: Colors.textPrimary },

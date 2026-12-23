@@ -246,7 +246,7 @@ export default function RaceScreen() {
         ListFooterComponent={
           <View style={styles.homebrewSection}>
             <View style={styles.homebrewHeader}>
-              <Text style={styles.homebrewHeading}>HOMEBREW RACES</Text>
+              <Text style={styles.homebrewHeading}>Homebrew races</Text>
               <Pressable
                 style={styles.createNewBtn}
                 onPress={() => router.push('/homebrew/race-builder')}
@@ -320,13 +320,13 @@ const styles = StyleSheet.create({
 
   darkvisionToggle: {
     alignSelf: 'flex-start', marginHorizontal: Spacing.lg, marginBottom: Spacing.sm,
-    paddingHorizontal: Spacing.sm, paddingVertical: 4, borderRadius: Radius.full,
-    borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.surface,
+    paddingHorizontal: Spacing.sm, paddingVertical: 4, borderRadius: Radius.md,
+    borderWidth: 1, borderColor: Colors.surface, backgroundColor: Colors.surface,
   },
   darkvisionToggleInline: { marginHorizontal: Spacing.lg },
-  darkvisionToggleActive: { backgroundColor: Colors.gold, borderColor: Colors.gold },
+  darkvisionToggleActive: { backgroundColor: Colors.picked, borderColor: Colors.gold },
   darkvisionToggleTxt:    { fontSize: FontSize.xs, color: Colors.textSecondary, fontWeight: FontWeight.bold },
-  darkvisionToggleTxtActive: { color: Colors.bg },
+  darkvisionToggleTxtActive: { color: Colors.pickedInk },
 
   itemWrap: { borderBottomWidth: 1, borderBottomColor: Colors.border },
   row: {
@@ -359,20 +359,20 @@ const styles = StyleSheet.create({
     letterSpacing: 2,
   },
   createNewBtn: {
-    backgroundColor: Colors.gold + '22', borderRadius: Radius.full,
+    backgroundColor: Colors.gold + '22', borderRadius: Radius.md,
     borderWidth: 1, borderColor: Colors.gold + '66',
     paddingHorizontal: Spacing.sm, paddingVertical: 2,
   },
   createNewTxt: { fontSize: FontSize.xs, color: Colors.gold, fontWeight: FontWeight.bold },
   homebrewEmptyText: { fontSize: FontSize.sm, color: Colors.textDim, fontStyle: 'italic', paddingVertical: Spacing.sm },
   homebrewTag: {
-    backgroundColor: Colors.gold + '22', borderRadius: Radius.full,
+    backgroundColor: Colors.gold + '22', borderRadius: Radius.md,
     borderWidth: 1, borderColor: Colors.gold + '66',
     paddingHorizontal: Spacing.sm, paddingVertical: 2,
   },
   homebrewTagTxt: { fontSize: FontSize.xs, color: Colors.gold, fontWeight: FontWeight.bold },
   rulesetTag: {
-    backgroundColor: Colors.textSecondary + '22', borderRadius: Radius.full,
+    backgroundColor: Colors.textSecondary + '22', borderRadius: Radius.md,
     borderWidth: 1, borderColor: Colors.textSecondary + '66',
     paddingHorizontal: Spacing.sm, paddingVertical: 2,
   },

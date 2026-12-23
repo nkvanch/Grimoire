@@ -45,6 +45,43 @@ describe('campaignStore', () => {
     useCampaignStore.setState({ campaigns: [], activeCampaign: null, isDm: false });
   });
 
+  describe('updateCampaign: changes made at the same time', () => {
+    beforeEach(() => { const c = makeCampaign(); useCampaignStore.setState({ campaigns: [c], activeCampaign: c, isDm: true }); });
+
+    it('keeps both, in the list and in what is saved', async () => {
+      const { updateCampaign } = useCampaignStore.getState();
+      await Promise.all([
+        updateCampaign('camp1', c => ({ ...c, notes: 'The bridge is out' })),
+        updateCampaign('camp1', c => ({ ...c, description: 'Tuesdays' })),
+      ]);
+      const both = { notes: 'The bridge is out', description: 'Tuesdays' };
+      expect(useCampaignStore.getState().activeCampaign).toMatchObject(both);
+      expect(saveCampaignSpy).toHaveBeenLastCalledWith(expect.objectContaining(both));
+    });
+
+    it('a change that could not be saved is reported and does not hold up the next', async () => {
+      const { updateCampaign } = useCampaignStore.getState();
+      saveCampaignSpy.mockRejectedValueOnce(new Error('disk full'));
+      const failed = updateCampaign('camp1', c => ({ ...c, notes: 'lost' }));
+      const next = updateCampaign('camp1', c => ({ ...c, description: 'Tuesdays' }));
+      await expect(failed).rejects.toThrow('disk full');
+      await next;
+      expect(useCampaignStore.getState().activeCampaign).toMatchObject({ notes: '', description: 'Tuesdays' });
+    });
+  });
+
+  it('a campaign deleted while a change to it is being saved stays deleted', async () => {
+    const c = makeCampaign();
+    useCampaignStore.setState({ campaigns: [c], activeCampaign: c, isDm: true });
+    const rows = new Set(['camp1']);
+    saveCampaignSpy.mockImplementation(async (x: Campaign) => { await new Promise(r => setTimeout(r, 5)); rows.add(x.id); });
+    deleteCampaignSpy.mockImplementation(async (id: string) => { rows.delete(id); });
+    const { updateCampaign, deleteCampaignPermanently } = useCampaignStore.getState();
+    await Promise.all([updateCampaign('camp1', x => ({ ...x, notes: 'n' })), deleteCampaignPermanently('camp1'), updateCampaign('camp1', x => ({ ...x, notes: 'm' }))]);
+    expect([...rows]).toEqual([]);
+    expect(useCampaignStore.getState().campaigns).toEqual([]);
+  });
+
   describe('leaveCampaign — no longer destructive (the actual bug fix)', () => {
     it('a DM leaving keeps the campaign in the list — it used to be permanently deleted', async () => {
       const campaign = makeCampaign();

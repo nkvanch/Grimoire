@@ -62,8 +62,8 @@ it('groups the records, names a category by its label, and opens a record to its
     r = TestRenderer.create(<OwnCategoriesScreen />);
   });
   const t = texts(r).join('');
-  expect(t).toContain('CATEGORIES (1)');
-  expect(t).toContain('OCCUPATION (1)');
+  expect(t).toContain('Categories (1)');
+  expect(t).toContain('Occupation (1)');
   expect(texts(r)).toContain('Occupation');
   expect(t).not.toContain('1920s');
 
@@ -93,7 +93,7 @@ it("a game of the person's own is under Rulesets and opens to what its DM side h
     r = TestRenderer.create(<OwnCategoriesScreen />);
   });
   const t = texts(r).join('');
-  expect(t).toContain('RULESETS (1)');
+  expect(t).toContain('Rulesets (1)');
   expect(t).toContain("Players don't see: Armor class, Initiative bonus");
   expect(t).toContain('Shown as a band: Hit points');
   expect(t).not.toContain('definition is not on this device');

@@ -1,20 +1,15 @@
 import { StyleSheet } from 'react-native';
-import { Spacing, Colors, Radius, FontSize, FontWeight } from '../../theme';
+import { Spacing, Colors, Radius, Fonts, FontSize, FontWeight } from '../../theme';
 
 export const styles = StyleSheet.create({
   scroll:   { flex: 1 },
-  content:  { padding: Spacing.md, gap: Spacing.sm, paddingBottom: Spacing.xxl },
+  content:  { padding: Spacing.md, gap: Spacing.lg, paddingBottom: Spacing.xxl },
 
-  group: {
-    backgroundColor: Colors.surface, borderRadius: Radius.lg,
-    borderWidth: 1, borderColor: Colors.border, overflow: 'hidden',
-  },
   groupHeader: {
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
-    padding: Spacing.md, backgroundColor: Colors.surfaceHigh,
+    paddingVertical: Spacing.xs,
   },
-  groupTitle:    { fontSize: FontSize.sm, fontWeight: FontWeight.bold, color: Colors.gold, letterSpacing: 1 },
-  groupBody:     { paddingHorizontal: Spacing.md, paddingBottom: Spacing.sm },
+  groupTitle:    { fontSize: FontSize.lg, fontFamily: Fonts.display, color: Colors.textPrimary },
   featureChevron:{ fontSize: FontSize.xs, color: Colors.textDim },
   featureRemoveBtn: { fontSize: FontSize.md, color: Colors.red, paddingHorizontal: Spacing.sm },
 
@@ -62,9 +57,7 @@ export const styles = StyleSheet.create({
   spellSubTitle: { fontSize: FontSize.xs, color: Colors.textDim, letterSpacing: 2, marginBottom: 4 },
 
   spellCard: {
-    backgroundColor: Colors.surfaceHigh, borderRadius: Radius.md,
-    borderWidth: 1, borderColor: Colors.border, borderLeftWidth: 3,
-    padding: Spacing.sm, marginBottom: 4,
+    paddingVertical: Spacing.sm, borderBottomWidth: 1, borderBottomColor: Colors.border,
   },
   spellHeader:  { flexDirection: 'row', alignItems: 'flex-start' },
   spellInfo:    { flex: 1, gap: 2 },
@@ -90,14 +83,14 @@ export const styles = StyleSheet.create({
   pendingNote:   { fontSize: FontSize.sm, color: Colors.textSecondary, fontStyle: 'italic' },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.xs },
   chip: {
-    backgroundColor: Colors.surfaceHigh, borderRadius: Radius.full,
-    borderWidth: 1, borderColor: Colors.border,
+    backgroundColor: Colors.surfaceHigh, borderRadius: Radius.md,
+    borderWidth: 1, borderColor: Colors.surfaceHigh,
     paddingHorizontal: Spacing.sm, paddingVertical: 4,
   },
-  chipSelected:    { borderColor: Colors.gold, backgroundColor: Colors.gold + '22' },
+  chipSelected:    { borderColor: Colors.gold, backgroundColor: Colors.picked },
   chipDisabled:    { opacity: 0.4 },
   chipTxt:         { fontSize: FontSize.sm, color: Colors.textSecondary },
-  chipTxtSelected: { color: Colors.gold, fontWeight: FontWeight.bold },
+  chipTxtSelected: { color: Colors.pickedInk, fontWeight: FontWeight.bold },
   resolveBtn: {
     backgroundColor: Colors.gold + '22', borderRadius: Radius.md,
     borderWidth: 1, borderColor: Colors.gold + '66',

@@ -43,7 +43,7 @@ export default function CreationWeaponMasteryScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: Colors.bg },
   content: { padding: Spacing.lg, gap: Spacing.md },
-  title: { fontSize: FontSize.xxl, fontWeight: FontWeight.black, color: Colors.gold },
+  title: { fontSize: FontSize.xxl, fontWeight: FontWeight.black, color: Colors.textPrimary },
   body: { fontSize: FontSize.md, color: Colors.textPrimary, lineHeight: 22 },
   footer: { padding: Spacing.md },
   btn: { backgroundColor: Colors.gold, borderRadius: Radius.md, padding: Spacing.md, alignItems: 'center' },

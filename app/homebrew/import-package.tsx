@@ -30,7 +30,7 @@ import { RULESETS } from '../../src/content/rulesets';
 import { Alert } from '../../src/utils/alert';
 import { useSafeGoBack } from '../../src/hooks/useSafeGoBack';
 import { ImportMode, initialImportMode, isUpdatingInstalledPack, updatingBannerText, importConfirmLabel } from '../../src/engine/packageImportFlow';
-import { Colors, Spacing, Radius, FontSize, FontWeight } from '../../src/theme';
+import { Fonts, Colors, Spacing, Radius, FontSize, FontWeight } from '../../src/theme';
 import { copiedCategoryIds, genericKey, genericRowType, planGenericImport } from '../../src/engine/genericDefinitions';
 import { GenericImportSection } from '../../src/components/GenericImportSection';
 
@@ -315,7 +315,7 @@ export default function ImportPackageScreen() {
 
       {preview && updateTarget && updateChoice === null && (
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>⬆️ UPDATE AVAILABLE</Text>
+          <Text style={styles.sectionTitle}>⬆️ Update available</Text>
           <Text style={styles.body}>
             "{updateTarget.name}" is already installed
             {updateTarget.packageVersion ? ` (v${updateTarget.packageVersion})` : ''}. You're importing
@@ -351,7 +351,7 @@ export default function ImportPackageScreen() {
           </View>
 
           <View style={styles.section} testID="import-preview-contents">
-            <Text style={styles.sectionTitle}>CONTENT ({previewGroups.counts.content})</Text>
+            <Text style={styles.sectionTitle}>Content ({previewGroups.counts.content})</Text>
             {previewGroups.counts.total === 0 ? (
               <Text style={styles.body}>{countTotal(preview)} homebrew item{countTotal(preview) === 1 ? '' : 's'}.</Text>
             ) : (
@@ -364,7 +364,7 @@ export default function ImportPackageScreen() {
             )}
             {previewGroups.counts.dependencies > 0 && (
               <>
-                <Text style={[styles.sectionTitle, { marginTop: Spacing.sm }]}>DEPENDENCIES ({previewGroups.counts.dependencies}) · INCLUDED AUTOMATICALLY</Text>
+                <Text style={[styles.sectionTitle, { marginTop: Spacing.sm }]}>Dependencies ({previewGroups.counts.dependencies}) · INCLUDED AUTOMATICALLY</Text>
                 {previewGroups.dependencies.map(g => (
                   <View key={g.type}>
                     <Text style={styles.groupTitle}>{PACKAGE_TYPE_LABELS[g.type][g.entries.length === 1 ? 0 : 1]}</Text>
@@ -398,7 +398,7 @@ export default function ImportPackageScreen() {
 
           {preview.identical.length > 0 && (
             <View style={styles.section}>
-              <Text style={styles.sectionTitle}>ALREADY INSTALLED — IDENTICAL ({preview.identical.length})</Text>
+              <Text style={styles.sectionTitle}>Already installed — identical ({preview.identical.length})</Text>
               <Text style={styles.body}>
                 These are already on this device with no differences — they'll be skipped automatically, no choice needed.
               </Text>
@@ -410,7 +410,7 @@ export default function ImportPackageScreen() {
 
           {preview.conflicts.length > 0 && (
             <View style={styles.section}>
-              <Text style={styles.sectionTitle}>CONFLICTS ({preview.conflicts.length})</Text>
+              <Text style={styles.sectionTitle}>Conflicts ({preview.conflicts.length})</Text>
               <Text style={styles.body}>
                 These already exist on this device. Choose what to do with each — nothing is overwritten silently.
               </Text>
@@ -481,14 +481,14 @@ const styles = StyleSheet.create({
   title: { fontSize: FontSize.xl, fontWeight: FontWeight.bold, color: Colors.textPrimary },
 
   section: {
-    backgroundColor: Colors.surface, borderRadius: Radius.lg, borderWidth: 1, borderColor: Colors.border,
+    backgroundColor: Colors.surface, borderRadius: Radius.lg, borderWidth: 1, borderColor: Colors.surface,
     padding: Spacing.md, gap: Spacing.xs,
   },
-  sectionTitle: { fontSize: FontSize.xs, fontWeight: FontWeight.bold, color: Colors.textSecondary, letterSpacing: 1 },
+  sectionTitle: { fontSize: FontSize.lg, fontFamily: Fonts.display, color: Colors.textPrimary, },
   groupTitle: { fontSize: FontSize.xs, fontWeight: FontWeight.bold, color: Colors.textDim, marginTop: Spacing.xs },
   body: { fontSize: FontSize.sm, color: Colors.textPrimary, lineHeight: 20 },
 
-  pkgName: { fontSize: FontSize.lg, fontWeight: FontWeight.bold, color: Colors.gold },
+  pkgName: { fontSize: FontSize.lg, fontWeight: FontWeight.bold, color: Colors.textPrimary },
   pkgMeta: { fontSize: FontSize.xs, color: Colors.textSecondary },
   pkgDesc: { fontSize: FontSize.sm, color: Colors.textPrimary, marginTop: Spacing.xs },
 
@@ -501,7 +501,7 @@ const styles = StyleSheet.create({
 
   bulkRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.xs, marginTop: Spacing.xs, flexWrap: 'wrap' },
   bulkLabel: { fontSize: FontSize.xs, color: Colors.textSecondary },
-  bulkBtn: { backgroundColor: Colors.surfaceHigh, borderRadius: Radius.sm, borderWidth: 1, borderColor: Colors.border, paddingHorizontal: Spacing.sm, paddingVertical: 3 },
+  bulkBtn: { backgroundColor: Colors.surfaceHigh, borderRadius: Radius.sm, borderWidth: 1, borderColor: Colors.surfaceHigh, paddingHorizontal: Spacing.sm, paddingVertical: 3 },
   bulkBtnTxt: { fontSize: FontSize.xs, color: Colors.textPrimary, fontWeight: FontWeight.bold },
 
   conflictRow: { borderTopWidth: 1, borderTopColor: Colors.border, paddingTop: Spacing.sm, marginTop: Spacing.sm, gap: 4 },
@@ -509,10 +509,10 @@ const styles = StyleSheet.create({
   conflictType: { color: Colors.textDim, fontWeight: FontWeight.normal },
   conflictDetail: { fontSize: FontSize.xs, color: Colors.textSecondary },
   conflictBtnRow: { flexDirection: 'row', gap: Spacing.xs, marginTop: 4, flexWrap: 'wrap' },
-  conflictBtn: { backgroundColor: Colors.surfaceHigh, borderRadius: Radius.sm, borderWidth: 1, borderColor: Colors.border, paddingHorizontal: Spacing.sm, paddingVertical: 4 },
-  conflictBtnActive: { backgroundColor: Colors.gold + '22', borderColor: Colors.gold },
+  conflictBtn: { backgroundColor: Colors.surfaceHigh, borderRadius: Radius.sm, borderWidth: 1, borderColor: Colors.surfaceHigh, paddingHorizontal: Spacing.sm, paddingVertical: 4 },
+  conflictBtnActive: { backgroundColor: Colors.picked, borderColor: Colors.gold },
   conflictBtnTxt: { fontSize: FontSize.xs, color: Colors.textSecondary, fontWeight: FontWeight.bold },
-  conflictBtnTxtActive: { color: Colors.gold },
+  conflictBtnTxtActive: { color: Colors.pickedInk },
 
   actionBtn: { backgroundColor: Colors.gold, borderRadius: Radius.md, paddingVertical: Spacing.sm, alignItems: 'center' },
   actionBtnTxt: { color: Colors.bg, fontWeight: FontWeight.bold, fontSize: FontSize.md },
@@ -521,7 +521,7 @@ const styles = StyleSheet.create({
   resultTxt: { color: Colors.green, fontSize: FontSize.sm, fontWeight: FontWeight.bold },
 
   btnRow: { flexDirection: 'row', gap: Spacing.sm },
-  cancelBtn: { flex: 1, backgroundColor: Colors.surface, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.border, paddingVertical: Spacing.sm, alignItems: 'center' },
+  cancelBtn: { flex: 1, backgroundColor: Colors.surface, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.surface, paddingVertical: Spacing.sm, alignItems: 'center' },
   cancelTxt: { color: Colors.textSecondary, fontWeight: FontWeight.bold },
   confirmBtn: { flex: 2, backgroundColor: Colors.gold, borderRadius: Radius.md, paddingVertical: Spacing.sm, alignItems: 'center' },
   confirmTxt: { color: Colors.bg, fontWeight: FontWeight.bold },

@@ -1,5 +1,5 @@
 import { StyleSheet } from 'react-native';
-import { Colors, FontSize, Spacing, FontWeight, Radius } from '../../theme';
+import { Colors, Fonts, FontSize, Spacing, FontWeight, Radius } from '../../theme';
 
 // ── Styles ────────────────────────────────────────────────────────────────────
 
@@ -35,11 +35,11 @@ export const styles = StyleSheet.create({
 
   scroll:       { flex: 1 },
   content:      { padding: Spacing.sm, gap: Spacing.sm, paddingBottom: Spacing.xxl },
-  sectionLabel: { fontSize: FontSize.xs, color: Colors.textSecondary, letterSpacing: 2, fontWeight: FontWeight.bold, padding: Spacing.sm },
+  sectionLabel: { fontSize: FontSize.lg, fontFamily: Fonts.display, color: Colors.textPrimary, padding: Spacing.sm },
 
   combatantRow: {
     backgroundColor: Colors.surface, borderRadius: Radius.lg,
-    borderWidth: 1, borderColor: Colors.border,
+    borderWidth: 1, borderColor: Colors.surface,
     padding: Spacing.sm, flexDirection: 'row', alignItems: 'center', gap: Spacing.sm,
   },
   combatantRowActive: { borderColor: Colors.gold, backgroundColor: Colors.gold + '11' },
@@ -47,7 +47,7 @@ export const styles = StyleSheet.create({
   initBox: {
     width: 44, height: 44, borderRadius: Radius.md,
     backgroundColor: Colors.surfaceHigh, alignItems: 'center', justifyContent: 'center',
-    borderWidth: 1, borderColor: Colors.border,
+    borderWidth: 1, borderColor: Colors.surfaceHigh,
   },
   initNum:        { fontSize: FontSize.lg, fontWeight: FontWeight.bold, color: Colors.gold },
   initEditBox: {
@@ -64,11 +64,11 @@ export const styles = StyleSheet.create({
   combatantName:  { fontSize: FontSize.md, fontWeight: FontWeight.bold, color: Colors.textPrimary },
   combatantNotesTxt: { fontSize: FontSize.xs, color: Colors.textDim, fontStyle: 'italic' },
   combatantStatus:{ flexDirection: 'row', alignItems: 'center', gap: Spacing.xs, flexWrap: 'wrap' },
-  hpBarOuter: { width: 60, height: 4, backgroundColor: Colors.border, borderRadius: Radius.full, overflow: 'hidden' },
-  hpBarFill:  { height: '100%', borderRadius: Radius.full },
+  hpBarOuter: { width: 60, height: 4, backgroundColor: Colors.border, borderRadius: Radius.md, overflow: 'hidden' },
+  hpBarFill:  { height: '100%', borderRadius: Radius.md },
   statusLbl:  { fontSize: FontSize.xs, color: Colors.textSecondary },
   condChip: {
-    backgroundColor: Colors.purple + '33', borderRadius: Radius.full,
+    backgroundColor: Colors.purple + '33', borderRadius: Radius.md,
     paddingHorizontal: 4, paddingVertical: 1,
   },
   condChipTxt: { fontSize: 10, color: Colors.textPrimary },
@@ -81,7 +81,7 @@ export const styles = StyleSheet.create({
   // Multi-target tools
   multiToggleRow: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.xs, marginBottom: Spacing.xs },
   multiToggleBtn: {
-    alignSelf: 'flex-start', borderRadius: Radius.full,
+    alignSelf: 'flex-start', borderRadius: Radius.md,
     borderWidth: 1, borderColor: Colors.border,
     paddingVertical: 4, paddingHorizontal: Spacing.sm,
   },
@@ -89,7 +89,7 @@ export const styles = StyleSheet.create({
   multiToggleTxt: { fontSize: FontSize.xs, color: Colors.textPrimary },
   groupChipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.xs, marginBottom: Spacing.xs },
   groupChip: {
-    borderRadius: Radius.full, borderWidth: 1, borderColor: Colors.blue + '66',
+    borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.blue + '66',
     backgroundColor: Colors.blue + '11', paddingVertical: 4, paddingHorizontal: Spacing.sm,
   },
   groupChipTxt: { fontSize: FontSize.xs, color: Colors.textPrimary },
@@ -112,7 +112,7 @@ export const styles = StyleSheet.create({
   qBtnRed:    { backgroundColor: Colors.red + '22',    borderColor: Colors.red + '66' },
   qBtnGreen:  { backgroundColor: Colors.green + '22',  borderColor: Colors.green + '66' },
   qBtnPurple: { backgroundColor: Colors.purple + '22', borderColor: Colors.purple + '66' },
-  qBtnDark:   { backgroundColor: Colors.surfaceHigh,   borderColor: Colors.border },
+  qBtnDark:   { backgroundColor: Colors.surfaceHigh,   borderColor: Colors.surfaceHigh },
   qBtnTxt:    { fontSize: FontSize.xs, color: Colors.textPrimary, fontWeight: FontWeight.bold },
   rulingBtn: {
     borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.gold + '66',
@@ -125,11 +125,11 @@ export const styles = StyleSheet.create({
   dmgTypeWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, marginTop: Spacing.xs },
   dmgTypeChip: {
     backgroundColor: Colors.surface, borderRadius: Radius.sm,
-    paddingHorizontal: Spacing.sm, paddingVertical: 3, borderWidth: 1, borderColor: Colors.border,
+    paddingHorizontal: Spacing.sm, paddingVertical: 3, borderWidth: 1, borderColor: Colors.surface,
   },
-  dmgTypeChipActive: { borderColor: Colors.gold, backgroundColor: Colors.gold + '22' },
+  dmgTypeChipActive: { borderColor: Colors.gold, backgroundColor: Colors.picked },
   dmgTypeChipTxt:    { fontSize: 11, color: Colors.textSecondary },
-  dmgTypeChipTxtActive: { color: Colors.gold, fontWeight: FontWeight.bold },
+  dmgTypeChipTxtActive: { color: Colors.pickedInk, fontWeight: FontWeight.bold },
   numInput: {
     flex: 1, backgroundColor: Colors.surface, borderRadius: Radius.md,
     borderWidth: 1, borderColor: Colors.border,
@@ -155,7 +155,7 @@ export const styles = StyleSheet.create({
   legendaryHeader: { fontSize: FontSize.xs, fontWeight: FontWeight.bold, color: Colors.gold },
   legendaryRow: {
     backgroundColor: Colors.surface, borderRadius: Radius.md,
-    borderWidth: 1, borderColor: Colors.border, padding: Spacing.xs,
+    borderWidth: 1, borderColor: Colors.surface, padding: Spacing.xs,
   },
   legendaryName:   { fontSize: FontSize.sm, fontWeight: FontWeight.bold, color: Colors.textPrimary },
   legendaryDesc:   { fontSize: FontSize.xs, color: Colors.textDim },
@@ -164,7 +164,7 @@ export const styles = StyleSheet.create({
   rechargeRow: {
     flexDirection: 'row', alignItems: 'center', gap: Spacing.xs,
     backgroundColor: Colors.surface, borderRadius: Radius.md,
-    borderWidth: 1, borderColor: Colors.border, padding: Spacing.xs,
+    borderWidth: 1, borderColor: Colors.surface, padding: Spacing.xs,
   },
   rechargeManualBtn: {
     backgroundColor: Colors.gold, borderRadius: Radius.sm,
@@ -173,14 +173,14 @@ export const styles = StyleSheet.create({
   rechargeManualBtnTxt: { color: Colors.bg, fontWeight: FontWeight.bold, fontSize: FontSize.xs },
   rechargeRollBtn: {
     width: 32, height: 32, borderRadius: Radius.sm, alignItems: 'center', justifyContent: 'center',
-    borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.surfaceHigh,
+    borderWidth: 1, borderColor: Colors.surfaceHigh, backgroundColor: Colors.surfaceHigh,
   },
   rechargeRollBtnTxt: { fontSize: FontSize.md },
 
   // Setup mode
   setupRow: {
     backgroundColor: Colors.surface, borderRadius: Radius.lg,
-    borderWidth: 1, borderColor: Colors.border,
+    borderWidth: 1, borderColor: Colors.surface,
     padding: Spacing.sm, flexDirection: 'row', alignItems: 'center',
   },
   setupName: { flex: 1, fontSize: FontSize.md, color: Colors.textPrimary },
@@ -188,11 +188,11 @@ export const styles = StyleSheet.create({
     backgroundColor: Colors.gold, borderRadius: Radius.md,
     paddingHorizontal: Spacing.md, paddingVertical: Spacing.xs,
   },
-  addBtnAdded: { backgroundColor: Colors.surface, borderWidth: 1, borderColor: Colors.border },
+  addBtnAdded: { backgroundColor: Colors.surface, borderWidth: 1, borderColor: Colors.surface },
   addBtnTxt:   { color: Colors.bg, fontWeight: FontWeight.bold, fontSize: FontSize.sm },
   addMonsterBtn: {
     backgroundColor: Colors.surfaceHigh, borderRadius: Radius.lg,
-    borderWidth: 1, borderColor: Colors.border,
+    borderWidth: 1, borderColor: Colors.surfaceHigh,
     padding: Spacing.md, alignItems: 'center', marginTop: Spacing.lg,
   },
   addMonsterBtnTxt: { color: Colors.textPrimary, fontWeight: FontWeight.bold, fontSize: FontSize.md },
@@ -206,14 +206,14 @@ export const styles = StyleSheet.create({
     backgroundColor: Colors.surfaceHigh, borderRadius: Radius.lg, borderWidth: 1, borderColor: Colors.gold,
     padding: Spacing.md, marginBottom: Spacing.md, gap: 4,
   },
-  prepPreviewTitle: { fontSize: FontSize.md, fontWeight: FontWeight.bold, color: Colors.gold },
+  prepPreviewTitle: { fontSize: FontSize.md, fontWeight: FontWeight.bold, color: Colors.textPrimary },
   prepPreviewDesc:  { fontSize: FontSize.sm, color: Colors.textSecondary },
   prepPreviewMeta:  { fontSize: FontSize.xs, color: Colors.textDim, marginTop: 4 },
   prepPreviewRow:   { fontSize: FontSize.sm, color: Colors.textPrimary },
   prepStartBtn: { backgroundColor: Colors.gold, borderRadius: Radius.md, padding: Spacing.sm, alignItems: 'center', marginTop: Spacing.sm },
   prepStartBtnTxt: { color: Colors.bg, fontWeight: FontWeight.bold },
   waveSection: {
-    backgroundColor: Colors.surfaceHigh, borderRadius: Radius.lg, borderWidth: 1, borderColor: Colors.border,
+    backgroundColor: Colors.surfaceHigh, borderRadius: Radius.lg, borderWidth: 1, borderColor: Colors.surfaceHigh,
     padding: Spacing.sm, marginBottom: Spacing.md,
   },
   waveRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: Spacing.xs, gap: Spacing.sm },

@@ -6,12 +6,12 @@ import { styles } from '../tabFeaturesStyles';
 export function CollapsibleGroup({ title, children }: { title: string; children: React.ReactNode }) {
   const [open, setOpen] = useState(true);
   return (
-    <View style={styles.group}>
+    <View>
       <Pressable style={styles.groupHeader} onPress={() => setOpen(o => !o)}>
         <Text style={styles.groupTitle}>{title}</Text>
         <Text style={styles.featureChevron}>{open ? '▲' : '▼'}</Text>
       </Pressable>
-      {open && <View style={styles.groupBody}>{children}</View>}
+      {open && <View>{children}</View>}
     </View>
   );
 }

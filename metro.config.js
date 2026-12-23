@@ -31,9 +31,15 @@ const emptyCatalog = new Map([
   ['rules/rulesReference2024Data.ts', 'rulesReference2024Data.ts'], ['builtinHomebrew.ts', 'builtinHomebrew.ts'],
 ].map(([from, to]) => [path.resolve(__dirname, 'src/content', from), path.resolve(__dirname, 'src/content/empty', to)]));
 
+// Metro remembers where an import leads for a whole folder, not for one file, so the files that need the real react-native have a folder of their own.
+const appFile = /^(app|src)[\\/](?!components[\\/]native[\\/])/;
 config.resolver.resolveRequest = (context, moduleName, platform) => {
   if (platform === 'web' && moduleName === 'react-native-tcp-socket') {
     return { type: 'sourceFile', filePath: path.resolve(__dirname, 'src/platform/tcpSocket.web.ts') };
+  }
+  // the app's own files get Text and TextInput in the app's typefaces (src/components/native/reactNative.ts)
+  if (moduleName === 'react-native' && appFile.test(path.relative(__dirname, context.originModulePath))) {
+    return { type: 'sourceFile', filePath: path.resolve(__dirname, 'src/components/native/reactNative.ts') };
   }
   const resolved = context.resolveRequest(context, moduleName, platform);
   if (resolved?.type !== 'sourceFile') return resolved;

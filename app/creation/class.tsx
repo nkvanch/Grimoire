@@ -253,7 +253,7 @@ export default function ClassScreen() {
         ListFooterComponent={
           <View style={styles.homebrewSection}>
             <View style={styles.homebrewHeader}>
-              <Text style={styles.homebrewHeading}>HOMEBREW CLASSES</Text>
+              <Text style={styles.homebrewHeading}>Homebrew classes</Text>
               <Pressable
                 style={styles.createNewBtn}
                 onPress={() => router.push('/homebrew/class-builder')}
@@ -327,12 +327,12 @@ const styles = StyleSheet.create({
   controlsRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: Spacing.xs, marginHorizontal: Spacing.lg, marginBottom: Spacing.sm },
   searchFlex: { flex: 1, marginHorizontal: 0, marginBottom: 0 },
   filtersToggle: {
-    borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.border,
+    borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.surface,
     backgroundColor: Colors.surface, paddingHorizontal: Spacing.sm, paddingVertical: Spacing.sm,
   },
-  filtersToggleActive:  { borderColor: Colors.gold, backgroundColor: Colors.gold + '22' },
+  filtersToggleActive:  { borderColor: Colors.gold, backgroundColor: Colors.picked },
   filtersToggleTxt:     { fontSize: FontSize.xs, color: Colors.textSecondary, fontWeight: FontWeight.bold },
-  filtersToggleTxtActive: { color: Colors.gold },
+  filtersToggleTxtActive: { color: Colors.pickedInk },
   filterPanel: { marginBottom: Spacing.xs },
 
   itemWrap: { borderBottomWidth: 1, borderBottomColor: Colors.border },
@@ -368,14 +368,14 @@ const styles = StyleSheet.create({
     letterSpacing: 2,
   },
   createNewBtn: {
-    backgroundColor: Colors.gold + '22', borderRadius: Radius.full,
+    backgroundColor: Colors.gold + '22', borderRadius: Radius.md,
     borderWidth: 1, borderColor: Colors.gold + '66',
     paddingHorizontal: Spacing.sm, paddingVertical: 2,
   },
   createNewTxt: { fontSize: FontSize.xs, color: Colors.gold, fontWeight: FontWeight.bold },
   homebrewEmptyText: { fontSize: FontSize.sm, color: Colors.textDim, fontStyle: 'italic', paddingVertical: Spacing.sm },
   homebrewTag: {
-    backgroundColor: Colors.gold + '22', borderRadius: Radius.full,
+    backgroundColor: Colors.gold + '22', borderRadius: Radius.md,
     borderWidth: 1, borderColor: Colors.gold + '66',
     paddingHorizontal: Spacing.sm, paddingVertical: 2,
   },

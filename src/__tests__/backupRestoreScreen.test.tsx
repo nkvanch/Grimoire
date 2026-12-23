@@ -38,12 +38,16 @@ const press = (r: TestRenderer.ReactTestRenderer, pick: (props: Record<string, u
   act(async () => {
     await r.root.findAll(n => typeof n.props.onPress === 'function' && pick(n.props))[0].props.onPress();
   });
-/** Presses the nearest pressable around the text that reads exactly `label`. */
+/** Presses the pressable around the text that reads exactly `label` (a section's title may read the same as its button). */
 const pressText = (r: TestRenderer.ReactTestRenderer, label: string) =>
   act(async () => {
-    let n: TestRenderer.ReactTestInstance | null = r.root.findAll(x => x.props.children === label)[0];
-    while (n && typeof n.props.onPress !== 'function') n = n.parent;
-    await n!.props.onPress();
+    const pressable = (x: TestRenderer.ReactTestInstance | null): TestRenderer.ReactTestInstance | null =>
+      !x || typeof x.props.onPress === 'function' ? x : pressable(x.parent);
+    await r.root
+      .findAll(x => x.props.children === label)
+      .map(pressable)
+      .find(Boolean)!
+      .props.onPress();
   });
 
 it('a character already here can be added as a copy; the new ones and the copy can be deleted again, the old one stays', async () => {

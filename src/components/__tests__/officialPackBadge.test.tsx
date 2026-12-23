@@ -36,9 +36,9 @@ it('the import card calls a pack official only when its signature is valid', () 
     });
     return text(r);
   };
-  expect(card(signed())).toContain('OFFICIAL CONTENT PACK');
-  expect(card(unsigned())).not.toContain('OFFICIAL CONTENT PACK');
-  expect(card(unsigned())).toContain('NOT VERIFIED');
+  expect(card(signed())).toContain('Official content pack');
+  expect(card(unsigned())).not.toContain('Official content pack');
+  expect(card(unsigned())).toContain('not verified');
 });
 
 it('an installed pack that is not signed is marked in the list, a signed one is not', async () => {

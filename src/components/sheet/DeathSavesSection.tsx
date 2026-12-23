@@ -66,7 +66,7 @@ export function DeathSavesSection({
     : Colors.red;
   return (
     <View style={styles.deathSection}>
-      <Text style={styles.sectionTitle}>DEATH SAVING THROWS</Text>
+      <Text style={styles.sectionTitle}>Death saving throws</Text>
       {isDead   && <Text style={styles.deathMsg}>💀 This character has died.</Text>}
       {isStable && <Text style={styles.stableMsg}>✅ Stable at 0 HP</Text>}
       {!isDead && !isStable && (

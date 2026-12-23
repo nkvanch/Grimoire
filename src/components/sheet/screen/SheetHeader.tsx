@@ -7,7 +7,7 @@ import { VersionNotes } from '../../../store/pinningService';
 import { Colors } from '../../../theme';
 import { Pressable } from '../../AccessibleControls';
 import { Modal } from '../../AppModal';
-import { RecordIcon } from '../../RecordPicture';
+import { Seal } from '../../Pieces';
 import { AuditModal } from '../AuditModal';
 import { MenuAction } from './MenuAction';
 import { styles } from './sheetScreenStyles';
@@ -58,12 +58,12 @@ export function SheetHeader({
       {/* Header — name + always-visible HP / AC / Speed */}
       <View style={styles.header}>
         <View style={styles.headerTop}>
-          <Pressable style={styles.backBtn} onPress={goBack}>
-            <Text style={styles.backTxt}>← Back</Text>
+          <Pressable style={styles.backBtn} accessibilityLabel="Back" onPress={goBack}>
+            <Text style={styles.backTxt}>←</Text>
           </Pressable>
-          <RecordIcon record={{ imageUri: identity.portraitUri }} size={32} />
+          <Seal name={identity.name} imageUri={identity.portraitUri} size={36} />
           <Pressable style={styles.charNameBtn} onPress={() => setRenameOpen(true)} accessibilityRole="button" accessibilityLabel={`Rename ${identity.name || 'character'}`} accessibilityHint="Opens a box to change the character's name">
-            <Text style={styles.charName} numberOfLines={1} ellipsizeMode="tail">{identity.name || 'Unnamed'}</Text>
+            <Text style={styles.charName} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{identity.name || 'Unnamed'}</Text>
           </Pressable>
           <Pressable accessibilityRole="button" testID="character-undo" accessibilityLabel="Undo" style={styles.headerIconBtn} disabled={undoStack[0]?.entityId !== id} onPress={undo}><Text style={[styles.headerIcon,undoStack[0]?.entityId!==id&&styles.undoRedoTxtDisabled]}>↶</Text></Pressable>
           <Pressable accessibilityRole="button" testID="character-redo" accessibilityLabel="Redo" style={styles.headerIconBtn} disabled={redoStack[0]?.entityId !== id} onPress={redo}><Text style={[styles.headerIcon,redoStack[0]?.entityId!==id&&styles.undoRedoTxtDisabled]}>↷</Text></Pressable>
@@ -72,19 +72,19 @@ export function SheetHeader({
         <View style={styles.headerStats}>
           <Pressable onPress={() => setInfoOpen(true)} style={styles.charSubBtn} accessibilityRole="button" accessibilityLabel="Character info" accessibilityHint="Shows class, subclass, species, background and feats">
             <Text style={styles.charSub}>
-              Lv {identity.level}  ·  {(entity ? identityLabelsFor(entity).class : '') || identity.classId || '—'}  ⓘ
+              Level {identity.level} {(entity ? identityLabelsFor(entity).class : '') || identity.classId || '—'}  ⓘ
             </Text>
           </Pressable>
           <View style={styles.statPills}>
             {/* HP */}
             {/* a beast form's HP is the beast's own: nothing to break down */}
-            <Pressable style={[styles.statPill, { borderColor: hpColor + '88' }]} disabled={!!wildShaped} onPress={() => setAudit({ stat: 'maxHp', label: 'Maximum HP' })}
+            <Pressable style={[styles.statPill, { borderColor: hpColor + '44' }]} disabled={!!wildShaped} onPress={() => setAudit({ stat: 'maxHp', label: 'Maximum HP' })}
               accessibilityRole="button" accessibilityLabel={`HP ${headerHpCurrent} of ${headerHpMax}`} accessibilityHint="Shows how the maximum HP is worked out">
               <Text style={[styles.statPillValue, { color: hpColor }]}>
                 {headerHpCurrent}
                 <Text style={styles.statPillMax}>/{headerHpMax}</Text>
               </Text>
-              <Text style={styles.statPillLabel}>{wildShaped ? 'BEAST HP' : 'HP'}</Text>
+              <Text style={styles.statPillLabel}>{wildShaped ? 'Beast HP' : 'HP'}</Text>
             </Pressable>
             {/* AC */}
             <Pressable style={styles.statPill} onPress={() => setAudit({ stat: 'ac', label: 'AC' })} accessibilityRole="button" accessibilityLabel={`AC ${derived.ac}`} accessibilityHint="Shows how the AC is worked out">
@@ -102,7 +102,7 @@ export function SheetHeader({
                 <Text style={[styles.statPillValue, { color: Colors.blue }]}>
                   +{resources.hp.temp}
                 </Text>
-                <Text style={styles.statPillLabel}>TMP</Text>
+                <Text style={styles.statPillLabel}>Temp</Text>
               </View>
             )}
           </View>

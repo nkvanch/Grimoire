@@ -15,7 +15,7 @@ import { spellRepo } from '../../src/content/spellRepo';
 import { spellIdsOnEntity } from '../../src/content/spellRepo.types';
 import { Ability } from '../../src/engine/types';
 import { useSafeGoBack } from '../../src/hooks/useSafeGoBack';
-import { Colors, Spacing, Radius, FontSize, FontWeight } from '../../src/theme';
+import { Fonts, Colors, Spacing, Radius, FontSize, FontWeight } from '../../src/theme';
 import { SafeBottomView } from '../../src/components/SafeBottomView';
 import { resolveIdentityLabels } from '../../src/content/identityLabels';
 
@@ -233,23 +233,20 @@ const styles = StyleSheet.create({
   content:   { padding: Spacing.lg },
   footer:    { paddingHorizontal: Spacing.lg, paddingTop: Spacing.sm },
 
-  heading: { fontSize: FontSize.xxl, fontWeight: FontWeight.black, color: Colors.gold, marginBottom: Spacing.xl },
+  heading: { fontSize: FontSize.xxl, fontWeight: FontWeight.black, color: Colors.textPrimary, marginBottom: Spacing.xl },
 
   section: {
     backgroundColor: Colors.surface,
     borderRadius:    Radius.lg,
     borderWidth:     1,
-    borderColor:     Colors.border,
+    borderColor:     Colors.surface,
     padding:         Spacing.md,
     marginBottom:    Spacing.md,
   },
   sectionTitle: {
-    fontSize:     FontSize.sm,
-    fontWeight:   FontWeight.bold,
-    color:        Colors.textSecondary,
+    fontSize: FontSize.lg, fontFamily: Fonts.display,
+    color: Colors.textPrimary,
     marginBottom: Spacing.sm,
-    textTransform: 'uppercase',
-    letterSpacing: 1,
   },
 
   row: {
@@ -283,7 +280,7 @@ const styles = StyleSheet.create({
     borderBottomColor: Colors.border,
   },
   featureName:   { fontSize: FontSize.sm, color: Colors.textPrimary, flex: 1 },
-  featureSource: { fontSize: FontSize.xs, color: Colors.textSecondary, textTransform: 'uppercase' },
+  featureSource: { fontSize: FontSize.xs, color: Colors.textSecondary, },
 
   warningBox: {
     backgroundColor: Colors.redDim,

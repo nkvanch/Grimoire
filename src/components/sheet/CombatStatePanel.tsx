@@ -44,7 +44,7 @@ export function CombatStatePanel({ entity, onEntityUpdate }: { entity: Entity; o
 
   return (
     <View style={styles.card} accessibilityLabel="Combat state">
-      <Text style={styles.kicker}>COMBAT STATE</Text>
+      <Text style={styles.kicker}>Combat state</Text>
 
       {taken > 0 && (
         <Text style={styles.line} accessibilityLabel={`Damage taken since the start of your previous turn: ${taken}`}>
@@ -66,7 +66,7 @@ export function CombatStatePanel({ entity, onEntityUpdate }: { entity: Entity; o
         );
       })}
 
-      {(entity.trackedEffects ?? []).length > 0 && <Text style={styles.sub}>EFFECTS YOU HAVE PLACED</Text>}
+      {(entity.trackedEffects ?? []).length > 0 && <Text style={styles.sub}>Effects you have placed</Text>}
       {(entity.trackedEffects ?? []).map(x => {
         const status = trackedEffectStatus(entity, x);
         return (
@@ -115,7 +115,7 @@ export function CombatStatePanel({ entity, onEntityUpdate }: { entity: Entity; o
         );
       })}
 
-      {offers.length > 0 && <Text style={styles.sub}>AURAS OF YOUR PARTY</Text>}
+      {offers.length > 0 && <Text style={styles.sub}>Auras of your party</Text>}
       {offers.map(o => {
         const inside = isInAura(entity, o.sourceEntityId, o.featureId);
         return (
@@ -139,7 +139,7 @@ export function CombatStatePanel({ entity, onEntityUpdate }: { entity: Entity; o
 }
 
 const styles = StyleSheet.create({
-  card:    { backgroundColor: Colors.surface, borderRadius: Radius.lg, padding: Spacing.md, marginTop: Spacing.md, gap: Spacing.sm, borderWidth: 1, borderColor: Colors.border },
+  card:    { gap: Spacing.sm },
   kicker:  { color: Colors.textSecondary, fontSize: FontSize.xs, fontWeight: FontWeight.bold, letterSpacing: 1 },
   sub:     { color: Colors.textSecondary, fontSize: FontSize.xs, fontWeight: FontWeight.bold, letterSpacing: 1, marginTop: Spacing.sm },
   line:    { color: Colors.textPrimary, fontSize: FontSize.sm },

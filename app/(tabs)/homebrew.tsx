@@ -43,7 +43,6 @@ function CreatePanel() {
   return (
     <View style={styles.panel}>
       <Text style={styles.panelTitle}>🛠 Create</Text>
-      <Text style={styles.panelSub}>Build custom races, classes, spells, and features with the guided editors.</Text>
       <View style={[styles.createGrid, columns > 1 && styles.createGridWide]}>
         {ITEMS.map(item => (
           <Pressable
@@ -124,7 +123,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1, borderBottomColor: Colors.border,
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.sm,
   },
-  title:  { fontSize: FontSize.xl, fontWeight: FontWeight.bold, color: Colors.gold },
+  title:  { fontSize: FontSize.xl, fontWeight: FontWeight.bold, color: Colors.textPrimary },
   importBtn: {
     backgroundColor: Colors.surfaceHigh, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.gold + '66',
     paddingHorizontal: Spacing.sm, paddingVertical: 6,
@@ -134,7 +133,7 @@ const styles = StyleSheet.create({
 
   panel: {
     backgroundColor: Colors.surface, borderRadius: Radius.lg,
-    borderWidth: 1, borderColor: Colors.border,
+    borderWidth: 1, borderColor: Colors.surface,
     padding: Spacing.md, gap: Spacing.sm,
   },
   panelTitle: { fontSize: FontSize.lg, fontWeight: FontWeight.bold, color: Colors.textPrimary },
@@ -144,7 +143,7 @@ const styles = StyleSheet.create({
   createGridWide: { flexDirection: 'row', flexWrap: 'wrap' },
   createBtn: {
     backgroundColor: Colors.surfaceHigh, borderRadius: Radius.md,
-    padding: Spacing.md, borderWidth: 1, borderColor: Colors.border,
+    padding: Spacing.md, borderWidth: 1, borderColor: Colors.surfaceHigh,
   },
   createBtnTxt: { fontSize: FontSize.md, color: Colors.textPrimary },
 

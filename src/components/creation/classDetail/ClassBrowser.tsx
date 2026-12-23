@@ -53,19 +53,19 @@ export function ClassBrowser({
             <View style={styles.summaryCard}>
               <View style={styles.summaryGrid}>
                 <View style={styles.summaryCell}>
-                  <Text style={styles.summaryCellLabel}>ROLE</Text>
+                  <Text style={styles.summaryCellLabel}>Role</Text>
                   <Text style={styles.summaryCellValue}>{meta.role}</Text>
                 </View>
                 <View style={styles.summaryCell}>
-                  <Text style={styles.summaryCellLabel}>PRIMARY</Text>
+                  <Text style={styles.summaryCellLabel}>Primary</Text>
                   <Text style={styles.summaryCellValue}>{abilityFullName(meta.primaryAbility)}</Text>
                 </View>
                 <View style={styles.summaryCell}>
-                  <Text style={styles.summaryCellLabel}>HIT DIE</Text>
+                  <Text style={styles.summaryCellLabel}>Hit die</Text>
                   <Text style={styles.summaryCellValue}>d{cls.hitDie}</Text>
                 </View>
                 <View style={styles.summaryCell}>
-                  <Text style={styles.summaryCellLabel}>COMPLEXITY</Text>
+                  <Text style={styles.summaryCellLabel}>Complexity</Text>
                   <Text
                     style={[
                       styles.summaryCellValue,
@@ -83,7 +83,7 @@ export function ClassBrowser({
 
               {meta.keyMechanics.length > 0 && (
                 <>
-                  <Text style={styles.summarySectionLabel}>KEY MECHANICS</Text>
+                  <Text style={styles.summarySectionLabel}>Key mechanics</Text>
                   <View style={styles.mechanicsRow}>
                     {meta.keyMechanics.map((m, i) => (
                       <View key={i} style={styles.mechanicChip}>
@@ -94,12 +94,12 @@ export function ClassBrowser({
                 </>
               )}
 
-              <Text style={styles.summarySectionLabel}>PLAYSTYLE</Text>
+              <Text style={styles.summarySectionLabel}>Playstyle</Text>
               <Text style={styles.summaryDesc}>{meta.playstyle}</Text>
 
               {meta.recommendation && (
                 <View style={styles.recBox}>
-                  <Text style={styles.recLabel}>💡 RECOMMENDED BUILD</Text>
+                  <Text style={styles.recLabel}>💡 Recommended build</Text>
                   <Text style={styles.recTxt}>{meta.recommendation}</Text>
                 </View>
               )}

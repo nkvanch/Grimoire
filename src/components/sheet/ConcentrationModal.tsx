@@ -114,7 +114,7 @@ const styles = StyleSheet.create({
   concBtnFailTxt:   { color: Colors.red,   fontWeight: FontWeight.bold, fontSize: FontSize.md },
   concBtnPass:      { backgroundColor: Colors.green + '22', borderColor: Colors.green + '66' },
   concBtnPassTxt:   { color: Colors.green, fontWeight: FontWeight.bold, fontSize: FontSize.md },
-  rollBtn:          { backgroundColor: Colors.surface, borderRadius: Radius.md, padding: Spacing.sm, alignItems: 'center', borderWidth: 1, borderColor: Colors.border },
+  rollBtn:          { backgroundColor: Colors.surface, borderRadius: Radius.md, padding: Spacing.sm, alignItems: 'center', borderWidth: 1, borderColor: Colors.surface },
   rollBtnTxt:       { color: Colors.textSecondary, fontWeight: FontWeight.bold, fontSize: FontSize.sm },
   concResult:       { borderRadius: Radius.md, padding: Spacing.md, alignItems: 'center', gap: Spacing.xs },
   concPass:         { backgroundColor: Colors.green + '22', borderWidth: 1, borderColor: Colors.green + '66' },

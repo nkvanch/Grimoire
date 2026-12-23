@@ -23,7 +23,7 @@ export function ResourcesSection({ resources, entity, onEntityUpdate, rules, set
       {/* Resources */}
       {resources.custom.length > 0 && (
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>RESOURCES</Text>
+          <Text style={styles.sectionTitle}>Resources</Text>
           {/* Dawn is an explicit event, not a rest: only offered when a dawn resource is spent. */}
           {hasSpentDawnResources(entity) && (
             <Pressable style={styles.dawnBtn} onPress={() => onEntityUpdate(takeDawn(entity, rules))} accessibilityLabel="Dawn: restore resources that recharge at dawn">

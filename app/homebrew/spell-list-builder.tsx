@@ -237,12 +237,12 @@ const styles = StyleSheet.create({
   textArea:  { minHeight: 80 },
   chipRow:   { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.xs },
   chip: {
-    backgroundColor: Colors.surface, borderRadius: Radius.full, borderWidth: 1, borderColor: Colors.border,
+    backgroundColor: Colors.surface, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.surface,
     paddingHorizontal: Spacing.sm, paddingVertical: 6,
   },
-  chipActive:   { backgroundColor: Colors.gold + '22', borderColor: Colors.gold },
+  chipActive:   { backgroundColor: Colors.picked, borderColor: Colors.gold },
   chipTxt:      { fontSize: FontSize.sm, color: Colors.textSecondary },
-  chipTxtActive:{ color: Colors.gold, fontWeight: FontWeight.bold },
+  chipTxtActive:{ color: Colors.pickedInk, fontWeight: FontWeight.bold },
   spellList:   { gap: 2, maxHeight: 360 },
   spellRow: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',

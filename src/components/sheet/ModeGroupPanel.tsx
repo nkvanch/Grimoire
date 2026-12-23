@@ -1,5 +1,5 @@
 // src/components/sheet/ModeGroupPanel.tsx
-// The Features-tab control for a class's Mode Group (engine/modes.ts) — shows the active option and a [Change] button; the change dialog asks
+// Binding is the first user. Shows the active option and a [Change] button; the change dialog asks
 // for the result of the player's OWN die roll(s) (the app never rolls for content selection), lets
 // the player spend the group's reroll, offers free choice once the class unlocks it, and shows what
 // will go away before confirming. No calendar: pressing the button IS the new period.
@@ -173,11 +173,11 @@ const styles = StyleSheet.create({
 
   backdrop: { flex: 1, backgroundColor: '#000000cc', justifyContent: 'center', padding: Spacing.md },
   sheet: { backgroundColor: Colors.surfaceHigh, borderRadius: Radius.lg, padding: Spacing.md, gap: Spacing.sm },
-  sheetTitle: { fontSize: FontSize.lg, fontWeight: FontWeight.bold, color: Colors.gold, textAlign: 'center' },
+  sheetTitle: { fontSize: FontSize.lg, fontWeight: FontWeight.bold, color: Colors.textPrimary, textAlign: 'center' },
   sheetNote: { fontSize: FontSize.sm, color: Colors.textSecondary, textAlign: 'center' },
   rollRow: { flexDirection: 'row', gap: Spacing.sm, alignItems: 'center' },
   input: { width: 64, backgroundColor: Colors.surface, borderRadius: Radius.sm, borderWidth: 1, borderColor: Colors.border, padding: Spacing.sm, color: Colors.textPrimary, textAlign: 'center', fontSize: FontSize.md },
-  row: { backgroundColor: Colors.surface, borderRadius: Radius.sm, borderWidth: 1, borderColor: Colors.border, padding: Spacing.sm },
+  row: { backgroundColor: Colors.surface, borderRadius: Radius.sm, borderWidth: 1, borderColor: Colors.surface, padding: Spacing.sm },
   rowOn: { borderColor: Colors.gold },
   rowTxt: { color: Colors.textPrimary, fontSize: FontSize.md },
   rerollBtn: { alignItems: 'center', padding: Spacing.sm, borderRadius: Radius.sm, borderWidth: 1, borderColor: Colors.border },
@@ -185,7 +185,7 @@ const styles = StyleSheet.create({
   preview: { backgroundColor: Colors.surface, borderRadius: Radius.sm, padding: Spacing.sm, gap: 4 },
   previewTxt: { color: Colors.textSecondary, fontSize: FontSize.xs },
   actions: { flexDirection: 'row', gap: Spacing.sm },
-  cancelBtn: { flex: 1, backgroundColor: Colors.surface, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.border, padding: Spacing.md, alignItems: 'center' },
+  cancelBtn: { flex: 1, backgroundColor: Colors.surface, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.surface, padding: Spacing.md, alignItems: 'center' },
   cancelTxt: { color: Colors.textSecondary, fontWeight: FontWeight.bold, fontSize: FontSize.md },
   confirmBtn: { flex: 1, backgroundColor: Colors.gold, borderRadius: Radius.md, padding: Spacing.md, alignItems: 'center' },
   confirmTxt: { color: Colors.bg, fontWeight: FontWeight.bold, fontSize: FontSize.md },

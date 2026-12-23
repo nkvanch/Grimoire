@@ -55,7 +55,7 @@ export function PlayerActiveView() {
 
       {/* Your character */}
       <View style={styles.section}>
-        <Text style={styles.sectionLabel}>YOUR CHARACTER</Text>
+        <Text style={styles.sectionLabel}>Your character</Text>
         {myChar ? (
           <View style={styles.partyCard}>
             <View style={styles.partyInfo}>
@@ -88,7 +88,7 @@ export function PlayerActiveView() {
           onUpdate={() => {}}
         />
       )}
-      <PartySection characterIds={activeCampaign.characterIds} />
+      <PartySection characterIds={activeCampaign.characterIds} party={activeCampaign.party} />
 
       <Pressable style={styles.leaveBtn} onPress={confirmClose}>
         <Text style={styles.leaveBtnTxt}>↩ Close Campaign</Text>

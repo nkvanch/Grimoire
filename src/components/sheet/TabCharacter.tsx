@@ -31,7 +31,6 @@ import { ActivationOptionModal } from './ActivationOptionModal';
 import { UseModal } from './UseModal';
 import { isFavoriteCard } from './actionCardUi';
 import { useCardContent } from './actionCardUi';
-import { Colors } from '../../theme';
 import { styles } from './tabCharacterStyles';
 import { DeathSavesSection } from './DeathSavesSection';
 import { LevelUpSection } from './LevelUpSection';
@@ -362,10 +361,6 @@ function TabCharacterInner({
     : undefined;
   const showNonmagicalOption = !!activeBeastForm?.nonmagicalPhysicalResistance;
 
-  const hpPct = resources.hp.maximum > 0
-    ? Math.max(0, Math.min(1, resources.hp.current / resources.hp.maximum))
-    : 0;
-  const hpColor = hpPct > 0.5 ? Colors.green : hpPct > 0.25 ? Colors.gold : Colors.red;
   const isDying = resources.hp.current === 0 && resources.hp.maximum > 0;
 
   const exhaustion = entity.conditionMonitor.exhaustion;
@@ -379,11 +374,11 @@ function TabCharacterInner({
   // the content store changed), and used as a stable useMemo dependency.
   const mergedContentDB = getMergedContentDB(entity.rulesetId);
   const filteredConds = useMemo(() => mergedContentDB.conditions
-    .map(c => c.id)
     .filter(c =>
-      c.includes(condSearch.toLowerCase()) &&
-      !conditions.some(ac => ac.id === c)
-    ), [mergedContentDB, condSearch, conditions]);
+      (c.name.toLowerCase().includes(condSearch.toLowerCase()) || c.id.includes(condSearch.toLowerCase())) &&
+      !conditions.some(ac => ac.id === c.id)
+    )
+    .map(c => ({ id: c.id, name: c.name })), [mergedContentDB, condSearch, conditions]);
 
   const SLOT_TIERS = ['1','2','3','4','5','6','7','8','9'] as const;
 
@@ -395,9 +390,7 @@ function TabCharacterInner({
       <HpSection
         setHpOpen={setHpOpen}
         isDying={isDying}
-        hpColor={hpColor}
         resources={resources}
-        hpPct={hpPct}
         setManualHpOpen={setManualHpOpen}
         setMaxHpOpen={setMaxHpOpen}
         handleClearTempHp={handleClearTempHp}

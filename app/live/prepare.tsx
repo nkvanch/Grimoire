@@ -168,7 +168,7 @@ export default function PrepareScreen() {
             <Body bold>{pl.name}</Body>
             <Row wrap>
               {p.encounters.map(e => <Chip key={e.id} label={`⚔ ${e.name}`} active={pl.encounterIds.includes(e.id)} onPress={() => { void edit(x => togglePlanItem(x, pl.id, 'encounterIds', e.id)); }} />)}
-              {p.effects.map(f => <Chip key={f.id} label={`✦ ${f.name}`} active={pl.effectIds.includes(f.id)} onPress={() => { void edit(x => togglePlanItem(x, pl.id, 'effectIds', f.id)); }} />)}
+              {p.effects.map(f => <Chip key={f.id} label={f.name} active={pl.effectIds.includes(f.id)} onPress={() => { void edit(x => togglePlanItem(x, pl.id, 'effectIds', f.id)); }} />)}
               {p.templates.map(t => <Chip key={t.id} label={`✎ ${t.label}`} active={pl.templateIds.includes(t.id)} onPress={() => { void edit(x => togglePlanItem(x, pl.id, 'templateIds', t.id)); }} />)}
             </Row>
             <Btn small kind="danger" label="Remove plan" onPress={() => { void edit(x => removeItem(x, 'plans', pl.id)); }} />

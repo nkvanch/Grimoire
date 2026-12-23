@@ -40,6 +40,16 @@ These are the direct runtime dependencies of the app (from `package.json`), with
 
 Each of these packages also brings its own dependencies, which keep their own licences and are installed with `npm install`. Those indirect dependencies are not listed one by one here. To see them, run `npm ls` or read the `license` field of the packages in `node_modules`.
 
+## Fonts and icons
+
+The licence texts are in `assets/fonts/ui`, beside the font files.
+
+| Work | Used for | License |
+| --- | --- | --- |
+| [EB Garamond](https://github.com/octaviopardo/EBGaramond12) | headings | SIL Open Font License 1.1 |
+| [Atkinson Hyperlegible Next](https://github.com/googlefonts/atkinson-hyperlegible-next) | text | SIL Open Font License 1.1 |
+| [Phosphor Icons](https://phosphoricons.com/) | the icons, drawn into those typefaces | MIT |
+
 ## What is not covered here
 
 - Homebrew that people create or import is not part of this repository. It stays with whoever made it.

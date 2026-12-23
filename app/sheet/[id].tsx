@@ -335,7 +335,7 @@ export default function CharacterSheetScreen() {
   const headerHpCurrent = wildShaped ? entity.wildShapeState!.beastHp    : resources.hp.current;
   const headerHpMax     = wildShaped ? entity.wildShapeState!.beastHpMax : resources.hp.maximum;
   const hpPct   = headerHpMax > 0 ? headerHpCurrent / headerHpMax : 0;
-  const hpColor = hpPct > 0.5 ? Colors.green : hpPct > 0.25 ? Colors.gold : Colors.red;
+  const hpColor = hpPct > 0.5 ? Colors.textPrimary : hpPct > 0.25 ? Colors.gold : Colors.red;
 
   // The tab bar and the tab bodies are built by functions so the phone layout (one tab at a time) and the wide layout (Combat beside
   // the other tabs) show exactly the same things.
@@ -518,7 +518,7 @@ export default function CharacterSheetScreen() {
             <Text style={styles.restBtnTxt}>☕  Short Rest</Text>
             <Text style={styles.restBtnSub}>{formatShortRest(shortRestMinutes(rules))}</Text>
           </Pressable>
-          <Pressable style={[styles.restBtn, styles.restBtnLong]} onPress={() => setRestPreview('long')}>
+          <Pressable style={styles.restBtn} onPress={() => setRestPreview('long')}>
             <Text style={styles.restBtnTxt}>🌙  Long Rest</Text>
             <Text style={styles.restBtnSub}>{longRestHours(rules)} hours</Text>
           </Pressable>

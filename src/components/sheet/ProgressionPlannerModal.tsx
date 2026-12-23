@@ -116,13 +116,13 @@ const styles = StyleSheet.create({
     borderRadius: Radius.lg,
     padding: Spacing.md, gap: Spacing.sm, maxHeight: '85%',
   },
-  title:    { fontSize: FontSize.lg, fontWeight: FontWeight.bold, color: Colors.gold, textAlign: 'center' },
+  title:    { fontSize: FontSize.lg, fontWeight: FontWeight.bold, color: Colors.textPrimary, textAlign: 'center' },
   subtitle: { fontSize: FontSize.xs, color: Colors.textDim, textAlign: 'center' },
 
   stepperRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing.md, marginVertical: Spacing.xs },
   stepBtn: {
     width: 40, height: 40, borderRadius: Radius.md,
-    backgroundColor: Colors.surface, borderWidth: 1, borderColor: Colors.border,
+    backgroundColor: Colors.surface, borderWidth: 1, borderColor: Colors.surface,
     alignItems: 'center', justifyContent: 'center',
   },
   stepBtnDisabled: { opacity: 0.4 },
@@ -132,7 +132,7 @@ const styles = StyleSheet.create({
   emptyTxt: { fontSize: FontSize.md, color: Colors.textDim, textAlign: 'center', paddingVertical: Spacing.md },
   rowsBox: {
     backgroundColor: Colors.surface, borderRadius: Radius.md,
-    borderWidth: 1, borderColor: Colors.border, padding: Spacing.sm, gap: Spacing.xs, flexGrow: 0,
+    borderWidth: 1, borderColor: Colors.surface, padding: Spacing.sm, gap: Spacing.xs, flexGrow: 0,
   },
   row: { paddingVertical: 2 },
   rowTxt: { fontSize: FontSize.sm, color: Colors.textPrimary },

@@ -94,9 +94,9 @@ const styles = StyleSheet.create({
   hint: { fontSize: FontSize.xs, color: Colors.textSecondary },
   segment: { flexDirection: 'row', borderWidth: 1, borderColor: Colors.border, borderRadius: Radius.md, overflow: 'hidden' },
   segBtn: { minHeight: 44, minWidth: 48, paddingHorizontal: Spacing.xs, justifyContent: 'center', alignItems: 'center' },
-  segBtnOn: { backgroundColor: Colors.gold },
+  segBtnOn: { backgroundColor: Colors.picked },
   segTxt: { color: Colors.textSecondary, fontSize: FontSize.sm },
-  segTxtOn: { color: Colors.bg, fontWeight: FontWeight.bold },
+  segTxtOn: { color: Colors.pickedInk, fontWeight: FontWeight.bold },
   box: {
     minHeight: 44, width: 56, textAlign: 'center', borderWidth: 1, borderColor: Colors.border, borderRadius: Radius.md,
     backgroundColor: Colors.bg, color: Colors.textPrimary, fontSize: FontSize.md,

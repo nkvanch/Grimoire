@@ -142,7 +142,7 @@ export function DmOverrideModal({
           {/* Active overrides on this stat */}
           {activeOverrides.length > 0 && (
             <View style={styles.activeSection}>
-              <Text style={styles.activeSectionTitle}>ACTIVE OVERRIDES</Text>
+              <Text style={styles.activeSectionTitle}>Active overrides</Text>
               {activeOverrides.map(o => (
                 <View key={o.id} style={styles.overrideRow}>
                   <View style={styles.overrideInfo}>
@@ -177,7 +177,7 @@ const styles = StyleSheet.create({
     borderWidth: 1, borderColor: Colors.gold + '44',
     padding: Spacing.lg, gap: Spacing.sm,
   },
-  title:      { fontSize: FontSize.lg, fontWeight: FontWeight.bold, color: Colors.gold, textAlign: 'center' },
+  title:      { fontSize: FontSize.lg, fontWeight: FontWeight.bold, color: Colors.textPrimary, textAlign: 'center' },
   statName:   { fontSize: FontSize.md, color: Colors.textPrimary, textAlign: 'center' },
   currentVal: { fontSize: FontSize.sm, color: Colors.textDim, textAlign: 'center' },
   fieldLabel: { fontSize: FontSize.xs, color: Colors.textSecondary, letterSpacing: 1, fontWeight: FontWeight.bold },
@@ -186,11 +186,11 @@ const styles = StyleSheet.create({
   segBtn: {
     flex: 1, backgroundColor: Colors.surface, borderRadius: Radius.md,
     padding: Spacing.sm, alignItems: 'center',
-    borderWidth: 1, borderColor: Colors.border,
+    borderWidth: 1, borderColor: Colors.surface,
   },
-  segBtnActive: { backgroundColor: Colors.gold + '33', borderColor: Colors.gold },
+  segBtnActive: { backgroundColor: Colors.picked, borderColor: Colors.gold },
   segTxt:       { fontSize: FontSize.sm, color: Colors.textSecondary },
-  segTxtActive: { color: Colors.gold, fontWeight: FontWeight.bold },
+  segTxtActive: { color: Colors.pickedInk, fontWeight: FontWeight.bold },
 
   input: {
     backgroundColor: Colors.surface, borderRadius: Radius.md,
@@ -207,7 +207,7 @@ const styles = StyleSheet.create({
 
   activeSection: {
     backgroundColor: Colors.surface, borderRadius: Radius.md,
-    borderWidth: 1, borderColor: Colors.border,
+    borderWidth: 1, borderColor: Colors.surface,
     padding: Spacing.sm, gap: Spacing.sm,
   },
   activeSectionTitle: { fontSize: FontSize.xs, color: Colors.textDim, letterSpacing: 2 },

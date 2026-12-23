@@ -62,7 +62,7 @@ export function TraitAdvancedEditor({ trait, set }: Props) {
             Optional. These add to whatever the trait already does. The app tracks and reminds; you still resolve who is affected and what the dice say.
           </Text>
 
-          <Text style={styles.section}>RIDERS ON ATTACKS AND SPELLS</Text>
+          <Text style={styles.section}>Riders on attacks and spells</Text>
           {riders.map(r => (
             <View key={r.localId} style={styles.rider}>
               <TextInput {...NAME_INPUT} style={styles.input} value={r.name} onChangeText={v => updateRider(r.localId, { name: v })} placeholder="Rider name (e.g. Searing Strike)" placeholderTextColor={Colors.textDim} />
@@ -91,7 +91,7 @@ export function TraitAdvancedEditor({ trait, set }: Props) {
             <Text style={styles.addTxt}>+ Add rider</Text>
           </Pressable>
 
-          <Text style={styles.section}>TIMING</Text>
+          <Text style={styles.section}>Timing</Text>
           <TextInput style={styles.input} value={trait.suspendDamageType ?? ''} onChangeText={v => set({ suspendDamageType: v })} placeholder="Switches off when you take this damage type (e.g. fire)" placeholderTextColor={Colors.textDim} autoCapitalize="none" />
           {!!trait.suspendDamageType?.trim() && (
             <Chips
@@ -105,7 +105,7 @@ export function TraitAdvancedEditor({ trait, set }: Props) {
             value={trait.alsoCosts ?? 'none'} onPick={k => set({ alsoCosts: k === 'none' ? undefined : k })}
           />
 
-          <Text style={styles.section}>CARD EFFECTS (make the trait a usable ability)</Text>
+          <Text style={styles.section}>Card effects (make the trait a usable ability)</Text>
           <TextInput style={styles.input} value={trait.tempHpDice ?? ''} onChangeText={v => set({ tempHpDice: v })} placeholder="Temporary hit points, e.g. PBd6 or 2d6" placeholderTextColor={Colors.textDim} autoCapitalize="characters" />
           <Text style={styles.label}>Heal from damage you took</Text>
           <Chips
@@ -138,7 +138,7 @@ export function TraitAdvancedEditor({ trait, set }: Props) {
             </>
           )}
 
-          <Text style={styles.section}>AURA</Text>
+          <Text style={styles.section}>Aura</Text>
           <Toggle label="This trait is an aura that benefits others" value={!!trait.auraEnabled} onPress={() => set({ auraEnabled: !trait.auraEnabled })} />
           {trait.auraEnabled && (
             <>
@@ -175,12 +175,12 @@ export function TraitAdvancedEditor({ trait, set }: Props) {
             </>
           )}
 
-          <Text style={styles.section}>DERIVED-STAT RULES</Text>
+          <Text style={styles.section}>Derived-stat rules</Text>
           <Toggle label="Full Dexterity bonus in medium armor" value={!!trait.armorDexCap} onPress={() => set({ armorDexCap: !trait.armorDexCap })} />
           <Toggle label="Critical hits against you are normal hits" value={!!trait.critImmune} onPress={() => set({ critImmune: !trait.critImmune })} />
           <TextInput style={styles.input} value={trait.critRange ?? ''} onChangeText={v => set({ critRange: v.replace(/[^0-9]/g, '') })} keyboardType="number-pad" placeholder="Your attacks crit on this roll or higher (2 to 19)" placeholderTextColor={Colors.textDim} />
           <Toggle label="AC and speed bonuses also apply in a Wild Shape form" value={!!trait.appliesInBeastForm} onPress={() => set({ appliesInBeastForm: !trait.appliesInBeastForm })} />
-          <Text style={styles.section}>A MOVEMENT SPEED FOR A WHILE</Text>
+          <Text style={styles.section}>A movement speed for a while</Text>
           <Chips
             options={[{ key: '', label: 'None' }, { key: 'fly', label: 'Fly' }, { key: 'swim', label: 'Swim' }, { key: 'climb', label: 'Climb' }, { key: 'walk', label: 'Walking +' }]}
             value={trait.grantSpeedType ?? ''} onPick={k => set({ grantSpeedType: k })}
@@ -199,7 +199,7 @@ export function TraitAdvancedEditor({ trait, set }: Props) {
             </>
           )}
 
-          <Text style={styles.section}>AFTER IT IS USED</Text>
+          <Text style={styles.section}>After it is used</Text>
           <Chips
             options={[{ key: 'none', label: 'Nothing' }, { key: 'hit', label: 'If it hit' }, { key: 'miss', label: 'If it missed' }, { key: 'success', label: 'If the save succeeded' }, { key: 'failure', label: 'If the save failed' }]}
             value={trait.outcomeOn ?? 'none'} onPick={k => set({ outcomeOn: k })}
@@ -211,10 +211,10 @@ export function TraitAdvancedEditor({ trait, set }: Props) {
             </>
           )}
 
-          <Text style={styles.section}>INFUSIONS</Text>
+          <Text style={styles.section}>Infusions</Text>
           <TextInput style={styles.input} value={trait.infusionBonus ?? ''} onChangeText={v => set({ infusionBonus: v.replace(/[^0-9]/g, '') })} keyboardType="number-pad" placeholder="Extra items you can have infused at once" placeholderTextColor={Colors.textDim} />
 
-          <Text style={styles.section}>USE ONE ABILITY INSTEAD OF ANOTHER</Text>
+          <Text style={styles.section}>Use one ability instead of another</Text>
           <Text style={styles.label}>Instead of</Text>
           <Chips
             options={ABILITIES.map(a => ({ key: a, label: a.toUpperCase() }))}
@@ -247,7 +247,7 @@ export function TraitAdvancedEditor({ trait, set }: Props) {
 const styles = StyleSheet.create({
   panel:   { borderWidth: 1, borderColor: Colors.border, borderRadius: Radius.md, padding: Spacing.sm, marginTop: Spacing.sm, gap: Spacing.sm },
   header:  { paddingVertical: Spacing.xs },
-  headerTxt: { color: Colors.gold, fontWeight: FontWeight.bold, fontSize: FontSize.sm },
+  headerTxt: { color: Colors.textPrimary, fontWeight: FontWeight.bold, fontSize: FontSize.sm },
   section: { color: Colors.textSecondary, fontSize: FontSize.xs, fontWeight: FontWeight.bold, letterSpacing: 1, marginTop: Spacing.sm },
   label:   { color: Colors.textSecondary, fontSize: FontSize.sm },
   note:    { color: Colors.textSecondary, fontSize: FontSize.xs },

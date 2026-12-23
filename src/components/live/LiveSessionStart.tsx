@@ -75,7 +75,11 @@ export function LiveSessionCard({ onOpenE2e }: { onOpenE2e?: () => void }) {
 
 // ── Host Campaign modal ──────────────────────────────────────────────────────
 
-export function HostModal({ visible, onClose, nickname, initialRole }: { visible: boolean; onClose: () => void; nickname: string; initialRole?: HostRole }) {
+/** `onHosted` runs once the room is open (started or resumed): a caller outside the Live Session screen uses it to open that screen, the
+ *  only place that shows the room code. */
+export function HostModal({ visible, onClose, nickname, initialRole, onHosted }: {
+  visible: boolean; onClose: () => void; nickname: string; initialRole?: HostRole; onHosted?: () => void;
+}) {
   const rt = useSessionRuntime();
   const characters = useCharacterStore(s => s.characters).filter(c => c.kind === 'character');
   const [hostRole, setHostRole] = useState<HostRole>(initialRole ?? 'host');
@@ -116,6 +120,7 @@ export function HostModal({ visible, onClose, nickname, initialRole }: { visible
         ...(adapter && characterId ? { character: adapter, characterId } : {}),
       });
       onClose();
+      onHosted?.();
     } catch (e) {
       Alert.alert('Could not start the session', (e as Error).message);
     }
@@ -440,14 +445,14 @@ const m = StyleSheet.create({
   card: {
     paddingHorizontal: Spacing.md, paddingTop: Spacing.md, gap: Spacing.sm,
   },
-  cardTitle: { fontSize: FontSize.lg, fontWeight: FontWeight.bold, color: Colors.gold },
+  cardTitle: { fontSize: FontSize.lg, fontWeight: FontWeight.bold, color: Colors.textPrimary },
   advancedToggle: { paddingVertical: Spacing.xs },
   advancedToggleTxt: { color: Colors.textDim, fontSize: FontSize.sm, fontWeight: FontWeight.bold },
   advancedBody: { gap: Spacing.sm },
 
   pill: { backgroundColor: Colors.gold, borderRadius: Radius.md, paddingVertical: 14, alignItems: 'center' },
   pillLabel: { color: Colors.bg, fontWeight: FontWeight.bold, fontSize: FontSize.md },
-  pillAlt: { backgroundColor: Colors.surfaceHigh, borderWidth: 1, borderColor: Colors.border },
+  pillAlt: { backgroundColor: Colors.surfaceHigh, borderWidth: 1, borderColor: Colors.surfaceHigh },
   pillAltLabel: { color: Colors.textPrimary },
   pillGhost: { alignItems: 'center', paddingVertical: Spacing.xs },
   pillGhostLabel: { color: Colors.textDim, fontSize: FontSize.xs, fontWeight: FontWeight.bold },
@@ -464,7 +469,7 @@ const m = StyleSheet.create({
   primaryBtn: { backgroundColor: Colors.gold, borderRadius: Radius.md, paddingVertical: 14, alignItems: 'center', marginTop: Spacing.xs },
   primaryBtnTxt: { color: Colors.bg, fontWeight: FontWeight.bold, fontSize: FontSize.md },
   btnDisabled: { opacity: 0.5 },
-  ghostBtn: { backgroundColor: Colors.surface, borderWidth: 1, borderColor: Colors.border, borderRadius: Radius.md, paddingVertical: 10, alignItems: 'center' },
+  ghostBtn: { backgroundColor: Colors.surface, borderWidth: 1, borderColor: Colors.surface, borderRadius: Radius.md, paddingVertical: 10, alignItems: 'center' },
   ghostBtnTxt: { color: Colors.textPrimary, fontWeight: FontWeight.bold, fontSize: FontSize.sm },
   cancelBtn: { alignItems: 'center', paddingVertical: Spacing.sm, marginBottom: 10 },
   cancelTxt: { color: Colors.textDim, fontSize: FontSize.sm },

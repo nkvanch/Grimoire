@@ -6,7 +6,7 @@ import { needsPreparationOverride, isContextLegalForCastMode, formatCastingConte
 import { ActionCard, Entity, SpellCastingContext } from '../../engine/types';
 import { Alert } from '../../utils/alert';
 import { Pressable } from '../AccessibleControls';
-import { CARD_COLORS, useCardContent } from './actionCardUi';
+import { useCardContent } from './actionCardUi';
 import { styles } from './tabActionsStyles';
 
 // ── Action Card Row ───────────────────────────────────────────────────────────
@@ -72,7 +72,6 @@ interface CardRowProps {
  * override can apply to one cast without one masking the other.
  */
 export function ActionCardRow({ card, entity, onUse, isFavorite, onToggleFavorite, onOverrule }: CardRowProps) {
-  const borderColor = CARD_COLORS[card.color];
   const [showText, setShowText] = useState(false);   // tapping the card shows what it does
   const blockedOnlyByPreparation = card.preparationOverridable === true;
   const blockedByIncapacitation = card.incapacitatedOverridable === true;
@@ -215,7 +214,7 @@ export function ActionCardRow({ card, entity, onUse, isFavorite, onToggleFavorit
   }
 
   return (
-    <View style={[styles.card, { borderLeftColor: borderColor }]}>
+    <View style={styles.card}>
       {onToggleFavorite && (
         <Pressable hitSlop={8} onPress={() => onToggleFavorite(card)}>
           <Text style={[styles.star, isFavorite && styles.starActive]}>{isFavorite ? '★' : '☆'}</Text>
@@ -241,13 +240,13 @@ export function ActionCardRow({ card, entity, onUse, isFavorite, onToggleFavorit
         </Pressable>
       ) : (
       <Pressable
-        style={[styles.useBtn, genuinelyUnavailable && styles.useBtnDisabled]}
+        style={[styles.useBtn, card.available && styles.useBtnReady, genuinelyUnavailable && styles.useBtnDisabled]}
         disabled={genuinelyUnavailable}
         onPress={handlePress}
         // its own label: Android reuses this button's view when it replaces the Overrule button and kept "Overrule and use ..."
         accessibilityLabel={`Use ${card.name}`}
       >
-        <Text style={[styles.useBtnTxt, genuinelyUnavailable && styles.useBtnTxtDisabled]}>
+        <Text style={[styles.useBtnTxt, card.available && styles.useBtnTxtReady, genuinelyUnavailable && styles.useBtnTxtDisabled]}>
           {card.available || overridable || card.ritualEligible ? 'Use' : 'N/A'}
         </Text>
       </Pressable>

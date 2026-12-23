@@ -20,7 +20,7 @@ import { simulateRulesetChange, canApplyRulesetChange, RulesetChangePreview, Rul
 import { onCurrent } from '../../engine/simulate';
 import { useHomebrewStore } from '../../store/homebrewStore';
 import { RULESETS, rulesetLabel } from '../../content/rulesets';
-import { Colors, Spacing, Radius, FontSize, FontWeight } from '../../theme';
+import { Colors, Spacing, Radius, Fonts, FontSize, FontWeight } from '../../theme';
 import { useCustomRuleProfileStore } from '../../store/customRuleProfileStore';
 import { rulesetPickerViewModel } from './ruleProfileUi';
 
@@ -172,7 +172,7 @@ export function RulesetChangeModal({ visible, entity, rules, onConfirm, onCancel
 
                     {incompatible.length > 0 && (
                       <View style={styles.section}>
-                        <Text style={styles.sectionTitle}>NO LONGER COMPATIBLE ({incompatible.length})</Text>
+                        <Text style={styles.sectionTitle}>No longer compatible ({incompatible.length})</Text>
                         {incompatible.map(item => (
                           <Text key={`${item.type}:${item.id}`} style={styles.rowTxt}>
                             {TYPE_LABEL[item.type]}: {item.name}
@@ -183,7 +183,7 @@ export function RulesetChangeModal({ visible, entity, rules, onConfirm, onCancel
 
                     {unresolved.length > 0 && (
                       <View style={styles.section}>
-                        <Text style={styles.sectionTitle}>UNRESOLVED ({unresolved.length})</Text>
+                        <Text style={styles.sectionTitle}>Unresolved ({unresolved.length})</Text>
                         {unresolved.map(item => (
                           <Text key={`${item.type}:${item.id}`} style={styles.rowTxt}>
                             {TYPE_LABEL[item.type]}: {item.name}
@@ -194,7 +194,7 @@ export function RulesetChangeModal({ visible, entity, rules, onConfirm, onCancel
 
                     {preview && preview.derivedChanges.length > 0 && (
                       <View style={styles.section}>
-                        <Text style={styles.sectionTitle}>DERIVED CHANGES</Text>
+                        <Text style={styles.sectionTitle}>Derived changes</Text>
                         {preview.derivedChanges.map((row, i) => (
                           <Text key={i} style={styles.rowTxt}>{row.label}</Text>
                         ))}
@@ -203,7 +203,7 @@ export function RulesetChangeModal({ visible, entity, rules, onConfirm, onCancel
 
                     {preview && preview.invalidatedChoices.length > 0 && (
                       <View style={styles.section}>
-                        <Text style={styles.sectionTitle}>EXISTING CHOICES NO LONGER VALID</Text>
+                        <Text style={styles.sectionTitle}>Existing choices no longer valid</Text>
                         {preview.invalidatedChoices.map(c => (
                           <Text key={c.id} style={styles.rowTxt}>{c.prompt}</Text>
                         ))}
@@ -212,7 +212,7 @@ export function RulesetChangeModal({ visible, entity, rules, onConfirm, onCancel
 
                     {preview && preview.pendingChoices.length > 0 && (
                       <View style={styles.section}>
-                        <Text style={styles.sectionTitle}>STILL PENDING</Text>
+                        <Text style={styles.sectionTitle}>Still pending</Text>
                         {preview.pendingChoices.map(c => (
                           <Text key={c.id} style={styles.rowTxt}>{c.prompt}</Text>
                         ))}
@@ -259,14 +259,14 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.surfaceHigh, borderRadius: Radius.lg,
     padding: Spacing.md, gap: Spacing.sm, maxHeight: '85%',
   },
-  title: { fontSize: FontSize.lg, fontWeight: FontWeight.bold, color: Colors.gold, textAlign: 'center' },
+  title: { fontSize: FontSize.lg, fontWeight: FontWeight.bold, color: Colors.textPrimary, textAlign: 'center' },
   subtitle: { fontSize: FontSize.md, fontWeight: FontWeight.bold, color: Colors.textPrimary, textAlign: 'center', marginBottom: Spacing.xs },
   label: { fontSize: FontSize.xs, color: Colors.textSecondary, fontWeight: FontWeight.bold, marginTop: Spacing.sm },
   currentTxt: { fontSize: FontSize.md, color: Colors.textPrimary, marginBottom: Spacing.xs },
 
   rulesetRow: {
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
-    backgroundColor: Colors.surface, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.border,
+    backgroundColor: Colors.surface, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.surface,
     padding: Spacing.sm, marginTop: Spacing.xs,
   },
   rulesetRowTxt: { fontSize: FontSize.sm, color: Colors.textPrimary, fontWeight: FontWeight.bold },
@@ -282,10 +282,10 @@ const styles = StyleSheet.create({
   blockedTxt: { fontSize: FontSize.sm, color: Colors.red, textAlign: 'center', paddingVertical: Spacing.md, fontWeight: FontWeight.bold },
 
   section: {
-    backgroundColor: Colors.surface, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.border,
+    backgroundColor: Colors.surface, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.surface,
     padding: Spacing.sm, marginTop: Spacing.xs, gap: 2,
   },
-  sectionTitle: { fontSize: FontSize.xs, fontWeight: FontWeight.bold, color: Colors.textSecondary, letterSpacing: 1, marginBottom: 2 },
+  sectionTitle: { fontSize: FontSize.lg, fontFamily: Fonts.display, color: Colors.textPrimary, marginBottom: 2 },
   rowTxt: { fontSize: FontSize.sm, color: Colors.textPrimary },
 
   backLink: { alignSelf: 'center', marginTop: Spacing.sm },
@@ -294,7 +294,7 @@ const styles = StyleSheet.create({
   actions: { flexDirection: 'row', gap: Spacing.sm, marginTop: Spacing.md, marginBottom: Spacing.xs },
   cancelBtn: {
     flex: 1, backgroundColor: Colors.surface, borderRadius: Radius.md,
-    borderWidth: 1, borderColor: Colors.border, padding: Spacing.md, alignItems: 'center',
+    borderWidth: 1, borderColor: Colors.surface, padding: Spacing.md, alignItems: 'center',
   },
   cancelTxt: { color: Colors.textSecondary, fontWeight: FontWeight.bold, fontSize: FontSize.md },
   confirmBtn: { flex: 2, backgroundColor: Colors.gold, borderRadius: Radius.md, padding: Spacing.md, alignItems: 'center' },

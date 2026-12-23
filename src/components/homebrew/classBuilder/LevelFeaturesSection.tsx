@@ -34,7 +34,7 @@ export function LevelFeaturesSection({ sortedLevels, featuresByLevel, setOpenFea
       ) : (
         sortedLevels.map(lvl => (
           <View key={lvl} style={styles.featureLevelGroup}>
-            <Text style={styles.featureLevelLabel}>LEVEL {lvl}</Text>
+            <Text style={styles.featureLevelLabel}>Level {lvl}</Text>
             {featuresByLevel.get(lvl)!.map(f => (
               <Pressable key={f.localId} style={styles.featureItem} onPress={() => setOpenFeatureId(f.localId)}>
                 <View style={styles.featureItemBody}>

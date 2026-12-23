@@ -1,16 +1,14 @@
 import { Dispatch, SetStateAction } from 'react';
 import { Text, View } from 'react-native';
 import { ResourceBlock } from '../../../engine/types';
-import { Colors } from '../../../theme';
 import { Pressable } from '../../AccessibleControls';
+import { HitDie } from '../../Pieces';
 import { styles } from '../tabCharacterStyles';
 
-export function HpSection({ setHpOpen, isDying, hpColor, resources, hpPct, setManualHpOpen, setMaxHpOpen, handleClearTempHp, setTempHpOpen }: {
+export function HpSection({ setHpOpen, isDying, resources, setManualHpOpen, setMaxHpOpen, handleClearTempHp, setTempHpOpen }: {
   setHpOpen: Dispatch<SetStateAction<boolean>>;
   isDying: boolean;
-  hpColor: string;
   resources: ResourceBlock;
-  hpPct: number;
   setManualHpOpen: Dispatch<SetStateAction<boolean>>;
   setMaxHpOpen: Dispatch<SetStateAction<boolean>>;
   handleClearTempHp: () => void;
@@ -19,21 +17,12 @@ export function HpSection({ setHpOpen, isDying, hpColor, resources, hpPct, setMa
   return (
     <>
       {/* HP Block */}
-      <Pressable style={styles.hpBlock} onPress={() => setHpOpen(true)}>
-        <Text style={styles.hpLabel}>HIT POINTS</Text>
-        <View style={styles.hpNumbers}>
-          <Text style={[styles.hpCurrent, { color: isDying ? Colors.red : hpColor }]}>
-            {resources.hp.current}
-          </Text>
-          <Text style={styles.hpSep}>/</Text>
-          <Text style={styles.hpMax}>{resources.hp.maximum}</Text>
-          {resources.hp.temp > 0 && (
-            <Text style={styles.hpTemp}>  +{resources.hp.temp} tmp</Text>
-          )}
-        </View>
-        <View style={styles.hpBarOuter}>
-          <View style={[styles.hpBarFill, { width: `${Math.round(hpPct * 100)}%` as any, backgroundColor: hpColor }]} />
-        </View>
+      <Pressable style={styles.hpBlock} onPress={() => setHpOpen(true)} accessibilityLabel={`Hit points: ${resources.hp.current} of ${resources.hp.maximum}`} accessibilityHint="Damage or heal">
+        <HitDie value={resources.hp.current} maximum={resources.hp.maximum} size={148} />
+        <Text style={styles.hpMax}>
+          of {resources.hp.maximum} hit points
+          {resources.hp.temp > 0 && <Text style={styles.hpTemp}>  +{resources.hp.temp} temp</Text>}
+        </Text>
         {isDying
           ? <Text style={styles.dyingTxt}>💀 Dying — Roll Death Saves below</Text>
           : <Text style={styles.hpTapHint}>Tap to damage / heal</Text>

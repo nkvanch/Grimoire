@@ -1,5 +1,5 @@
 import { StyleSheet } from 'react-native';
-import { Colors, Radius, Spacing, FontWeight, FontSize } from '../../theme';
+import { Colors, Radius, Spacing, FontWeight, Fonts, FontSize } from '../../theme';
 
 // ── Styles ────────────────────────────────────────────────────────────────────
 
@@ -14,7 +14,7 @@ export const styles = StyleSheet.create({
   endTurnBtn: {
     alignSelf: 'flex-start', marginBottom: Spacing.sm,
     backgroundColor: Colors.surface, borderRadius: Radius.md,
-    borderWidth: 1, borderColor: Colors.border,
+    borderWidth: 1, borderColor: Colors.surface,
     paddingHorizontal: Spacing.sm, paddingVertical: 6,
   },
   endTurnBtnTxt: { color: Colors.textSecondary, fontSize: FontSize.sm, fontWeight: FontWeight.bold },
@@ -47,7 +47,7 @@ export const styles = StyleSheet.create({
   modalCloseTxt:{ color: Colors.textSecondary, fontSize: FontSize.md, fontWeight: FontWeight.bold },
 
   scroll:  { flex: 1 },
-  content: { padding: Spacing.md, gap: Spacing.sm, paddingBottom: Spacing.xxl },
+  content: { padding: Spacing.md, gap: Spacing.lg, paddingBottom: Spacing.xxl },
 
   // Concentration
   concBanner: {
@@ -116,16 +116,14 @@ export const styles = StyleSheet.create({
     paddingVertical: 2,
   },
   sectionTitle: {
-    fontSize:      FontSize.xs,
-    fontWeight:    FontWeight.bold,
-    color:         Colors.textSecondary,
-    letterSpacing: 2,
+    fontSize: FontSize.lg, fontFamily: Fonts.display,
+    color: Colors.textPrimary,
   },
 
   // Slot badge
   slotBadge: {
     backgroundColor:  Colors.blue + '22',
-    borderRadius:     Radius.full,
+    borderRadius:     Radius.md,
     borderWidth:      1,
     borderColor:      Colors.blue + '66',
     paddingHorizontal: Spacing.sm,
@@ -143,19 +141,13 @@ export const styles = StyleSheet.create({
   slotBadgeTxtEmpty: { color: Colors.textDim },
 
   // Spell card
-  spellCard: {
-    backgroundColor: Colors.surface,
-    borderRadius:    Radius.md,
-    borderWidth:     1,
-    borderColor:     Colors.border,
-    overflow:        'hidden',
-  },
+  spellCard: { borderBottomWidth: 1, borderBottomColor: Colors.border },
   spellCardUnavail: { opacity: 0.6 },
 
   spellRow: {
     flexDirection: 'row',
     alignItems:    'center',
-    padding:       Spacing.sm,
+    paddingVertical: Spacing.sm,
     gap:           Spacing.sm,
   },
 
@@ -172,7 +164,7 @@ export const styles = StyleSheet.create({
     color:      Colors.textPrimary,
     flexShrink: 1,
   },
-  spellNameDim: { color: Colors.textDim },
+  spellNameDim: { color: Colors.textDim, fontWeight: FontWeight.normal },
   spellTags: { flexDirection: 'row', gap: 4 },
   tagConc: {
     backgroundColor: Colors.blue + '22',
@@ -192,15 +184,6 @@ export const styles = StyleSheet.create({
     paddingVertical:   1,
   },
   tagRitualTxt:{ fontSize: 9, color: Colors.gold, fontWeight: FontWeight.bold },
-  tagUnprepared: {
-    backgroundColor: Colors.textDim + '22',
-    borderRadius:    Radius.sm,
-    borderWidth:     1,
-    borderColor:     Colors.textDim + '66',
-    paddingHorizontal: 5,
-    paddingVertical:   1,
-  },
-  tagUnpreparedTxt: { fontSize: 9, color: Colors.textDim, fontWeight: FontWeight.bold },
   expandCaret: { fontSize: 9, color: Colors.textDim, marginLeft: 'auto' },
   spellMeta:   { fontSize: FontSize.xs, color: Colors.textSecondary },
 
@@ -213,7 +196,7 @@ export const styles = StyleSheet.create({
     height:          28,
     borderRadius:    Radius.full,
     borderWidth:     1,
-    borderColor:     Colors.border,
+    borderColor:     Colors.surfaceHigh,
     backgroundColor: Colors.surfaceHigh,
     alignItems:      'center',
     justifyContent:  'center',
@@ -227,21 +210,16 @@ export const styles = StyleSheet.create({
 
   // Cast button
   castBtn: {
-    backgroundColor:  Colors.blue + '22',
+    backgroundColor:  Colors.picked,
     borderRadius:     Radius.md,
-    borderWidth:      1,
-    borderColor:      Colors.blue + '66',
-    paddingHorizontal: Spacing.sm,
+    paddingHorizontal: Spacing.md,
     paddingVertical:  Spacing.xs,
     minWidth:         44,
     alignItems:       'center',
   },
-  castBtnDisabled: {
-    backgroundColor: Colors.surfaceHigh,
-    borderColor:     Colors.border,
-  },
-  castBtnTxt:         { fontSize: FontSize.sm, color: Colors.blue, fontWeight: FontWeight.bold },
-  castBtnTxtDisabled: { color: Colors.textDim },
+  castBtnQuiet: { backgroundColor: 'transparent' },   // not prepared: it asks first, and it cannot be cast at all (N/A)
+  castBtnTxt:      { fontSize: FontSize.sm, color: Colors.pickedInk, fontWeight: FontWeight.bold },
+  castBtnTxtQuiet: { color: Colors.textDim },
 
   // Expanded details
   details: {
@@ -268,7 +246,6 @@ export const styles = StyleSheet.create({
     fontSize:      FontSize.xs,
     color:         Colors.textDim,
     letterSpacing: 1,
-    textTransform: 'uppercase',
   },
   detailCellValue: {
     fontSize:   FontSize.sm,

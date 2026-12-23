@@ -78,10 +78,10 @@ export default function RuleProfileScreen() {
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <Text style={styles.title}>{existing ? 'Edit' : 'New'} Custom Rule Profile</Text>
-      <Section title="PROFILE" help="A named set of overrides. Official rules remain unchanged.">
+      <Section title="Profile" help="A named set of overrides. Official rules remain unchanged.">
         <Field label="Profile name" value={name} set={setName} />
       </Section>
-      <Section title="BASED ON" help="This profile extends an official ruleset; it does not edit it.">
+      <Section title="Based on" help="This profile extends an official ruleset; it does not edit it.">
         <Text style={styles.summary}>
           {name.trim() || 'Custom profile'}
           <Text style={styles.help}>
@@ -92,14 +92,14 @@ export default function RuleProfileScreen() {
           <Choice key={r.id} label={r.name} active={base === r.id} onPress={() => setBase(r.id)} />
         ))}
       </Section>
-      <Section title="CHARACTER EDITING" help="Controls whether players can use Free Edit.">
+      <Section title="Character editing" help="Controls whether players can use Free Edit.">
         <Toggle
           label="Lock player Free Edit"
           value={customRules.lockPlayerFreeEdit === true}
           set={v => setCustomRules(c => ({ ...c, lockPlayerFreeEdit: v }))}
         />
       </Section>
-      <Section title="ABILITY GENERATION" help="The selected method opens automatically during character creation.">
+      <Section title="Ability generation" help="The selected method opens automatically during character creation.">
         {MODES.map(m => (
           <Choice key={m.id} label={m.label} active={abilityMode === m.id} onPress={() => setAbilityMode(m.id)} />
         ))}
@@ -112,7 +112,7 @@ export default function RuleProfileScreen() {
           </View>
         )}
       </Section>
-      <Section title="PROGRESSION & RECOVERY">
+      <Section title="Progression & recovery">
         <Choice label="Fixed HP" active={hpMode === 'fixed'} onPress={() => setHpMode('fixed')} />
         <Choice label="Rolled HP" active={hpMode === 'rolled'} onPress={() => setHpMode('rolled')} />
         <Choice label="Maximum HP" active={hpMode === 'max'} onPress={() => setHpMode('max')} />
@@ -122,7 +122,7 @@ export default function RuleProfileScreen() {
         <Field label="Maximum level (blank = uncapped)" value={maxLevel} set={setMaxLevel} numeric />
         <Field label="Maximum ability score (blank = uncapped)" value={maxAbility} set={setMaxAbility} numeric />
       </Section>
-      <Section title="OPTIONAL / HOUSE RULES" help="Only rule switches already supported by the engine are shown.">
+      <Section title="Optional / house rules" help="Only rule switches already supported by the engine are shown.">
         <Toggle
           label="Allow feats"
           value={customRules.featsEnabled !== false}
@@ -203,11 +203,11 @@ function Toggle({ label, value, set }: { label: string; value: boolean; set: (v:
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: Colors.bg },
   content: { padding: Spacing.lg, paddingBottom: Spacing.xxl },
-  title: { fontSize: FontSize.xl, fontWeight: FontWeight.bold, color: Colors.gold, marginBottom: Spacing.md },
+  title: { fontSize: FontSize.xl, fontWeight: FontWeight.bold, color: Colors.textPrimary, marginBottom: Spacing.md },
   card: {
     backgroundColor: Colors.surface,
     borderWidth: 1,
-    borderColor: Colors.border,
+    borderColor: Colors.surface,
     borderRadius: Radius.lg,
     padding: Spacing.md,
     marginBottom: Spacing.md,

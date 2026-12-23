@@ -2,6 +2,28 @@
 
 One entry per build that testers can install. To see which build you have, open Android Settings, Apps, Grimoire.
 
+## 0.2.15 alpha
+
+Released 23 December 2026. [Download it from GitHub Releases](https://github.com/nkvanch/Grimoire/releases/tag/v0.2.15-alpha).
+
+Same signing key as 0.2.14, so it installs over 0.2.0 to 0.2.14 as a normal update and keeps your characters.
+
+### New
+
+- A new look: near-black or bone with one gold, and headings in EB Garamond. Every page is where it was.
+- A light theme. Settings, Colours: same as the phone, light or dark.
+- A campaign remembers the characters that joined the live sessions you host as its DM, with their last hit points and armour class, and lists them when no session runs.
+- Settings has a Help section that opens the guides on the website.
+- A new app icon.
+
+### Fixed
+
+- Start hosting from a campaign opens the room with its code. The room used to start while you stayed on the Campaigns page, and pressing the button again ended it.
+- The screen stays on after you leave the app with Back and open it again. It could go dark, sometimes with an error that names ExpoKeepAwake.
+- Two changes to a campaign at the same moment no longer undo each other, like notes you type while the app saves something else.
+- Add Condition shows the names of the conditions ("Blinded", not "blinded").
+- A browser that cannot keep your characters, like the one inside Instagram or Facebook, is told so at the start of the browser version instead of failing later.
+
 ## 0.2.14 alpha
 
 Released 13 December 2026. [Download it from GitHub Releases](https://github.com/nkvanch/Grimoire/releases/tag/v0.2.14-alpha).

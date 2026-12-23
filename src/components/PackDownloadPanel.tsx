@@ -52,7 +52,7 @@ export function PackDownloadPanel({ onDownloaded, disabled }: { onDownloaded: (t
   const catalogProblem = catalogUrl.trim() ? checkPackUrl(catalogUrl) : null;
   return (
     <View style={styles.box} testID="pack-download-panel">
-      <Text style={styles.title}>DOWNLOAD A PACK</Text>
+      <Text style={styles.title}>Download a pack</Text>
       <Text style={styles.body}>Paste a link to a pack file. It is checked and shown to you before anything is installed.</Text>
       <TextInput style={styles.input} value={url} onChangeText={setUrl} placeholder="https://…/pack.grimoire-pack" placeholderTextColor={Colors.textDim}
         autoCapitalize="none" autoCorrect={false} keyboardType="url" testID="pack-download-url" />
@@ -62,7 +62,7 @@ export function PackDownloadPanel({ onDownloaded, disabled }: { onDownloaded: (t
         {busy === url ? <ActivityIndicator color={Colors.bg} /> : <Text style={styles.btnTxt}>Download</Text>}
       </Pressable>
 
-      <Text style={[styles.title, { marginTop: Spacing.sm }]}>PACK CATALOG</Text>
+      <Text style={[styles.title, { marginTop: Spacing.sm }]}>Pack catalog</Text>
       <Text style={styles.body}>A catalog is a list of packs a publisher hosts. Check it to see what is new and what has an update.</Text>
       <TextInput style={styles.input} value={catalogUrl} onChangeText={setCatalogUrl} placeholder="https://…/grimoire-packs.json" placeholderTextColor={Colors.textDim}
         autoCapitalize="none" autoCorrect={false} keyboardType="url" testID="pack-catalog-url" />
@@ -90,8 +90,8 @@ export function PackDownloadPanel({ onDownloaded, disabled }: { onDownloaded: (t
 }
 
 const styles = StyleSheet.create({
-  box: { backgroundColor: Colors.surface, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.border, padding: Spacing.md, gap: Spacing.xs },
-  title: { fontSize: FontSize.xs, color: Colors.gold, fontWeight: FontWeight.bold, letterSpacing: 1 },
+  box: { backgroundColor: Colors.surface, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.surface, padding: Spacing.md, gap: Spacing.xs },
+  title: { fontSize: FontSize.xs, color: Colors.textPrimary, fontWeight: FontWeight.bold, letterSpacing: 1 },
   body: { fontSize: FontSize.sm, color: Colors.textSecondary },
   input: { backgroundColor: Colors.bg, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.border, color: Colors.textPrimary, padding: Spacing.sm },
   problem: { fontSize: FontSize.sm, color: Colors.red },

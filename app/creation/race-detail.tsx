@@ -26,7 +26,7 @@ import { SortControl } from '../../src/components/SortControl';
 import { SubraceOwnTrait, SUBRACE_OWN_TRAIT_LABELS, subraceOwnTraits, subraceSortOptions } from '../../src/content/races/subraceBrowse';
 import { sortByOption } from '../../src/content/contentQuery';
 import { currentContentExposure, exposedSubraces } from '../../src/content/contentExposure';
-import { Colors, Spacing, Radius, FontSize, FontWeight } from '../../src/theme';
+import { Fonts, Colors, Spacing, Radius, FontSize, FontWeight } from '../../src/theme';
 import { SafeBottomView } from '../../src/components/SafeBottomView';
 import { RecordDetailPicture } from '../../src/components/RecordPicture';
 
@@ -661,7 +661,7 @@ const styles = StyleSheet.create({
   heading: { fontSize: FontSize.xxl, fontWeight: FontWeight.black, color: Colors.textPrimary, textAlign: 'center' },
   divider: { height: 1, backgroundColor: Colors.border, marginVertical: Spacing.lg },
   description: { fontSize: FontSize.md, color: Colors.textSecondary, lineHeight: 22 },
-  sectionTitle: { fontSize: FontSize.sm, fontWeight: FontWeight.bold, color: Colors.textSecondary, textTransform: 'uppercase', letterSpacing: 1, marginBottom: Spacing.sm },
+  sectionTitle: { fontSize: FontSize.lg, fontFamily: Fonts.display, color: Colors.textPrimary, marginBottom: Spacing.sm },
   createHomebrewBtn: {
     borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.gold,
     paddingVertical: Spacing.sm, alignItems: 'center', marginBottom: Spacing.md,
@@ -676,12 +676,12 @@ const styles = StyleSheet.create({
   controlsRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: Spacing.xs, marginBottom: Spacing.sm },
   subraceSearchFlex: { flex: 1 },
   subraceFiltersToggle: {
-    borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.border,
+    borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.surface,
     backgroundColor: Colors.surface, paddingHorizontal: Spacing.sm, paddingVertical: Spacing.sm,
   },
-  subraceFiltersToggleActive: { borderColor: Colors.gold, backgroundColor: Colors.gold + '22' },
+  subraceFiltersToggleActive: { borderColor: Colors.gold, backgroundColor: Colors.picked },
   subraceFiltersToggleTxt: { fontSize: FontSize.xs, color: Colors.textSecondary, fontWeight: FontWeight.bold },
-  subraceFiltersToggleTxtActive: { color: Colors.gold },
+  subraceFiltersToggleTxtActive: { color: Colors.pickedInk },
   noResultsTxt: { fontSize: FontSize.sm, color: Colors.textDim, fontStyle: 'italic', marginBottom: Spacing.sm },
   subraceFilterPanel: { marginBottom: Spacing.xs },
   infoRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: Spacing.xs, borderBottomWidth: 1, borderBottomColor: Colors.border },
@@ -698,7 +698,7 @@ const styles = StyleSheet.create({
   selectBtnText: { fontSize: FontSize.lg, fontWeight: FontWeight.bold, color: Colors.bg },
 
   subraceCard: {
-    backgroundColor: Colors.surface, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.border,
+    backgroundColor: Colors.surface, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.surface,
     padding: Spacing.md, marginBottom: Spacing.sm,
   },
   subraceCardSelected: { borderColor: Colors.gold },
@@ -713,16 +713,16 @@ const styles = StyleSheet.create({
   flexSubModeRow: { flexDirection: 'row', gap: Spacing.sm, marginBottom: Spacing.sm },
   flexSubModeBtn: {
     flex: 1, alignItems: 'center', paddingVertical: Spacing.sm,
-    borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.surface,
+    borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.surface, backgroundColor: Colors.surface,
   },
-  flexSubModeBtnActive: { borderColor: Colors.gold, backgroundColor: Colors.gold + '22' },
+  flexSubModeBtnActive: { borderColor: Colors.gold, backgroundColor: Colors.picked },
   flexSubModeTxt: { fontSize: FontSize.sm, color: Colors.textSecondary, fontWeight: FontWeight.bold },
-  flexSubModeTxtActive: { color: Colors.gold },
+  flexSubModeTxtActive: { color: Colors.pickedInk },
 
   abilityGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm },
   abilityBtn: {
     width: 72, alignItems: 'center', paddingVertical: Spacing.sm,
-    borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.surface,
+    borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.surface, backgroundColor: Colors.surface,
   },
   abilityBtnSelected: { borderColor: Colors.gold, backgroundColor: Colors.gold + '22' },
   abilityBtnDisabled: { opacity: 0.4 },

@@ -12,7 +12,7 @@ import { Entity } from '../../src/engine/types';
 import { weaponMasteryCapacity, masteredWeaponIds, eligibleMasteryWeapons } from '../../src/engine/weaponMastery';
 import { subclassEntriesForClassMerged } from '../../src/content/subclasses/subclassBrowse';
 import { skillProgressFor, spellProgressFor, featureChoiceProgress, usesSpellsStep } from '../../src/content/creationProgress';
-import { Colors, Spacing, Radius, FontSize, FontWeight } from '../../src/theme';
+import { Fonts, Colors, Spacing, Radius, FontSize, FontWeight } from '../../src/theme';
 import { SafeBottomView } from '../../src/components/SafeBottomView';
 
 type Section = {
@@ -389,11 +389,11 @@ const styles = StyleSheet.create({
   footer:    { paddingHorizontal: Spacing.lg, paddingTop: Spacing.sm },
   heading: { fontSize: FontSize.xxl, fontWeight: FontWeight.black, color: Colors.textPrimary, textAlign: 'center', marginBottom: Spacing.md },
   divider: { height: 1, backgroundColor: Colors.border, marginVertical: Spacing.lg },
-  sectionLabel: { fontSize: FontSize.sm, fontWeight: FontWeight.bold, color: Colors.textSecondary, marginBottom: Spacing.md, textTransform: 'uppercase', letterSpacing: 1 },
+  sectionLabel: { fontSize: FontSize.lg, fontFamily: Fonts.display, color: Colors.textPrimary, marginBottom: Spacing.md, },
 
   primaryRow: { gap: Spacing.sm },
   primaryBtn: {
-    backgroundColor: Colors.surface, borderRadius: Radius.lg, borderWidth: 1, borderColor: Colors.border,
+    backgroundColor: Colors.surface, borderRadius: Radius.lg, borderWidth: 1, borderColor: Colors.surface,
     paddingVertical: Spacing.md, paddingHorizontal: Spacing.lg,
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
   },
@@ -402,7 +402,7 @@ const styles = StyleSheet.create({
   primaryBtnTextDone: { color: Colors.green },
   doneCheck:          { fontSize: FontSize.lg, color: Colors.green },
 
-  progressList: { backgroundColor: Colors.surface, borderRadius: Radius.lg, borderWidth: 1, borderColor: Colors.border, overflow: 'hidden' },
+  progressList: { backgroundColor: Colors.surface, borderRadius: Radius.lg, borderWidth: 1, borderColor: Colors.surface, overflow: 'hidden' },
   progressRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: Spacing.sm, paddingVertical: Spacing.md, paddingHorizontal: Spacing.md, borderBottomWidth: 1, borderBottomColor: Colors.border },
   progressLabel:  { fontSize: FontSize.md, color: Colors.textPrimary },
   progressSubtitle: { fontSize: FontSize.sm, color: Colors.gold, marginTop: 2 },

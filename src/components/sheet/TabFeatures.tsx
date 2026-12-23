@@ -19,7 +19,6 @@ import { ChangeBackgroundModal } from './ChangeBackgroundModal';
 import { spellRepo } from '../../content/spellRepo';
 import { groupPendingSpellChoices } from '../../content/creationProgress';
 import { DEFAULT_RULES } from '../../engine/defaults';
-import { Colors } from '../../theme';
 import { ModeSwitch } from './ModeSwitch';
 import { setFeatureMode } from '../../engine/featureModes';
 import { styles } from './tabFeaturesStyles';
@@ -77,9 +76,8 @@ function FeatureRow({ feature, onRemove }: { feature: FeatureInstance; onRemove?
 function SpellCardRow({ card, rulesetId }: { card: ActionCard; rulesetId?: RulesetId | null }) {
   const [expanded, setExpanded] = useState(false);
   const spell = spellRepo.getSpellSync(card.featureId, rulesetId);
-  const borderColor = card.color === 'red' ? Colors.red : card.color === 'green' ? Colors.green : card.color === 'blue' ? Colors.blue : card.color === 'purple' ? Colors.purple : Colors.textDim;
   return (
-    <Pressable style={[styles.spellCard, { borderLeftColor: borderColor }]} onPress={() => setExpanded(e => !e)}>
+    <Pressable style={styles.spellCard} onPress={() => setExpanded(e => !e)}>
       <View style={styles.spellHeader}>
         <View style={styles.spellInfo}>
           <Text style={styles.spellName}>{card.name}</Text>
@@ -284,7 +282,7 @@ function TabFeaturesInner({ entity, rules, onEntityUpdate }: {
 
       {/* Spellcasting section */}
       {spellcasting && (
-        <CollapsibleGroup title="SPELLS">
+        <CollapsibleGroup title="Spells">
           <View style={styles.spellMeta2}>
             <View style={styles.spellMetaPill}>
               <Text style={styles.spellMetaLabel}>Spell DC</Text>
@@ -327,13 +325,13 @@ function TabFeaturesInner({ entity, rules, onEntityUpdate }: {
 
           {cantrips.length > 0 && (
             <View style={styles.spellSubGroup}>
-              <Text style={styles.spellSubTitle}>CANTRIPS</Text>
+              <Text style={styles.spellSubTitle}>Cantrips</Text>
               {cantrips.map(c => <SpellCardRow key={c.featureId} card={c} rulesetId={entity.rulesetId} />)}
             </View>
           )}
           {leveled.length > 0 && (
             <View style={styles.spellSubGroup}>
-              <Text style={styles.spellSubTitle}>SPELLS</Text>
+              <Text style={styles.spellSubTitle}>Spells</Text>
               {leveled.map(c => <SpellCardRow key={c.featureId} card={c} rulesetId={entity.rulesetId} />)}
             </View>
           )}

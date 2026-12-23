@@ -51,10 +51,10 @@ export function PickOrCustom({ options, value, onChange, numeric }: {
 
 const styles = StyleSheet.create({
   chipRow:   { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.xs },
-  chip:      { backgroundColor: Colors.surface, borderRadius: Radius.sm, paddingHorizontal: Spacing.sm, paddingVertical: 4, borderWidth: 1, borderColor: Colors.border },
-  chipActive:{ borderColor: Colors.gold, backgroundColor: Colors.gold + '22' },
+  chip:      { backgroundColor: Colors.surface, borderRadius: Radius.sm, paddingHorizontal: Spacing.sm, paddingVertical: 4, borderWidth: 1, borderColor: Colors.surface },
+  chipActive:{ borderColor: Colors.gold, backgroundColor: Colors.picked },
   chipTxt:   { fontSize: FontSize.xs, color: Colors.textSecondary },
-  chipTxtActive: { color: Colors.gold, fontWeight: FontWeight.bold },
+  chipTxtActive: { color: Colors.pickedInk, fontWeight: FontWeight.bold },
   input: {
     backgroundColor: Colors.surface, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.border,
     padding: Spacing.sm, color: Colors.textPrimary, fontSize: FontSize.md,

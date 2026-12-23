@@ -119,11 +119,11 @@ export function CompanionSection({ owner, rules }: { owner: Entity; rules: Campa
 const styles = StyleSheet.create({
   panel: {
     backgroundColor: Colors.surface, borderRadius: Radius.lg,
-    borderWidth: 1, borderColor: Colors.border, padding: Spacing.md, gap: Spacing.sm,
+    borderWidth: 1, borderColor: Colors.surface, padding: Spacing.md, gap: Spacing.sm,
     marginTop: Spacing.sm,
   },
   headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  title: { fontSize: FontSize.md, fontWeight: FontWeight.bold, color: Colors.gold },
+  title: { fontSize: FontSize.md, fontWeight: FontWeight.bold, color: Colors.textPrimary },
   meta:  { fontSize: FontSize.sm, color: Colors.textSecondary, fontWeight: FontWeight.bold },
 
   summonBtn: {
@@ -133,14 +133,14 @@ const styles = StyleSheet.create({
   summonTxt: { color: Colors.gold, fontWeight: FontWeight.bold, fontSize: FontSize.sm },
 
   hpRow: { gap: 4 },
-  hpBarBg: { height: 8, borderRadius: Radius.full, backgroundColor: Colors.surfaceHigh, overflow: 'hidden' },
-  hpBarFill: { height: '100%', backgroundColor: Colors.green, borderRadius: Radius.full },
+  hpBarBg: { height: 8, borderRadius: Radius.md, backgroundColor: Colors.surfaceHigh, overflow: 'hidden' },
+  hpBarFill: { height: '100%', backgroundColor: Colors.green, borderRadius: Radius.md },
   hpTxt: { fontSize: FontSize.xs, color: Colors.textSecondary, fontWeight: FontWeight.bold },
 
   cardList: { gap: 6 },
   cardRow: {
     backgroundColor: Colors.surfaceHigh, borderRadius: Radius.md,
-    borderWidth: 1, borderColor: Colors.border, padding: Spacing.sm,
+    borderWidth: 1, borderColor: Colors.surfaceHigh, padding: Spacing.sm,
   },
   cardName: { fontSize: FontSize.sm, fontWeight: FontWeight.bold, color: Colors.textPrimary },
   cardL1:   { fontSize: FontSize.xs, color: Colors.textDim, marginTop: 1 },

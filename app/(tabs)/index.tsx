@@ -17,6 +17,7 @@ import { rollExpression } from '../../src/engine/dice';
 import { DiceRoll, Entity } from '../../src/engine/types';
 import { ManualRollInput } from '../../src/components/ManualRollInput';
 import { Alert } from '../../src/utils/alert';
+import { HitDie, Seal } from '../../src/components/Pieces';
 import { Colors, Spacing, Radius, FontSize, FontWeight } from '../../src/theme';
 
 // ── Dice Roller Modal ─────────────────────────────────────────────────────────
@@ -118,7 +119,7 @@ function ActiveCampaignCard({ onOpen }: { onOpen: () => void }) {
 
   const activeQuests  = (activeCampaign.quests ?? []).filter(q => q.status === 'active');
   const lastEntry     = activeCampaign.sessionLog?.[0] ?? null;
-  const partyCount    = activeCampaign.characterIds.length;
+  const partyCount    = activeCampaign.characterIds.length + (activeCampaign.party ?? []).filter(m => !activeCampaign.characterIds.includes(m.characterId)).length;
 
   return (
     <Pressable style={styles.campaignCard} onPress={onOpen}>
@@ -150,7 +151,7 @@ function ActiveCampaignCard({ onOpen }: { onOpen: () => void }) {
         </View>
       )}
 
-      <Text style={styles.campaignOpenHint}>Tap to open campaign →</Text>
+      <Text style={styles.campaignOpenHint}>Open the campaign →</Text>
     </Pressable>
   );
 }
@@ -159,10 +160,6 @@ function ActiveCampaignCard({ onOpen }: { onOpen: () => void }) {
 
 function LastCharacterCard({ character, onPress }: { character: Entity; onPress: () => void }) {
   const { identity, resources, derived } = character;
-  const hpPercent = resources.hp.maximum > 0
-    ? resources.hp.current / resources.hp.maximum
-    : 1;
-  const hpColor = hpPercent > 0.5 ? Colors.green : hpPercent > 0.25 ? Colors.gold : Colors.red;
   // Class and species by name (not their ids), from the same merged content the rest of the app reads.
   const getMergedContentDB = useHomebrewStore(s => s.getMergedContentDB);
   const homebrewSubclasses = useHomebrewStore(s => s.subclasses);
@@ -171,37 +168,25 @@ function LastCharacterCard({ character, onPress }: { character: Entity; onPress:
   return (
     <Pressable testID="home-last-character" accessibilityLabel="Continue last character" style={styles.lastCharCard} onPress={onPress}>
       <View style={styles.lastCharHeader}>
+        <Seal name={identity.name} imageUri={identity.portraitUri} size={60} />
         <View style={styles.lastCharText}>
-          <Text style={styles.lastCharName} numberOfLines={1}>{identity.name || 'Unnamed'}</Text>
+          <Text style={styles.lastCharName} numberOfLines={2}>{identity.name || 'Unnamed'}</Text>
           <Text style={styles.lastCharSub} numberOfLines={2}>
-            Level {identity.level}  ·  {labels.class || '—'}  ·  {labels.race || '—'}
+            Level {identity.level} {labels.race || ''} {labels.class || ''}
           </Text>
         </View>
-        <View style={styles.lastCharStats}>
-          <View style={styles.statPill}>
-            <Text style={styles.statPillLabel}>AC</Text>
-            <Text style={styles.statPillValue}>{derived.ac}</Text>
-          </View>
-          <View style={styles.statPill}>
-            <Text style={styles.statPillLabel}>Spd</Text>
-            <Text style={styles.statPillValue}>{derived.speed}</Text>
-          </View>
+      </View>
+
+      <View style={styles.lastCharStats}>
+        <HitDie value={resources.hp.current} maximum={resources.hp.maximum} size={104} />
+        <View style={styles.lastCharNumbers}>
+          <Text style={styles.lastCharLine}>of {resources.hp.maximum} hit points</Text>
+          <Text style={styles.lastCharLine}><Text style={styles.lastCharValue}>{derived.ac}</Text>  AC</Text>
+          <Text style={styles.lastCharLine}><Text style={styles.lastCharValue}>{derived.speed}</Text>  feet of speed</Text>
         </View>
       </View>
 
-      <View style={styles.hpRow}>
-        <View style={styles.hpBarOuter}>
-          <View style={[styles.hpBarFill, {
-            width: `${Math.round(Math.max(0, Math.min(1, hpPercent)) * 100)}%` as any,
-            backgroundColor: hpColor,
-          }]} />
-        </View>
-        <Text style={styles.hpText}>
-          {resources.hp.current} / {resources.hp.maximum} HP
-        </Text>
-      </View>
-
-      <Text style={styles.openHint}>Tap to open sheet →</Text>
+      <View style={styles.openBtn}><Text style={styles.openBtnTxt}>Open the sheet</Text></View>
     </Pressable>
   );
 }
@@ -265,7 +250,7 @@ export default function HomeScreen() {
         <View style={isWide ? styles.wideMain : styles.column}>
 
         {/* Continue Last Character */}
-        <Text style={styles.sectionLabel}>Continue Last Character</Text>
+        <Text style={styles.sectionLabel}>Carry on</Text>
         {lastChar ? (
           <LastCharacterCard character={lastChar} onPress={() => openSheet(lastChar.id)} />
         ) : (
@@ -275,27 +260,26 @@ export default function HomeScreen() {
         )}
 
         {/* Active Campaign */}
-        <Text style={styles.sectionLabel}>Active Campaign</Text>
+        <Text style={styles.sectionLabel}>Campaign</Text>
         {activeCampaign ? (
           <ActiveCampaignCard
             onOpen={() => router.push('/(tabs)/campaigns')}
           />
         ) : (
-          <View style={styles.stubCard}>
-            <Text style={styles.stubIcon}>🗺️</Text>
+          <Pressable style={styles.stub} onPress={() => router.push('/(tabs)/campaigns')} accessibilityLabel="No active campaign. Open campaigns">
             <Text style={styles.stubText}>No active campaign</Text>
-            <Text style={styles.stubSub}>Create or open a campaign from the Campaigns tab</Text>
-          </View>
+            <Text style={styles.stubLink}>Open campaigns</Text>
+          </Pressable>
         )}
 
         </View>
         <View style={isWide ? styles.wideSide : styles.column}>
 
         {/* Quick Actions */}
-        <Text style={styles.sectionLabel}>Quick Actions</Text>
+        <Text style={styles.sectionLabel}>Start something</Text>
         <View style={styles.quickActions}>
           <Pressable testID="home-create-character" accessibilityLabel="Create Character" style={styles.actionBtn} onPress={startCreation}>
-            <Text style={styles.actionBtnIcon}>✨</Text>
+            <Text style={styles.actionBtnIcon}>🧙</Text>
             <Text style={styles.actionBtnText}>Create Character</Text>
           </Pressable>
 
@@ -304,22 +288,22 @@ export default function HomeScreen() {
               style={[styles.actionBtn, styles.actionBtnSecondary]}
               onPress={() => router.push('/(tabs)/campaigns')}
             >
-              <Text style={styles.actionBtnIcon}>🗺️</Text>
-              <Text style={styles.actionBtnText}>Open Campaign</Text>
+              <Text style={[styles.actionBtnIcon, styles.actionBtnTextSecondary]}>🗺️</Text>
+              <Text style={[styles.actionBtnText, styles.actionBtnTextSecondary]}>Open Campaign</Text>
             </Pressable>
           ) : LAN_SESSIONS_AVAILABLE ? (
             <Pressable
               style={[styles.actionBtn, styles.actionBtnSecondary]}
               onPress={() => router.push({ pathname: '/(tabs)/campaigns', params: { action: 'join' } })}
             >
-              <Text style={styles.actionBtnIcon}>🤝</Text>
-              <Text style={styles.actionBtnText}>Join Live Session</Text>
+              <Text style={[styles.actionBtnIcon, styles.actionBtnTextSecondary]}>🤝</Text>
+              <Text style={[styles.actionBtnText, styles.actionBtnTextSecondary]}>Join Live Session</Text>
             </Pressable>
           ) : null}
 
           <Pressable testID="home-dice-roller" accessibilityLabel="Dice Roller" style={[styles.actionBtn, styles.actionBtnSecondary]} onPress={() => setDiceOpen(true)}>
-            <Text style={styles.actionBtnIcon}>🎲</Text>
-            <Text style={styles.actionBtnText}>Roll Dice</Text>
+            <Text style={[styles.actionBtnIcon, styles.actionBtnTextSecondary]}>🎲</Text>
+            <Text style={[styles.actionBtnText, styles.actionBtnTextSecondary]}>Roll Dice</Text>
           </Pressable>
         </View>
 
@@ -340,10 +324,8 @@ const styles = StyleSheet.create({
     paddingTop:        Spacing.xl + 8,
     paddingBottom:     Spacing.md,
     paddingHorizontal: Spacing.md,
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.border,
   },
-  appTitle: { fontSize: FontSize.xl, fontWeight: FontWeight.bold, color: Colors.gold },
+  appTitle: { fontSize: FontSize.hero, color: Colors.textPrimary },
 
   scroll:   { flex: 1 },
   content:  { padding: Spacing.md, gap: Spacing.md, paddingBottom: Spacing.xl },
@@ -354,90 +336,52 @@ const styles = StyleSheet.create({
   wideMain: { flex: 3, gap: Spacing.md },
   wideSide: { flex: 2, gap: Spacing.md },
 
-  sectionLabel: {
-    fontSize:   FontSize.sm,
-    fontWeight: FontWeight.bold,
-    color:      Colors.textSecondary,
-    textTransform: 'uppercase',
-    letterSpacing: 1,
-    marginBottom: -4,
-  },
+  sectionLabel: { fontSize: FontSize.xl, color: Colors.textPrimary, marginTop: Spacing.sm },
 
   // Last character card
-  lastCharCard: {
-    backgroundColor: Colors.surface,
-    borderRadius:    Radius.lg,
-    borderWidth:     1,
-    borderColor:     Colors.gold + '44',
-    padding:         Spacing.md,
-    gap:             Spacing.sm,
-  },
-  lastCharHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: Spacing.sm },
+  lastCharCard: { backgroundColor: Colors.surface, borderRadius: Radius.lg, padding: Spacing.md, gap: Spacing.md },
+  lastCharHeader: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
   lastCharText:   { flex: 1, minWidth: 0 },
-  lastCharName:   { fontSize: FontSize.lg, fontWeight: FontWeight.bold, color: Colors.textPrimary },
-  lastCharSub:    { fontSize: FontSize.sm, color: Colors.textSecondary, marginTop: 2 },
-  lastCharStats:  { flexDirection: 'row', gap: Spacing.xs, flexShrink: 0 },
-  statPill: {
-    backgroundColor: Colors.surfaceHigh,
-    borderRadius:    Radius.sm,
-    paddingHorizontal: Spacing.sm,
-    paddingVertical:   2,
-    alignItems:      'center',
-  },
-  statPillLabel: { fontSize: FontSize.xs, color: Colors.textSecondary },
-  statPillValue: { fontSize: FontSize.md, fontWeight: FontWeight.bold, color: Colors.textPrimary },
-
-  hpRow:     { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
-  hpBarOuter: {
-    flex: 1, height: 6, backgroundColor: Colors.border,
-    borderRadius: Radius.full, overflow: 'hidden',
-  },
-  hpBarFill: { height: '100%', borderRadius: Radius.full },
-  hpText:    { fontSize: FontSize.sm, color: Colors.textSecondary, width: 90, textAlign: 'right' },
-  openHint:  { fontSize: FontSize.xs, color: Colors.textDim, textAlign: 'right' },
+  lastCharName:   { fontSize: FontSize.xxl, color: Colors.textPrimary },
+  lastCharSub:    { fontSize: FontSize.md, color: Colors.textSecondary, marginTop: 2 },
+  lastCharStats:  { flexDirection: 'row', alignItems: 'center', gap: Spacing.lg },
+  lastCharNumbers:{ flex: 1, gap: 2 },
+  lastCharLine:   { fontSize: FontSize.md, color: Colors.textSecondary },
+  lastCharValue:  { fontSize: FontSize.xl, color: Colors.textPrimary },
+  openBtn:        { backgroundColor: Colors.gold, borderRadius: Radius.md, minHeight: 48, alignItems: 'center', justifyContent: 'center' },
+  openBtnTxt:     { color: Colors.onAccent, fontSize: FontSize.md, fontWeight: FontWeight.bold },
 
   // Stubs
   emptyCard: {
     backgroundColor: Colors.surface,
     borderRadius:    Radius.lg,
     borderWidth:     1,
-    borderColor:     Colors.border,
+    borderColor:     Colors.surface,
     padding:         Spacing.md,
   },
   emptyCardText: { color: Colors.textSecondary, fontSize: FontSize.md },
 
-  stubCard: {
-    backgroundColor: Colors.surface,
-    borderRadius:    Radius.lg,
-    borderWidth:     1,
-    borderColor:     Colors.border,
-    padding:         Spacing.lg,
-    alignItems:      'center',
-    gap:             Spacing.xs,
-  },
-  stubIcon: { fontSize: 32 },
-  stubText: { fontSize: FontSize.md, fontWeight: FontWeight.bold, color: Colors.textSecondary },
-  stubSub:  { fontSize: FontSize.sm, color: Colors.textDim },
+  stub:     { flexDirection: 'row', justifyContent: 'space-between', gap: Spacing.sm, paddingVertical: Spacing.sm, minHeight: 44, alignItems: 'center' },
+  stubText: { fontSize: FontSize.md, color: Colors.textSecondary },
+  stubLink: { fontSize: FontSize.md, fontWeight: FontWeight.bold, color: Colors.gold },
 
   // Active campaign card
   campaignCard: {
     backgroundColor: Colors.surface,
     borderRadius:    Radius.lg,
-    borderWidth:     1,
-    borderColor:     Colors.gold + '44',
     padding:         Spacing.md,
     gap:             Spacing.sm,
   },
-  campaignCardName: { fontSize: FontSize.lg, fontWeight: FontWeight.bold, color: Colors.textPrimary },
+  campaignCardName: { fontSize: FontSize.xl, color: Colors.textPrimary },
   campaignOpenHint: { fontSize: FontSize.xs, color: Colors.textDim, textAlign: 'right' },
 
   // Meta pills
   campaignMetaRow: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.xs },
   campaignPill: {
     backgroundColor: Colors.surfaceHigh,
-    borderRadius:    Radius.full,
+    borderRadius:    Radius.md,
     borderWidth:     1,
-    borderColor:     Colors.border,
+    borderColor:     Colors.surfaceHigh,
     paddingHorizontal: Spacing.sm,
     paddingVertical:   2,
   },
@@ -447,31 +391,22 @@ const styles = StyleSheet.create({
   lastSessionBlock: {
     backgroundColor: Colors.surfaceHigh,
     borderRadius:    Radius.md,
-    borderLeftWidth: 2,
-    borderLeftColor: Colors.gold + '66',
     padding:         Spacing.sm,
     gap:             2,
   },
-  lastSessionLabel: { fontSize: FontSize.xs, color: Colors.gold, fontWeight: FontWeight.bold, letterSpacing: 1 },
+  lastSessionLabel: { fontSize: FontSize.xs, color: Colors.textSecondary, fontWeight: FontWeight.bold },
   lastSessionText:  { fontSize: FontSize.sm, color: Colors.textSecondary, lineHeight: 18 },
 
   // Quick actions
-  quickActions: { gap: Spacing.sm },
+  quickActions: { flexDirection: 'row', gap: Spacing.sm },
   actionBtn: {
-    backgroundColor: Colors.gold,
-    borderRadius:    Radius.md,
-    padding:         Spacing.md,
-    flexDirection:   'row',
-    alignItems:      'center',
-    gap:             Spacing.sm,
+    flex: 1, minHeight: 104, backgroundColor: Colors.gold, borderRadius: Radius.lg,
+    padding: Spacing.sm, alignItems: 'center', justifyContent: 'center', gap: Spacing.sm,
   },
-  actionBtnSecondary: {
-    backgroundColor: Colors.surface,
-    borderWidth:     1,
-    borderColor:     Colors.border,
-  },
-  actionBtnIcon: { fontSize: 20 },
-  actionBtnText: { fontSize: FontSize.md, fontWeight: FontWeight.bold, color: Colors.textPrimary },
+  actionBtnSecondary: { backgroundColor: Colors.surface },
+  actionBtnIcon: { fontSize: 28, color: Colors.onAccent },
+  actionBtnText: { fontSize: FontSize.sm, fontWeight: FontWeight.bold, color: Colors.onAccent, textAlign: 'center' },
+  actionBtnTextSecondary: { color: Colors.textPrimary },
 
   // Dice roller modal
   modalOverlay: { flex: 1, justifyContent: 'flex-end' },
@@ -496,7 +431,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.sm,
     paddingVertical:   Spacing.xs,
     borderWidth:     1,
-    borderColor:     Colors.border,
+    borderColor:     Colors.surface,
   },
   quickBtnText: { color: Colors.textPrimary, fontSize: FontSize.sm, fontWeight: FontWeight.bold },
 

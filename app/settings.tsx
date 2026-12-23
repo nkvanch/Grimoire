@@ -7,12 +7,21 @@ import { useEffect, useState } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { ScrollView } from '../src/components/Lists';
 import { Pressable } from '../src/components/AccessibleControls';
+import { reloadAppAsync } from 'expo';
 import { useRouter } from 'expo-router';
 import { useSafeGoBack } from '../src/hooks/useSafeGoBack';
-import { Colors, Spacing, Radius, FontSize, FontWeight } from '../src/theme';
+import { chooseTheme, themeChoice, type ThemeChoice, Fonts, Colors, Spacing, Radius, FontSize, FontWeight } from '../src/theme';
+import { Alert } from '../src/utils/alert';
 import { SHEET_THEMES, DEFAULT_SHEET_THEME, type SheetTheme } from '../src/io/characterSheetPdf';
 import { savedSheetTheme, SHEET_THEME_KEY } from '../src/io/exportShare';
 import { setMeta } from '../src/store/savedData';
+import { HelpLinks } from '../src/components/HelpLinks';
+
+const THEMES: { id: ThemeChoice; label: string }[] = [
+  { id: 'system', label: 'Same as the phone' },
+  { id: 'light', label: 'Light' },
+  { id: 'dark', label: 'Dark' },
+];
 
 export default function SettingsScreen() {
   const router = useRouter();
@@ -20,6 +29,19 @@ export default function SettingsScreen() {
   // The look of the exported PDF character sheet. Shown at once, saved in the background; a failed save leaves the old choice in force.
   const [sheetTheme, setSheetTheme] = useState<SheetTheme>(DEFAULT_SHEET_THEME);
   useEffect(() => { void savedSheetTheme().then(setSheetTheme); }, []);
+  const [theme, setTheme] = useState(themeChoice);
+  const pickTheme = (id: ThemeChoice) => {
+    if (id === theme) return;
+    try { chooseTheme(id); } catch (e) {
+      console.error('[settings] could not save the theme:', e);
+      Alert.alert('The theme was not saved', 'Try again.');
+      return;
+    }
+    setTheme(id);
+    Alert.alert('Restart Grimoire?',
+      'The new colours show after a restart. Restarting now closes an open live room and drops a character or homebrew you have not saved yet.',
+      [{ text: 'Later', style: 'cancel' }, { text: 'Restart now', onPress: () => { void reloadAppAsync('theme'); } }]);
+  };
   const chooseSheetTheme = (id: SheetTheme) => {
     setSheetTheme(id);
     setMeta(SHEET_THEME_KEY, id).catch(e => console.error('[settings] could not save the PDF sheet style:', e));
@@ -36,6 +58,10 @@ export default function SettingsScreen() {
         <View style={{ width: 60 }} />
       </View>
 
+      <Section title="Help">
+        <HelpLinks />
+      </Section>
+
       <Section title="Game Rules">
         <Pressable style={styles.linkRow} onPress={() => router.push('/creation/rules')}>
           <View style={styles.linkText}>
@@ -47,6 +73,22 @@ export default function SettingsScreen() {
           </View>
           <Text style={styles.chevron}>›</Text>
         </Pressable>
+      </Section>
+
+      <Section title="Colours">
+        {THEMES.map(t => (
+          <Pressable
+            key={t.id}
+            testID={`theme-${t.id}`}
+            accessibilityRole="radio"
+            accessibilityState={{ selected: theme === t.id }}
+            style={styles.linkRow}
+            onPress={() => pickTheme(t.id)}
+          >
+            <Text style={styles.optionLabel}>{t.label}</Text>
+            <View style={[styles.radio, theme === t.id && styles.radioOn]} />
+          </Pressable>
+        ))}
       </Section>
 
       <Section title="PDF Character Sheet">
@@ -89,7 +131,7 @@ export default function SettingsScreen() {
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <View style={styles.section}>
-      <Text style={styles.sectionTitle}>{title.toUpperCase()}</Text>
+      <Text style={styles.sectionTitle}>{title}</Text>
       <View style={styles.sectionBody}>{children}</View>
     </View>
   );
@@ -111,16 +153,14 @@ const styles = StyleSheet.create({
 
   section:      { gap: Spacing.sm },
   sectionTitle: {
-    fontSize:      FontSize.xs,
-    fontWeight:    FontWeight.bold,
-    color:         Colors.textSecondary,
-    letterSpacing: 2,
+    fontSize: FontSize.lg, fontFamily: Fonts.display,
+    color: Colors.textPrimary,
   },
   sectionBody: {
     backgroundColor: Colors.surface,
     borderRadius:    Radius.lg,
     borderWidth:     1,
-    borderColor:     Colors.border,
+    borderColor:     Colors.surface,
     overflow:        'hidden',
   },
 

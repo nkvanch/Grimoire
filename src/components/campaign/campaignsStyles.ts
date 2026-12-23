@@ -1,5 +1,5 @@
 import { StyleSheet } from 'react-native';
-import { Colors, Spacing, FontSize, FontWeight, Radius } from '../../theme';
+import { Colors, Spacing, Fonts, FontSize, FontWeight, Radius } from '../../theme';
 
 // ── Styles ────────────────────────────────────────────────────────────────────
 
@@ -10,7 +10,7 @@ export const styles = StyleSheet.create({
     paddingHorizontal: Spacing.md,
     borderBottomWidth: 1, borderBottomColor: Colors.border,
   },
-  title: { fontSize: FontSize.xl, fontWeight: FontWeight.bold, color: Colors.gold },
+  title: { fontSize: FontSize.xl, fontWeight: FontWeight.bold, color: Colors.textPrimary },
 
 
   scroll:        { flex: 1 },
@@ -23,12 +23,11 @@ export const styles = StyleSheet.create({
   // Section
   section: {
     backgroundColor: Colors.surface, borderRadius: Radius.lg,
-    borderWidth: 1, borderColor: Colors.border,
+    borderWidth: 1, borderColor: Colors.surface,
     padding: Spacing.md, gap: Spacing.sm,
   },
   sectionLabel: {
-    fontSize: FontSize.xs, color: Colors.textSecondary,
-    letterSpacing: 2, fontWeight: FontWeight.bold,
+    fontSize: FontSize.lg, fontFamily: Fonts.display, color: Colors.textPrimary,
   },
   emptyNote: { color: Colors.textDim, fontSize: FontSize.sm, fontStyle: 'italic' },
 
@@ -39,7 +38,7 @@ export const styles = StyleSheet.create({
   packName: { fontSize: FontSize.sm, color: Colors.textPrimary, fontWeight: FontWeight.bold },
   packMeta: { fontSize: FontSize.xs, color: Colors.textDim },
   packToggle: {
-    borderRadius: Radius.full, borderWidth: 1, borderColor: Colors.green + '66',
+    borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.green + '66',
     backgroundColor: Colors.green + '22', paddingHorizontal: Spacing.sm, paddingVertical: 4,
   },
   packToggleBanned:    { borderColor: Colors.red + '66', backgroundColor: Colors.red + '22' },
@@ -57,7 +56,7 @@ export const styles = StyleSheet.create({
     borderBottomWidth: 1, borderBottomColor: Colors.border,
   },
   questChip: {
-    borderRadius: Radius.full, borderWidth: 1,
+    borderRadius: Radius.md, borderWidth: 1,
     paddingHorizontal: Spacing.sm, paddingVertical: 2, marginTop: 2,
   },
   questChipTxt:  { fontSize: FontSize.xs, fontWeight: FontWeight.bold },
@@ -103,8 +102,8 @@ export const styles = StyleSheet.create({
     borderBottomWidth: 1, borderBottomColor: Colors.border,
   },
   hpTxt:      { fontSize: FontSize.xs, fontWeight: FontWeight.bold },
-  hpBarOuter: { width: 80, height: 4, backgroundColor: Colors.border, borderRadius: Radius.full, overflow: 'hidden' },
-  hpBarFill:  { height: '100%', borderRadius: Radius.full },
+  hpBarOuter: { width: 80, height: 4, backgroundColor: Colors.border, borderRadius: Radius.md, overflow: 'hidden' },
+  hpBarFill:  { height: '100%', borderRadius: Radius.md },
 
   // Campaign header card (DM view)
   campaignCard: {
@@ -117,7 +116,7 @@ export const styles = StyleSheet.create({
   noNetworkNotice:   { backgroundColor: Colors.bg, borderRadius: Radius.md, padding: Spacing.md, borderWidth: 1, borderColor: Colors.border },
   noNetworkTxt:      { fontSize: FontSize.sm, color: Colors.textSecondary, textAlign: 'center', lineHeight: 19 },
   dmBtn:             { backgroundColor: Colors.gold, borderRadius: Radius.md, padding: Spacing.md, alignItems: 'center' },
-  dmBtnSecondary:    { backgroundColor: Colors.surface, borderWidth: 1, borderColor: Colors.border },
+  dmBtnSecondary:    { backgroundColor: Colors.surface, borderWidth: 1, borderColor: Colors.surface },
   dmBtnTxt:          { color: Colors.bg, fontWeight: FontWeight.bold, fontSize: FontSize.md },
 
   // Close button (player view)
@@ -142,10 +141,10 @@ export const styles = StyleSheet.create({
   liveHostLinkTxt: { fontSize: FontSize.sm, color: Colors.textDim, fontWeight: FontWeight.bold },
   howItWorks: {
     backgroundColor: Colors.surface, borderRadius: Radius.lg,
-    borderWidth: 1, borderColor: Colors.border,
+    borderWidth: 1, borderColor: Colors.surface,
     padding: Spacing.md, gap: Spacing.xs, alignSelf: 'stretch', marginTop: Spacing.sm,
   },
-  howTitle: { fontSize: FontSize.md, fontWeight: FontWeight.bold, color: Colors.gold, marginBottom: 4 },
+  howTitle: { fontSize: FontSize.md, fontWeight: FontWeight.bold, color: Colors.textPrimary, marginBottom: 4 },
   howItem:  { fontSize: FontSize.sm, color: Colors.textSecondary, lineHeight: 20 },
   savedRow: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
@@ -173,7 +172,7 @@ export const styles = StyleSheet.create({
     padding: Spacing.md, fontSize: FontSize.md, color: Colors.textPrimary,
   },
   primaryBtn:    { backgroundColor: Colors.gold, borderRadius: Radius.md, padding: Spacing.md, alignItems: 'center' },
-  secondaryBtn:  { backgroundColor: Colors.surface, borderWidth: 1, borderColor: Colors.border },
+  secondaryBtn:  { backgroundColor: Colors.surface, borderWidth: 1, borderColor: Colors.surface },
   codeInput:     { textAlign: 'center', fontSize: FontSize.xl, letterSpacing: 8, fontWeight: FontWeight.bold },
   btnDisabled:   { opacity: 0.4 },
   primaryBtnTxt: { color: Colors.bg, fontWeight: FontWeight.bold, fontSize: FontSize.md },
@@ -188,12 +187,12 @@ export const styles = StyleSheet.create({
   wizHint:       { fontSize: FontSize.xs, color: Colors.textDim, fontStyle: 'italic' },
   wizChipRow:    { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.xs },
   wizChip: {
-    backgroundColor: Colors.surface, borderRadius: Radius.full, borderWidth: 1, borderColor: Colors.border,
+    backgroundColor: Colors.surface, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.surface,
     paddingHorizontal: Spacing.sm, paddingVertical: 8,
   },
-  wizChipActive:    { backgroundColor: Colors.gold + '22', borderColor: Colors.gold },
+  wizChipActive:    { backgroundColor: Colors.picked, borderColor: Colors.gold },
   wizChipTxt:       { fontSize: FontSize.sm, color: Colors.textSecondary },
-  wizChipTxtActive: { color: Colors.gold, fontWeight: FontWeight.bold },
+  wizChipTxtActive: { color: Colors.pickedInk, fontWeight: FontWeight.bold },
   wizToggleRow: {
     flexDirection: 'row', alignItems: 'center', gap: Spacing.sm,
     paddingVertical: Spacing.xs,
@@ -202,7 +201,7 @@ export const styles = StyleSheet.create({
   wizToggleHint:  { fontSize: FontSize.xs, color: Colors.textDim, marginTop: 2 },
   wizSwitch: {
     width: 44, height: 26, borderRadius: Radius.full, backgroundColor: Colors.surface,
-    borderWidth: 1, borderColor: Colors.border, padding: 2, justifyContent: 'center',
+    borderWidth: 1, borderColor: Colors.surface, padding: 2, justifyContent: 'center',
   },
   wizSwitchOn:      { backgroundColor: Colors.gold + '44', borderColor: Colors.gold },
   wizSwitchKnob:    { width: 20, height: 20, borderRadius: Radius.full, backgroundColor: Colors.textDim },

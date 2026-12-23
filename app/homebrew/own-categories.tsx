@@ -79,7 +79,7 @@ export default function OwnCategoriesScreen() {
           <View key={g.type} style={styles.group}>
             <View style={styles.groupRow}>
               <Text style={styles.groupTitle}>
-                {g.label.toUpperCase()} ({g.entries.length})
+                {g.label} ({g.entries.length})
               </Text>
               {categoryOf({ type: g.type }, generic) && (
                 <Pressable
@@ -294,7 +294,7 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.surfaceHigh,
     borderRadius: Radius.sm,
     borderWidth: 1,
-    borderColor: Colors.border,
+    borderColor: Colors.surfaceHigh,
     paddingHorizontal: Spacing.sm,
     paddingVertical: 4,
   },
@@ -304,7 +304,7 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.surface,
     borderRadius: Radius.lg,
     borderWidth: 1,
-    borderColor: Colors.border,
+    borderColor: Colors.surface,
     padding: Spacing.md,
     gap: Spacing.xs,
   },

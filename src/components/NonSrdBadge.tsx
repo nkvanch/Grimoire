@@ -34,7 +34,7 @@ export function isNonSrd(srd: boolean | undefined, rulesetId?: string): boolean 
 
 const styles = StyleSheet.create({
   badge: {
-    backgroundColor: Colors.red + '22', borderRadius: Radius.full,
+    backgroundColor: Colors.red + '22', borderRadius: Radius.md,
     borderWidth: 1, borderColor: Colors.red + '66',
     paddingHorizontal: Spacing.sm, paddingVertical: 2,
   },

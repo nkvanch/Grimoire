@@ -14,7 +14,7 @@ export function SpellSlotsSection({ spellcasting, SLOT_TIERS, onSpendSlot, onRes
       {/* Spell Slots */}
       {spellcasting && (
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>SPELL SLOTS</Text>
+          <Text style={styles.sectionTitle}>Spell slots</Text>
           <View style={styles.slotGrid}>
             {(['normal', 'pact'] as const).flatMap(kind => SLOT_TIERS.map(tier => ({ kind, tier }))).map(({ kind, tier }) => {
               const slot = (kind === 'pact' ? spellcasting.pactSlots : spellcasting.slots)?.[tier];

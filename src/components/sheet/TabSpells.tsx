@@ -569,8 +569,8 @@ function TabSpellsInner({ entity, rules, onEntityUpdate, onEndTurn, onRestoreSlo
             <View style={styles.sectionHeader}>
               <Text style={styles.sectionTitle}>
                 {level === 0
-                  ? 'CANTRIPS'
-                  : `${SLOT_ORDINALS[level]?.toUpperCase() ?? `LEVEL ${level}`} LEVEL`}
+                  ? 'Cantrips'
+                  : `${SLOT_ORDINALS[level] ?? level} level`}
               </Text>
               <View style={styles.slotPools}>
                 {slotPools.map(({ kind, data }) => {
@@ -631,18 +631,14 @@ function TabSpellsInner({ entity, rules, onEntityUpdate, onEndTurn, onRestoreSlo
                     {/* Left — tap to expand */}
                     <Pressable
                       style={styles.spellBody}
+                      accessibilityLabel={`${card.name}${blockedOnlyByPreparation ? ', not prepared' : ''}: ${isExpanded ? 'hide' : 'show'} what it does`}
                       onPress={() => setExpandedId(isExpanded ? null : card.featureId)}
                     >
                       <View style={styles.spellNameLine}>
-                        <Text style={[styles.spellName, genuinelyUnavailable && styles.spellNameDim]}>
+                        <Text style={[styles.spellName, (genuinelyUnavailable || blockedOnlyByPreparation) && styles.spellNameDim]}>
                           {card.name}
                         </Text>
                         <View style={styles.spellTags}>
-                          {blockedOnlyByPreparation && (
-                            <View style={styles.tagUnprepared}>
-                              <Text style={styles.tagUnpreparedTxt}>Not Prepared</Text>
-                            </View>
-                          )}
                           {spell?.concentration && (
                             <View style={styles.tagConc}>
                               <Text style={styles.tagConcTxt}>Conc</Text>
@@ -670,6 +666,9 @@ function TabSpellsInner({ entity, rules, onEntityUpdate, onEndTurn, onRestoreSlo
                         <Pressable
                           style={[styles.prepBtn, isPrepared && styles.prepBtnActive]}
                           onPress={() => togglePrepared(card.featureId)}
+                          accessibilityLabel={`${card.name} prepared`}
+                          accessibilityRole="checkbox"
+                          accessibilityState={{ checked: isPrepared }}
                         >
                           <Text style={[styles.prepBtnTxt, isPrepared && styles.prepBtnTxtActive]}>
                             {isPrepared ? '✓' : '○'}
@@ -688,12 +687,12 @@ function TabSpellsInner({ entity, rules, onEntityUpdate, onEndTurn, onRestoreSlo
                         </Pressable>
                       )}
                       <Pressable
-                        style={[styles.castBtn, slotCastDisabled && styles.castBtnDisabled]}
+                        style={[styles.castBtn, (slotCastDisabled || blockedOnlyByPreparation) && styles.castBtnQuiet]}
                         onPress={() => handleSlotCast(card)}
                         disabled={slotCastDisabled}
                         accessibilityLabel={showRitual ? `Cast ${card.name} using a spell slot` : `Cast ${card.name}`}
                       >
-                        <Text style={[styles.castBtnTxt, slotCastDisabled && styles.castBtnTxtDisabled]}>
+                        <Text style={[styles.castBtnTxt, (slotCastDisabled || blockedOnlyByPreparation) && styles.castBtnTxtQuiet]}>
                           {slotCastDisabled ? 'N/A' : 'Cast'}
                         </Text>
                       </Pressable>

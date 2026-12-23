@@ -1,25 +1,15 @@
 import { StyleSheet } from 'react-native';
-import { Spacing, Colors, Radius, FontSize, FontWeight } from '../../theme';
+import { Spacing, Colors, Radius, Fonts, FontSize, FontWeight } from '../../theme';
 
 // ── Styles ────────────────────────────────────────────────────────────────────
 
 export const styles = StyleSheet.create({
   scroll:   { flex: 1 },
-  content:  { padding: Spacing.md, gap: Spacing.md, paddingBottom: Spacing.xxl },
+  content:  { padding: Spacing.md, gap: Spacing.lg, paddingBottom: Spacing.xxl },
 
-  hpBlock: {
-    backgroundColor: Colors.surface, borderRadius: Radius.lg,
-    borderWidth: 1, borderColor: Colors.border,
-    padding: Spacing.md, alignItems: 'center', gap: Spacing.sm,
-  },
-  hpLabel:   { fontSize: FontSize.xs, color: Colors.textSecondary, letterSpacing: 2, fontWeight: FontWeight.bold },
-  hpNumbers: { flexDirection: 'row', alignItems: 'baseline', gap: 4 },
-  hpCurrent: { fontSize: 56, fontWeight: FontWeight.bold },
-  hpSep:     { fontSize: FontSize.xl, color: Colors.textDim },
-  hpMax:     { fontSize: FontSize.xl, color: Colors.textSecondary },
-  hpTemp:    { fontSize: FontSize.sm, color: Colors.blue, alignSelf: 'flex-end' },
-  hpBarOuter:{ width: '100%', height: 6, backgroundColor: Colors.border, borderRadius: Radius.full, overflow: 'hidden' },
-  hpBarFill: { height: '100%', borderRadius: Radius.full },
+  hpBlock:   { alignItems: 'center', gap: Spacing.sm },
+  hpMax:     { fontSize: FontSize.md, color: Colors.textSecondary },
+  hpTemp:    { fontSize: FontSize.md, color: Colors.blue, fontWeight: FontWeight.bold },
   hpTapHint: { fontSize: FontSize.xs, color: Colors.textDim },
   dyingTxt:  { fontSize: FontSize.sm, color: Colors.red, fontWeight: FontWeight.bold },
 
@@ -27,8 +17,6 @@ export const styles = StyleSheet.create({
   hpUtilRow: {
     // wraps: on a 320dp phone (or with a large system font) the temp-HP controls drop to their own line instead of leaving the screen
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', rowGap: Spacing.xs,
-    backgroundColor: Colors.surface, borderRadius: Radius.lg,
-    borderWidth: 1, borderColor: Colors.border, padding: Spacing.sm,
   },
   hpUtilBtn:      { paddingVertical: 4, paddingHorizontal: Spacing.sm },
   hpUtilBtns:     { flexDirection: 'row', gap: Spacing.xs },
@@ -91,7 +79,7 @@ export const styles = StyleSheet.create({
   stabilizedChip: {
     flexDirection: 'row', alignItems: 'center',
     backgroundColor: Colors.green + '22',
-    borderRadius: Radius.full,
+    borderRadius: Radius.md,
     borderWidth: 1.5, borderColor: Colors.green,
     paddingHorizontal: Spacing.md, paddingVertical: Spacing.xs,
     alignSelf: 'flex-start',
@@ -115,7 +103,7 @@ export const styles = StyleSheet.create({
   deathRollBtnTxt: { color: Colors.onAccent, fontWeight: FontWeight.bold, fontSize: FontSize.md },
   deathResetBtn: {
     backgroundColor: Colors.surfaceHigh, borderRadius: Radius.md,
-    borderWidth: 1, borderColor: Colors.border,
+    borderWidth: 1, borderColor: Colors.surfaceHigh,
     padding: Spacing.sm, alignItems: 'center', marginTop: Spacing.xs,
   },
   deathResetTxt: { color: Colors.textSecondary, fontWeight: FontWeight.bold, fontSize: FontSize.sm },
@@ -127,7 +115,7 @@ export const styles = StyleSheet.create({
   },
   deathBtnFail: { backgroundColor: Colors.red + '22', borderColor: Colors.red + '66' },
   deathBtnFailTxt: { color: Colors.red, fontWeight: FontWeight.bold, fontSize: FontSize.sm },
-  deathBtnRoll: { backgroundColor: Colors.surfaceHigh, borderColor: Colors.border },
+  deathBtnRoll: { backgroundColor: Colors.surfaceHigh, borderColor: Colors.surfaceHigh },
   deathBtnRollTxt: { color: Colors.textPrimary, fontWeight: FontWeight.bold, fontSize: FontSize.sm },
   deathBtnPass: { backgroundColor: Colors.green + '22', borderColor: Colors.green + '66' },
   deathBtnPassTxt: { color: Colors.green, fontWeight: FontWeight.bold, fontSize: FontSize.sm },
@@ -135,7 +123,7 @@ export const styles = StyleSheet.create({
   statRow: { flexDirection: 'row', gap: Spacing.sm },
   statBox: {
     flex: 1, backgroundColor: Colors.surface,
-    borderRadius: Radius.lg, borderWidth: 1, borderColor: Colors.border,
+    borderRadius: Radius.lg, borderWidth: 1, borderColor: Colors.surface,
     padding: Spacing.sm, alignItems: 'center', gap: 2,
   },
   statBoxOverride: { borderColor: Colors.gold + '66' },
@@ -144,7 +132,7 @@ export const styles = StyleSheet.create({
   passiveRow:   { flexDirection: 'row', gap: Spacing.sm },
   passiveBox: {
     flex: 1, backgroundColor: Colors.surfaceHigh,
-    borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.border,
+    borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.surfaceHigh,
     padding: Spacing.sm, alignItems: 'center', gap: 2,
   },
   passiveValue: { fontSize: FontSize.lg, fontWeight: FontWeight.bold, color: Colors.textPrimary },
@@ -154,20 +142,20 @@ export const styles = StyleSheet.create({
   senseChips:   { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.xs },
   senseChip: {
     flexDirection: 'row', alignItems: 'center', gap: 6,
-    backgroundColor: Colors.blue + '22', borderRadius: Radius.full,
+    backgroundColor: Colors.blue + '22', borderRadius: Radius.md,
     borderWidth: 1, borderColor: Colors.blue + '55',
     paddingHorizontal: Spacing.sm, paddingVertical: 4,
   },
   senseChipTxt: { fontSize: FontSize.xs, color: Colors.textPrimary, fontWeight: FontWeight.bold },
   senseTypeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.xs },
   senseTypeChip: {
-    backgroundColor: Colors.surface, borderRadius: Radius.full,
-    borderWidth: 1, borderColor: Colors.border,
+    backgroundColor: Colors.surface, borderRadius: Radius.md,
+    borderWidth: 1, borderColor: Colors.surface,
     paddingHorizontal: Spacing.sm, paddingVertical: 4,
   },
-  senseTypeChipActive: { backgroundColor: Colors.gold + '22', borderColor: Colors.gold },
+  senseTypeChipActive: { backgroundColor: Colors.picked, borderColor: Colors.gold },
   senseTypeTxt: { fontSize: FontSize.xs, color: Colors.textSecondary, fontWeight: FontWeight.bold },
-  senseTypeTxtActive: { color: Colors.gold },
+  senseTypeTxtActive: { color: Colors.pickedInk },
   senseInputRow: { flexDirection: 'row', gap: Spacing.sm },
 
   // Level-up + add-feat row
@@ -192,48 +180,44 @@ export const styles = StyleSheet.create({
   levelUpBtnTxt: { color: Colors.gold, fontWeight: FontWeight.bold, fontSize: FontSize.md },
   plannerBtn: {
     backgroundColor: Colors.surface, borderRadius: Radius.md,
-    borderWidth: 1, borderColor: Colors.border,
+    borderWidth: 1, borderColor: Colors.surface,
     padding: Spacing.sm, alignItems: 'center', marginTop: Spacing.xs,
   },
   plannerBtnTxt: { color: Colors.textSecondary, fontWeight: FontWeight.bold, fontSize: FontSize.sm },
   levelUpMcWrap: { gap: Spacing.xs },
   addClassBtn: {
     backgroundColor: Colors.surfaceHigh, borderRadius: Radius.md,
-    borderWidth: 1, borderColor: Colors.border, borderStyle: 'dashed',
+    borderWidth: 1, borderColor: Colors.surfaceHigh, borderStyle: 'dashed',
     padding: Spacing.sm, alignItems: 'center',
   },
   addClassBtnTxt: { color: Colors.textSecondary, fontWeight: FontWeight.bold, fontSize: FontSize.md },
   addClassModalRoot: { flex: 1, backgroundColor: Colors.bg, padding: Spacing.lg },
   addClassHeaderRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  addClassHeading: { fontSize: FontSize.xxl, fontWeight: FontWeight.black, color: Colors.gold },
+  addClassHeading: { fontSize: FontSize.xxl, fontWeight: FontWeight.black, color: Colors.textPrimary },
   addClassClose: { fontSize: FontSize.xl, color: Colors.textSecondary },
   addClassSub: { fontSize: FontSize.sm, color: Colors.textSecondary, lineHeight: 20, marginTop: Spacing.sm, marginBottom: Spacing.lg },
   addClassList: { gap: Spacing.sm, paddingBottom: Spacing.xxl },
   addClassEmpty: { fontSize: FontSize.sm, color: Colors.textDim, fontStyle: 'italic', textAlign: 'center', padding: Spacing.lg },
   addClassRow: {
     backgroundColor: Colors.surface, borderRadius: Radius.lg,
-    borderWidth: 1, borderColor: Colors.border, padding: Spacing.md,
+    borderWidth: 1, borderColor: Colors.surface, padding: Spacing.md,
   },
   addClassRowTxt: { fontSize: FontSize.md, fontWeight: FontWeight.bold, color: Colors.textPrimary },
   addClassLack: { fontSize: FontSize.sm, color: Colors.red, marginTop: 2 },
 
-  section: {
-    backgroundColor: Colors.surface, borderRadius: Radius.lg,
-    borderWidth: 1, borderColor: Colors.border,
-    padding: Spacing.md, gap: Spacing.sm,
-  },
+  section: { gap: Spacing.sm },
   sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   sectionActionBtn: {
-    backgroundColor: Colors.gold + '22', borderRadius: Radius.full,
+    backgroundColor: Colors.gold + '22', borderRadius: Radius.md,
     borderWidth: 1, borderColor: Colors.gold + '66',
     paddingHorizontal: Spacing.sm, paddingVertical: 2,
   },
   sectionActionTxt: { fontSize: FontSize.xs, color: Colors.gold, fontWeight: FontWeight.bold },
-  sectionTitle:  { fontSize: FontSize.xs, color: Colors.textSecondary, letterSpacing: 2, fontWeight: FontWeight.bold },
+  sectionTitle:  { fontSize: FontSize.lg, fontFamily: Fonts.display, color: Colors.textPrimary, },
   addBtn: {
     backgroundColor: Colors.surfaceHigh, borderRadius: Radius.sm,
     paddingHorizontal: Spacing.sm, paddingVertical: 2,
-    borderWidth: 1, borderColor: Colors.border,
+    borderWidth: 1, borderColor: Colors.surfaceHigh,
   },
   addBtnTxt: { color: Colors.gold, fontSize: FontSize.xs, fontWeight: FontWeight.bold },
 
@@ -243,7 +227,7 @@ export const styles = StyleSheet.create({
   condRow:     { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.xs },
   condChip: {
     flexDirection: 'row', alignItems: 'center', gap: 4,
-    backgroundColor: Colors.purple + '33', borderRadius: Radius.full,
+    backgroundColor: Colors.purple + '33', borderRadius: Radius.md,
     paddingHorizontal: Spacing.sm, paddingVertical: 4,
     borderWidth: 1, borderColor: Colors.purple + '66',
   },
@@ -254,18 +238,18 @@ export const styles = StyleSheet.create({
   endTurnBtn: {
     alignSelf: 'flex-start', marginTop: Spacing.xs,
     backgroundColor: Colors.surface, borderRadius: Radius.md,
-    borderWidth: 1, borderColor: Colors.border,
+    borderWidth: 1, borderColor: Colors.surface,
     paddingHorizontal: Spacing.sm, paddingVertical: 6,
   },
   endTurnBtnTxt: { color: Colors.textSecondary, fontSize: FontSize.sm, fontWeight: FontWeight.bold },
 
   turnEconomyRow: { flexDirection: 'row', gap: Spacing.xs, marginTop: Spacing.xs },
   turnPip: {
-    backgroundColor: Colors.green + '22', borderRadius: Radius.full,
+    backgroundColor: Colors.green + '22', borderRadius: Radius.md,
     borderWidth: 1, borderColor: Colors.green + '66',
     paddingHorizontal: Spacing.sm, paddingVertical: 4,
   },
-  turnPipUsed: { backgroundColor: Colors.surfaceHigh, borderColor: Colors.border },
+  turnPipUsed: { backgroundColor: Colors.surfaceHigh, borderColor: Colors.surfaceHigh },
   turnPipTxt: { fontSize: FontSize.xs, color: Colors.green, fontWeight: FontWeight.bold },
   turnPipTxtUsed: { color: Colors.textDim },
 
@@ -294,7 +278,7 @@ export const styles = StyleSheet.create({
   resourceControls: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
   resBtn: {
     width: 32, height: 32, borderRadius: Radius.full,
-    backgroundColor: Colors.surfaceHigh, borderWidth: 1, borderColor: Colors.border,
+    backgroundColor: Colors.surfaceHigh, borderWidth: 1, borderColor: Colors.surfaceHigh,
     alignItems: 'center', justifyContent: 'center',
   },
   resBtnTxt:     { fontSize: FontSize.lg, color: Colors.textPrimary, lineHeight: 20 },
@@ -322,7 +306,7 @@ export const styles = StyleSheet.create({
   slotCountRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   slotRestoreBtn: {
     width: 16, height: 16, borderRadius: Radius.full,
-    backgroundColor: Colors.surfaceHigh, borderWidth: 1, borderColor: Colors.border,
+    backgroundColor: Colors.surfaceHigh, borderWidth: 1, borderColor: Colors.surfaceHigh,
     alignItems: 'center', justifyContent: 'center',
   },
   slotRestoreBtnTxt: { fontSize: FontSize.xs, color: Colors.textSecondary, fontWeight: FontWeight.bold, lineHeight: FontSize.xs },
@@ -348,7 +332,7 @@ export const styles = StyleSheet.create({
     borderWidth: 1, borderColor: Colors.gold + '44',
     padding: Spacing.lg, gap: Spacing.sm,
   },
-  hpRollTitle: { fontSize: FontSize.lg, fontWeight: FontWeight.bold, color: Colors.gold, textAlign: 'center' },
+  hpRollTitle: { fontSize: FontSize.lg, fontWeight: FontWeight.bold, color: Colors.textPrimary, textAlign: 'center' },
   hpRollLine:  { fontSize: FontSize.md, color: Colors.textPrimary, textAlign: 'center' },
   hpRollInputRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, justifyContent: 'center' },
   hpRollInputLabel: { color: Colors.textSecondary, fontSize: FontSize.sm },
@@ -360,7 +344,7 @@ export const styles = StyleSheet.create({
   hpRollPreview: { fontSize: FontSize.md, fontWeight: FontWeight.bold, color: Colors.green, textAlign: 'center' },
   hpRollSubmit:    { backgroundColor: Colors.gold, borderRadius: Radius.md, padding: Spacing.md, alignItems: 'center' },
   hpRollSubmitTxt: { color: Colors.bg, fontWeight: FontWeight.bold, fontSize: FontSize.md },
-  hpRollAppBtn:    { backgroundColor: Colors.surface, borderRadius: Radius.md, padding: Spacing.sm, alignItems: 'center', borderWidth: 1, borderColor: Colors.border },
+  hpRollAppBtn:    { backgroundColor: Colors.surface, borderRadius: Radius.md, padding: Spacing.sm, alignItems: 'center', borderWidth: 1, borderColor: Colors.surface },
   hpRollAppBtnTxt: { color: Colors.textSecondary, fontWeight: FontWeight.bold, fontSize: FontSize.sm },
 
   // Condition picker
@@ -387,7 +371,7 @@ export const styles = StyleSheet.create({
   hitDieBtn:    { flex: 1, borderRadius: Radius.md, borderWidth: 1, padding: Spacing.sm, alignItems: 'center' },
   // Table-first: Use Hit Die (manual entry) is the visually primary action;
   // Roll in App (useHitDieTxt below) is the secondary convenience.
-  hitDieRoll:   { backgroundColor: Colors.surfaceHigh, borderColor: Colors.border },
+  hitDieRoll:   { backgroundColor: Colors.surfaceHigh, borderColor: Colors.surfaceHigh },
   hitDieUse:    { backgroundColor: Colors.green + '22', borderColor: Colors.green + '66' },
   hitDieUseTxt: { color: Colors.green, fontWeight: FontWeight.bold, fontSize: FontSize.md },
   hitDieEntryRow:       { flexDirection: 'row', gap: Spacing.xs, alignItems: 'center' },
@@ -430,7 +414,7 @@ export const styles = StyleSheet.create({
   levelUpConfirmNo: {
     backgroundColor: Colors.surfaceHigh, borderRadius: Radius.sm,
     paddingHorizontal: Spacing.sm, paddingVertical: 4,
-    borderWidth: 1, borderColor: Colors.border,
+    borderWidth: 1, borderColor: Colors.surfaceHigh,
   },
   levelUpConfirmNoTxt:   { color: Colors.textSecondary, fontWeight: FontWeight.bold, fontSize: FontSize.sm },
 

@@ -13,7 +13,7 @@ export function ConditionPickerModal({ condModal, closeConditionFlow, pendingCon
   pendingConditionId: string | null;
   condSearch: string;
   setCondSearch: Dispatch<SetStateAction<string>>;
-  filteredConds: string[];
+  filteredConds: { id: string; name: string }[];
   setPendingConditionId: Dispatch<SetStateAction<string | null>>;
   onAddCondition: (id: string, duration: DurationTracker | null) => void;
   setCondModal: Dispatch<SetStateAction<boolean>>;
@@ -39,8 +39,8 @@ export function ConditionPickerModal({ condModal, closeConditionFlow, pendingCon
                 />
                 <ScrollView>
                   {filteredConds.map(c => (
-                    <Pressable key={c} style={styles.condPickerItem} onPress={() => setPendingConditionId(c)}>
-                      <Text style={styles.condPickerItemTxt}>{c}</Text>
+                    <Pressable key={c.id} style={styles.condPickerItem} onPress={() => setPendingConditionId(c.id)}>
+                      <Text style={styles.condPickerItemTxt}>{c.name}</Text>
                     </Pressable>
                   ))}
                   {filteredConds.length === 0 && (
@@ -53,7 +53,7 @@ export function ConditionPickerModal({ condModal, closeConditionFlow, pendingCon
               </>
             ) : (
               <>
-                <Text style={styles.condPickerTitle}>How long — {pendingConditionId}?</Text>
+                <Text style={styles.condPickerTitle}>{`How long — ${filteredConds.find(c => c.id === pendingConditionId)?.name ?? pendingConditionId}?`}</Text>
                 <Pressable
                   style={styles.condPickerItem}
                   onPress={() => { onAddCondition(pendingConditionId, null); closeConditionFlow(); }}

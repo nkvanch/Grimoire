@@ -16,7 +16,7 @@ import { defenseSummary } from '../../src/engine/defenses';
 import { HiddenCheckPanel } from '../../src/components/dm/HiddenCheckPanel';
 import { activeSession, startSession, endSession } from '../../src/engine/sessionLog';
 import { useSafeGoBack } from '../../src/hooks/useSafeGoBack';
-import { Colors, Spacing, Radius, FontSize, FontWeight } from '../../src/theme';
+import { Fonts, Colors, Spacing, Radius, FontSize, FontWeight } from '../../src/theme';
 import { campaignRulesetNotice } from '../../src/engine/campaignLock';
 import { campaignNotAllowed, useInstalledPacks } from '../../src/store/campaignPackPolicy';
 import { prepFileFor, usePrepStore } from '../../src/store/sessionPrepStore';
@@ -78,7 +78,7 @@ function PartyCard({ entity, onPress, onPlay, lockIssue, notAllowed }: { entity:
         <View style={styles.cardBadges}>
           {isDead && (
             <View style={[styles.badge, styles.deathBadge]}>
-              <Text style={styles.deathBadgeTxt}>💀 DEAD</Text>
+              <Text style={styles.deathBadgeTxt}>💀 Dead</Text>
             </View>
           )}
           {isDying && (
@@ -90,7 +90,7 @@ function PartyCard({ entity, onPress, onPlay, lockIssue, notAllowed }: { entity:
           )}
           {isStable && (
             <View style={[styles.badge, styles.stableBadge]}>
-              <Text style={styles.stableBadgeTxt}>♥ STABLE</Text>
+              <Text style={styles.stableBadgeTxt}>♥ Stable</Text>
             </View>
           )}
           {/* AC, movement, and passive stats — what a DM could reasonably
@@ -100,7 +100,7 @@ function PartyCard({ entity, onPress, onPlay, lockIssue, notAllowed }: { entity:
             <Text style={styles.badgeVal}>{derived.ac}</Text>
           </View>
           <View style={styles.badge}>
-            <Text style={styles.badgeLbl}>SPD</Text>
+            <Text style={styles.badgeLbl}>Spd</Text>
             <Text style={styles.badgeVal}>{resources.speed}</Text>
           </View>
           <View style={styles.badge}>
@@ -109,7 +109,7 @@ function PartyCard({ entity, onPress, onPlay, lockIssue, notAllowed }: { entity:
           </View>
           {derived.passiveInsight !== undefined && (
             <View style={styles.badge}>
-              <Text style={styles.badgeLbl}>INS</Text>
+              <Text style={styles.badgeLbl}>Ins</Text>
               <Text style={styles.badgeVal}>{derived.passiveInsight}</Text>
             </View>
           )}
@@ -389,7 +389,7 @@ export default function DmDashboard() {
         </Modal>
 
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <Text style={styles.sectionLabel}>PARTY ({partyChars.length})</Text>
+          <Text style={styles.sectionLabel}>Party ({partyChars.length})</Text>
           {!showFull && (
             <Text style={styles.restrictedNote}>Full stat blocks off — see Campaign Settings</Text>
           )}
@@ -459,24 +459,24 @@ const styles = StyleSheet.create({
 
   scroll:       { flex: 1 },
   content:      { padding: Spacing.md, gap: Spacing.md, paddingBottom: Spacing.xxl },
-  sectionLabel: { fontSize: FontSize.xs, color: Colors.textSecondary, letterSpacing: 2, fontWeight: FontWeight.bold },
+  sectionLabel: { fontSize: FontSize.lg, fontFamily: Fonts.display, color: Colors.textPrimary, },
   restrictedNote: { fontSize: FontSize.xs, color: Colors.textDim, fontStyle: 'italic' },
 
   sessionCard: {
     backgroundColor: Colors.surfaceHigh, borderRadius: Radius.lg,
-    borderWidth: 1, borderColor: Colors.border,
+    borderWidth: 1, borderColor: Colors.surfaceHigh,
     padding: Spacing.md, alignItems: 'center', gap: 4,
   },
   sessionActiveTxt: { fontSize: FontSize.md, fontWeight: FontWeight.bold, color: Colors.green },
   sessionSub:        { fontSize: FontSize.xs, color: Colors.textDim },
   sessionStartBtn: {
-    backgroundColor: Colors.green + '22', borderRadius: Radius.full,
+    backgroundColor: Colors.green + '22', borderRadius: Radius.md,
     borderWidth: 1, borderColor: Colors.green + '66',
     paddingHorizontal: Spacing.lg, paddingVertical: Spacing.sm,
   },
   sessionStartBtnTxt: { fontSize: FontSize.md, color: Colors.green, fontWeight: FontWeight.bold },
   sessionEndBtn: {
-    backgroundColor: Colors.red + '22', borderRadius: Radius.full,
+    backgroundColor: Colors.red + '22', borderRadius: Radius.md,
     borderWidth: 1, borderColor: Colors.red + '66',
     paddingHorizontal: Spacing.md, paddingVertical: 6, marginTop: 4,
   },
@@ -487,7 +487,7 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.surfaceHigh, borderRadius: Radius.lg,
     padding: Spacing.md, gap: Spacing.sm,
   },
-  sessionModalTitle: { fontSize: FontSize.lg, fontWeight: FontWeight.bold, color: Colors.gold, textAlign: 'center' },
+  sessionModalTitle: { fontSize: FontSize.lg, fontWeight: FontWeight.bold, color: Colors.textPrimary, textAlign: 'center' },
   sessionModalInput: {
     backgroundColor: Colors.surface, borderRadius: Radius.md,
     borderWidth: 1, borderColor: Colors.border,
@@ -496,7 +496,7 @@ const styles = StyleSheet.create({
   sessionModalBtns: { flexDirection: 'row', gap: Spacing.sm },
   sessionModalCancel: {
     flex: 1, backgroundColor: Colors.surface, borderRadius: Radius.md,
-    borderWidth: 1, borderColor: Colors.border, padding: Spacing.md, alignItems: 'center',
+    borderWidth: 1, borderColor: Colors.surface, padding: Spacing.md, alignItems: 'center',
   },
   sessionModalCancelTxt: { color: Colors.textSecondary, fontWeight: FontWeight.bold },
   sessionModalConfirm: { flex: 1, backgroundColor: Colors.gold, borderRadius: Radius.md, padding: Spacing.md, alignItems: 'center' },
@@ -504,7 +504,7 @@ const styles = StyleSheet.create({
 
   partyCard: {
     backgroundColor: Colors.surface, borderRadius: Radius.lg,
-    borderWidth: 1, borderColor: Colors.border,
+    borderWidth: 1, borderColor: Colors.surface,
     padding: Spacing.md, gap: Spacing.sm,
   },
   partyCardDead: {
@@ -531,13 +531,13 @@ const styles = StyleSheet.create({
   wildShapeBadgeTxt: { fontSize: FontSize.xs, fontWeight: FontWeight.bold, color: Colors.green, textTransform: 'capitalize' },
 
   hpRow:     { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
-  hpBarOuter:{ flex: 1, height: 6, backgroundColor: Colors.border, borderRadius: Radius.full, overflow: 'hidden' },
-  hpBarFill: { height: '100%', borderRadius: Radius.full },
+  hpBarOuter:{ flex: 1, height: 6, backgroundColor: Colors.border, borderRadius: Radius.md, overflow: 'hidden' },
+  hpBarFill: { height: '100%', borderRadius: Radius.md },
   hpTxt:     { fontSize: FontSize.sm, color: Colors.textSecondary, width: 70, textAlign: 'right' },
 
   playBtn: {
     marginTop: Spacing.sm, alignSelf: 'flex-start',
-    backgroundColor: Colors.gold + '22', borderRadius: Radius.full,
+    backgroundColor: Colors.gold + '22', borderRadius: Radius.md,
     borderWidth: 1, borderColor: Colors.gold + '66',
     paddingHorizontal: Spacing.sm, paddingVertical: 4,
   },
@@ -545,7 +545,7 @@ const styles = StyleSheet.create({
 
   condRow:    { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.xs },
   condPill: {
-    backgroundColor: Colors.purple + '33', borderRadius: Radius.full,
+    backgroundColor: Colors.purple + '33', borderRadius: Radius.md,
     paddingHorizontal: Spacing.sm, paddingVertical: 2,
     borderWidth: 1, borderColor: Colors.purple + '66',
   },
@@ -563,7 +563,7 @@ const styles = StyleSheet.create({
 
   emptyCard: {
     backgroundColor: Colors.surface, borderRadius: Radius.lg,
-    borderWidth: 1, borderColor: Colors.border, padding: Spacing.lg,
+    borderWidth: 1, borderColor: Colors.surface, padding: Spacing.lg,
     alignItems: 'center',
   },
   emptyTxt: { color: Colors.textSecondary, textAlign: 'center', lineHeight: 22 },

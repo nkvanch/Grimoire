@@ -4,7 +4,7 @@ import { useState, memo } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { ScrollView } from '../Lists';
 import { TextInput } from '../AccessibleControls';
-import { Colors, Spacing, Radius, FontSize, FontWeight } from '../../theme';
+import { Colors, Spacing, FontSize, FontWeight } from '../../theme';
 
 interface Props {
   notes:    string;   // JSON string: { backstory, sessionNotes, personalNotes, <field>UpdatedAt }
@@ -83,7 +83,7 @@ function TabNotesInner({ notes, onSave }: Props) {
 
       <View style={styles.block}>
         <View style={styles.labelRow}>
-          <Text style={styles.label}>BACKSTORY</Text>
+          <Text style={styles.label}>Backstory</Text>
           {editedLabel('backstory') && <Text style={styles.editedTxt}>{editedLabel('backstory')}</Text>}
         </View>
         <TextInput
@@ -100,7 +100,7 @@ function TabNotesInner({ notes, onSave }: Props) {
 
       <View style={styles.block}>
         <View style={styles.labelRow}>
-          <Text style={styles.label}>SESSION NOTES</Text>
+          <Text style={styles.label}>Session notes</Text>
           {editedLabel('sessionNotes') && <Text style={styles.editedTxt}>{editedLabel('sessionNotes')}</Text>}
         </View>
         <TextInput
@@ -117,7 +117,7 @@ function TabNotesInner({ notes, onSave }: Props) {
 
       <View style={styles.block}>
         <View style={styles.labelRow}>
-          <Text style={styles.label}>PERSONAL NOTES</Text>
+          <Text style={styles.label}>Personal notes</Text>
           {editedLabel('personalNotes') && <Text style={styles.editedTxt}>{editedLabel('personalNotes')}</Text>}
         </View>
         <TextInput
@@ -141,12 +141,9 @@ export const TabNotes = memo(TabNotesInner);
 
 const styles = StyleSheet.create({
   scroll:   { flex: 1 },
-  content:  { padding: Spacing.md, gap: Spacing.md, paddingBottom: Spacing.xxl },
+  content:  { padding: Spacing.md, gap: Spacing.lg, paddingBottom: Spacing.xxl },
 
-  block: {
-    backgroundColor: Colors.surface, borderRadius: Radius.lg,
-    borderWidth: 1, borderColor: Colors.border, padding: Spacing.md, gap: Spacing.sm,
-  },
+  block: { gap: Spacing.sm },
   labelRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
   label: { fontSize: FontSize.xs, color: Colors.textSecondary, letterSpacing: 2, fontWeight: FontWeight.bold },
   editedTxt: { fontSize: FontSize.xs, color: Colors.textDim, fontStyle: 'italic' },

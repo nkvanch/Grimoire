@@ -7,14 +7,14 @@ import { bootOfficialPacks, installedOfficialPacks } from '../src/packs/official
 import { ContentPacksPrompt } from '../src/components/ContentPacksPrompt';
 import { sqlitePackStore } from '../src/packs/officialPackStore';
 import { useEffect, useState } from 'react';
-import { Stack, useRouter, ThemeProvider, DarkTheme } from 'expo-router';
+import { Stack, useRouter, ThemeProvider, DarkTheme, DefaultTheme } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useKeepAwake } from 'expo-keep-awake';
+import { useScreenStaysOn } from '../src/platform/keepAwake';
 import { View, Text, StyleSheet, ActivityIndicator, Platform } from 'react-native';
 import { Pressable } from '../src/components/AccessibleControls';
 import { useLayout } from '../src/platform/layout';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { Colors } from '../src/theme';
+import { Colors, isLight } from '../src/theme';
 import { ErrorBoundary } from '../src/components/ErrorBoundary';
 import { initDb, webStorageProblem } from '../src/db/db';
 import { spellRepo } from '../src/content/spellRepo';
@@ -24,6 +24,7 @@ import { clearStaleSessionEffects } from '../src/session/effectBridge';
 import { useCharacterStore } from '../src/store/characterStore';
 import { useDeviceStore }   from '../src/store/deviceStore';
 import { useCampaignStore }  from '../src/store/campaignStore';
+import { rememberPartyFromLiveSessions } from '../src/store/partyMemory';
 import { useEncounterStore } from '../src/store/encounterStore';
 import { useHomebrewStore }  from '../src/store/homebrewStore';
 import { hydrateCombatStateOnBoot } from '../src/store/combatStore';
@@ -57,8 +58,8 @@ function StorageBlockedScreen({ problem }: { problem: 'locked' | 'unavailable' }
 // The navigator paints its own background behind the screens (a light grey by default). On a wide window, where the screens are a
 // centred column, that showed as pale bars on either side of the app.
 const NAV_THEME = {
-  ...DarkTheme,
-  colors: { ...DarkTheme.colors, background: Colors.bg, card: Colors.surfaceHigh, primary: Colors.gold, text: Colors.textPrimary, border: Colors.border },
+  ...(isLight ? DefaultTheme : DarkTheme),
+  colors: { ...(isLight ? DefaultTheme : DarkTheme).colors, background: Colors.bg, card: Colors.surfaceHigh, primary: Colors.gold, text: Colors.textPrimary, border: Colors.border },
 };
 
 function BootScreen() {
@@ -72,12 +73,7 @@ function BootScreen() {
 
 export default function RootLayout() {
   const { isWide } = useLayout();
-  // Keeps the screen from auto-locking while Grimoire is open — same
-  // "stays on at the table" behavior as a video/game app, requested since
-  // a character sheet needs to stay visible during a session without
-  // constantly re-waking the device. Released automatically when the app
-  // backgrounds/unmounts; no manual deactivate call needed.
-  useKeepAwake();
+  useScreenStaysOn();
 
   const [dbReady, setDbReady] = useState(false);
   const [storageProblem, setStorageProblem] = useState<'locked' | 'unavailable' | null>(null);
@@ -223,6 +219,9 @@ export default function RootLayout() {
           }
         });
 
+        // 6c. Players add their own characters to a campaign by joining a Live Session its DM runs.
+        rememberPartyFromLiveSessions();
+
         // 7. Restore campaign state if a campaign was active before the app was
         //    last closed. loadCampaigns sets isDm and activeCampaign from the
         //    persisted session.
@@ -284,7 +283,7 @@ export default function RootLayout() {
     <SafeAreaProvider>
     <ErrorBoundary>
     <View style={styles.root}>
-      <StatusBar style="light" />
+      <StatusBar style={isLight ? 'dark' : 'light'} />
       <ThemeProvider value={NAV_THEME}>
       <Stack
         screenOptions={{
@@ -332,6 +331,7 @@ export default function RootLayout() {
         <Stack.Screen name="about"                         options={{ headerShown: false }} />
         <Stack.Screen name="backup"                        options={{ headerShown: false }} />
         <Stack.Screen name="onboarding"                    options={{ headerShown: false }} />
+        <Stack.Screen name="import-character"                options={{ headerShown: false }} />
       </Stack>
       </ThemeProvider>
       <ContentPacksPrompt
@@ -353,7 +353,7 @@ const styles = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center', gap: 12,
   },
   bootTxt: { color: Colors.textSecondary, fontSize: 14, textAlign: 'center', maxWidth: 420, paddingHorizontal: 24 },
-  blockedTitle: { color: Colors.gold, fontSize: 18, fontWeight: '700' },
+  blockedTitle: { color: Colors.textPrimary, fontSize: 18, fontWeight: '700' },
   blockedBtn: { backgroundColor: Colors.gold, borderRadius: 8, paddingHorizontal: 20, paddingVertical: 10, marginTop: 8 },
   blockedBtnTxt: { color: Colors.bg, fontWeight: '700' },
 });

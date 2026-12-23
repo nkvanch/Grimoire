@@ -101,7 +101,7 @@ export default function NameScreen() {
         <View style={styles.headerRow}>
           <View style={styles.headerSpacer} />
           <Text style={styles.heading}>Character Basics</Text>
-          <Pressable style={styles.settingsBtn} onPress={() => router.push('/settings')}>
+          <Pressable accessibilityLabel="Settings" style={styles.settingsBtn} onPress={() => router.push('/settings')}>
             <Text style={styles.settingsBtnText}>⚙️</Text>
           </Pressable>
         </View>
@@ -198,7 +198,7 @@ const styles = StyleSheet.create({
 
   label: {
     fontSize: FontSize.sm, fontWeight: FontWeight.bold, color: Colors.textSecondary,
-    marginBottom: Spacing.sm, textTransform: 'uppercase', letterSpacing: 1,
+    marginBottom: Spacing.sm, letterSpacing: 1,
   },
   optional: { fontWeight: FontWeight.normal, textTransform: 'none', color: Colors.textDim },
 
@@ -211,15 +211,15 @@ const styles = StyleSheet.create({
   levelGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm, marginBottom: Spacing.lg },
   levelBtn: {
     width: 44, height: 44, borderRadius: Radius.md,
-    backgroundColor: Colors.surface, borderWidth: 1, borderColor: Colors.border,
+    backgroundColor: Colors.surface, borderWidth: 1, borderColor: Colors.surface,
     alignItems: 'center', justifyContent: 'center',
   },
-  levelBtnActive:     { backgroundColor: Colors.gold, borderColor: Colors.gold },
+  levelBtnActive:     { backgroundColor: Colors.picked, borderColor: Colors.gold },
   levelBtnText:       { fontSize: FontSize.md, fontWeight: FontWeight.bold, color: Colors.textSecondary },
-  levelBtnTextActive: { color: Colors.bg },
+  levelBtnTextActive: { color: Colors.pickedInk },
 
   campaignBox: {
-    backgroundColor: Colors.surface, borderWidth: 1, borderColor: Colors.border,
+    backgroundColor: Colors.surface, borderWidth: 1, borderColor: Colors.surface,
     borderRadius: Radius.md, marginBottom: Spacing.lg,
   },
   campaignInput: {
@@ -230,7 +230,7 @@ const styles = StyleSheet.create({
   campaignSettingsCard: {
     flexDirection: 'row', alignItems: 'center', gap: Spacing.sm,
     backgroundColor: Colors.surface, borderRadius: Radius.lg,
-    borderWidth: 1, borderColor: Colors.border,
+    borderWidth: 1, borderColor: Colors.surface,
     padding: Spacing.md, marginBottom: Spacing.sm,
   },
   campaignSettingsIcon:  { fontSize: FontSize.xl },

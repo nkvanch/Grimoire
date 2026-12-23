@@ -342,7 +342,7 @@ export default function DmLiveScreen() {
             <Section title="Prepared effects" hint="Apply one to live targets.">
               {prep.effects.map(f => (
                 <Card key={f.id} tone={f.visibility === 'secret' ? 'secret' : 'default'} testID={`dm-prepared-effect-${f.name}`}>
-                  <Row wrap><Body bold>✦ {f.name}</Body><Badge label={f.visibility} tone={f.visibility === 'secret' ? 'secret' : 'default'} /></Row>
+                  <Row wrap><Body bold>{f.name}</Body><Badge label={f.visibility} tone={f.visibility === 'secret' ? 'secret' : 'default'} /></Row>
                   <Muted>{f.components.map(describeEffectComponent).join(', ') || 'no numeric change'} · {describeDuration(f.duration)}</Muted>
                   {applyingFx === f.id ? (
                     <>

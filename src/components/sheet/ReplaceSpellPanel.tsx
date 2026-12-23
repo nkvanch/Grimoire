@@ -48,7 +48,7 @@ export function ReplaceSpellPanel({ entity, rules, onEntityUpdate }: { entity: E
   return (
     <>
       <View style={styles.card}>
-        <Text style={styles.kicker}>SWAPPABLE SPELLS</Text>
+        <Text style={styles.kicker}>Swappable spells</Text>
         {choices.map(c => (
           <View key={c.id} style={styles.group}>
             <Text style={styles.groupTitle}>{c.definition.prompt.replace(/:.*$/, '')}</Text>
@@ -95,7 +95,7 @@ export function ReplaceSpellPanel({ entity, rules, onEntityUpdate }: { entity: E
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: Colors.surface, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.border, padding: Spacing.md, marginBottom: Spacing.md, gap: Spacing.sm },
+  card: { backgroundColor: Colors.surface, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.surface, padding: Spacing.md, marginBottom: Spacing.md, gap: Spacing.sm },
   kicker: { color: Colors.textSecondary, fontSize: FontSize.xs, fontWeight: FontWeight.bold, letterSpacing: 1 },
   group: { gap: 4 },
   groupTitle: { color: Colors.textPrimary, fontSize: FontSize.md, fontWeight: FontWeight.bold },
@@ -107,13 +107,13 @@ const styles = StyleSheet.create({
   btnTxt: { color: Colors.gold, fontWeight: FontWeight.bold },
   backdrop: { flex: 1, backgroundColor: '#000000cc', justifyContent: 'center', padding: Spacing.md },
   sheet: { backgroundColor: Colors.surfaceHigh, borderRadius: Radius.lg, padding: Spacing.md, gap: Spacing.sm },
-  sheetTitle: { fontSize: FontSize.lg, fontWeight: FontWeight.bold, color: Colors.gold, textAlign: 'center' },
+  sheetTitle: { fontSize: FontSize.lg, fontWeight: FontWeight.bold, color: Colors.textPrimary, textAlign: 'center' },
   rule: { fontSize: FontSize.sm, color: Colors.textSecondary, textAlign: 'center' },
-  pick: { backgroundColor: Colors.surface, borderRadius: Radius.sm, borderWidth: 1, borderColor: Colors.border, padding: Spacing.sm, marginBottom: Spacing.xs },
+  pick: { backgroundColor: Colors.surface, borderRadius: Radius.sm, borderWidth: 1, borderColor: Colors.surface, padding: Spacing.sm, marginBottom: Spacing.xs },
   pickOn: { borderColor: Colors.gold },
   pickName: { color: Colors.textPrimary, fontSize: FontSize.md, fontWeight: FontWeight.bold },
   actions: { flexDirection: 'row', gap: Spacing.sm },
-  cancel: { flex: 1, backgroundColor: Colors.surface, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.border, padding: Spacing.md, alignItems: 'center' },
+  cancel: { flex: 1, backgroundColor: Colors.surface, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.surface, padding: Spacing.md, alignItems: 'center' },
   cancelTxt: { color: Colors.textSecondary, fontWeight: FontWeight.bold, fontSize: FontSize.md },
   confirm: { flex: 1, backgroundColor: Colors.gold, borderRadius: Radius.md, padding: Spacing.md, alignItems: 'center' },
   confirmTxt: { color: Colors.bg, fontWeight: FontWeight.bold, fontSize: FontSize.md },

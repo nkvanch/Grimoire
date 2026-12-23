@@ -1,6 +1,6 @@
 {
   "name": "grimoire",
-  "version": "0.2.14",
+  "version": "0.2.15",
   "license": "GPL-3.0-or-later",
   "main": "index.ts",
   "dependencies": {
@@ -12,6 +12,7 @@
     "expo-crypto": "~56.0.5",
     "expo-document-picker": "~56.0.4",
     "expo-file-system": "~56.0.9",
+    "expo-font": "~56.0.7",
     "expo-image-manipulator": "~56.0.26",
     "expo-image-picker": "~56.0.25",
     "expo-keep-awake": "~56.0.3",

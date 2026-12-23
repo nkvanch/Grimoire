@@ -198,7 +198,7 @@ export default function BackgroundScreen() {
           ListFooterComponent={
             <View style={styles.homebrewSection}>
               <View style={styles.homebrewHeader}>
-                <Text style={styles.homebrewHeading}>HOMEBREW BACKGROUNDS</Text>
+                <Text style={styles.homebrewHeading}>Homebrew backgrounds</Text>
                 <Pressable
                   style={styles.createNewBtn}
                   onPress={() => router.push('/homebrew/background-builder')}

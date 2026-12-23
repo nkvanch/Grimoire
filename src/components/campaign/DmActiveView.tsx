@@ -4,6 +4,7 @@ import { View, Text } from 'react-native';
 import { ScrollView } from '../Lists';
 import { LAN_SESSIONS_AVAILABLE } from '../../platform/features';
 import { useCampaignStore } from '../../store/campaignStore';
+import { useSessionRuntime } from '../../session/runtime';
 import { useDeviceStore } from '../../store/deviceStore';
 import { Colors } from '../../theme';
 import { Alert } from '../../utils/alert';
@@ -22,6 +23,7 @@ export function DmActiveView() {
   const updateCampaign = useCampaignStore(s => s.updateCampaign);
   const leaveCampaign  = useCampaignStore(s => s.leaveCampaign);
   const liveNickname   = useDeviceStore(s => s.session?.nickname ?? '');
+  const roomRuns       = useSessionRuntime(s => s.mode !== 'idle');
   const [hostOpen, setHostOpen] = useState(false);
 
   if (!activeCampaign) return null;
@@ -47,6 +49,8 @@ export function DmActiveView() {
     );
   }
 
+  const openRoom = () => router.push('/live?open=1');   // the room: its code, the Host view and the DM view
+
   return (
     <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
       <CampaignPacksNote campaign={activeCampaign} />
@@ -66,8 +70,8 @@ export function DmActiveView() {
           <Text style={styles.dmBtnTxt}>🎲 Open DM Dashboard</Text>
         </Pressable>
         {LAN_SESSIONS_AVAILABLE && (
-          <Pressable style={[styles.dmBtn, styles.dmBtnSecondary]} onPress={() => setHostOpen(true)} testID="campaign-host-live-session">
-            <Text style={[styles.dmBtnTxt, { color: Colors.textPrimary }]}>🛰 Host Live Table</Text>
+          <Pressable style={[styles.dmBtn, styles.dmBtnSecondary]} onPress={roomRuns ? openRoom : () => setHostOpen(true)} testID="campaign-host-live-session">
+            <Text style={[styles.dmBtnTxt, { color: Colors.textPrimary }]}>{roomRuns ? '🛰 Open Live Table' : '🛰 Host Live Table'}</Text>
           </Pressable>
         )}
         <Pressable style={[styles.dmBtn, styles.dmBtnSecondary]} onPress={confirmClose} testID="campaign-close">
@@ -82,7 +86,7 @@ export function DmActiveView() {
         is already in hand. Attaching THIS campaign's content to the room is then done from the DM
         screen's own link-campaign action once hosting starts.
       */}
-      <HostModal visible={hostOpen} onClose={() => setHostOpen(false)} nickname={liveNickname} initialRole="host+dm" />
+      <HostModal visible={hostOpen} onClose={() => setHostOpen(false)} nickname={liveNickname} initialRole="host+dm" onHosted={openRoom} />
 
       {/* Overview sections */}
       <NotesSection
@@ -108,7 +112,7 @@ export function DmActiveView() {
         bannedSubclassIds={activeCampaign.bannedSubclassIds ?? []}
         onUpdate={ids => save({ bannedSubclassIds: ids })}
       />
-      <PartySection characterIds={activeCampaign.characterIds} />
+      <PartySection characterIds={activeCampaign.characterIds} party={activeCampaign.party} />
 
     </ScrollView>
   );

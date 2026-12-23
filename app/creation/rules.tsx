@@ -28,7 +28,7 @@ import {
 } from '../../src/engine/houseRules';
 import { Entity, CampaignRules } from '../../src/engine/types';
 import { useSafeGoBack } from '../../src/hooks/useSafeGoBack';
-import { Colors, Spacing, Radius, FontSize, FontWeight } from '../../src/theme';
+import { Fonts, Colors, Spacing, Radius, FontSize, FontWeight } from '../../src/theme';
 import { SafeBottomView } from '../../src/components/SafeBottomView';
 
 type HpMode = 'fixed' | 'rolled' | 'max';
@@ -275,7 +275,7 @@ function Accordion({ title, expanded, onToggle, children }: {
   return (
     <View style={styles.accordion}>
       <Pressable style={styles.accordionHeader} onPress={onToggle}>
-        <Text style={styles.sectionHeading}>{title.toUpperCase()}</Text>
+        <Text style={styles.sectionHeading}>{title}</Text>
         <Text style={styles.chevron}>{expanded ? '\u2212' : '+'}</Text>
       </Pressable>
       {expanded && <View style={styles.accordionBody}>{children}</View>}
@@ -375,12 +375,12 @@ const styles = StyleSheet.create({
   reset:     { color: Colors.red, fontSize: FontSize.sm, fontWeight: FontWeight.bold },
   divider:   { height: 1, backgroundColor: Colors.border, marginVertical: Spacing.lg },
 
-  infoCard: { backgroundColor: Colors.surfaceHigh, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.border, padding: Spacing.md, marginBottom: Spacing.lg },
+  infoCard: { backgroundColor: Colors.surfaceHigh, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.surfaceHigh, padding: Spacing.md, marginBottom: Spacing.lg },
   infoTxt:  { fontSize: FontSize.sm, color: Colors.textSecondary, lineHeight: 20 },
 
   accordion: {
     backgroundColor: Colors.surface, borderRadius: Radius.lg, borderWidth: 1,
-    borderColor: Colors.border, marginBottom: Spacing.sm, overflow: 'hidden',
+    borderColor: Colors.surface, marginBottom: Spacing.sm, overflow: 'hidden',
   },
   accordionHeader: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
@@ -389,9 +389,9 @@ const styles = StyleSheet.create({
   accordionBody: { padding: Spacing.md, paddingTop: 0, gap: Spacing.sm },
   chevron: { fontSize: FontSize.lg, fontWeight: FontWeight.bold, color: Colors.gold },
 
-  sectionHeading: { fontSize: FontSize.sm, fontWeight: FontWeight.black, color: Colors.gold, letterSpacing: 1.5 },
+  sectionHeading: { fontSize: FontSize.lg, fontFamily: Fonts.display, color: Colors.textPrimary, },
 
-  ruleCard: { backgroundColor: Colors.surfaceHigh, borderRadius: Radius.lg, borderWidth: 1, borderColor: Colors.border, padding: Spacing.md, marginBottom: Spacing.sm, gap: Spacing.sm },
+  ruleCard: { backgroundColor: Colors.surfaceHigh, borderRadius: Radius.lg, borderWidth: 1, borderColor: Colors.surfaceHigh, padding: Spacing.md, marginBottom: Spacing.sm, gap: Spacing.sm },
   ruleLabel: { fontSize: FontSize.md, fontWeight: FontWeight.bold, color: Colors.textPrimary },
   reminderTag: { fontSize: FontSize.xs, color: Colors.textDim, fontWeight: FontWeight.normal, fontStyle: 'italic' },
   ruleDesc:  { fontSize: FontSize.sm, color: Colors.textSecondary, lineHeight: 19 },
@@ -405,7 +405,7 @@ const styles = StyleSheet.create({
   radioActive: { borderColor: Colors.gold },
   radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: Colors.gold },
 
-  segment: { flexDirection: 'row', borderRadius: Radius.full, overflow: 'hidden', borderWidth: 1, borderColor: Colors.border, alignSelf: 'flex-start' },
+  segment: { flexDirection: 'row', borderRadius: Radius.md, overflow: 'hidden', borderWidth: 1, borderColor: Colors.border, alignSelf: 'flex-start' },
   segBtn:  { paddingHorizontal: Spacing.md, paddingVertical: 6 },
   segBtnActiveBook: { backgroundColor: Colors.blue + '33' },
   segBtnActiveHome: { backgroundColor: Colors.gold + '33' },
@@ -413,13 +413,13 @@ const styles = StyleSheet.create({
   segTxtActive: { color: Colors.textPrimary },
 
   choiceWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.xs },
-  choiceChip: { backgroundColor: Colors.surfaceHigh, borderRadius: Radius.full, borderWidth: 1, borderColor: Colors.border, paddingHorizontal: Spacing.md, paddingVertical: 6 },
-  choiceChipActive: { backgroundColor: Colors.gold + '22', borderColor: Colors.gold },
+  choiceChip: { backgroundColor: Colors.surfaceHigh, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.surfaceHigh, paddingHorizontal: Spacing.md, paddingVertical: 6 },
+  choiceChipActive: { backgroundColor: Colors.picked, borderColor: Colors.gold },
   choiceChipTxt: { fontSize: FontSize.sm, color: Colors.textSecondary, fontWeight: FontWeight.bold },
-  choiceChipTxtActive: { color: Colors.gold },
+  choiceChipTxtActive: { color: Colors.pickedInk },
 
   numberRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md, alignSelf: 'flex-start' },
-  numBtn: { width: 40, height: 40, borderRadius: Radius.md, backgroundColor: Colors.surfaceHigh, borderWidth: 1, borderColor: Colors.border, alignItems: 'center', justifyContent: 'center' },
+  numBtn: { width: 40, height: 40, borderRadius: Radius.md, backgroundColor: Colors.surfaceHigh, borderWidth: 1, borderColor: Colors.surfaceHigh, alignItems: 'center', justifyContent: 'center' },
   numBtnDisabled: { opacity: 0.3 },
   numBtnTxt: { fontSize: FontSize.xl, fontWeight: FontWeight.bold, color: Colors.gold },
   numValue: { fontSize: FontSize.xl, fontWeight: FontWeight.bold, color: Colors.textPrimary, minWidth: 40, textAlign: 'center' },

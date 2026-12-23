@@ -184,24 +184,24 @@ const styles = StyleSheet.create({
   },
   chipRow: { gap: Spacing.xs },
   chip: {
-    backgroundColor: Colors.surface, borderRadius: Radius.full, borderWidth: 1, borderColor: Colors.border,
+    backgroundColor: Colors.surface, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.surface,
     paddingHorizontal: Spacing.sm, paddingVertical: 4,
   },
-  chipActive: { borderColor: Colors.gold, backgroundColor: Colors.gold + '22' },
+  chipActive: { borderColor: Colors.gold, backgroundColor: Colors.picked },
   chipTxt:    { fontSize: FontSize.xs, color: Colors.textSecondary, fontWeight: FontWeight.bold },
-  chipTxtActive: { color: Colors.gold },
+  chipTxtActive: { color: Colors.pickedInk },
 
   list: { padding: Spacing.md, gap: Spacing.sm, paddingBottom: Spacing.xxl },
 
   row: {
-    backgroundColor: Colors.surface, borderRadius: Radius.lg, borderWidth: 1, borderColor: Colors.border,
+    backgroundColor: Colors.surface, borderRadius: Radius.lg, borderWidth: 1, borderColor: Colors.surface,
     padding: Spacing.sm,
   },
   rowMain: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
   itemName: { fontSize: FontSize.md, fontWeight: FontWeight.bold, color: Colors.textPrimary },
   metaRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, marginTop: 2 },
   rarityChip: {
-    backgroundColor: Colors.purple + '22', borderRadius: Radius.full, borderWidth: 1, borderColor: Colors.purple + '55',
+    backgroundColor: Colors.purple + '22', borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.purple + '55',
     paddingHorizontal: Spacing.sm, paddingVertical: 1,
   },
   rarityChipTxt: { fontSize: FontSize.xs, color: Colors.purple, fontWeight: FontWeight.bold, textTransform: 'capitalize' },

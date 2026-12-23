@@ -144,7 +144,7 @@ function UniversalActionsSection({ entity }: { entity: Entity }) {
   return (
     <View style={styles.section}>
       <Pressable style={styles.universalHeader} onPress={() => setOpen(o => !o)}>
-        <Text style={styles.sectionTitle}>OTHER ACTIONS (ALWAYS AVAILABLE)</Text>
+        <Text style={styles.sectionTitle}>Other actions (always available)</Text>
         <Text style={styles.universalChevron}>{open ? '▲' : '▼'}</Text>
       </Pressable>
       {open && UNIVERSAL_ACTIONS.map(a => (
@@ -172,7 +172,7 @@ function TriggeredFeaturesSection({ entity }: { entity: Entity }) {
   return (
     <View style={styles.section}>
       <Pressable style={styles.universalHeader} onPress={() => setOpen(o => !o)}>
-        <Text style={styles.sectionTitle}>TRIGGERED FEATURES</Text>
+        <Text style={styles.sectionTitle}>Triggered features</Text>
         <Text style={styles.universalChevron}>{open ? '▲' : '▼'}</Text>
       </Pressable>
       {open && triggered.map(f => (
@@ -497,10 +497,10 @@ function TabActionsInner({ entity, rules, onEntityUpdate, onEndTurn }: Props) {
           <Text style={styles.attackActionBtnSub}>{attackActionCount} attacks</Text>
         </Pressable>
       )}
-      <Section title="ACTIONS"       cards={actions}      entity={entity} onUse={handleUse} onToggleFavorite={handleToggleFavorite} onOverrule={onEntityUpdate && rules ? handleOverrule : undefined} />
-      <Section title="BONUS ACTIONS" cards={bonusActions} entity={entity} onUse={handleUse} onToggleFavorite={handleToggleFavorite} onOverrule={onEntityUpdate && rules ? handleOverrule : undefined} />
-      <Section title="REACTIONS"     cards={reactions}    entity={entity} onUse={handleUse} onToggleFavorite={handleToggleFavorite} onOverrule={onEntityUpdate && rules ? handleOverrule : undefined} />
-      <Section title="FREE (WITH ANOTHER ACTION)" cards={freeActions} entity={entity} onUse={handleUse} onToggleFavorite={handleToggleFavorite} onOverrule={onEntityUpdate && rules ? handleOverrule : undefined} />
+      <Section title="Actions"       cards={actions}      entity={entity} onUse={handleUse} onToggleFavorite={handleToggleFavorite} onOverrule={onEntityUpdate && rules ? handleOverrule : undefined} />
+      <Section title="Bonus actions" cards={bonusActions} entity={entity} onUse={handleUse} onToggleFavorite={handleToggleFavorite} onOverrule={onEntityUpdate && rules ? handleOverrule : undefined} />
+      <Section title="Reactions"     cards={reactions}    entity={entity} onUse={handleUse} onToggleFavorite={handleToggleFavorite} onOverrule={onEntityUpdate && rules ? handleOverrule : undefined} />
+      <Section title="Free (with another action)" cards={freeActions} entity={entity} onUse={handleUse} onToggleFavorite={handleToggleFavorite} onOverrule={onEntityUpdate && rules ? handleOverrule : undefined} />
       <UniversalActionsSection entity={entity} />
       <TriggeredFeaturesSection entity={entity} />
 
