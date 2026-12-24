@@ -4,7 +4,9 @@ One entry per build that testers can install. To see which build you have, open 
 
 ## 0.2.15 alpha
 
-Released 23 December 2026. [Download it from GitHub Releases](https://github.com/nkvanch/Grimoire/releases/tag/v0.2.15-alpha).
+Released 24 December 2026. [Download it from GitHub Releases](https://github.com/nkvanch/Grimoire/releases/tag/v0.2.15-alpha).
+
+APK SHA-256: 492a4bd089c2b675be6114cec2e320cabb8d08fadf2494bdc604ccff90359fcc
 
 Same signing key as 0.2.14, so it installs over 0.2.0 to 0.2.14 as a normal update and keeps your characters.
 
