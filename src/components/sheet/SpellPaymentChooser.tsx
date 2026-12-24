@@ -1,7 +1,8 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { Text, StyleSheet } from 'react-native';
 import { Pressable } from '../AccessibleControls';
 import { Modal } from '../AppModal';
+import { PopupCard } from '../PopupCard';
 import { Entity, ActionCard, ActivationOption } from '../../engine/types';
 import { Colors, Radius } from '../../theme';
 import { legalSpellPaymentOptions, SpellPaymentOption } from '../../engine/spellPayment';
@@ -25,22 +26,22 @@ export function useSpellPayment(entity: Entity) {
   }, [entity]);
   const paymentChooser = <Modal visible={pending !== null} transparent animationType="fade"
     onRequestClose={cancel}>
-    <View style={styles.overlay}><View style={styles.panel}>
-      <Text style={styles.title}>Choose spell payment</Text>
-      {pending?.options.map(option => <Pressable accessibilityRole="button"
-        key={option.kind + option.tier} style={styles.button} onPress={() => {
-          if (consumed.current) return;
-          consumed.current = true;
-          const commit = pending.commit;
-          setPending(null);
-          commit(option);
-        }}>
-        <Text>{option.kind === 'pact' ? 'Pact' : 'Normal'} slot · Level {option.tier}</Text>
-      </Pressable>)}
-      <Pressable accessibilityRole="button" style={styles.button} onPress={cancel}>
-        <Text>Cancel</Text>
-      </Pressable>
-    </View></View>
+    <PopupCard backdrop={styles.overlay} card={styles.panel}>
+    <Text style={styles.title}>Choose spell payment</Text>
+    {pending?.options.map(option => <Pressable accessibilityRole="button"
+      key={option.kind + option.tier} style={styles.button} onPress={() => {
+        if (consumed.current) return;
+        consumed.current = true;
+        const commit = pending.commit;
+        setPending(null);
+        commit(option);
+      }}>
+      <Text>{option.kind === 'pact' ? 'Pact' : 'Normal'} slot · Level {option.tier}</Text>
+    </Pressable>)}
+    <Pressable accessibilityRole="button" style={styles.button} onPress={cancel}>
+      <Text>Cancel</Text>
+    </Pressable>
+    </PopupCard>
   </Modal>;
   return { requestPayment, paymentChooser };
 }

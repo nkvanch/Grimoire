@@ -145,11 +145,12 @@ const styles = StyleSheet.create({
     flexDirection:  'row',
     alignItems:     'center',
     justifyContent: 'space-between',
+    gap:            Spacing.sm,
     paddingTop:     Spacing.xl + 8,
     marginBottom:   Spacing.md,
   },
   back:  { color: Colors.gold, fontSize: FontSize.md, fontWeight: FontWeight.bold },
-  title: { fontSize: FontSize.xl, fontWeight: FontWeight.bold, color: Colors.textPrimary },
+  title: { flexShrink: 1, textAlign: 'center', fontSize: FontSize.xl, fontWeight: FontWeight.bold, color: Colors.textPrimary },
 
   section:      { gap: Spacing.sm },
   sectionTitle: {

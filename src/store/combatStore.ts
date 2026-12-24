@@ -40,6 +40,13 @@ function syncTickedEntitiesToCharacterStore(before: Entity[], after: Entity[]): 
   }
 }
 
+/** The roster with each character as the character store has it now; the same array when none has changed. */
+function withCurrentCharacters(entities: Entity[]): Entity[] {
+  const current = new Map(useCharacterStore.getState().characters.map(c => [c.id, c]));
+  const next = entities.map(e => (e.kind === 'character' && current.get(e.id)) || e);
+  return next.some((e, i) => e !== entities[i]) ? next : entities;
+}
+
 const EMPTY_COMBAT: CombatState = {
   active:      false,
   round:       0,
@@ -275,6 +282,16 @@ export const useCombatStore = create<CombatStore>((set, get) => {
   };
 });
 
+// A character in the fight is the character itself, not a copy from when it joined: whatever changes it (its sheet, its player, another
+// effect) is what the next action here starts from. A copy left behind made a DM action write old hit points and conditions back
+// (audit of 2026-12-24, 1). Not saved here: hydrateCombatStateOnBoot takes the current characters again.
+useCharacterStore.subscribe((now, before) => {
+  if (now.characters === before.characters) return;
+  const { entities } = useCombatStore.getState();
+  const next = withCurrentCharacters(entities);
+  if (next !== entities) useCombatStore.setState({ entities: next });
+});
+
 /**
  * Closure fix (active-combat hydration race): restores persisted combat
  * state into this store, exactly as app/_layout.tsx's boot sequence needs.
@@ -304,7 +321,7 @@ export async function hydrateCombatStateOnBoot(): Promise<void> {
   try {
     const state = await loadCombatState();
     if (state && state.entities.length > 0) {
-      useCombatStore.setState({ combat: state.combat, entities: state.entities });
+      useCombatStore.setState({ combat: state.combat, entities: withCurrentCharacters(state.entities) });
     } else if (state?.combat.active) {
       await clearCombatState().catch(() => { /* non-critical */ });
     }

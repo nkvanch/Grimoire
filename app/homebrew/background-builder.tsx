@@ -108,7 +108,7 @@ function FeatureListEditor({ features, onChange }: {
       ))}
       <View style={styles.inputRow}>
         <TextInput {...NAME_INPUT} style={[styles.input, { flex: 1 }]} value={newName} onChangeText={setNewName}
-          placeholder="Feature name (e.g. Shelter of the Faithful)" placeholderTextColor={Colors.textDim}
+          placeholder="Feature name" placeholderTextColor={Colors.textDim}
           onSubmitEditing={add} />
         <Pressable style={styles.addBtn} onPress={add}>
           <Text style={styles.addBtnTxt}>Add</Text>
@@ -333,7 +333,7 @@ export default function BackgroundBuilderScreen() {
     <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <View style={styles.header}>
         <Pressable style={styles.backBtn} onPress={goBack}>
-          <Text style={styles.backTxt}>{'<- Back'}</Text>
+          <Text style={styles.backTxt}>← Back</Text>
         </Pressable>
         <Text style={styles.title}>{editing ? 'Edit Background' : 'New Background'}</Text>
       </View>
@@ -385,7 +385,7 @@ export default function BackgroundBuilderScreen() {
         )}
         <View style={styles.inputRow}>
           <TextInput style={[styles.input, { flex: 1 }]} value={newTool} onChangeText={setNewTool}
-            placeholder="Something not listed above" placeholderTextColor={Colors.textDim} onSubmitEditing={addTool} />
+            placeholder="Not listed above" placeholderTextColor={Colors.textDim} onSubmitEditing={addTool} />
           <Pressable style={styles.addBtn} onPress={addTool}>
             <Text style={styles.addBtnTxt}>Add</Text>
           </Pressable>
@@ -492,8 +492,8 @@ const styles = StyleSheet.create({
 
   footer:   { flexDirection: 'row', gap: Spacing.sm, padding: Spacing.sm, backgroundColor: Colors.surfaceHigh, borderTopWidth: 1, borderTopColor: Colors.border },
   testBtn:  { flex: 1, backgroundColor: Colors.surface, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.surface, padding: Spacing.md, alignItems: 'center' },
-  testBtnTxt: { color: Colors.textSecondary, fontWeight: FontWeight.bold, fontSize: FontSize.md },
+  testBtnTxt: { textAlign: 'center', color: Colors.textSecondary, fontWeight: FontWeight.bold, fontSize: FontSize.md },
   saveBtn:  { flex: 1, backgroundColor: Colors.gold, borderRadius: Radius.md, padding: Spacing.md, alignItems: 'center' },
   btnDisabled: { opacity: 0.4 },
-  saveBtnTxt:  { color: Colors.bg, fontWeight: FontWeight.bold, fontSize: FontSize.md },
+  saveBtnTxt:  { textAlign: 'center', color: Colors.bg, fontWeight: FontWeight.bold, fontSize: FontSize.md },
 });

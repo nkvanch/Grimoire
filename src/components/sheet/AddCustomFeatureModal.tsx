@@ -26,6 +26,7 @@ import { View, Text, StyleSheet } from 'react-native';
 import { ScrollView } from '../Lists';
 import { Pressable, TextInput } from '../AccessibleControls';
 import { Modal } from '../AppModal';
+import { PopupCard } from '../PopupCard';
 import { useEdited, closeAsking } from '../../hooks/useDiscardGuard';
 import { Entity, CampaignRules, DraftTrait, DurationTracker } from '../../engine/types';
 import { newDraftTrait, buildTraitFeature, TraitEditorModal } from '../homebrew/TraitEditor';
@@ -153,44 +154,42 @@ export function AddCustomFeatureModal({ visible, entity, rules, onConfirm, onCan
     const roundsValid = !isNaN(rounds) && rounds >= 1;
     return (
       <Modal visible transparent animationType="fade" onRequestClose={close}>
-        <Pressable style={styles.backdrop} onPress={close}>
-          <Pressable style={styles.sheet} onPress={e => e.stopPropagation()}>
-            <Text style={styles.title}>How long — {draft.name || 'New Feature'}?</Text>
-            <Pressable style={styles.durationItem} onPress={() => { setDuration(null); setStep('preview'); }}>
-              <Text style={styles.durationItemTxt}>Permanent</Text>
-              <Text style={styles.durationItemNote}>Lasts until manually removed — today's existing behavior.</Text>
-            </Pressable>
-            <Pressable
-              style={styles.durationItem}
-              onPress={() => { setDuration({ unit: 'until_rest', remaining: 0 }); setStep('preview'); }}
-            >
-              <Text style={styles.durationItemTxt}>Until Next Rest</Text>
-            </Pressable>
-            <View style={styles.durationItem}>
-              <Text style={styles.durationItemTxt}>N Rounds</Text>
-              <View style={styles.roundsRow}>
-                <TextInput
-                  style={styles.roundsInput}
-                  value={roundsText}
-                  onChangeText={setRoundsText}
-                  keyboardType="number-pad"
-                  placeholder="e.g. 3"
-                  placeholderTextColor={Colors.textDim}
-                />
-                <Pressable
-                  style={[styles.roundsBtn, !roundsValid && styles.roundsBtnDisabled]}
-                  disabled={!roundsValid}
-                  onPress={() => { setDuration({ unit: 'rounds', remaining: rounds }); setStep('preview'); }}
-                >
-                  <Text style={styles.roundsBtnTxt}>Set</Text>
-                </Pressable>
-              </View>
-            </View>
-            <Pressable style={styles.cancelBtn} onPress={() => setStep('modes')}>
-              <Text style={styles.cancelTxt}>← Back</Text>
-            </Pressable>
+        <PopupCard backdrop={styles.backdrop} card={styles.sheet} onClose={close}>
+          <Text style={styles.title}>How long — {draft.name || 'New Feature'}?</Text>
+          <Pressable style={styles.durationItem} onPress={() => { setDuration(null); setStep('preview'); }}>
+            <Text style={styles.durationItemTxt}>Permanent</Text>
+            <Text style={styles.durationItemNote}>Lasts until manually removed — today's existing behavior.</Text>
           </Pressable>
-        </Pressable>
+          <Pressable
+            style={styles.durationItem}
+            onPress={() => { setDuration({ unit: 'until_rest', remaining: 0 }); setStep('preview'); }}
+          >
+            <Text style={styles.durationItemTxt}>Until Next Rest</Text>
+          </Pressable>
+          <View style={styles.durationItem}>
+            <Text style={styles.durationItemTxt}>N Rounds</Text>
+            <View style={styles.roundsRow}>
+              <TextInput
+                style={styles.roundsInput}
+                value={roundsText}
+                onChangeText={setRoundsText}
+                keyboardType="number-pad"
+                placeholder="e.g. 3"
+                placeholderTextColor={Colors.textDim}
+              />
+              <Pressable
+                style={[styles.roundsBtn, !roundsValid && styles.roundsBtnDisabled]}
+                disabled={!roundsValid}
+                onPress={() => { setDuration({ unit: 'rounds', remaining: rounds }); setStep('preview'); }}
+              >
+                <Text style={styles.roundsBtnTxt}>Set</Text>
+              </Pressable>
+            </View>
+          </View>
+          <Pressable style={styles.cancelBtn} onPress={() => setStep('modes')}>
+            <Text style={styles.cancelTxt}>← Back</Text>
+          </Pressable>
+        </PopupCard>
       </Modal>
     );
   }
@@ -205,44 +204,42 @@ export function AddCustomFeatureModal({ visible, entity, rules, onConfirm, onCan
 
   return (
     <Modal visible transparent animationType="fade" onRequestClose={close}>
-      <Pressable style={styles.backdrop} onPress={close}>
-        <Pressable style={styles.sheet} onPress={e => e.stopPropagation()}>
-          <Text style={styles.title}>Add {draft.name || 'New Feature'}</Text>
-          <Text style={styles.durationSummary}>Duration: {durationLabel}</Text>
+      <PopupCard backdrop={styles.backdrop} card={styles.sheet} onClose={close}>
+        <Text style={styles.title}>Add {draft.name || 'New Feature'}</Text>
+        <Text style={styles.durationSummary}>Duration: {durationLabel}</Text>
 
-          {rows.length === 0 ? (
-            <Text style={styles.emptyTxt}>
-              This feature's effects aren't automatically tracked — see its description.
-            </Text>
-          ) : (
-            <View style={styles.rowsBox}>
-              {rows.map((row, i) => (
-                <View key={i} style={styles.row}>
-                  <Text style={styles.rowTxt}>{row.label}</Text>
-                  {row.note && <Text style={styles.rowNote}>{row.note}</Text>}
-                </View>
-              ))}
-            </View>
-          )}
-          {duration !== null && grantsResource && (
-            <Text style={styles.rowNote}>
-              Any resource this feature grants applies permanently — timed resource pools aren't modeled.
-            </Text>
-          )}
-
-          <View style={styles.actions}>
-            <Pressable style={styles.cancelBtn} onPress={() => setStep('duration')}>
-              <Text style={styles.cancelTxt}>← Duration</Text>
-            </Pressable>
-            <Pressable style={styles.confirmBtn} onPress={() => onConfirm(after)}>
-              <Text style={styles.confirmTxt}>Confirm</Text>
-            </Pressable>
+        {rows.length === 0 ? (
+          <Text style={styles.emptyTxt}>
+            This feature's effects aren't automatically tracked — see its description.
+          </Text>
+        ) : (
+          <View style={styles.rowsBox}>
+            {rows.map((row, i) => (
+              <View key={i} style={styles.row}>
+                <Text style={styles.rowTxt}>{row.label}</Text>
+                {row.note && <Text style={styles.rowNote}>{row.note}</Text>}
+              </View>
+            ))}
           </View>
-          <Pressable style={styles.discardBtn} onPress={onCancel}>
-            <Text style={styles.discardTxt}>Discard</Text>
+        )}
+        {duration !== null && grantsResource && (
+          <Text style={styles.rowNote}>
+            Any resource this feature grants applies permanently — timed resource pools aren't modeled.
+          </Text>
+        )}
+
+        <View style={styles.actions}>
+          <Pressable style={styles.cancelBtn} onPress={() => setStep('duration')}>
+            <Text style={styles.cancelTxt}>← Duration</Text>
           </Pressable>
+          <Pressable style={styles.confirmBtn} onPress={() => onConfirm(after)}>
+            <Text style={styles.confirmTxt}>Confirm</Text>
+          </Pressable>
+        </View>
+        <Pressable style={styles.discardBtn} onPress={onCancel}>
+          <Text style={styles.discardTxt}>Discard</Text>
         </Pressable>
-      </Pressable>
+      </PopupCard>
     </Modal>
   );
 }

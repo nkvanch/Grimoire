@@ -439,5 +439,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginTop: Spacing.md,
   },
-  saveTxt: { color: Colors.bg, fontSize: FontSize.md, fontWeight: FontWeight.bold },
+  saveTxt: { textAlign: 'center', color: Colors.bg, fontSize: FontSize.md, fontWeight: FontWeight.bold },
 });

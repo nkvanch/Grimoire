@@ -6,6 +6,7 @@ import { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, ActivityIndicator } from 'react-native';
 import { Pressable } from '../AccessibleControls';
 import { Modal } from '../AppModal';
+import { PopupCard } from '../PopupCard';
 import { useHomebrewStore } from '../../store/homebrewStore';
 import type { ContentVersionEntry } from '../../store/savedData';
 import type { ContentCacheType } from '../../engine/contentRecords';
@@ -64,42 +65,40 @@ export function VersionHistoryModal({ visible, type, id, name, onClose }: Props)
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose}>
-        <Pressable style={styles.sheet} onPress={e => e.stopPropagation()}>
-          <View style={styles.header}>
-            <Text style={styles.title} numberOfLines={1}>Version History</Text>
-            <Text style={styles.subtitle}>{name}</Text>
-          </View>
+      <PopupCard backdrop={styles.backdrop} card={styles.sheet} onClose={onClose}>
+        <View style={styles.header}>
+          <Text style={styles.title} numberOfLines={1}>Version History</Text>
+          <Text style={styles.subtitle}>{name}</Text>
+        </View>
 
-          {history === null ? (
-            <ActivityIndicator color={Colors.gold} style={{ marginVertical: Spacing.lg }} />
-          ) : history.length === 0 ? (
-            <Text style={styles.emptyTxt}>No previous versions yet.</Text>
-          ) : (
-            history.map(h => (
-              <View key={h.version} style={styles.row}>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.rowLabel}>Version {h.version}</Text>
-                  <Text style={styles.rowHint}>{new Date(h.savedAt).toLocaleString()}</Text>
-                </View>
-                <Pressable
-                  style={styles.restoreBtn}
-                  disabled={restoring === h.version}
-                  onPress={() => handleRestore(h.version)}
-                >
-                  {restoring === h.version
-                    ? <ActivityIndicator size="small" color={Colors.bg} />
-                    : <Text style={styles.restoreBtnTxt}>Restore</Text>}
-                </Pressable>
+        {history === null ? (
+          <ActivityIndicator color={Colors.gold} style={{ marginVertical: Spacing.lg }} />
+        ) : history.length === 0 ? (
+          <Text style={styles.emptyTxt}>No previous versions yet.</Text>
+        ) : (
+          history.map(h => (
+            <View key={h.version} style={styles.row}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.rowLabel}>Version {h.version}</Text>
+                <Text style={styles.rowHint}>{new Date(h.savedAt).toLocaleString()}</Text>
               </View>
-            ))
-          )}
+              <Pressable
+                style={styles.restoreBtn}
+                disabled={restoring === h.version}
+                onPress={() => handleRestore(h.version)}
+              >
+                {restoring === h.version
+                  ? <ActivityIndicator size="small" color={Colors.bg} />
+                  : <Text style={styles.restoreBtnTxt}>Restore</Text>}
+              </Pressable>
+            </View>
+          ))
+        )}
 
-          <Pressable style={styles.cancelBtn} onPress={onClose}>
-            <Text style={styles.cancelTxt}>Close</Text>
-          </Pressable>
+        <Pressable style={styles.cancelBtn} onPress={onClose}>
+          <Text style={styles.cancelTxt}>Close</Text>
         </Pressable>
-      </Pressable>
+      </PopupCard>
     </Modal>
   );
 }

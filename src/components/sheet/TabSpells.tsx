@@ -24,7 +24,7 @@ import { resolveSpellById } from '../../content/contentResolution';
 import { useHomebrewStore } from '../../store/homebrewStore';
 import { getClassLevels } from '../../engine/multiclass';
 import { officialClasses } from '../../content/runtimeRules';
-import { castConcentrationSpell, concentrationLinkedEffectNames } from '../../engine/concentration';
+import { concentrationLinkedEffectNames } from '../../engine/concentration';
 import { castButtonStates, castHistoryLabel, confirmEndConcentration } from './spellTabUi';
 import { doubleDiceCount } from '../../engine/dice';
 import { useDiceLogStore } from '../../store/diceLogStore';
@@ -261,28 +261,12 @@ function TabSpellsInner({ entity, rules, onEntityUpdate, onEndTurn, onRestoreSlo
     // `bypassIncapacitated` (HIGH batch, C) is the SAME "Use Anyway" flag
     // TabActions.tsx's handleUse threads through — independent of, and
     // combinable with, bypassPreparation (C7).
-    let updated = applyActionCardUse(entity, card, rules, option, payment, bypassPreparation, selectedContext, cardContent, bypassIncapacitated, castMode);
+    const updated = applyActionCardUse(entity, card, rules, option, payment, bypassPreparation, selectedContext, cardContent, bypassIncapacitated, castMode);
     if (updated === entity) return;
-
-    // applyActionCardUse's own concentration check only looks up official
-    // spellRepo content — this tab's spellMap resolves homebrew-first (see
-    // its own comment above), so re-check on top for a homebrew
-    // concentration spell it would otherwise miss. Only when the cast
-    // actually went through (updated !== entity — applyActionCardUse
-    // returns the original entity unchanged on any failed-cost guard).
-    // castConcentrationSpell's drop-then-begin design makes a second call
-    // for the same spell (the official-content case, already handled
-    // inside applyActionCardUse) a safe no-op, not a double-application bug.
-    if (updated !== entity) {
-      const spell = spellMap.get(card.featureId);
-      if (spell?.concentration) {
-        updated = castConcentrationSpell(updated, spell, rules);
-      }
-    }
 
     onEntityUpdate(updated, castLevelLabel(card, payment, castMode));
     setActiveCard(card);
-  }, [entity, onEntityUpdate, spellMap, rules, cardContent]);
+  }, [entity, onEntityUpdate, rules, cardContent]);
 
   // Rules-engine blocker RE-AUDIT closure (2F): the LAST step of every cast
   // path below — after a casting source (if any choice existed) and a

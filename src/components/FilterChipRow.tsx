@@ -4,12 +4,22 @@
 // app/creation/class.tsx, app/creation/race.tsx, and
 // src/components/AsiFeatPicker.tsx before this extraction. One generic
 // component instead of four near-identical copies (CREATION-FILTERS-2).
-import { View, Text, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet, StyleProp, ViewStyle } from 'react-native';
 import { ScrollView } from './Lists';
 import { Pressable } from './AccessibleControls';
 import { Colors, Spacing, Radius, Fonts, FontSize, FontWeight } from '../theme';
 
 export type ChipOption<T extends string> = { id: T; label: string };
+
+/** The opened filters above a list. On a small screen the panel gives way and scrolls, so its last filters and the list under it
+ *  both stay reachable; where it fits it looks like a plain box. */
+export function FilterPanel({ style, children }: { style: StyleProp<ViewStyle>; children: React.ReactNode }) {
+  return (
+    <ScrollView style={[style, { flexGrow: 0 }]} contentContainerStyle={{ gap: StyleSheet.flatten(style).gap }}>
+      {children}
+    </ScrollView>
+  );
+}
 
 /** Labeled group inside a filter panel — "grouped sections" per the shared
  *  filter UI spec, instead of a long flat list of unrelated toggles. */

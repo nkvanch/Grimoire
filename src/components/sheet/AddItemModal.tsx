@@ -13,7 +13,7 @@ import { useHomebrewStore } from '../../store/homebrewStore';
 import { Colors } from '../../theme';
 import { Pressable, TextInput } from '../AccessibleControls';
 import { Modal } from '../AppModal';
-import { FilterSection, FilterChipRow, MultiSelectChipRow, OfficialHomebrewChipRow, ActiveFilterChips } from '../FilterChipRow';
+import { FilterPanel, FilterSection, FilterChipRow, MultiSelectChipRow, OfficialHomebrewChipRow, ActiveFilterChips } from '../FilterChipRow';
 import { NAME_INPUT } from '../nameInput';
 import { isNonSrd, NonSrdBadge } from '../NonSrdBadge';
 import { SortControl } from '../SortControl';
@@ -338,7 +338,7 @@ export function AddItemModal({
           </View>
 
           {filtersOpen && (
-            <View style={addStyles.filterPanel}>
+            <FilterPanel style={addStyles.filterPanel}>
               <FilterSection label="Category">
                 <FilterChipRow
                   options={(Object.keys(ITEM_CATEGORY_LABELS) as ItemCategoryId[]).map(id => ({ id, label: ITEM_CATEGORY_LABELS[id] }))}
@@ -408,7 +408,7 @@ export function AddItemModal({
                   />
                 </FilterSection>
               )}
-            </View>
+            </FilterPanel>
           )}
           <ActiveFilterChips
             chips={[

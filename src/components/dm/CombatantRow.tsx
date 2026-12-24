@@ -122,7 +122,7 @@ export function CombatantRow({ entry, entity, isCurrent, isSelected, onPress, on
             {/* Conditions */}
             {entity.conditions.slice(0,3).map(c => (
               <View key={c.id} style={styles.condChip}>
-                <Text style={styles.condChipTxt}>{c.id.slice(0,6)}</Text>
+                <Text style={styles.condChipTxt}>{c.id}</Text>
               </View>
             ))}
           </View>

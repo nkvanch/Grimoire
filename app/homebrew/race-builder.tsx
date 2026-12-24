@@ -95,7 +95,7 @@ function SubraceEditor({ subraces, onChange }: {
           style={[styles.input, { flex: 1 }]}
           value={newName}
           onChangeText={setNewName}
-          placeholder="Subrace name (e.g. Fire Pandafolk)"
+          placeholder="Name, e.g. Fire Pandafolk"
           placeholderTextColor={Colors.textDim}
           onSubmitEditing={addSubrace}
         />
@@ -395,7 +395,7 @@ export default function RaceBuilderScreen() {
     <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <View style={styles.header}>
         <Pressable style={styles.backBtn} onPress={goBack}>
-          <Text style={styles.backTxt}>{'<- Back'}</Text>
+          <Text style={styles.backTxt}>← Back</Text>
         </Pressable>
         <Text style={styles.title}>{editing ? 'Edit Race' : 'New Race'}</Text>
       </View>
@@ -463,7 +463,7 @@ export default function RaceBuilderScreen() {
           <TextInput style={[styles.input, { flex: 1 }]} value={draftSenseRange} onChangeText={setDraftSenseRange}
             keyboardType="number-pad" placeholder="Range (ft)" placeholderTextColor={Colors.textDim} />
           <TextInput style={[styles.input, { flex: 2 }]} value={draftSenseNote} onChangeText={setDraftSenseNote}
-            placeholder="Note (e.g. in color, heat)" placeholderTextColor={Colors.textDim} />
+            accessibilityLabel="Note" placeholder="e.g. in color" placeholderTextColor={Colors.textDim} />
           <Pressable style={styles.senseAddBtn} onPress={addSense}>
             <Text style={styles.senseAddTxt}>Add</Text>
           </Pressable>
@@ -616,8 +616,8 @@ const styles = StyleSheet.create({
 
   footer:   { flexDirection: 'row', gap: Spacing.sm, padding: Spacing.sm, backgroundColor: Colors.surfaceHigh, borderTopWidth: 1, borderTopColor: Colors.border },
   testBtn:  { flex: 1, backgroundColor: Colors.surface, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.surface, padding: Spacing.md, alignItems: 'center' },
-  testBtnTxt: { color: Colors.textSecondary, fontWeight: FontWeight.bold, fontSize: FontSize.md },
+  testBtnTxt: { textAlign: 'center', color: Colors.textSecondary, fontWeight: FontWeight.bold, fontSize: FontSize.md },
   saveBtn:  { flex: 1, backgroundColor: Colors.gold, borderRadius: Radius.md, padding: Spacing.md, alignItems: 'center' },
   btnDisabled: { opacity: 0.4 },
-  saveBtnTxt:  { color: Colors.bg, fontWeight: FontWeight.bold, fontSize: FontSize.md },
+  saveBtnTxt:  { textAlign: 'center', color: Colors.bg, fontWeight: FontWeight.bold, fontSize: FontSize.md },
 });

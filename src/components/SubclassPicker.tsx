@@ -154,7 +154,7 @@ export function SubclassPicker({
           <View style={styles.searchRow}>
             <TextInput
               style={[styles.search, styles.searchFlex]}
-              placeholder={`Search ${options.length} ${noun.toLowerCase()}s…`}
+              placeholder={`Search ${options.length} ${noun.toLowerCase()}${noun.endsWith('s') ? 'es' : 's'}…`}
               placeholderTextColor={Colors.textDim}
               value={search}
               onChangeText={setSearch}
@@ -298,7 +298,7 @@ const styles = StyleSheet.create({
 
   featureList: { marginTop: Spacing.sm, gap: Spacing.xs },
   featureRow: { flexDirection: 'row', gap: Spacing.sm, alignItems: 'flex-start' },
-  featureLevel: { fontSize: FontSize.xs, color: Colors.gold, fontWeight: FontWeight.bold, width: 40 },
+  featureLevel: { fontSize: FontSize.xs, color: Colors.gold, fontWeight: FontWeight.bold, minWidth: 40 },
   featureName: { fontSize: FontSize.sm, fontWeight: FontWeight.bold, color: Colors.textPrimary },
   featureDesc: { fontSize: FontSize.xs, color: Colors.textSecondary, lineHeight: 16, marginTop: 1 },
 

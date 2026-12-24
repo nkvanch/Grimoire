@@ -194,7 +194,7 @@ export function TraitListEditor({ traits, onChange, excludeKinds }: {
           style={[styles.input, { flex: 1 }]}
           value={newName}
           onChangeText={setNewName}
-          placeholder="Trait name (e.g. Steady Gait)"
+          placeholder="Name, e.g. Steady Gait"
           placeholderTextColor={Colors.textDim}
           onSubmitEditing={addTrait}
         />

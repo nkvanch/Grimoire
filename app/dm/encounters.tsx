@@ -18,6 +18,7 @@ import { activeSession } from '../../src/engine/sessionLog';
 import { useSafeGoBack } from '../../src/hooks/useSafeGoBack';
 import { Colors, Spacing, Radius, FontSize, FontWeight } from '../../src/theme';
 import { NAME_INPUT } from '../../src/components/nameInput';
+import { UnreadableNotice } from '../../src/components/UnreadableNotice';
 
 const STATUS_FILTERS: { id: EncounterStatus | 'all'; label: string }[] = [
   { id: 'all',       label: 'All' },
@@ -89,6 +90,7 @@ export default function EncounterLibraryScreen() {
   const router = useRouter();
   const safeGoBack = useSafeGoBack('/dm/dashboard');
   const encounters = useEncounterStore(s => s.encounters);
+  const unreadable = useEncounterStore(s => s.unreadable);
   const createEncounter = useEncounterStore(s => s.createEncounter);
   const duplicateEncounter = useEncounterStore(s => s.duplicateEncounter);
   const setStatus = useEncounterStore(s => s.setEncounterStatus);
@@ -213,7 +215,8 @@ export default function EncounterLibraryScreen() {
       )}
 
       <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
-        {filtered.length === 0 ? (
+        <UnreadableNotice unreadable={unreadable} what="prepared fight" />
+        {filtered.length === 0 ? (encounters.length > 0 || unreadable !== 'all') && (
           <Text style={styles.emptyTxt}>
             {encounters.length === 0
               ? 'No prepared encounters yet. Create one to plan combat ahead of the table.'
@@ -240,7 +243,7 @@ export default function EncounterLibraryScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: Colors.bg },
   header: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+    flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.xs, alignItems: 'center', justifyContent: 'space-between',
     backgroundColor: Colors.surfaceHigh,
     paddingTop: Spacing.xl + 8, paddingBottom: Spacing.md, paddingHorizontal: Spacing.md,
     borderBottomWidth: 1, borderBottomColor: Colors.border,
@@ -292,7 +295,7 @@ const styles = StyleSheet.create({
   tagRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
   tag: { backgroundColor: Colors.bg, borderRadius: Radius.md, paddingHorizontal: 8, paddingVertical: 2, borderWidth: 1, borderColor: Colors.border },
   tagTxt: { fontSize: 10, color: Colors.textSecondary },
-  cardActions: { flexDirection: 'row', gap: Spacing.md, marginTop: 4, borderTopWidth: 1, borderTopColor: Colors.border, paddingTop: 6 },
+  cardActions: { flexDirection: 'row', flexWrap: 'wrap', columnGap: Spacing.md, rowGap: Spacing.xs, marginTop: 4, borderTopWidth: 1, borderTopColor: Colors.border, paddingTop: 6 },
   cardActionBtn: { padding: 2 },
   cardActionTxt: { fontSize: FontSize.xs, color: Colors.textSecondary, fontWeight: FontWeight.bold },
 });

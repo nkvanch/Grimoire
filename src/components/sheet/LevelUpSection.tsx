@@ -22,6 +22,7 @@ import { Colors } from '../../theme';
 import { Alert, reportFailure } from '../../utils/alert';
 import { Pressable, TextInput } from '../AccessibleControls';
 import { Modal } from '../AppModal';
+import { PopupCard } from '../PopupCard';
 import { LevelUpPreviewModal } from './LevelUpPreviewModal';
 import { MulticlassProgressionPlannerModal } from './MulticlassProgressionPlannerModal';
 import { ProgressionPlannerModal } from './ProgressionPlannerModal';
@@ -74,41 +75,39 @@ function HpRollGate({
 
   return (
     <Modal visible transparent animationType="fade" onRequestClose={onCancel}>
-      <Pressable style={styles.hpRollBackdrop} onPress={onCancel}>
-        <Pressable style={styles.hpRollSheet} onPress={e => e.stopPropagation()}>
-          <Text style={styles.hpRollTitle}>Hit Points for This Level</Text>
-          <Text style={styles.hpRollLine}>Hit Die: d{pending.hpDie}</Text>
-          <Text style={styles.hpRollLine}>{pending.hpAbility.toUpperCase()} modifier: {abilityMod >= 0 ? '+' : ''}{abilityMod}</Text>
+      <PopupCard backdrop={styles.hpRollBackdrop} card={styles.hpRollSheet} onClose={onCancel}>
+        <Text style={styles.hpRollTitle}>Hit Points for This Level</Text>
+        <Text style={styles.hpRollLine}>Hit Die: d{pending.hpDie}</Text>
+        <Text style={styles.hpRollLine}>{pending.hpAbility.toUpperCase()} modifier: {abilityMod >= 0 ? '+' : ''}{abilityMod}</Text>
 
-          <View style={styles.hpRollInputRow}>
-            <Text style={styles.hpRollInputLabel}>Rolled result</Text>
-            <TextInput
-              style={styles.hpRollInput}
-              value={draft}
-              onChangeText={onDraftChange}
-              keyboardType="number-pad"
-              placeholder={`1–${pending.hpDie}`}
-              placeholderTextColor={Colors.textDim}
-              autoFocus
-              onSubmitEditing={submit}
-            />
-          </View>
-          {previewGain !== null && (
-            <Text style={styles.hpRollPreview}>HP increase: {previewGain}</Text>
-          )}
+        <View style={styles.hpRollInputRow}>
+          <Text style={styles.hpRollInputLabel}>Rolled result</Text>
+          <TextInput
+            style={styles.hpRollInput}
+            value={draft}
+            onChangeText={onDraftChange}
+            keyboardType="number-pad"
+            placeholder={`1–${pending.hpDie}`}
+            placeholderTextColor={Colors.textDim}
+            autoFocus
+            onSubmitEditing={submit}
+          />
+        </View>
+        {previewGain !== null && (
+          <Text style={styles.hpRollPreview}>HP increase: {previewGain}</Text>
+        )}
 
-          <Pressable style={[styles.hpRollSubmit, !validRoll && styles.btnDisabled]} disabled={!validRoll} onPress={submit}>
-            <Text style={styles.hpRollSubmitTxt}>Confirm</Text>
-          </Pressable>
-          {/* Secondary convenience — same onResolve path as the manual entry above. */}
-          <Pressable style={styles.hpRollAppBtn} onPress={rollInApp}>
-            <Text style={styles.hpRollAppBtnTxt}>🎲 Roll in App</Text>
-          </Pressable>
-          <Pressable style={styles.closeBtnSm} onPress={onCancel}>
-            <Text style={styles.closeBtnSmTxt}>Cancel</Text>
-          </Pressable>
+        <Pressable style={[styles.hpRollSubmit, !validRoll && styles.btnDisabled]} disabled={!validRoll} onPress={submit}>
+          <Text style={styles.hpRollSubmitTxt}>Confirm</Text>
         </Pressable>
-      </Pressable>
+        {/* Secondary convenience — same onResolve path as the manual entry above. */}
+        <Pressable style={styles.hpRollAppBtn} onPress={rollInApp}>
+          <Text style={styles.hpRollAppBtnTxt}>🎲 Roll in App</Text>
+        </Pressable>
+        <Pressable style={styles.closeBtnSm} onPress={onCancel}>
+          <Text style={styles.closeBtnSmTxt}>Cancel</Text>
+        </Pressable>
+      </PopupCard>
     </Modal>
   );
 }

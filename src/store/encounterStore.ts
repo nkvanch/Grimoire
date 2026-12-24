@@ -12,6 +12,9 @@ import { newId } from '../engine/ids';
 type EncounterStore = {
   encounters: PreparedEncounter[];
   isLoading:  boolean;
+  /** How many saved prepared fights the last load could not open, or 'all' when they could not be read: they stay on the device, and the lists
+   *  say so (components/UnreadableNotice.tsx). */
+  unreadable: number | 'all';
 
   /** Load all prepared encounters from SQLite. Called after initDb(). */
   loadEncounters: () => Promise<void>;
@@ -41,15 +44,17 @@ type EncounterStore = {
 export const useEncounterStore = create<EncounterStore>((set, get) => ({
   encounters: [],
   isLoading:  false,
+  unreadable: 0,
 
   loadEncounters: async () => {
     set({ isLoading: true });
     try {
-      const encounters = await loadAllEncounters();
-      set({ encounters, isLoading: false });
+      let unreadable = 0;
+      const encounters = await loadAllEncounters(() => { unreadable++; });
+      set({ encounters, isLoading: false, unreadable });
     } catch (e) {
       console.error('[encounterStore] loadEncounters failed:', e);
-      set({ isLoading: false });
+      set({ isLoading: false, unreadable: 'all' });
     }
   },
 

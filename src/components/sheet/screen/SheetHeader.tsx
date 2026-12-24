@@ -8,6 +8,7 @@ import { Colors } from '../../../theme';
 import { Pressable } from '../../AccessibleControls';
 import { Modal } from '../../AppModal';
 import { Seal } from '../../Pieces';
+import { WholeWords } from '../../WholeWords';
 import { AuditModal } from '../AuditModal';
 import { MenuAction } from './MenuAction';
 import { styles } from './sheetScreenStyles';
@@ -63,7 +64,7 @@ export function SheetHeader({
           </Pressable>
           <Seal name={identity.name} imageUri={identity.portraitUri} size={36} />
           <Pressable style={styles.charNameBtn} onPress={() => setRenameOpen(true)} accessibilityRole="button" accessibilityLabel={`Rename ${identity.name || 'character'}`} accessibilityHint="Opens a box to change the character's name">
-            <Text style={styles.charName} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{identity.name || 'Unnamed'}</Text>
+            <WholeWords key={identity.name} style={styles.charName} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.6}>{identity.name || 'Unnamed'}</WholeWords>
           </Pressable>
           <Pressable accessibilityRole="button" testID="character-undo" accessibilityLabel="Undo" style={styles.headerIconBtn} disabled={undoStack[0]?.entityId !== id} onPress={undo}><Text style={[styles.headerIcon,undoStack[0]?.entityId!==id&&styles.undoRedoTxtDisabled]}>↶</Text></Pressable>
           <Pressable accessibilityRole="button" testID="character-redo" accessibilityLabel="Redo" style={styles.headerIconBtn} disabled={redoStack[0]?.entityId !== id} onPress={redo}><Text style={[styles.headerIcon,redoStack[0]?.entityId!==id&&styles.undoRedoTxtDisabled]}>↷</Text></Pressable>

@@ -15,6 +15,7 @@
 import { View, Text, StyleSheet } from 'react-native';
 import { Pressable } from '../AccessibleControls';
 import { Modal } from '../AppModal';
+import { PopupCard } from '../PopupCard';
 import { Colors, Spacing, Radius, FontSize, FontWeight } from '../../theme';
 
 export type Row = { label: string; note?: string };
@@ -30,30 +31,28 @@ interface Props {
 export function HomebrewTestModal({ visible, title, rows, emptyMessage, onClose }: Props) {
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose}>
-        <Pressable style={styles.sheet} onPress={e => e.stopPropagation()}>
-          <Text style={styles.title}>{title}</Text>
+      <PopupCard backdrop={styles.backdrop} card={styles.sheet} onClose={onClose}>
+        <Text style={styles.title}>{title}</Text>
 
-          {rows.length === 0 ? (
-            <Text style={styles.emptyTxt}>
-              {emptyMessage ?? 'No modeled effect on a fresh level-1 scratch character.'}
-            </Text>
-          ) : (
-            <View style={styles.rowsBox}>
-              {rows.map((row, i) => (
-                <View key={i} style={styles.row}>
-                  <Text style={styles.rowTxt}>{row.label}</Text>
-                  {row.note && <Text style={styles.rowNote}>{row.note}</Text>}
-                </View>
-              ))}
-            </View>
-          )}
+        {rows.length === 0 ? (
+          <Text style={styles.emptyTxt}>
+            {emptyMessage ?? 'No modeled effect on a fresh level-1 scratch character.'}
+          </Text>
+        ) : (
+          <View style={styles.rowsBox}>
+            {rows.map((row, i) => (
+              <View key={i} style={styles.row}>
+                <Text style={styles.rowTxt}>{row.label}</Text>
+                {row.note && <Text style={styles.rowNote}>{row.note}</Text>}
+              </View>
+            ))}
+          </View>
+        )}
 
-          <Pressable style={styles.closeBtn} onPress={onClose}>
-            <Text style={styles.closeTxt}>Close</Text>
-          </Pressable>
+        <Pressable style={styles.closeBtn} onPress={onClose}>
+          <Text style={styles.closeTxt}>Close</Text>
         </Pressable>
-      </Pressable>
+      </PopupCard>
     </Modal>
   );
 }

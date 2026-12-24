@@ -35,27 +35,19 @@ export async function loadCampaign(id: string): Promise<Campaign | null> {
   return JSON.parse(row.data) as Campaign;
 }
 
-/**
- * Load all saved campaigns sorted by updatedAt descending. A malformed row
- * is skipped (and logged) rather than aborting the whole list — previously
- * one bad row threw inside the .map(), silently returning an empty list
- * and hiding every other valid campaign (audit finding PERSIST-4).
- */
-export async function loadAllCampaigns(): Promise<Campaign[]> {
-  const db   = getDb();
-  const rows = await db.getAllAsync<CampaignRow>(
-    'SELECT * FROM campaigns ORDER BY updatedAt DESC'
-  );
-  return rows
-    .map(r => {
-      try {
-        return JSON.parse(r.data) as Campaign;
-      } catch (e) {
-        console.error(`[campaignRepo] skipping malformed row id=${r.id}:`, e);
-        return null;
-      }
-    })
-    .filter((c): c is Campaign => c !== null);
+/** Load all saved campaigns, the last changed first. A malformed row is left out (and logged) rather than hiding the others (audit
+ *  finding PERSIST-4); `onSkipped` hears of it, so the caller can say so on screen. */
+export async function loadAllCampaigns(onSkipped?: (id: string) => void): Promise<Campaign[]> {
+  const rows = await getDb().getAllAsync<CampaignRow>('SELECT * FROM campaigns ORDER BY updatedAt DESC');
+  return rows.flatMap(r => {
+    try {
+      return [JSON.parse(r.data) as Campaign];
+    } catch (e) {
+      console.error(`[campaignRepo] skipping malformed row id=${r.id}:`, e);
+      onSkipped?.(r.id);
+      return [];
+    }
+  });
 }
 
 /** Permanently delete a campaign by id. */

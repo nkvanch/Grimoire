@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { Pressable, TextInput } from '../AccessibleControls';
 import { Modal } from '../AppModal';
+import { PopupCard } from '../PopupCard';
 import { COMMON_DAMAGE_TYPES } from '../../content/traitCompiler';
 import { Colors, Spacing, Radius, FontSize, FontWeight } from '../../theme';
 
@@ -58,75 +59,73 @@ export function HpModal({ visible, currentHp, maxHp, onDamage, onHeal, onClose, 
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={handleClose}>
-      <Pressable style={styles.backdrop} onPress={handleClose}>
-        <Pressable style={styles.sheet} onPress={e => e.stopPropagation()}>
-          <Text style={styles.title}>HP: {currentHp} / {maxHp}</Text>
+      <PopupCard backdrop={styles.backdrop} card={styles.sheet} onClose={handleClose}>
+        <Text style={styles.title}>HP: {currentHp} / {maxHp}</Text>
 
+        <TextInput
+          style={styles.input}
+          value={text}
+          onChangeText={setText}
+          keyboardType="number-pad"
+          placeholder="Enter amount"
+          placeholderTextColor={Colors.textDim}
+          autoFocus
+        />
+
+        <Text style={styles.typeLabel}>Damage type (optional — only matters for resistance/immunity)</Text>
+        <View style={styles.typeRow}>
           <TextInput
-            style={styles.input}
-            value={text}
-            onChangeText={setText}
-            keyboardType="number-pad"
-            placeholder="Enter amount"
+            style={styles.typeInput}
+            value={damageType}
+            onChangeText={setDamageTypeChecked}
+            placeholder="Unspecified"
             placeholderTextColor={Colors.textDim}
-            autoFocus
           />
+          <View style={styles.typeChipWrap}>
+            {COMMON_DAMAGE_TYPES.map(t => (
+              <Pressable key={t} style={[styles.typeChip, damageType === t && styles.typeChipActive]}
+                onPress={() => setDamageTypeChecked(damageType === t ? '' : t)}>
+                <Text style={[styles.typeChipTxt, damageType === t && styles.typeChipTxtActive]}>{t}</Text>
+              </Pressable>
+            ))}
+          </View>
+        </View>
 
-          <Text style={styles.typeLabel}>Damage type (optional — only matters for resistance/immunity)</Text>
-          <View style={styles.typeRow}>
-            <TextInput
-              style={styles.typeInput}
-              value={damageType}
-              onChangeText={setDamageTypeChecked}
-              placeholder="Unspecified"
-              placeholderTextColor={Colors.textDim}
-            />
-            <View style={styles.typeChipWrap}>
-              {COMMON_DAMAGE_TYPES.map(t => (
-                <Pressable key={t} style={[styles.typeChip, damageType === t && styles.typeChipActive]}
-                  onPress={() => setDamageTypeChecked(damageType === t ? '' : t)}>
-                  <Text style={[styles.typeChipTxt, damageType === t && styles.typeChipTxtActive]}>{t}</Text>
-                </Pressable>
-              ))}
+        {/* Rules-engine blocker RE-AUDIT closure (3A/3D): table-first, per-hit
+            fact — only meaningful (and only shown) while transformed into a
+            form with nonmagicalPhysicalResistance and hitting with a
+            bludgeoning/piercing/slashing type; never inferred automatically. */}
+        {nonmagicalOptionShown && (
+          <Pressable style={styles.typeChipWrap} onPress={() => setNonmagicalAttack(v => !v)}>
+            <View style={[styles.typeChip, nonmagicalAttack && styles.typeChipActive]}>
+              <Text style={[styles.typeChipTxt, nonmagicalAttack && styles.typeChipTxtActive]}>
+                {nonmagicalAttack ? '☑' : '☐'} Nonmagical attack
+              </Text>
             </View>
-          </View>
-
-          {/* Rules-engine blocker RE-AUDIT closure (3A/3D): table-first, per-hit
-              fact — only meaningful (and only shown) while transformed into a
-              form with nonmagicalPhysicalResistance and hitting with a
-              bludgeoning/piercing/slashing type; never inferred automatically. */}
-          {nonmagicalOptionShown && (
-            <Pressable style={styles.typeChipWrap} onPress={() => setNonmagicalAttack(v => !v)}>
-              <View style={[styles.typeChip, nonmagicalAttack && styles.typeChipActive]}>
-                <Text style={[styles.typeChipTxt, nonmagicalAttack && styles.typeChipTxtActive]}>
-                  {nonmagicalAttack ? '☑' : '☐'} Nonmagical attack
-                </Text>
-              </View>
-            </Pressable>
-          )}
-
-          <View style={styles.btnRow}>
-            <Pressable
-              style={[styles.btn, styles.dmgBtn, !valid && styles.btnDisabled]}
-              onPress={() => submit('damage')}
-              disabled={!valid}
-            >
-              <Text style={styles.btnTxt}>⚔️  Damage</Text>
-            </Pressable>
-            <Pressable
-              style={[styles.btn, styles.healBtn, !valid && styles.btnDisabled]}
-              onPress={() => submit('heal')}
-              disabled={!valid}
-            >
-              <Text style={styles.btnTxt}>💚  Heal</Text>
-            </Pressable>
-          </View>
-
-          <Pressable style={styles.cancelBtn} onPress={handleClose}>
-            <Text style={styles.cancelTxt}>Cancel</Text>
           </Pressable>
+        )}
+
+        <View style={styles.btnRow}>
+          <Pressable
+            style={[styles.btn, styles.dmgBtn, !valid && styles.btnDisabled]}
+            onPress={() => submit('damage')}
+            disabled={!valid}
+          >
+            <Text style={styles.btnTxt}>⚔️  Damage</Text>
+          </Pressable>
+          <Pressable
+            style={[styles.btn, styles.healBtn, !valid && styles.btnDisabled]}
+            onPress={() => submit('heal')}
+            disabled={!valid}
+          >
+            <Text style={styles.btnTxt}>💚  Heal</Text>
+          </Pressable>
+        </View>
+
+        <Pressable style={styles.cancelBtn} onPress={handleClose}>
+          <Text style={styles.cancelTxt}>Cancel</Text>
         </Pressable>
-      </Pressable>
+      </PopupCard>
     </Modal>
   );
 }

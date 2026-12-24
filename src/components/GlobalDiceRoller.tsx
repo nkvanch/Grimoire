@@ -1,5 +1,5 @@
 // src/components/GlobalDiceRoller.tsx
-// Floating dice button + modal. Import and add to any screen that needs it.
+// The dice roller: DiceRollerSheet is the pop-up (Home opens it from its own button), GlobalDiceRoller the floating button with it.
 import { useState, useEffect, useRef } from 'react';
 import { View, Text, StyleSheet, KeyboardAvoidingView, Platform } from 'react-native';
 import { ScrollView } from './Lists';
@@ -20,15 +20,8 @@ interface Props {
 }
 
 export function GlobalDiceRoller({ bottom = 88, right = 16 }: Props) {
-  const [open,    setOpen]    = useState(false);
-  const [expr,    setExpr]    = useState('1d20');
-  const [label,   setLabel]   = useState('');
-  const [error,   setError]   = useState('');
-  const [historyOpen, setHistoryOpen] = useState(false);
-  const insets = useSafeAreaInsets();
-  const history   = useDiceLogStore(s => s.history);
-  const rollAndLog = useDiceLogStore(s => s.rollAndLog);
-  const pushRoll   = useDiceLogStore(s => s.pushRoll);
+  const [open, setOpen] = useState(false);
+  const history = useDiceLogStore(s => s.history);
 
   // Auto-open the roller whenever a new roll appears (e.g. a skill tap from the
   // exploration tab) so the result is actually visible. We track the latest
@@ -42,10 +35,36 @@ export function GlobalDiceRoller({ bottom = 88, right = 16 }: Props) {
     lastSeenId.current = top;
   }, [history, open]);
 
+  return (
+    <>
+      <Pressable
+        testID="dice-roller"
+        accessibilityLabel="Dice Roller"
+        style={[styles.fab, { bottom, right }]}
+        onPress={() => setOpen(true)}
+      >
+        <Text style={styles.fabTxt}>🎲</Text>
+      </Pressable>
+      <DiceRollerSheet open={open} onClose={() => setOpen(false)} />
+    </>
+  );
+}
+
+/** The roller itself. Its rolls are quiet: the person is looking at it, and a sheet further back must not open a second one. */
+export function DiceRollerSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const [expr,    setExpr]    = useState('1d20');
+  const [label,   setLabel]   = useState('');
+  const [error,   setError]   = useState('');
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const insets = useSafeAreaInsets();
+  const history   = useDiceLogStore(s => s.history);
+  const rollAndLog = useDiceLogStore(s => s.rollAndLog);
+  const pushRoll   = useDiceLogStore(s => s.pushRoll);
+
   function roll() {
     try {
       setError('');
-      rollAndLog(expr.trim() || '1d20', label.trim() || undefined);
+      rollAndLog(expr.trim() || '1d20', label.trim() || undefined, true);
     } catch {
       setError(`Invalid expression: "${expr}"`);
     }
@@ -62,30 +81,18 @@ export function GlobalDiceRoller({ bottom = 88, right = 16 }: Props) {
     const typed = expr.trim();
     const modifier = /^[+-]?\d+$/.test(typed) ? parseInt(typed, 10) : 0;
     const rollFn = kind === 'advantage' ? rollWithAdvantage : rollWithDisadvantage;
-    pushRoll(rollFn(modifier, label.trim() || undefined));
+    pushRoll(rollFn(modifier, label.trim() || undefined), true);
   }
 
   const latest = history[0] ?? null;
 
   return (
-    <>
-      {/* Floating button */}
-      <Pressable
-        testID="dice-roller"
-        accessibilityLabel="Dice Roller"
-        style={[styles.fab, { bottom, right }]}
-        onPress={() => setOpen(true)}
-      >
-        <Text style={styles.fabTxt}>🎲</Text>
-      </Pressable>
-
-      {/* Modal */}
-      <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
+      <Modal visible={open} transparent animationType="slide" onRequestClose={onClose}>
         <KeyboardAvoidingView
           style={styles.overlay}
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         >
-          <Pressable style={styles.backdrop} onPress={() => setOpen(false)} />
+          <Pressable style={styles.backdrop} onPress={onClose} />
           <ScrollView style={styles.sheet} contentContainerStyle={[styles.sheetContent, { paddingBottom: Math.max(insets.bottom, Spacing.md) }]} keyboardShouldPersistTaps="handled">
             <Text style={styles.title}>Dice Roller</Text>
 
@@ -134,7 +141,7 @@ export function GlobalDiceRoller({ bottom = 88, right = 16 }: Props) {
             <ManualRollInput
               expression={expr.trim() || '1d20'}
               label={label.trim() || undefined}
-              onSubmit={pushRoll}
+              onSubmit={r => pushRoll(r, true)}
             />
 
             {/* Latest result */}
@@ -166,13 +173,12 @@ export function GlobalDiceRoller({ bottom = 88, right = 16 }: Props) {
               </View>
             )}
 
-            <Pressable style={styles.closeBtn} onPress={() => setOpen(false)}>
+            <Pressable style={styles.closeBtn} onPress={onClose}>
               <Text style={styles.closeBtnTxt}>Close</Text>
             </Pressable>
           </ScrollView>
         </KeyboardAvoidingView>
       </Modal>
-    </>
   );
 }
 

@@ -1,12 +1,25 @@
 // src/engine/desktopBackup.ts
-// A desktop backup's own parts as this device's (backlog: "reading the campaigns of a desktop backup"). A desktop backup is the phone's
-// .grimoire-pack with a top-level `desktop` member (the desktop's core/app/Backup.cpp): `campaigns` (its CampaignBook::toJson) and
-// `ruleProfiles` (its house rule records). They are restored as the desktop restores them: a campaign never replaces one here (one here
-// exactly as it is is skipped, one whose id is taken comes in under a new id: CampaignBook::merge), and its saved fights come in as
-// prepared fights, as a received session prep's do. A rule profile goes through this app's own profile import.
+// The parts of a backup beyond characters and homebrew, in the desktop's shape so either app reads the other's. A backup is a .grimoire-pack
+// with a top-level `desktop` member (the desktop's core/app/Backup.cpp): `campaigns` (its CampaignBook::toJson) and `ruleProfiles` (its
+// house rule records). This app writes the same member (desktopPartsOut), with what only it keeps riding along: `phoneCampaign` in a
+// campaign, `phoneEncounter` in a fight, and `looseFights` for the prepared fights of no campaign. They are restored as the desktop
+// restores them: a campaign never replaces one here (one here exactly as it is is skipped, one whose id is taken comes in under a new id:
+// CampaignBook::merge), nor does a fight. A rule profile goes through this app's own profile import.
 import type { Campaign, CustomRuleProfile, PreparedEncounter, RulesetId } from './types';
 import { DEFAULT_RULES } from './defaults';
-import { preparedFightIn, questsIn, sessionLogIn } from './sessionPrepParts';
+import type { MonsterTemplate } from '../content/monsters/types';
+import { canonicalJson } from './contentPackManifest';
+import {
+  type PrepSavedFight,
+  preparedFightIn,
+  preparedFightsOut,
+  questsIn,
+  questsOut,
+  seconds,
+  sessionLogIn,
+  sessionLogOut,
+  without,
+} from './sessionPrepParts';
 import { sanitizeProfileRules } from './customRuleProfiles';
 import { gameIdForRuleset } from '../content/rulesets';
 import { isPresetProfileId } from '../content/rulePresets';
@@ -22,45 +35,144 @@ const texts = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is s
 const desktopOf = (pack: unknown): Obj => (isObject(pack) && isObject(pack.desktop) ? pack.desktop : {});
 const campaignsOf = (desktop: Obj): Obj[] => (isObject(desktop.campaigns) ? objects(desktop.campaigns.campaigns) : []);
 
-/** How many campaigns and rule profiles a backup's `desktop` member holds, for the review before a restore. */
-export function desktopPartCounts(pack: unknown): { campaigns: number; ruleProfiles: number } {
+/** How many campaigns, prepared fights and rule profiles a backup's `desktop` member holds, for the review before a restore. */
+export function desktopPartCounts(pack: unknown): { campaigns: number; fights: number; ruleProfiles: number } {
   const d = desktopOf(pack);
-  return { campaigns: campaignsOf(d).length, ruleProfiles: objects(d.ruleProfiles).length };
+  const campaigns = campaignsOf(d);
+  const fights = campaigns.reduce((n, c) => n + objects(c.encounters).length, objects(d.looseFights).length);
+  return { campaigns: campaigns.length, fights, ruleProfiles: objects(d.ruleProfiles).length };
 }
 
 /** The table rules the desktop keeps in a campaign's `rules` (the room-link policy) that this app keeps in its house rules. */
 const CHOICE_RULES = ['monsterHpDisplay', 'bloodiedThreshold', 'revealMonsterAc'] as const;
 const FLAG_RULES = ['permanentRewardsAutomatic', 'ruleSuggestionsEnabled', 'homebrewNeedsApproval'] as const;
 
-function campaignIn(c: Obj, deviceId: string, now: number): Campaign {
+/** A campaign's members that the desktop has too, each written in the desktop's own place: what is left rides along as `phoneCampaign`. */
+const SHARED_MEMBERS = [
+  'id',
+  'name',
+  'description',
+  'notes',
+  'characterIds',
+  'quests',
+  'sessionLog',
+  'bannedPackIds',
+  'bannedSubclassIds',
+  'requiredPacks',
+  'rulesetId',
+  'rulesetRevision',
+] as const satisfies readonly (keyof Campaign)[];
+
+/** A backup's `desktop` member as this app writes it. */
+export type DesktopParts = {
+  formatVersion: 1;
+  campaigns: { next: number; campaigns: Obj[] };
+  ruleProfiles: CustomRuleProfile[];
+  looseFights: PrepSavedFight[];
+};
+
+export function desktopPartsOut(
+  campaigns: readonly Campaign[],
+  fights: readonly PreparedEncounter[],
+  profiles: readonly CustomRuleProfile[],
+  monsterOf: (id: string) => MonsterTemplate | undefined,
+): DesktopParts {
+  const kept = new Set(campaigns.map(c => c.id));
+  return {
+    formatVersion: 1,
+    campaigns: {
+      next: 1,
+      campaigns: campaigns.map(c =>
+        campaignOut(
+          c,
+          preparedFightsOut(
+            fights.filter(f => f.campaignId === c.id),
+            monsterOf,
+          ),
+        ),
+      ),
+    },
+    ruleProfiles: profiles.filter(p => !isPresetProfileId(p.id)),
+    // a fight of no campaign, or of one that has been deleted
+    looseFights: preparedFightsOut(
+      fights.filter(f => !f.campaignId || !kept.has(f.campaignId)),
+      monsterOf,
+    ),
+  };
+}
+
+function campaignOut(c: Campaign, encounters: PrepSavedFight[]): Obj {
+  const house = c.rules.customRules;
+  const rules: Obj = {
+    bannedPackIds: c.bannedPackIds ?? [],
+    bannedSubclassIds: c.bannedSubclassIds ?? [],
+    requiredPacks: c.requiredPacks ?? [],
+  };
+  if (c.rules.maxLevel !== null) rules.maxLevel = c.rules.maxLevel;
+  for (const k of [...CHOICE_RULES, ...FLAG_RULES]) if (house[k] !== undefined) rules[k] = house[k];
+  if (typeof house.lockPlayerFreeEdit === 'boolean') rules.freeEditAllowed = !house.lockPlayerFreeEdit;
+  return {
+    id: c.id,
+    name: c.name,
+    description: c.description ?? '',
+    notes: c.notes,
+    party: c.characterIds,
+    rules,
+    ...(c.rulesetId ? { rulesetLock: { id: c.rulesetId, revision: c.rulesetRevision ?? '' } } : {}),
+    updatedAt: seconds(c.createdAt), // this app keeps no time of change in a campaign
+    encounters,
+    quests: questsOut(c.quests ?? []),
+    // this app keeps the log newest first; the desktop keeps it newest last
+    sessionLog: sessionLogOut(c.sessionLog ?? []).reverse(),
+    phoneCampaign: without(c, SHARED_MEMBERS),
+  };
+}
+
+function campaignIn(c: Obj, deviceId: string, madeBy: string, now: number): Campaign {
   const rules = isObject(c.rules) ? c.rules : {};
   const lock = isObject(c.rulesetLock) ? c.rulesetLock : {};
   const rulesetId = text(lock.id) || text(rules.rulesetId);
-  const customRules: Obj = {};
+  // what only this app keeps, when a phone wrote the backup. It comes from a file, so each member is read, not taken as it is.
+  const phone = isObject(c.phoneCampaign) ? c.phoneCampaign : {};
+  const own = isObject(phone.rules) ? sanitizeProfileRules(phone.rules) : null;
+  const customRules: Obj = without(own?.customRules ?? {}, [...CHOICE_RULES, ...FLAG_RULES, 'lockPlayerFreeEdit']);
   for (const k of CHOICE_RULES) if (typeof rules[k] === 'string') customRules[k] = rules[k];
   for (const k of FLAG_RULES) if (typeof rules[k] === 'boolean') customRules[k] = rules[k];
   if (typeof rules.freeEditAllowed === 'boolean') customRules.lockPlayerFreeEdit = !rules.freeEditAllowed;
   const level = rules.maxLevel;
-  const maxLevel = typeof level === 'number' && Number.isInteger(level) && level >= 1 ? level : DEFAULT_RULES.maxLevel;
+  const noLevel = own ? null : DEFAULT_RULES.maxLevel; // this app writes a limit when there is one; the desktop may name none
+  const maxLevel = typeof level === 'number' && Number.isInteger(level) && level >= 1 ? level : noLevel;
   const banned = texts(rules.bannedPackIds);
   const bannedSubclasses = texts(rules.bannedSubclassIds);
   const required = objects(rules.requiredPacks)
     .filter(p => text(p.id))
-    .map(p => ({ id: text(p.id) }));
+    .map(p => ({ id: text(p.id), ...(text(p.minVersion) ? { minVersion: text(p.minVersion) } : {}) }));
+  const party = objects(phone.party).map(m => ({
+    characterId: text(m.characterId),
+    name: text(m.name),
+    hp: num(m.hp),
+    maxHp: num(m.maxHp),
+    ac: num(m.ac),
+    seenAt: num(m.seenAt),
+  }));
+  // the DM of the device that made the backup is the DM on the one it is restored to; a campaign it only played in stays its DM's
+  const dm = text(phone.dmDeviceId);
   return {
     id: text(c.id),
     name: text(c.name) || 'Campaign',
-    dmDeviceId: deviceId,
-    joinCode: '',
-    rules: { ...DEFAULT_RULES, maxLevel, customRules },
-    playerIds: [],
+    dmDeviceId: dm && madeBy && dm !== madeBy ? dm : deviceId,
+    joinCode: text(phone.joinCode),
+    rules: { ...DEFAULT_RULES, ...own, maxLevel, customRules },
+    playerIds: texts(phone.playerIds),
     characterIds: texts(c.party),
+    ...(party.length > 0 ? { party } : {}),
     notes: text(c.notes),
-    createdAt: now,
+    createdAt: num(phone.createdAt) || now,
     ...(text(c.description) ? { description: text(c.description) } : {}),
     quests: questsIn(c.quests),
-    // this app keeps the log newest first; the desktop keeps it newest last
-    sessionLog: sessionLogIn(c.sessionLog).sort((a, b) => b.date - a.date),
+    sessionLog: sessionLogIn(c.sessionLog)
+      .reverse()
+      .sort((a, b) => b.date - a.date),
     ...(banned.length > 0 ? { bannedPackIds: banned } : {}),
     ...(bannedSubclasses.length > 0 ? { bannedSubclassIds: bannedSubclasses } : {}),
     ...(required.length > 0 ? { requiredPacks: required } : {}),
@@ -69,17 +181,25 @@ function campaignIn(c: Obj, deviceId: string, now: number): Campaign {
   };
 }
 
-/** What makes two campaigns the same one, for "already here exactly as it is". */
+/** What makes two campaigns the same one, for "already here exactly as it is": compared as a backup holds them (times in seconds). */
 const sameAs = (a: Campaign, b: Campaign): boolean => {
   const key = (c: Campaign) =>
-    JSON.stringify([c.name, c.description ?? '', c.notes, c.characterIds, c.quests ?? [], c.sessionLog ?? [], c.rulesetId ?? '']);
+    canonicalJson([
+      c.name,
+      c.description ?? '',
+      c.notes,
+      c.characterIds,
+      questsOut(c.quests ?? []),
+      sessionLogOut(c.sessionLog ?? []),
+      c.rulesetId ?? '',
+    ]);
   return key(a) === key(b);
 };
 
 /**
- * The backup's campaigns to add here, each with its saved fights as prepared fights (their ids are the backup's: give each a fresh one
- * when saving, as a received prep's are). Nothing here is replaced: a campaign here exactly as it is is left out, and one whose id is
- * taken (ids are counted per computer, so another computer's "camp1" is not this one's) comes in under `freshId()`.
+ * The backup's campaigns, each with its saved fights as prepared fights (fightsToAdd says which of them to keep). Nothing here is
+ * replaced: a campaign here exactly as it is comes back marked `here`, to be left as it is, and one whose id is taken (ids are counted
+ * per computer, so another computer's "camp1" is not this one's) comes in under `freshId()`.
  */
 export function desktopCampaignsIn(
   pack: unknown,
@@ -87,23 +207,46 @@ export function desktopCampaignsIn(
   deviceId: string,
   freshId: () => string,
   now = Date.now(),
-): { campaign: Campaign; fights: PreparedEncounter[] }[] {
+): { campaign: Campaign; fights: PreparedEncounter[]; here: boolean }[] {
+  const madeBy = isObject(pack) ? text(pack.deviceId) : '';
   const taken = [...here];
-  const out: { campaign: Campaign; fights: PreparedEncounter[] }[] = [];
-  for (const raw of campaignsOf(desktopOf(pack))) {
-    let campaign = campaignIn(raw, deviceId, now);
+  return campaignsOf(desktopOf(pack)).map(raw => {
+    let campaign = campaignIn(raw, deviceId, madeBy, now);
     const mine = taken.find(c => c.id === campaign.id);
-    if (mine && sameAs(mine, campaign)) continue;
-    if (mine || !campaign.id) {
+    const same = !!mine && sameAs(mine, campaign);
+    if (!same && (mine || !campaign.id)) {
       let id = freshId();
       while (taken.some(c => c.id === id)) id = freshId();
       campaign = { ...campaign, id };
     }
-    taken.push(campaign);
-    out.push({ campaign, fights: objects(raw.encounters).map(f => preparedFightIn(f, campaign.id)) });
-  }
-  return out;
+    if (!same) taken.push(campaign);
+    return { campaign, fights: objects(raw.encounters).map(f => preparedFightIn(f, campaign.id)), here: same };
+  });
 }
+
+/** The backup's prepared fights that belong to no campaign. */
+export const looseFightsIn = (pack: unknown): PreparedEncounter[] =>
+  objects(desktopOf(pack).looseFights).map(f => preparedFightIn(f, undefined));
+
+/** The fights a restore adds: one already here as it is is left out, and one whose id is taken by another comes in under a fresh id. */
+export function fightsToAdd(
+  fights: readonly PreparedEncounter[],
+  here: readonly PreparedEncounter[],
+  freshId: () => string,
+): PreparedEncounter[] {
+  const key = (f: PreparedEncounter) => canonicalJson({ ...f, updatedAt: 0 }); // saving a fight sets its time of change
+  return fights.flatMap(f => {
+    const mine = here.find(h => h.id === f.id);
+    if (mine && key(mine) === key(f)) return [];
+    return [mine || !f.id ? { ...f, id: freshId() } : f];
+  });
+}
+
+/** Where a profile came from: this app's own word for it when a phone wrote the backup. */
+const sourceIn = (s: unknown): CustomRuleProfile['source'] =>
+  isObject(s) && (s.kind === 'local' || s.kind === 'imported')
+    ? { kind: s.kind, ...(text(s.label) ? { label: text(s.label) } : {}) }
+    : { kind: 'imported', label: 'Desktop backup' };
 
 /** The backup's rule profiles as this app's, and the names of those it cannot use (rules of a game this app does not have). */
 export function desktopRuleProfilesIn(pack: unknown): { profiles: CustomRuleProfile[]; skipped: string[] } {
@@ -126,7 +269,7 @@ export function desktopRuleProfilesIn(pack: unknown): { profiles: CustomRuleProf
       gameId,
       baseRulesetId,
       rules,
-      source: { kind: 'imported', label: 'Desktop backup' },
+      source: sourceIn(r.source),
       createdAt: num(r.createdAt),
       updatedAt: num(r.updatedAt),
     });

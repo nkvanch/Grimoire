@@ -6,10 +6,14 @@ import { View, Text, StyleSheet } from 'react-native';
 import { ScrollView } from '../../src/components/Lists';
 import { Pressable, TextInput } from '../../src/components/AccessibleControls';
 import { Modal } from '../../src/components/AppModal';
+import { PageNotice } from '../../src/components/PageNotice';
+import { PopupCard } from '../../src/components/PopupCard';
 import { useRouter } from 'expo-router';
 import { useCampaignStore } from '../../src/store/campaignStore';
 import { Alert } from '../../src/utils/alert';
 import { useCharacterStore } from '../../src/store/characterStore';
+import { useHomebrewStore } from '../../src/store/homebrewStore';
+import { spellName } from '../../src/content/contentResolution';
 import { Entity } from '../../src/engine/types';
 import { dmFullStatVisibility } from '../../src/engine/houseRules';
 import { defenseSummary } from '../../src/engine/defenses';
@@ -36,7 +40,8 @@ function PartyCard({ entity, onPress, onPlay, lockIssue, notAllowed }: { entity:
   const hpPct   = hpMax > 0 ? hpCurrent / hpMax : 0;
   const hpColor = hpPct > 0.5 ? Colors.green : hpPct > 0.25 ? Colors.gold : Colors.red;
 
-  const concentrating = spellcasting?.concentrating ?? null;
+  const homebrewSpells = useHomebrewStore(s => s.spells);
+  const concentrating = spellcasting?.concentrating ? spellName(spellcasting.concentrating, homebrewSpells, entity.rulesetId) : null;
   // Every limited-use pool the character has, not a sample: the point of the card is that the DM does not miss one.
   const keyResources  = resources.custom.filter(r => r.maximum > 0 && r.maximum <= 12);
   const defenses = defenseSummary(entity);
@@ -277,16 +282,7 @@ export default function DmDashboard() {
 
   // Guard: only DMs see this screen
   if (!isDm) {
-    return (
-      <View style={styles.screen}>
-        <Pressable style={styles.backBtn} onPress={safeGoBack}>
-          <Text style={styles.backTxt}>← Back</Text>
-        </Pressable>
-        <View style={styles.center}>
-          <Text style={styles.errorTxt}>DM access only.</Text>
-        </View>
-      </View>
-    );
+    return <PageNotice text="DM access only." onBack={safeGoBack} />;
   }
 
   const partyChars = activeCampaign
@@ -363,32 +359,30 @@ export default function DmDashboard() {
         )}
 
         <Modal visible={endSessionOpen} transparent animationType="fade" onRequestClose={() => setEndSessionOpen(false)}>
-          <View style={styles.sessionModalBackdrop}>
-            <View style={styles.sessionModalSheet}>
-              <Text style={styles.sessionModalTitle}>End Session</Text>
-              <TextInput
-                style={styles.sessionModalInput}
-                value={endSummary}
-                onChangeText={setEndSummary}
-                placeholder="What happened this session? (optional)"
-                placeholderTextColor={Colors.textDim}
-                multiline
-                textAlignVertical="top"
-                autoFocus
-              />
-              <View style={styles.sessionModalBtns}>
-                <Pressable style={styles.sessionModalCancel} onPress={() => setEndSessionOpen(false)}>
-                  <Text style={styles.sessionModalCancelTxt}>Cancel</Text>
-                </Pressable>
-                <Pressable style={styles.sessionModalConfirm} onPress={handleEndSession}>
-                  <Text style={styles.sessionModalConfirmTxt}>End Session</Text>
-                </Pressable>
-              </View>
+          <PopupCard backdrop={styles.sessionModalBackdrop} card={styles.sessionModalSheet}>
+            <Text style={styles.sessionModalTitle}>End Session</Text>
+            <TextInput
+              style={styles.sessionModalInput}
+              value={endSummary}
+              onChangeText={setEndSummary}
+              placeholder="What happened this session? (optional)"
+              placeholderTextColor={Colors.textDim}
+              multiline
+              textAlignVertical="top"
+              autoFocus
+            />
+            <View style={styles.sessionModalBtns}>
+              <Pressable style={styles.sessionModalCancel} onPress={() => setEndSessionOpen(false)}>
+                <Text style={styles.sessionModalCancelTxt}>Cancel</Text>
+              </Pressable>
+              <Pressable style={styles.sessionModalConfirm} onPress={handleEndSession}>
+                <Text style={styles.sessionModalConfirmTxt}>End Session</Text>
+              </Pressable>
             </View>
-          </View>
+          </PopupCard>
         </Modal>
 
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' }}>
           <Text style={styles.sectionLabel}>Party ({partyChars.length})</Text>
           {!showFull && (
             <Text style={styles.restrictedNote}>Full stat blocks off — see Campaign Settings</Text>
@@ -420,18 +414,18 @@ export default function DmDashboard() {
           <Text style={styles.encounterBtnTxt}>⚔️ Start Encounter</Text>
         </Pressable>
         <Pressable style={[styles.encounterBtn, styles.libraryBtn]} onPress={() => router.push('/dm/encounters')}>
-          <Text style={styles.encounterBtnTxt}>📋 Encounter Library</Text>
+          <Text style={[styles.encounterBtnTxt, styles.libraryBtnTxt]}>📋 Encounter Library</Text>
         </Pressable>
         <Pressable style={[styles.encounterBtn, styles.libraryBtn]} onPress={() => router.push('/dm/monsters')}>
-          <Text style={styles.encounterBtnTxt}>🐉 Monster Library</Text>
+          <Text style={[styles.encounterBtnTxt, styles.libraryBtnTxt]}>🐉 Monster Library</Text>
         </Pressable>
         {/* the campaign's prep as a .grimoire-prep file for another device (decision 3 of 2026-11-25) */}
         <Pressable style={[styles.encounterBtn, styles.libraryBtn]} testID="dm-export-prep" onPress={() => exportPrep()}>
-          <Text style={styles.encounterBtnTxt}>📤 Export session prep</Text>
+          <Text style={[styles.encounterBtnTxt, styles.libraryBtnTxt]}>📤 Export session prep</Text>
         </Pressable>
         {lastExport?.campaignId === activeCampaign?.id && (
           <Pressable style={[styles.encounterBtn, styles.libraryBtn]} testID="dm-update-export" onPress={() => void writePrep(lastExport!.view)}>
-            <Text style={styles.encounterBtnTxt}>🔁 Update export ({lastExport!.view})</Text>
+            <Text style={[styles.encounterBtnTxt, styles.libraryBtnTxt]}>🔁 Update export ({lastExport!.view})</Text>
           </Pressable>
         )}
       </ScrollView>
@@ -443,8 +437,6 @@ export default function DmDashboard() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: Colors.bg },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  errorTxt: { color: Colors.red, fontSize: FontSize.lg },
 
   header: {
     backgroundColor: Colors.surfaceHigh,
@@ -511,7 +503,7 @@ const styles = StyleSheet.create({
     borderColor: Colors.red + '88',
     backgroundColor: Colors.red + '0c',
   },
-  cardTop:   { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
+  cardTop:   { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.xs, justifyContent: 'space-between', alignItems: 'flex-start' },   // the numbers go under a long name
   cardName:  { fontSize: FontSize.lg, fontWeight: FontWeight.bold, color: Colors.textPrimary },
   cardSub:   { fontSize: FontSize.xs, color: Colors.textSecondary, marginTop: 2 },
   cardBadges:{ flexDirection: 'row', gap: Spacing.xs, flexWrap: 'wrap', justifyContent: 'flex-end' },
@@ -573,6 +565,7 @@ const styles = StyleSheet.create({
     padding: Spacing.md, alignItems: 'center',
     marginTop: Spacing.md,
   },
-  encounterBtnTxt: { color: Colors.onAccent, fontWeight: FontWeight.bold, fontSize: FontSize.lg },
+  encounterBtnTxt: { textAlign: 'center', color: Colors.onAccent, fontWeight: FontWeight.bold, fontSize: FontSize.lg },
   libraryBtn: { backgroundColor: Colors.surfaceHigh, borderWidth: 1, borderColor: Colors.gold },
+  libraryBtnTxt: { color: Colors.textPrimary },   // onAccent is for the filled button: on this one it could not be read
 });

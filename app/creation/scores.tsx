@@ -1,7 +1,7 @@
 // app/creation/scores.tsx
 // Ability score generation. Manual mode: no cap, starts at 10, free text entry.
 import { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, KeyboardAvoidingView, Platform } from 'react-native';
+import { View, Text, StyleSheet, KeyboardAvoidingView, Platform, useWindowDimensions } from 'react-native';
 import { ScrollView } from '../../src/components/Lists';
 import { Pressable, TextInput } from '../../src/components/AccessibleControls';
 import { useRouter } from 'expo-router';
@@ -30,6 +30,7 @@ type Method = 'standard' | 'pointbuy' | 'manual' | 'roll';
 const DEFAULT_SCORES: AbilityScores = { str:10, dex:10, con:10, int:10, wis:10, cha:10 };
 
 export default function ScoresScreen() {
+  const { fontScale } = useWindowDimensions();   // each way of setting scores keeps room for its longest word
   const router   = useRouter();
   const draft    = useCharacterStore(s => s.draft);
   const setDraft = useCharacterStore(s => s.setDraft);
@@ -224,7 +225,7 @@ export default function ScoresScreen() {
         {/* Method tabs */}
         <View style={styles.tabs}>
           {(['standard','pointbuy','manual','roll'] as Method[]).map(m => (
-            <Pressable key={m} testID={`ability-method-${m}`} style={[styles.tab, method===m && styles.tabActive]} onPress={() => { setMethod(m); if(m==='pointbuy'){const next=validatePointBuy(pbScores,pb).valid?pbScores:minimumPointBuyScores(pb);persistPointBuy(next);}else if(draft)setDraft({...draft,creationAbilityMode:m}); }}>
+            <Pressable key={m} testID={`ability-method-${m}`} style={[styles.tab, { minWidth: 68 * fontScale }, method===m && styles.tabActive]} onPress={() => { setMethod(m); if(m==='pointbuy'){const next=validatePointBuy(pbScores,pb).valid?pbScores:minimumPointBuyScores(pb);persistPointBuy(next);}else if(draft)setDraft({...draft,creationAbilityMode:m}); }}>
               <Text style={[styles.tabText, method===m && styles.tabTextActive]}>
                 {m === 'standard' ? 'Standard' : m === 'pointbuy' ? 'Point Buy' : m === 'manual' ? 'Manual' : '4d6'}
               </Text>
@@ -427,7 +428,7 @@ const styles = StyleSheet.create({
   resetBtn:{alignSelf:'center',padding:Spacing.sm}, resetTxt:{color:Colors.gold,fontSize:FontSize.sm,fontWeight:FontWeight.bold},
   hint:      { fontSize: FontSize.sm, color: Colors.textSecondary, marginBottom: Spacing.md, textAlign: 'center' },
 
-  tabs: { flexDirection: 'row', gap: Spacing.sm, marginBottom: Spacing.lg },
+  tabs: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm, marginBottom: Spacing.lg },
   tab: { flex: 1, paddingVertical: Spacing.sm, borderRadius: Radius.md, backgroundColor: Colors.surface, borderWidth: 1, borderColor: Colors.surface, alignItems: 'center' },
   tabActive:     { backgroundColor: Colors.picked, borderColor: Colors.gold },
   tabText:       { fontSize: FontSize.sm, fontWeight: FontWeight.bold, color: Colors.textSecondary },

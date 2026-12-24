@@ -1,17 +1,50 @@
 // src/store/desktopRestore.ts
-// Restores a desktop backup's campaigns (with their saved fights) and rule profiles here (engine/desktopBackup.ts says how each is read
-// and why nothing here is replaced). Called by the backup screen after the characters and homebrew.
-import { desktopCampaignsIn, desktopPartCounts, desktopRuleProfilesIn } from '../engine/desktopBackup';
+// The campaigns, prepared fights and house rule profiles of a backup: gathered for one made here, and kept here from one, made on either
+// app (engine/desktopBackup.ts says how each is read and why nothing here is replaced). Called by the backup screen, on a restore after
+// the characters and homebrew.
+import { resolveMonsterById } from '../content/contentResolution';
+import {
+  type DesktopParts,
+  desktopCampaignsIn,
+  desktopPartCounts,
+  desktopPartsOut,
+  desktopRuleProfilesIn,
+  fightsToAdd,
+  looseFightsIn,
+} from '../engine/desktopBackup';
 import { newId } from '../engine/ids';
-import { saveCampaign } from '../db/campaignRepo';
+import type { PreparedEncounter } from '../engine/types';
+import { loadAllCampaigns, saveCampaign } from '../db/campaignRepo';
+import { loadCustomRuleProfiles } from '../db/customRuleProfileRepo';
+import { loadAllEncounters } from '../db/encounterRepo';
 import { useCampaignStore } from './campaignStore';
 import { useCustomRuleProfileStore } from './customRuleProfileStore';
 import { useDeviceStore } from './deviceStore';
 import { useEncounterStore } from './encounterStore';
+import { useHomebrewStore } from './homebrewStore';
 
-export async function restoreDesktopParts(pack: unknown): Promise<{ campaigns: number; ruleProfiles: number; skipped: string[] }> {
+/** Everything a backup made here holds beside characters and homebrew. Read from the database, not from the lists in memory: one that could
+ *  not be read must stop the backup, because a backup without it would pass for a whole one. */
+export async function desktopPartsForBackup(): Promise<DesktopParts> {
+  const read = <T>(what: string, list: Promise<T>): Promise<T> =>
+    list.catch(e => {
+      console.error(`[desktopRestore] ${what} for a backup:`, e);
+      throw new Error(`Your ${what} could not be read, so no backup was made. Close the app, open it again and try once more.`);
+    });
+  const [campaigns, fights, profiles] = await Promise.all([
+    read('campaigns', loadAllCampaigns()),
+    read('prepared fights', loadAllEncounters()),
+    read('house rule profiles', loadCustomRuleProfiles()),
+  ]);
+  const { monsters } = useHomebrewStore.getState();
+  return desktopPartsOut(campaigns, fights, profiles, id => resolveMonsterById(id, monsters));
+}
+
+export async function restoreDesktopParts(
+  pack: unknown,
+): Promise<{ campaigns: number; fights: number; ruleProfiles: number; skipped: string[] }> {
   const counts = desktopPartCounts(pack);
-  if (counts.campaigns + counts.ruleProfiles === 0) return { campaigns: 0, ruleProfiles: 0, skipped: [] }; // a phone backup
+  if (counts.campaigns + counts.fights + counts.ruleProfiles === 0) return { ...counts, skipped: [] }; // a backup from before 2026-12-24
   const profileStore = useCustomRuleProfileStore.getState();
   if (!profileStore.loaded) await profileStore.load(); // the import compares with what is kept, so it must all be read first
   const { profiles, skipped } = desktopRuleProfilesIn(pack);
@@ -22,15 +55,28 @@ export async function restoreDesktopParts(pack: unknown): Promise<{ campaigns: n
     if ((await useCustomRuleProfileStore.getState().importProfile(p)) !== before) ruleProfiles++;
   }
 
-  const campaignStore = useCampaignStore.getState();
-  await campaignStore.loadCampaigns();
+  await useCampaignStore.getState().loadCampaigns();
+  await useEncounterStore.getState().loadEncounters();
+  // unread, those here could not be told from the backup's, and would be written over
+  if (useCampaignStore.getState().unreadable === 'all' || useEncounterStore.getState().unreadable === 'all')
+    throw new Error(
+      'The campaigns on this device could not be read, so those of the backup were not restored. Close the app and try again.',
+    );
   const deviceId = useDeviceStore.getState().session?.deviceId ?? '';
+  let fights = 0;
+  const keepFights = async (list: PreparedEncounter[]) => {
+    for (const f of fightsToAdd(list, useEncounterStore.getState().encounters, () => newId('enc'))) {
+      await useEncounterStore.getState().saveEncounterDraft(f);
+      fights++;
+    }
+  };
   const incoming = desktopCampaignsIn(pack, useCampaignStore.getState().campaigns, deviceId, () => newId('camp'));
-  for (const { campaign, fights } of incoming) {
-    await saveCampaign(campaign);
-    // fresh fight ids, as a received prep's: a backup's never takes the place of a fight already here
-    for (const f of fights) await useEncounterStore.getState().saveEncounterDraft({ ...f, id: newId('enc') });
+  for (const c of incoming) {
+    if (!c.here) await saveCampaign(c.campaign);
+    await keepFights(c.fights);
   }
-  if (incoming.length > 0) await useCampaignStore.getState().loadCampaigns();
-  return { campaigns: incoming.length, ruleProfiles, skipped };
+  await keepFights(looseFightsIn(pack));
+  const campaigns = incoming.filter(c => !c.here).length;
+  if (campaigns > 0) await useCampaignStore.getState().loadCampaigns();
+  return { campaigns, fights, ruleProfiles, skipped };
 }

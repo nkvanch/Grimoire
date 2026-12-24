@@ -13,9 +13,17 @@ jest.mock('../store/savedData', () => ({
     return Promise.resolve();
   }),
 }));
-jest.mock('../io/backupIO', () => ({ ...jest.requireActual('../io/backupIO'), pickAndValidateBackup: jest.fn() }));
-const mockRestoreDesktop = jest.fn(async (_pack: unknown) => ({ campaigns: 0, ruleProfiles: 0, skipped: [] as string[] }));
-jest.mock('../store/desktopRestore', () => ({ restoreDesktopParts: (p: unknown) => mockRestoreDesktop(p) }));
+jest.mock('../io/backupIO', () => ({
+  ...jest.requireActual('../io/backupIO'),
+  pickAndValidateBackup: jest.fn(),
+  exportBackup: jest.fn(() => Promise.resolve()),
+}));
+const mockRestoreDesktop = jest.fn(async (_pack: unknown) => ({ campaigns: 0, fights: 0, ruleProfiles: 0, skipped: [] as string[] }));
+const mockPartsForBackup = jest.fn(async (): Promise<unknown> => ({}));
+jest.mock('../store/desktopRestore', () => ({
+  restoreDesktopParts: (p: unknown) => mockRestoreDesktop(p),
+  desktopPartsForBackup: () => mockPartsForBackup(),
+}));
 const mockAlert = jest.fn();
 const mockKept: { current: string | null } = { current: null };
 jest.mock('../utils/alert', () => ({ Alert: { alert: (...a: unknown[]) => mockAlert(...a) } }));
@@ -25,7 +33,8 @@ import TestRenderer, { act } from 'react-test-renderer';
 import BackupScreen from '../../app/backup';
 import { useCharacterStore } from '../store/characterStore';
 import { useHomebrewStore } from '../store/homebrewStore';
-import { pickAndValidateBackup } from '../io/backupIO';
+import { exportBackup, pickAndValidateBackup } from '../io/backupIO';
+import { recordInstalledPack } from '../store/savedData';
 import { makeEmptyEntity } from '../engine/defaults';
 import type { Entity } from '../engine/types';
 
@@ -174,7 +183,7 @@ it('homebrew is written before characters: when a homebrew record cannot be save
 });
 
 it("a desktop backup's campaigns and house rule profiles are listed before the import and restored with it", async () => {
-  mockRestoreDesktop.mockResolvedValue({ campaigns: 1, ruleProfiles: 2, skipped: ['Other (rules mygame, not on this device)'] });
+  mockRestoreDesktop.mockResolvedValue({ campaigns: 1, fights: 3, ruleProfiles: 2, skipped: ['Other (rules mygame, not on this device)'] });
   useCharacterStore.setState({ characters: [], applyIncomingEntity: jest.fn(async () => true) } as never);
   const pack = {
     formatVersion: 1,
@@ -202,6 +211,59 @@ it("a desktop backup's campaigns and house rule profiles are listed before the i
   expect(texts(r)).toContain('"House rule profiles"');
   await pressText(r, 'Import');
   expect(mockRestoreDesktop).toHaveBeenCalledWith(pack);
-  expect(texts(r)).toContain('Restored 1 campaign and 2 house rule profiles. Not restored: Other (rules mygame, not on this device).');
+  expect(texts(r)).toContain(
+    'Restored 1 campaign, 3 prepared fights and 2 house rule profiles. Not restored: Other (rules mygame, not on this device).',
+  );
+  act(() => r.unmount());
+});
+
+it('a pack imported here owns only the records it added, so removing it leaves what was here before (audit of 2026-12-24, 7)', async () => {
+  const real = useHomebrewStore.getState();
+  const mine = { id: 'tideborn', name: 'Tideborn', features: [] };
+  useHomebrewStore.setState({ races: [mine], saveItem: jest.fn(async () => {}) } as never);
+  (recordInstalledPack as jest.Mock).mockClear();
+  (pickAndValidateBackup as jest.Mock).mockResolvedValue({
+    pack: {
+      formatVersion: 1,
+      packType: 'content-pack',
+      createdAt: 1,
+      appVersion: '1',
+      deviceId: null,
+      characters: [],
+      homebrew: { races: [mine, { id: 'emberkin', name: 'Emberkin', features: [] }] },
+    },
+    characterCount: 0,
+    homebrewCount: 2,
+    genericCount: 0,
+    suggestedName: 'Shore folk',
+  });
+  let r!: TestRenderer.ReactTestRenderer;
+  await act(async () => {
+    r = TestRenderer.create(<BackupScreen />);
+  });
+  await pressText(r, 'Choose File…');
+  await pressText(r, 'Import');
+  expect((recordInstalledPack as jest.Mock).mock.calls.at(-1)![2]).toEqual([{ type: 'race', id: 'emberkin' }]);
+  act(() => r.unmount());
+  useHomebrewStore.setState({ races: real.races, saveItem: real.saveItem } as never);
+});
+
+it('Export hands over the campaigns, prepared fights and house rules with the characters (audit of 2026-12-24, 2)', async () => {
+  const parts = { formatVersion: 1, campaigns: { next: 1, campaigns: [{ id: 'camp1' }] }, ruleProfiles: [], looseFights: [] };
+  mockPartsForBackup.mockResolvedValueOnce(parts);
+  let r!: TestRenderer.ReactTestRenderer;
+  await act(async () => {
+    r = TestRenderer.create(<BackupScreen />);
+  });
+  await pressText(r, 'Export Backup');
+  expect((exportBackup as jest.Mock).mock.calls.at(-1)).toContain(parts);
+
+  // parts that cannot be read stop the backup: one without them would pass for a whole one
+  (exportBackup as jest.Mock).mockClear();
+  mockAlert.mockClear();
+  mockPartsForBackup.mockRejectedValueOnce(new Error('Your campaigns could not be read'));
+  await pressText(r, 'Export Backup');
+  expect(exportBackup).not.toHaveBeenCalled();
+  expect(mockAlert.mock.calls[0]).toEqual(['Export failed', 'Your campaigns could not be read']);
   act(() => r.unmount());
 });

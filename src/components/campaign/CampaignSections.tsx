@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { View, Text, KeyboardAvoidingView, Platform } from 'react-native';
+import { View, Text } from 'react-native';
 import { loadInstalledPacks } from '../../store/savedData';
 import { InstalledPack } from '../../engine/contentRecords';
 import { Campaign, Quest, SessionLogEntry } from '../../engine/types';
@@ -9,6 +9,7 @@ import { Colors } from '../../theme';
 import { Alert } from '../../utils/alert';
 import { TextInput, Pressable } from '../AccessibleControls';
 import { Modal } from '../AppModal';
+import { PopupCard } from '../PopupCard';
 import { NAME_INPUT } from '../nameInput';
 import { genId, formatDate } from './campaignHelpers';
 import { styles } from './campaignsStyles';
@@ -145,29 +146,23 @@ export function QuestsSection({ quests, editable, onUpdate }: {
       )}
 
       <Modal visible={addModal} transparent animationType="slide" onRequestClose={() => setAddModal(false)}>
-        <KeyboardAvoidingView
-          style={styles.backdrop}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        >
-          <Pressable style={styles.backdropTapArea} onPress={() => setAddModal(false)} />
-          <Pressable style={styles.modalSheet} onPress={e => e.stopPropagation()}>
-            <Text style={styles.modalTitle}>New Quest</Text>
-            <TextInput {...NAME_INPUT} style={styles.input} value={addName} onChangeText={setAddName}
-              placeholder="Quest name…" placeholderTextColor={Colors.textDim} autoFocus />
-            <TextInput style={[styles.input, styles.notesInput]} value={addDesc} onChangeText={setAddDesc}
-              placeholder="Description (optional)…" placeholderTextColor={Colors.textDim}
-              multiline textAlignVertical="top" />
-            <View style={styles.modalBtns}>
-              <Pressable style={styles.cancelBtn} onPress={() => setAddModal(false)}>
-                <Text style={styles.cancelTxt}>Cancel</Text>
-              </Pressable>
-              <Pressable style={[styles.primaryBtn, { flex: 2 }, !addName.trim() && styles.btnDisabled]}
-                onPress={addQuest} disabled={!addName.trim()}>
-                <Text style={styles.primaryBtnTxt}>Add Quest</Text>
-              </Pressable>
-            </View>
-          </Pressable>
-        </KeyboardAvoidingView>
+        <PopupCard backdrop={styles.backdrop} card={styles.modalSheet} onClose={() => setAddModal(false)}>
+          <Text style={styles.modalTitle}>New Quest</Text>
+          <TextInput {...NAME_INPUT} style={styles.input} value={addName} onChangeText={setAddName}
+            placeholder="Quest name…" placeholderTextColor={Colors.textDim} autoFocus />
+          <TextInput style={[styles.input, styles.notesInput]} value={addDesc} onChangeText={setAddDesc}
+            placeholder="Description (optional)…" placeholderTextColor={Colors.textDim}
+            multiline textAlignVertical="top" />
+          <View style={styles.modalBtns}>
+            <Pressable style={styles.cancelBtn} onPress={() => setAddModal(false)}>
+              <Text style={styles.cancelTxt}>Cancel</Text>
+            </Pressable>
+            <Pressable style={[styles.primaryBtn, { flex: 2 }, !addName.trim() && styles.btnDisabled]}
+              onPress={addQuest} disabled={!addName.trim()}>
+              <Text style={styles.primaryBtnTxt}>Add Quest</Text>
+            </Pressable>
+          </View>
+        </PopupCard>
       </Modal>
     </View>
   );
@@ -237,29 +232,23 @@ export function SessionLogSection({ log, editable, onUpdate }: {
       )}
 
       <Modal visible={addModal} transparent animationType="slide" onRequestClose={() => setAddModal(false)}>
-        <KeyboardAvoidingView
-          style={styles.backdrop}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        >
-          <Pressable style={styles.backdropTapArea} onPress={() => setAddModal(false)} />
-          <Pressable style={styles.modalSheet} onPress={e => e.stopPropagation()}>
-            <Text style={styles.modalTitle}>Session Note</Text>
-            <Text style={styles.modalSub}>{formatDate(Date.now())}</Text>
-            <TextInput style={[styles.input, styles.notesInput]} value={addText}
-              onChangeText={setAddText}
-              placeholder="What happened this session? Key events, decisions, loot…"
-              placeholderTextColor={Colors.textDim} multiline textAlignVertical="top" autoFocus />
-            <View style={styles.modalBtns}>
-              <Pressable style={styles.cancelBtn} onPress={() => setAddModal(false)}>
-                <Text style={styles.cancelTxt}>Cancel</Text>
-              </Pressable>
-              <Pressable style={[styles.primaryBtn, { flex: 2 }, !addText.trim() && styles.btnDisabled]}
-                onPress={addEntry} disabled={!addText.trim()}>
-                <Text style={styles.primaryBtnTxt}>Save Entry</Text>
-              </Pressable>
-            </View>
-          </Pressable>
-        </KeyboardAvoidingView>
+        <PopupCard backdrop={styles.backdrop} card={styles.modalSheet} onClose={() => setAddModal(false)}>
+          <Text style={styles.modalTitle}>Session Note</Text>
+          <Text style={styles.modalSub}>{formatDate(Date.now())}</Text>
+          <TextInput style={[styles.input, styles.notesInput]} value={addText}
+            onChangeText={setAddText}
+            placeholder="What happened this session? Key events, decisions, loot…"
+            placeholderTextColor={Colors.textDim} multiline textAlignVertical="top" autoFocus />
+          <View style={styles.modalBtns}>
+            <Pressable style={styles.cancelBtn} onPress={() => setAddModal(false)}>
+              <Text style={styles.cancelTxt}>Cancel</Text>
+            </Pressable>
+            <Pressable style={[styles.primaryBtn, { flex: 2 }, !addText.trim() && styles.btnDisabled]}
+              onPress={addEntry} disabled={!addText.trim()}>
+              <Text style={styles.primaryBtnTxt}>Save Entry</Text>
+            </Pressable>
+          </View>
+        </PopupCard>
       </Modal>
     </View>
   );

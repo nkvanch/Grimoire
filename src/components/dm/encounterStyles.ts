@@ -18,6 +18,7 @@ export const styles = StyleSheet.create({
   backBtn:   { paddingRight: Spacing.sm },
   backTxt:   { color: Colors.gold, fontSize: FontSize.md, fontWeight: FontWeight.bold },
   title:     { fontSize: FontSize.xl, fontWeight: FontWeight.bold, color: Colors.textPrimary },
+  turnBox:   { flexShrink: 1, paddingRight: Spacing.sm },   // a long name wraps instead of pushing End off the edge
   turnLabel: { fontSize: FontSize.sm, color: Colors.textSecondary, marginTop: 2 },
   endBtn: {
     backgroundColor: Colors.red + '33', borderRadius: Radius.md,
@@ -113,7 +114,7 @@ export const styles = StyleSheet.create({
   qBtnGreen:  { backgroundColor: Colors.green + '22',  borderColor: Colors.green + '66' },
   qBtnPurple: { backgroundColor: Colors.purple + '22', borderColor: Colors.purple + '66' },
   qBtnDark:   { backgroundColor: Colors.surfaceHigh,   borderColor: Colors.surfaceHigh },
-  qBtnTxt:    { fontSize: FontSize.xs, color: Colors.textPrimary, fontWeight: FontWeight.bold },
+  qBtnTxt:    { fontSize: FontSize.xs, color: Colors.textPrimary, fontWeight: FontWeight.bold, textAlign: 'center' },
   rulingBtn: {
     borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.gold + '66',
     backgroundColor: Colors.gold + '11', padding: Spacing.xs, alignItems: 'center',
@@ -200,7 +201,7 @@ export const styles = StyleSheet.create({
     backgroundColor: Colors.red, borderRadius: Radius.lg,
     padding: Spacing.md, alignItems: 'center', marginTop: Spacing.md,
   },
-  startBtnTxt: { color: Colors.onAccent, fontWeight: FontWeight.bold, fontSize: FontSize.lg },
+  startBtnTxt: { textAlign: 'center', color: Colors.onAccent, fontWeight: FontWeight.bold, fontSize: FontSize.lg },
 
   prepPreview: {
     backgroundColor: Colors.surfaceHigh, borderRadius: Radius.lg, borderWidth: 1, borderColor: Colors.gold,

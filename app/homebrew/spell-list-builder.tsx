@@ -129,7 +129,7 @@ export default function SpellListBuilderScreen() {
     <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <View style={styles.header}>
         <Pressable style={styles.backBtn} onPress={goBack}>
-          <Text style={styles.backTxt}>{'<- Back'}</Text>
+          <Text style={styles.backTxt}>← Back</Text>
         </Pressable>
         <Text style={styles.title}>{editing ? 'Edit Spell List' : 'New Spell List'}</Text>
       </View>
@@ -243,7 +243,7 @@ const styles = StyleSheet.create({
   chipActive:   { backgroundColor: Colors.picked, borderColor: Colors.gold },
   chipTxt:      { fontSize: FontSize.sm, color: Colors.textSecondary },
   chipTxtActive:{ color: Colors.pickedInk, fontWeight: FontWeight.bold },
-  spellList:   { gap: 2, maxHeight: 360 },
+  spellList:   { gap: 2 },   // no height of its own: it is not a scroller, so rows past one could not be reached
   spellRow: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
     paddingVertical: 8, paddingHorizontal: Spacing.sm, borderRadius: Radius.sm,
@@ -256,5 +256,5 @@ const styles = StyleSheet.create({
   footer:    { flexDirection: 'row', gap: Spacing.sm, padding: Spacing.sm, backgroundColor: Colors.surfaceHigh, borderTopWidth: 1, borderTopColor: Colors.border },
   saveBtn:   { flex: 1, backgroundColor: Colors.gold, borderRadius: Radius.md, padding: Spacing.md, alignItems: 'center' },
   btnDisabled: { opacity: 0.4 },
-  saveBtnTxt:  { color: Colors.bg, fontWeight: FontWeight.bold, fontSize: FontSize.md },
+  saveBtnTxt:  { textAlign: 'center', color: Colors.bg, fontWeight: FontWeight.bold, fontSize: FontSize.md },
 });

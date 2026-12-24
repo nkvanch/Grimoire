@@ -15,6 +15,7 @@
 import { useState, useMemo, useEffect } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { ScrollView, SectionList } from '../Lists';
+import { FilterPanel } from '../FilterChipRow';
 import { Pressable, TextInput } from '../AccessibleControls';
 import { Modal } from '../AppModal';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -226,7 +227,7 @@ export function AddSpellModal({ visible, entity, onAdd, onClose, initialOfficial
           </View>
 
           {filtersOpen && (
-            <View style={s.filterPanel}>
+            <FilterPanel style={s.filterPanel}>
               {/* Level filter chips */}
               <ScrollView horizontal showsHorizontalScrollIndicator={false}
                 style={s.chipRow} contentContainerStyle={s.chipRowContent}>
@@ -304,7 +305,7 @@ export function AddSpellModal({ visible, entity, onAdd, onClose, initialOfficial
                   ))}
                 </ScrollView>
               )}
-            </View>
+            </FilterPanel>
           )}
 
           {/* Results grouped by level with gold headers — SectionList for

@@ -7,6 +7,7 @@ import { useDiceLogStore } from '../../store/diceLogStore';
 import { Spacing } from '../../theme';
 import { Pressable } from '../AccessibleControls';
 import { Modal } from '../AppModal';
+import { PopupCard } from '../PopupCard';
 import { ManualRollInput } from '../ManualRollInput';
 import { actionCardIdentity, CARD_COLORS } from './actionCardUi';
 import { styles } from './tabActionsStyles';
@@ -107,93 +108,91 @@ export function UseModal({ card, riders, onApplyRider, outcomeOffers, onConfirmO
 
   return (
     <Modal visible transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={styles.modalOverlay} onPress={onClose}>
-        <Pressable style={[styles.modalSheet, { paddingBottom: Math.max(Spacing.lg, insets.bottom + Spacing.md) }]} onPress={e => e.stopPropagation()}>
-          <View style={[styles.modalColorBar, { backgroundColor: CARD_COLORS[card.color] }]} />
+      <PopupCard backdrop={styles.modalOverlay} card={[styles.modalSheet, { paddingBottom: Math.max(Spacing.lg, insets.bottom + Spacing.md) }]} onClose={onClose}>
+        <View style={[styles.modalColorBar, { backgroundColor: CARD_COLORS[card.color] }]} />
 
-          <Text style={styles.modalName}>{card.name}</Text>
-          <Text style={styles.modalL1}>{card.layer1}</Text>
-          <Text style={styles.modalL2}>{card.layer2}</Text>
-          {card.layer3 ? <Text style={styles.modalL3}>{card.layer3}</Text> : null}
-          {card.triggerNote ? <Text style={styles.modalOutcome}>{card.triggerNote}</Text> : null}
-          {card.outcomes.map((line, i) => (
-            <Text key={i} style={styles.modalOutcome}>{line}</Text>
-          ))}
+        <Text style={styles.modalName}>{card.name}</Text>
+        <Text style={styles.modalL1}>{card.layer1}</Text>
+        <Text style={styles.modalL2}>{card.layer2}</Text>
+        {card.layer3 ? <Text style={styles.modalL3}>{card.layer3}</Text> : null}
+        {card.triggerNote ? <Text style={styles.modalOutcome}>{card.triggerNote}</Text> : null}
+        {card.outcomes.map((line, i) => (
+          <Text key={i} style={styles.modalOutcome}>{line}</Text>
+        ))}
 
-          {(outcomeOffers ?? []).length > 0 && (
-            <View style={{ gap: Spacing.xs }}>
-              <Text style={styles.modalOutcome}>What happened? Press the one that did; nothing is applied until you do.</Text>
-              {(outcomeOffers ?? []).map(o => (
-                <Pressable key={o.key} style={styles.riderBtn} onPress={() => onConfirmOutcome?.(o)} accessibilityLabel={`Confirm: ${o.label}`}>
-                  <Text style={styles.riderBtnTxt}>{o.label}{o.effects ? `: ${o.effects}` : ''}</Text>
-                </Pressable>
-              ))}
-              <Pressable style={[styles.riderBtn, styles.riderBtnOff]} onPress={() => onDismissOutcomes?.()} accessibilityLabel="None of these happened">
-                <Text style={[styles.riderBtnTxt, styles.riderBtnTxtOff]}>None of these</Text>
+        {(outcomeOffers ?? []).length > 0 && (
+          <View style={{ gap: Spacing.xs }}>
+            <Text style={styles.modalOutcome}>What happened? Press the one that did; nothing is applied until you do.</Text>
+            {(outcomeOffers ?? []).map(o => (
+              <Pressable key={o.key} style={styles.riderBtn} onPress={() => onConfirmOutcome?.(o)} accessibilityLabel={`Confirm: ${o.label}`}>
+                <Text style={styles.riderBtnTxt}>{o.label}{o.effects ? `: ${o.effects}` : ''}</Text>
               </Pressable>
-            </View>
-          )}
+            ))}
+            <Pressable style={[styles.riderBtn, styles.riderBtnOff]} onPress={() => onDismissOutcomes?.()} accessibilityLabel="None of these happened">
+              <Text style={[styles.riderBtnTxt, styles.riderBtnTxtOff]}>None of these</Text>
+            </Pressable>
+          </View>
+        )}
 
-          {applied.map(r => (
-            <Text key={`${r.featureId}:${r.riderId}`} style={styles.riderApplied}>
-              + {r.name}{r.damage ? `: also roll ${crit ? doubleDiceCount(r.damage.dice) : r.damage.dice} ${r.damage.damageType}` : ''}{r.note ? ` (${r.note})` : ''}
+        {applied.map(r => (
+          <Text key={`${r.featureId}:${r.riderId}`} style={styles.riderApplied}>
+            + {r.name}{r.damage ? `: also roll ${crit ? doubleDiceCount(r.damage.dice) : r.damage.dice} ${r.damage.damageType}` : ''}{r.note ? ` (${r.note})` : ''}
+          </Text>
+        ))}
+        {(riders ?? []).filter(r => !applied.some(a => a.featureId === r.featureId && a.riderId === r.riderId)).map(r => (
+          <Pressable
+            key={`${r.featureId}:${r.riderId}`}
+            disabled={!r.available}
+            style={[styles.riderBtn, !r.available && styles.riderBtnOff]}
+            onPress={() => { onApplyRider?.(r); setApplied(a => [...a, r]); }}
+            accessibilityLabel={`Add rider ${r.name}`}
+          >
+            <Text style={[styles.riderBtnTxt, !r.available && styles.riderBtnTxtOff]}>
+              {r.available
+                ? `Add ${r.name}${r.damage ? ` (+${r.damage.dice} ${r.damage.damageType})` : ''}`
+                : `${r.name}: ${r.reason ?? 'not available'}`}
             </Text>
-          ))}
-          {(riders ?? []).filter(r => !applied.some(a => a.featureId === r.featureId && a.riderId === r.riderId)).map(r => (
-            <Pressable
-              key={`${r.featureId}:${r.riderId}`}
-              disabled={!r.available}
-              style={[styles.riderBtn, !r.available && styles.riderBtnOff]}
-              onPress={() => { onApplyRider?.(r); setApplied(a => [...a, r]); }}
-              accessibilityLabel={`Add rider ${r.name}`}
-            >
-              <Text style={[styles.riderBtnTxt, !r.available && styles.riderBtnTxtOff]}>
-                {r.available
-                  ? `Add ${r.name}${r.damage ? ` (+${r.damage.dice} ${r.damage.damageType})` : ''}`
-                  : `${r.name}: ${r.reason ?? 'not available'}`}
-              </Text>
+          </Pressable>
+        ))}
+
+        {toHit && (attack
+          ? <Text style={styles.modalL2} testID="attack-roll-result">To hit: {attack.total} (rolled {attack.rolls[0]}{toHit}){attack.rolls[0] === 20 ? ', natural 20' : attack.rolls[0] === 1 ? ', natural 1' : ''}</Text>
+          : (
+            <Pressable style={styles.riderBtn} onPress={handleAttackRoll} testID="attack-roll" accessibilityLabel={`Roll to hit, 1d20${toHit}`}>
+              <Text style={styles.riderBtnTxt}>🎲 Roll to hit (1d20{toHit})</Text>
             </Pressable>
           ))}
 
-          {toHit && (attack
-            ? <Text style={styles.modalL2} testID="attack-roll-result">To hit: {attack.total} (rolled {attack.rolls[0]}{toHit}){attack.rolls[0] === 20 ? ', natural 20' : attack.rolls[0] === 1 ? ', natural 1' : ''}</Text>
-            : (
-              <Pressable style={styles.riderBtn} onPress={handleAttackRoll} testID="attack-roll" accessibilityLabel={`Roll to hit, 1d20${toHit}`}>
-                <Text style={styles.riderBtnTxt}>🎲 Roll to hit (1d20{toHit})</Text>
+        {diceExpr && !result && (
+          <View style={styles.rollPrompt}>
+            {/* Only an attack roll can be a critical hit: not healing, a saving throw or any other roll. */}
+            {/[+-]\d+ to hit/.test(card.layer2) && (
+              <Pressable style={[styles.critToggle, crit && styles.critToggleActive]} onPress={() => setCrit(c => !c)}>
+                <Text style={[styles.critToggleTxt, crit && styles.critToggleTxtActive]}>💥 Critical Hit</Text>
               </Pressable>
-            ))}
+            )}
+            <Text style={styles.rollExpr}>Roll: {crit ? doubleDiceCount(diceExpr) : diceExpr}</Text>
+            <Pressable style={styles.rollBtn} onPress={handleRoll}>
+              <Text style={styles.rollBtnTxt}>🎲 Roll</Text>
+            </Pressable>
+            <ManualRollInput expression={crit ? doubleDiceCount(diceExpr) : diceExpr} label={card.name} onSubmit={setResult} />
+          </View>
+        )}
 
-          {diceExpr && !result && (
-            <View style={styles.rollPrompt}>
-              {/* Only an attack roll can be a critical hit: not healing, a saving throw or any other roll. */}
-              {/[+-]\d+ to hit/.test(card.layer2) && (
-                <Pressable style={[styles.critToggle, crit && styles.critToggleActive]} onPress={() => setCrit(c => !c)}>
-                  <Text style={[styles.critToggleTxt, crit && styles.critToggleTxtActive]}>💥 Critical Hit</Text>
-                </Pressable>
-              )}
-              <Text style={styles.rollExpr}>Roll: {crit ? doubleDiceCount(diceExpr) : diceExpr}</Text>
-              <Pressable style={styles.rollBtn} onPress={handleRoll}>
-                <Text style={styles.rollBtnTxt}>🎲 Roll</Text>
-              </Pressable>
-              <ManualRollInput expression={crit ? doubleDiceCount(diceExpr) : diceExpr} label={card.name} onSubmit={setResult} />
-            </View>
-          )}
+        {result && (
+          <View style={styles.resultBox}>
+            <Text style={styles.resultTotal}>{result.total}</Text>
+            <Text style={styles.resultBreakdown}>
+              [{result.rolls.join(', ')}]{result.modifier !== 0 ? ` + ${result.modifier}` : ''}
+            </Text>
+            <Text style={styles.resultExpr}>{readableExpression(result.expression)}</Text>
+          </View>
+        )}
 
-          {result && (
-            <View style={styles.resultBox}>
-              <Text style={styles.resultTotal}>{result.total}</Text>
-              <Text style={styles.resultBreakdown}>
-                [{result.rolls.join(', ')}]{result.modifier !== 0 ? ` + ${result.modifier}` : ''}
-              </Text>
-              <Text style={styles.resultExpr}>{readableExpression(result.expression)}</Text>
-            </View>
-          )}
-
-          <Pressable style={styles.closeBtn} onPress={onClose}>
-            <Text style={styles.closeBtnTxt}>Done</Text>
-          </Pressable>
+        <Pressable style={styles.closeBtn} onPress={onClose}>
+          <Text style={styles.closeBtnTxt}>Done</Text>
         </Pressable>
-      </Pressable>
+      </PopupCard>
     </Modal>
   );
 }

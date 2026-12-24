@@ -36,7 +36,7 @@ import {
 } from '../content/items/itemBrowse';
 import { sortByOption, matchesSearchText } from '../content/contentQuery';
 import { SortControl } from './SortControl';
-import { FilterSection, FilterChipRow, MultiSelectChipRow, OfficialHomebrewChipRow } from './FilterChipRow';
+import { FilterPanel, FilterSection, FilterChipRow, MultiSelectChipRow, OfficialHomebrewChipRow } from './FilterChipRow';
 import { NonSrdBadge, isNonSrd } from './NonSrdBadge';
 import { Colors, Spacing, Radius, FontSize, FontWeight, scrollBottomPadding } from '../theme';
 import { isStartingEquipmentItem } from '../content/items/equipmentDisplay';
@@ -209,7 +209,7 @@ export function ItemPickerModal({
           </View>
 
           {filtersOpen && (
-            <View style={s.filterPanel}>
+            <FilterPanel style={s.filterPanel}>
               {!constraint?.category && (
                 <FilterSection label="Category">
                   <FilterChipRow options={(Object.keys(ITEM_CATEGORY_LABELS) as ItemCategoryId[]).map(id => ({ id, label: ITEM_CATEGORY_LABELS[id] }))} value={categoryFilter} onChange={setCategoryFilter} scrollable />
@@ -226,7 +226,7 @@ export function ItemPickerModal({
               <FilterSection label="Official / Homebrew">
                 <OfficialHomebrewChipRow value={officialFilter} onChange={setOfficialFilter} />
               </FilterSection>
-            </View>
+            </FilterPanel>
           )}
 
           {filtered.length === 0 ? (

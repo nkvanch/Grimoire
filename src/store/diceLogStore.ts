@@ -9,7 +9,7 @@ import { rollExpression } from '../engine/dice';
 type DiceLogStore = {
   history: DiceRoll[];
   /** Push an already-computed roll (e.g. from a skill tap). */
-  pushRoll: (roll: DiceRoll) => void;
+  pushRoll: (roll: DiceRoll, quiet?: boolean) => void;
   /** Roll an expression and push the result; returns it for immediate use. */
   /** The roll a screen is already showing itself: logged to the shared history, but the roller does not pop open for it. */
   quietId: string | null;
@@ -20,7 +20,7 @@ type DiceLogStore = {
 export const useDiceLogStore = create<DiceLogStore>(set => ({
   history: [],
   quietId: null,
-  pushRoll: (roll) => set(state => ({ history: [roll, ...state.history].slice(0, 20) })),
+  pushRoll: (roll, quiet = false) => set(state => ({ history: [roll, ...state.history].slice(0, 20), quietId: quiet ? roll.id : null })),
   rollAndLog: (expression, label, quiet = false) => {
     const result = rollExpression(expression, label);
     set(state => ({ history: [result, ...state.history].slice(0, 20), quietId: quiet ? result.id : null }));

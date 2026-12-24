@@ -4,6 +4,7 @@ import { Currency } from '../../engine/types';
 import { Colors } from '../../theme';
 import { Pressable, TextInput } from '../AccessibleControls';
 import { Modal } from '../AppModal';
+import { PopupCard } from '../PopupCard';
 import { currStyles } from './inventoryStyles';
 
 // ── Currency helpers ───────────────────────────────────────────────────────────
@@ -49,35 +50,33 @@ export function CurrencyModal({
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={currStyles.backdrop} onPress={onClose}>
-        <Pressable style={currStyles.sheet} onPress={e => e.stopPropagation()}>
-          <Text style={currStyles.title}>Edit Currency</Text>
-          <View style={currStyles.grid}>
-            {COIN_KEYS.map(key => (
-              <View key={key} style={currStyles.coinEdit}>
-                <Text style={[currStyles.coinLabel, { color: COIN_COLORS[key] }]}>
-                  {key.toUpperCase()}
-                </Text>
-                <TextInput
-                  style={currStyles.coinInput}
-                  value={values[key]}
-                  onChangeText={v => setValues(prev => ({ ...prev, [key]: v }))}
-                  keyboardType="numeric"
-                  selectTextOnFocus
-                />
-              </View>
-            ))}
-          </View>
-          <View style={currStyles.btns}>
-            <Pressable style={currStyles.cancelBtn} onPress={onClose}>
-              <Text style={currStyles.cancelTxt}>Cancel</Text>
-            </Pressable>
-            <Pressable style={currStyles.saveBtn} onPress={handleSave}>
-              <Text style={currStyles.saveTxt}>Save</Text>
-            </Pressable>
-          </View>
-        </Pressable>
-      </Pressable>
+      <PopupCard backdrop={currStyles.backdrop} card={currStyles.sheet} onClose={onClose}>
+        <Text style={currStyles.title}>Edit Currency</Text>
+        <View style={currStyles.grid}>
+          {COIN_KEYS.map(key => (
+            <View key={key} style={currStyles.coinEdit}>
+              <Text style={[currStyles.coinLabel, { color: COIN_COLORS[key] }]}>
+                {key.toUpperCase()}
+              </Text>
+              <TextInput
+                style={currStyles.coinInput}
+                value={values[key]}
+                onChangeText={v => setValues(prev => ({ ...prev, [key]: v }))}
+                keyboardType="numeric"
+                selectTextOnFocus
+              />
+            </View>
+          ))}
+        </View>
+        <View style={currStyles.btns}>
+          <Pressable style={currStyles.cancelBtn} onPress={onClose}>
+            <Text style={currStyles.cancelTxt}>Cancel</Text>
+          </Pressable>
+          <Pressable style={currStyles.saveBtn} onPress={handleSave}>
+            <Text style={currStyles.saveTxt}>Save</Text>
+          </Pressable>
+        </View>
+      </PopupCard>
     </Modal>
   );
 }

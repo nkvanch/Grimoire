@@ -5,6 +5,7 @@
 import { View, Text, StyleSheet } from 'react-native';
 import { Pressable } from './AccessibleControls';
 import { Modal } from './AppModal';
+import { PopupCard } from './PopupCard';
 import { ExportFormat, ExportAction, PDF_EXPORT_AVAILABLE } from '../io/exportShare';
 import { ExportKind, exportFormatsFor } from '../io/exportFormats';
 import { Colors, Spacing, Radius, FontSize, FontWeight } from '../theme';
@@ -33,47 +34,45 @@ interface Props {
 export function ExportFormatSheet({ visible, kind, title, onSelect, onClose }: Props) {
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose}>
-        <Pressable style={styles.sheet} onPress={e => e.stopPropagation()}>
-          <View style={styles.header}>
-            <Text style={styles.title} numberOfLines={1}>{title}</Text>
-            <Text style={styles.subtitle}>Tap a format to save it — or use ⤴ to share instead</Text>
-          </View>
+      <PopupCard backdrop={styles.backdrop} card={styles.sheet} onClose={onClose}>
+        <View style={styles.header}>
+          <Text style={styles.title} numberOfLines={1}>{title}</Text>
+          <Text style={styles.subtitle}>Tap a format to save it — or use ⤴ to share instead</Text>
+        </View>
 
-          {exportFormatsFor(kind).map(f => {
-            const disabled = f.id === 'pdf' && !PDF_EXPORT_AVAILABLE;
-            return (
-              <Pressable
-                key={f.id}
-                testID={`export-format-${f.id}`}
-                style={[styles.row, disabled && styles.rowDisabled]}
-                disabled={disabled}
-                onPress={() => onSelect(f.id, 'save')}
-              >
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.rowLabel}>{f.label}</Text>
-                  <Text style={styles.rowHint}>
-                    {disabled ? 'Not available on web — use the mobile app' : f.hint}
-                  </Text>
-                </View>
-                {!disabled && (
-                  <Pressable
-                    style={styles.shareBtn}
-                    hitSlop={8}
-                    onPress={() => onSelect(f.id, 'share')}
-                  >
-                    <Text style={styles.shareIcon}>⤴</Text>
-                  </Pressable>
-                )}
-              </Pressable>
-            );
-          })}
+        {exportFormatsFor(kind).map(f => {
+          const disabled = f.id === 'pdf' && !PDF_EXPORT_AVAILABLE;
+          return (
+            <Pressable
+              key={f.id}
+              testID={`export-format-${f.id}`}
+              style={[styles.row, disabled && styles.rowDisabled]}
+              disabled={disabled}
+              onPress={() => onSelect(f.id, 'save')}
+            >
+              <View style={{ flex: 1 }}>
+                <Text style={styles.rowLabel}>{f.label}</Text>
+                <Text style={styles.rowHint}>
+                  {disabled ? 'Not available on web — use the mobile app' : f.hint}
+                </Text>
+              </View>
+              {!disabled && (
+                <Pressable
+                  style={styles.shareBtn}
+                  hitSlop={8}
+                  onPress={() => onSelect(f.id, 'share')}
+                >
+                  <Text style={styles.shareIcon}>⤴</Text>
+                </Pressable>
+              )}
+            </Pressable>
+          );
+        })}
 
-          <Pressable style={styles.cancelBtn} onPress={onClose}>
-            <Text style={styles.cancelTxt}>Cancel</Text>
-          </Pressable>
+        <Pressable style={styles.cancelBtn} onPress={onClose}>
+          <Text style={styles.cancelTxt}>Cancel</Text>
         </Pressable>
-      </Pressable>
+      </PopupCard>
     </Modal>
   );
 }

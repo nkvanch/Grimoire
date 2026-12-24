@@ -88,7 +88,6 @@
     <tr><td><code>src/store/</code></td><td>zustand stores: characters (with undo, redo and timeline), campaigns, combat, encounters, homebrew, sync status.</td></tr>
     <tr><td><code>src/db/</code></td><td>SQLite schema and one small repository per table.</td></tr>
     <tr><td><code>src/session/</code></td><td>The live-session layer: an authoritative host, peers, roles, per-viewer projections, transports.</td></tr>
-    <tr><td><code>src/sync/</code></td><td>The older campaign sync, which still runs alongside the session layer.</td></tr>
     <tr><td><code>src/io/</code></td><td>Export and import: character JSON, <code>.grimoire-pack</code> files, PDF, Markdown and text.</td></tr>
     <tr><td><code>src/platform/</code></td><td>Shims that let the same code run in the browser and in the desktop shell.</td></tr>
     <tr><td><code>assets/packs/</code></td><td>The two signed SRD packs the app installs on first launch.</td></tr>
@@ -151,12 +150,10 @@
 
   <h2 id="live">Live play over the LAN</h2>
   <p>Live play is direct device-to-device TCP on the local network. Messages are newline-delimited JSON. A room code is the host's IPv4 address written as 7 characters from a 32-character alphabet without 0, O, 1, I or L, so it is a convenience, not a secret.</p>
-  <p>Two layers exist side by side:</p>
   <ul>
     <li><strong><code>src/session/</code></strong> (port 7743). <code>SessionHost</code> is the authoritative state machine. Participants hold capabilities (<code>host</code>, <code>dm</code>, <code>player</code>), each authenticated by a per-participant token, and every operation is checked against them. Each viewer receives a projection of the state built for them, so DM-only data never reaches a player's device. A DM's change to the character itself (<code>dm.request_change</code>) is a request the player accepts, edits or declines, while fight consequences on the tracker, such as hit points and conditions, the DM applies directly. Transports are pluggable: in-memory and loopback ones drive the tests.</li>
-    <li><strong><code>src/sync/</code></strong> (port 7742). The older campaign sync, where the device that created the campaign is both host and DM, and entity patches are relayed between devices.</li>
   </ul>
-  <p>Neither layer encrypts traffic yet, so live play is for networks you trust. <code>scripts/e2e/</code> runs real sessions against a phone over <code>adb</code>, with a Node "table" playing the other seats and a proxy that cuts the link on demand.</p>
+  <p>Connections are encrypted (<code>src/session/sealed.ts</code>), but the room code is all a device needs to ask to join, so live play is for networks you trust. <code>scripts/e2e/</code> runs real sessions against a phone over <code>adb</code>, with a Node "table" playing the other seats and a proxy that cuts the link on demand.</p>
 
   <h2 id="platforms">Android, browser and desktop</h2>
   <ul>

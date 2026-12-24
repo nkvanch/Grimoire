@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { Pressable, TextInput } from '../AccessibleControls';
 import { Modal } from '../AppModal';
+import { PopupCard } from '../PopupCard';
 import { useEdited, closeAsking } from '../../hooks/useDiscardGuard';
 import { Entity, CampaignRules } from '../../engine/types';
 import { applyDmOverride, cancelDmOverride, getActiveOverrides } from '../../engine/dmOverride';
@@ -72,100 +73,98 @@ export function DmOverrideModal({
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={close}>
-      <Pressable style={styles.backdrop} onPress={close}>
-        <Pressable style={styles.sheet} onPress={e => e.stopPropagation()}>
-          <Text style={styles.title}>DM Override</Text>
-          <Text style={styles.statName}>{statLabel}</Text>
-          <Text style={styles.currentVal}>Current: {(entity.derived as any)[stat] ?? '—'}</Text>
+      <PopupCard backdrop={styles.backdrop} card={styles.sheet} onClose={close}>
+        <Text style={styles.title}>DM Override</Text>
+        <Text style={styles.statName}>{statLabel}</Text>
+        <Text style={styles.currentVal}>Current: {(entity.derived as any)[stat] ?? '—'}</Text>
 
-          {/* Operation */}
-          <Text style={styles.fieldLabel}>Operation</Text>
-          <View style={styles.segmented}>
-            {(['set', 'add'] as Operation[]).map(op => (
-              <Pressable
-                key={op}
-                style={[styles.segBtn, operation === op && styles.segBtnActive]}
-                onPress={() => setOperation(op)}
-              >
-                <Text style={[styles.segTxt, operation === op && styles.segTxtActive]}>
-                  {op === 'set' ? 'Set to' : 'Add'}
-                </Text>
-              </Pressable>
-            ))}
-          </View>
+        {/* Operation */}
+        <Text style={styles.fieldLabel}>Operation</Text>
+        <View style={styles.segmented}>
+          {(['set', 'add'] as Operation[]).map(op => (
+            <Pressable
+              key={op}
+              style={[styles.segBtn, operation === op && styles.segBtnActive]}
+              onPress={() => setOperation(op)}
+            >
+              <Text style={[styles.segTxt, operation === op && styles.segTxtActive]}>
+                {op === 'set' ? 'Set to' : 'Add'}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
 
-          {/* Value */}
-          <Text style={styles.fieldLabel}>Value</Text>
-          <TextInput
-            style={styles.input}
-            value={valueStr}
-            onChangeText={setValueStr}
-            keyboardType="numbers-and-punctuation"
-            placeholder={operation === 'set' ? 'e.g. 19' : 'e.g. +2 or -2'}
-            placeholderTextColor={Colors.textDim}
-          />
+        {/* Value */}
+        <Text style={styles.fieldLabel}>Value</Text>
+        <TextInput
+          style={styles.input}
+          value={valueStr}
+          onChangeText={setValueStr}
+          keyboardType="numbers-and-punctuation"
+          placeholder={operation === 'set' ? 'e.g. 19' : 'e.g. +2 or -2'}
+          placeholderTextColor={Colors.textDim}
+        />
 
-          {/* Label */}
-          <Text style={styles.fieldLabel}>Label (shown in audit trail)</Text>
-          <TextInput
-            style={styles.input}
-            value={label}
-            onChangeText={setLabel}
-            placeholder="e.g. Cursed by Artifact"
-            placeholderTextColor={Colors.textDim}
-          />
+        {/* Label */}
+        <Text style={styles.fieldLabel}>Label (shown in audit trail)</Text>
+        <TextInput
+          style={styles.input}
+          value={label}
+          onChangeText={setLabel}
+          placeholder="e.g. Cursed by Artifact"
+          placeholderTextColor={Colors.textDim}
+        />
 
-          {/* Expiry */}
-          <Text style={styles.fieldLabel}>Expires</Text>
-          <View style={styles.segmented}>
-            {(Object.keys(EXPIRY_LABELS) as Expiry[]).map(e => (
-              <Pressable
-                key={e}
-                style={[styles.segBtn, expiry === e && styles.segBtnActive]}
-                onPress={() => setExpiry(e)}
-              >
-                <Text style={[styles.segTxt, expiry === e && styles.segTxtActive, { fontSize: FontSize.xs }]}>
-                  {EXPIRY_LABELS[e]}
-                </Text>
-              </Pressable>
-            ))}
-          </View>
+        {/* Expiry */}
+        <Text style={styles.fieldLabel}>Expires</Text>
+        <View style={styles.segmented}>
+          {(Object.keys(EXPIRY_LABELS) as Expiry[]).map(e => (
+            <Pressable
+              key={e}
+              style={[styles.segBtn, expiry === e && styles.segBtnActive]}
+              onPress={() => setExpiry(e)}
+            >
+              <Text style={[styles.segTxt, expiry === e && styles.segTxtActive, { fontSize: FontSize.xs }]}>
+                {EXPIRY_LABELS[e]}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
 
-          <Pressable
-            style={[styles.applyBtn, !valid && styles.btnDisabled]}
-            onPress={handleApply}
-            disabled={!valid}
-          >
-            <Text style={styles.applyBtnTxt}>Apply Override</Text>
-          </Pressable>
-
-          {/* Active overrides on this stat */}
-          {activeOverrides.length > 0 && (
-            <View style={styles.activeSection}>
-              <Text style={styles.activeSectionTitle}>Active overrides</Text>
-              {activeOverrides.map(o => (
-                <View key={o.id} style={styles.overrideRow}>
-                  <View style={styles.overrideInfo}>
-                    <Text style={styles.overrideLabel}>{o.label}</Text>
-                    <Text style={styles.overrideMeta}>
-                      {o.operation === 'set' ? `Set to ${o.value}` : `${o.value >= 0 ? '+' : ''}${o.value}`}
-                      {'  ·  '}
-                      {EXPIRY_LABELS[o.expiry]}
-                    </Text>
-                  </View>
-                  <Pressable style={styles.cancelOverrideBtn} onPress={() => handleCancel(o.id)}>
-                    <Text style={styles.cancelOverrideTxt}>Cancel</Text>
-                  </Pressable>
-                </View>
-              ))}
-            </View>
-          )}
-
-          <Pressable style={styles.closeBtn} onPress={close}>
-            <Text style={styles.closeTxt}>Close</Text>
-          </Pressable>
+        <Pressable
+          style={[styles.applyBtn, !valid && styles.btnDisabled]}
+          onPress={handleApply}
+          disabled={!valid}
+        >
+          <Text style={styles.applyBtnTxt}>Apply Override</Text>
         </Pressable>
-      </Pressable>
+
+        {/* Active overrides on this stat */}
+        {activeOverrides.length > 0 && (
+          <View style={styles.activeSection}>
+            <Text style={styles.activeSectionTitle}>Active overrides</Text>
+            {activeOverrides.map(o => (
+              <View key={o.id} style={styles.overrideRow}>
+                <View style={styles.overrideInfo}>
+                  <Text style={styles.overrideLabel}>{o.label}</Text>
+                  <Text style={styles.overrideMeta}>
+                    {o.operation === 'set' ? `Set to ${o.value}` : `${o.value >= 0 ? '+' : ''}${o.value}`}
+                    {'  ·  '}
+                    {EXPIRY_LABELS[o.expiry]}
+                  </Text>
+                </View>
+                <Pressable style={styles.cancelOverrideBtn} onPress={() => handleCancel(o.id)}>
+                  <Text style={styles.cancelOverrideTxt}>Cancel</Text>
+                </Pressable>
+              </View>
+            ))}
+          </View>
+        )}
+
+        <Pressable style={styles.closeBtn} onPress={close}>
+          <Text style={styles.closeTxt}>Close</Text>
+        </Pressable>
+      </PopupCard>
     </Modal>
   );
 }

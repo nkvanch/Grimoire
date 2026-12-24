@@ -16,7 +16,8 @@ import { WeaponMasteryPanel } from './WeaponMasteryPanel';
 import { ReplaceChoicePanel } from './ReplaceChoicePanel';
 import { ReplaceSpellPanel } from './ReplaceSpellPanel';
 import { ChangeBackgroundModal } from './ChangeBackgroundModal';
-import { spellRepo } from '../../content/spellRepo';
+import { resolveSpellById } from '../../content/contentResolution';
+import { useHomebrewStore } from '../../store/homebrewStore';
 import { groupPendingSpellChoices } from '../../content/creationProgress';
 import { DEFAULT_RULES } from '../../engine/defaults';
 import { ModeSwitch } from './ModeSwitch';
@@ -75,7 +76,7 @@ function FeatureRow({ feature, onRemove }: { feature: FeatureInstance; onRemove?
 
 function SpellCardRow({ card, rulesetId }: { card: ActionCard; rulesetId?: RulesetId | null }) {
   const [expanded, setExpanded] = useState(false);
-  const spell = spellRepo.getSpellSync(card.featureId, rulesetId);
+  const spell = resolveSpellById(card.featureId, useHomebrewStore(s => s.spells), rulesetId ?? undefined);
   return (
     <Pressable style={styles.spellCard} onPress={() => setExpanded(e => !e)}>
       <View style={styles.spellHeader}>
@@ -164,16 +165,17 @@ function TabFeaturesInner({ entity, rules, onEntityUpdate }: {
   }
 
   // Spell cards (prepared + known + cantrips)
+  const homebrewSpells = useHomebrewStore(s => s.spells);
   const spellCards = spellcasting
     ? (entity.actionCards ?? []).filter(c => c.tabs.includes('spellcasting'))
     : [];
 
   const cantrips = spellCards.filter(c => {
-    const sp = spellRepo.getSpellSync(c.featureId, entity.rulesetId);
+    const sp = resolveSpellById(c.featureId, homebrewSpells, entity.rulesetId);
     return sp?.level === 0;
   });
   const leveled = spellCards.filter(c => {
-    const sp = spellRepo.getSpellSync(c.featureId, entity.rulesetId);
+    const sp = resolveSpellById(c.featureId, homebrewSpells, entity.rulesetId);
     return sp && sp.level > 0;
   });
 

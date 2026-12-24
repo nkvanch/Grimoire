@@ -14,7 +14,7 @@ import { PreparedCombatantHpMode } from '../../src/engine/types';
 import { mergeMonsterIndex } from '../../src/content/contentResolution';
 import { useSafeGoBack } from '../../src/hooks/useSafeGoBack';
 import { NonSrdBadge, isNonSrd } from '../../src/components/NonSrdBadge';
-import { FilterChipRow, MultiSelectChipRow, FilterSection, OfficialHomebrewChipRow } from '../../src/components/FilterChipRow';
+import { FilterPanel, FilterChipRow, MultiSelectChipRow, FilterSection, OfficialHomebrewChipRow } from '../../src/components/FilterChipRow';
 import {
   MONSTER_SIZE_ORDER, MONSTER_MOVEMENT_TYPES, monsterMovementTypes, monsterResistances,
   monsterImmunities, monsterConditionImmunities, monsterHasDarkvision, monsterIsSpellcaster, crLabel,
@@ -409,7 +409,7 @@ export default function MonstersScreen() {
           style={[styles.filterInput, { flex: 2 }]}
           value={search}
           onChangeText={setSearch}
-          placeholder="Search name or type…"
+          placeholder="Name or type…" accessibilityLabel="Search name or type"
           placeholderTextColor={Colors.textDim}
         />
         <TextInput
@@ -443,7 +443,7 @@ export default function MonstersScreen() {
       </View>
 
       {filtersOpen && (
-        <View style={styles.filterPanel}>
+        <FilterPanel style={styles.filterPanel}>
           <FilterSection label="Type">
             <FilterChipRow options={availableTypes.map(t => ({ id: t, label: t }))} value={typeFilter} onChange={setTypeFilter} scrollable />
           </FilterSection>
@@ -453,11 +453,11 @@ export default function MonstersScreen() {
           <FilterSection label="Alignment">
             <FilterChipRow options={availableAlignments.map(a => ({ id: a, label: a }))} value={alignmentFilter} onChange={setAlignmentFilter} scrollable />
           </FilterSection>
-          {/* Ruleset — real field, currently a no-op (renders nothing) since
-              no monster has ever been tagged with a non-default value yet. */}
-          <FilterSection label="Ruleset">
-            <FilterChipRow options={availableRulesets.map(r => ({ id: r, label: r }))} value={rulesetFilter} onChange={setRulesetFilter} scrollable />
-          </FilterSection>
+          {availableRulesets.length > 1 && (
+            <FilterSection label="Ruleset">
+              <FilterChipRow options={availableRulesets.map(r => ({ id: r, label: r }))} value={rulesetFilter} onChange={setRulesetFilter} scrollable />
+            </FilterSection>
+          )}
           <FilterSection label="Source">
             <OfficialHomebrewChipRow value={sourceFilter} onChange={setSourceFilter} />
           </FilterSection>
@@ -492,7 +492,7 @@ export default function MonstersScreen() {
               </Pressable>
             </View>
           </FilterSection>
-        </View>
+        </FilterPanel>
       )}
 
       {/* Active filter chips + result count — same pattern to be reused by
@@ -621,7 +621,7 @@ const styles = StyleSheet.create({
   },
   clearFiltersBtnTxt: { color: Colors.gold, fontWeight: FontWeight.bold },
 
-  scroll:  { flex: 1 },
+  scroll:  { flex: 1, minHeight: 140 },   // some results stay on screen under the opened filters
   content: { padding: Spacing.sm, gap: Spacing.xs, paddingBottom: Spacing.xxl },
 
   monsterRow: {
@@ -673,9 +673,9 @@ const styles = StyleSheet.create({
   hpManualError: { fontSize: FontSize.xs, color: Colors.red },
   statKey:     { fontWeight: FontWeight.bold, color: Colors.textPrimary },
   abilityRow:  { flexDirection: 'row', justifyContent: 'space-around' },
-  abilityBox:  { alignItems: 'center' },
+  abilityBox:  { flex: 1, alignItems: 'center' },
   abilityLabel:{ fontSize: FontSize.xs, color: Colors.textSecondary },
-  abilityVal:  { fontSize: FontSize.sm, color: Colors.textPrimary, fontWeight: FontWeight.bold },
+  abilityVal:  { fontSize: FontSize.sm, color: Colors.textPrimary, fontWeight: FontWeight.bold, textAlign: 'center' },
   featuresTitle:{ fontSize: FontSize.xs, color: Colors.textDim, letterSpacing: 2, marginBottom: Spacing.xs },
   featureBlock: { marginBottom: Spacing.xs },
   featureName:  { fontSize: FontSize.sm, fontWeight: FontWeight.bold, color: Colors.textPrimary },

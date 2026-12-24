@@ -25,16 +25,9 @@
  * fine-grained array diff isn't worth the complexity at this app's scale
  * (entity arrays like conditions/features are small).
  *
- * KNOWN LIMITATION, deliberately not engineered around: a true key REMOVAL
- * (a field present in `previous` but absent in `next`) is represented
- * in-memory as `{ key: undefined }`, which is correct for deepMerge to
- * consume locally — but `JSON.stringify` silently drops `undefined` values,
- * so that removal would NOT survive being sent over the actual TCP sync
- * channel (protocol.ts's encodeMessage). This doesn't affect this app in
- * practice: every field on the Entity type is always initialized (see
- * makeEmptyEntity) and never truly deleted, only ever changed to a
- * different value — so this path is never actually exercised. Flagging it
- * here rather than silently leaving an untested edge case.
+ * A member that `next` no longer has is in the patch as `{ key: undefined }`,
+ * and deepMerge removes it. In memory only: JSON leaves undefined members
+ * out, so a patch written as text would lose its removals.
  */
 export function deepDiff(previous: unknown, next: unknown): unknown {
   if (previous === next) return undefined;
@@ -55,6 +48,12 @@ export function deepDiff(previous: unknown, next: unknown): unknown {
 
   const keys = new Set([...Object.keys(prevObj), ...Object.keys(nextObj)]);
   for (const key of keys) {
+    if (nextObj[key] === undefined) {
+      if (prevObj[key] === undefined) continue;
+      patch[key] = undefined;
+      changed = true;
+      continue;
+    }
     const sub = deepDiff(prevObj[key], nextObj[key]);
     if (sub !== undefined) {
       patch[key] = sub;
@@ -83,7 +82,8 @@ export function deepMerge<T>(local: T, patch: unknown): T {
   const result: Record<string, unknown> = { ...(local as Record<string, unknown>) };
   const patchObj = patch as Record<string, unknown>;
   for (const key of Object.keys(patchObj)) {
-    result[key] = deepMerge((local as Record<string, unknown>)[key], patchObj[key]);
+    if (patchObj[key] === undefined) delete result[key];
+    else result[key] = deepMerge((local as Record<string, unknown>)[key], patchObj[key]);
   }
   return result as T;
 }

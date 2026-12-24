@@ -565,7 +565,7 @@ const styles = StyleSheet.create({
     paddingVertical: 5, borderBottomWidth: 1, borderBottomColor: Colors.border,
   },
   skillLabel:   { flex: 1, fontSize: FontSize.sm, color: Colors.textPrimary },
-  skillAbility: { fontSize: FontSize.xs, color: Colors.textDim, width: 28 },
+  skillAbility: { fontSize: FontSize.xs, color: Colors.textDim, minWidth: 28 },
   skillVal:     { fontSize: FontSize.sm, fontWeight: FontWeight.bold, color: Colors.textPrimary, width: 36, textAlign: 'right' },
   skillManualBonus: { fontSize: FontSize.xs, color: Colors.gold, marginRight: 4 },
 

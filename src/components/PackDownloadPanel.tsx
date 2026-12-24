@@ -54,7 +54,7 @@ export function PackDownloadPanel({ onDownloaded, disabled }: { onDownloaded: (t
     <View style={styles.box} testID="pack-download-panel">
       <Text style={styles.title}>Download a pack</Text>
       <Text style={styles.body}>Paste a link to a pack file. It is checked and shown to you before anything is installed.</Text>
-      <TextInput style={styles.input} value={url} onChangeText={setUrl} placeholder="https://…/pack.grimoire-pack" placeholderTextColor={Colors.textDim}
+      <TextInput style={styles.input} value={url} onChangeText={setUrl} placeholder="https://…" accessibilityLabel="Link to a pack file" placeholderTextColor={Colors.textDim}
         autoCapitalize="none" autoCorrect={false} keyboardType="url" testID="pack-download-url" />
       {urlProblem && <Text style={styles.problem}>{urlProblem}</Text>}
       <Pressable style={[styles.btn, (!url.trim() || !!urlProblem || !!busy || disabled) && styles.off]} disabled={!url.trim() || !!urlProblem || !!busy || disabled}
@@ -64,7 +64,7 @@ export function PackDownloadPanel({ onDownloaded, disabled }: { onDownloaded: (t
 
       <Text style={[styles.title, { marginTop: Spacing.sm }]}>Pack catalog</Text>
       <Text style={styles.body}>A catalog is a list of packs a publisher hosts. Check it to see what is new and what has an update.</Text>
-      <TextInput style={styles.input} value={catalogUrl} onChangeText={setCatalogUrl} placeholder="https://…/grimoire-packs.json" placeholderTextColor={Colors.textDim}
+      <TextInput style={styles.input} value={catalogUrl} onChangeText={setCatalogUrl} placeholder="https://…" accessibilityLabel="Link to a pack catalog" placeholderTextColor={Colors.textDim}
         autoCapitalize="none" autoCorrect={false} keyboardType="url" testID="pack-catalog-url" />
       {catalogProblem && <Text style={styles.problem}>{catalogProblem}</Text>}
       <Pressable style={[styles.btnAlt, (!catalogUrl.trim() || !!catalogProblem || !!busy || disabled) && styles.off]} disabled={!catalogUrl.trim() || !!catalogProblem || !!busy || disabled}

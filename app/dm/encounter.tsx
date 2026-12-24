@@ -6,6 +6,7 @@ import { useState, useMemo, useEffect } from 'react';
 import { View, Text } from 'react-native';
 import { ScrollView } from '../../src/components/Lists';
 import { Pressable } from '../../src/components/AccessibleControls';
+import { PageNotice } from '../../src/components/PageNotice';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { Alert } from '../../src/utils/alert';
 import { pinGate, STEP_OPERATIONS } from '../../src/store/pinningService';
@@ -409,11 +410,7 @@ export default function EncounterScreen() {
   }
 
   if (!isDm) {
-    return (
-      <View style={styles.screen}>
-        <View style={styles.center}><Text style={styles.errorTxt}>DM access only.</Text></View>
-      </View>
-    );
+    return <PageNotice text="DM access only." onBack={safeGoBack} />;
   }
 
   if (encounterConflict) {
@@ -513,7 +510,7 @@ export default function EncounterScreen() {
         <Pressable style={styles.backBtn} onPress={safeGoBack}>
           <Text style={styles.backTxt}>← Back</Text>
         </Pressable>
-        <View>
+        <View style={styles.turnBox}>
           <Text style={styles.title}>Round {combat.round}</Text>
           <Text style={styles.turnLabel}>
             Turn: {currentEntry?.name ?? '—'}

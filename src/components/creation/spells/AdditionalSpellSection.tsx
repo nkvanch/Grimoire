@@ -6,6 +6,7 @@ import { Entity } from '../../../engine/types';
 import { scrollBottomPadding, Spacing } from '../../../theme';
 import { Pressable } from '../../AccessibleControls';
 import { Modal } from '../../AppModal';
+import { PopupCard } from '../../PopupCard';
 import { AddSpellModal } from '../../sheet/AddSpellModal';
 import { AdditionalSpellFlow } from './spellsScreenModel';
 import { styles } from './spellsScreenStyles';
@@ -45,24 +46,22 @@ export function AdditionalSpellSection({ draft, setAdditionalFlow, additionalFlo
       )}
       {additionalFlow === 'menu' && (
         <Modal visible transparent animationType="fade" onRequestClose={() => setAdditionalFlow('closed')}>
-          <Pressable style={styles.backdrop} onPress={() => setAdditionalFlow('closed')}>
-            <Pressable style={[styles.menuSheet, { paddingBottom: scrollBottomPadding(insets.bottom, Spacing.md) }]} onPress={e => e.stopPropagation()}>
-              <Text style={styles.menuTitle}>Add Additional Spell</Text>
-              <Text style={styles.menuSub}>Browses the whole spell library — doesn't use up your class's spell picks.</Text>
-              <Pressable style={styles.menuBtn} onPress={() => setAdditionalFlow('library')}>
-                <Text style={styles.menuBtnTxt}>Browse Spell Library</Text>
-              </Pressable>
-              <Pressable style={styles.menuBtn} onPress={() => setAdditionalFlow('homebrew')}>
-                <Text style={styles.menuBtnTxt}>Browse Homebrew</Text>
-              </Pressable>
-              <Pressable style={styles.menuBtn} onPress={() => { setAdditionalFlow('closed'); router.push('/homebrew/spell-builder'); }}>
-                <Text style={styles.menuBtnTxt}>Create New Homebrew Spell</Text>
-              </Pressable>
-              <Pressable style={styles.menuCancel} onPress={() => setAdditionalFlow('closed')}>
-                <Text style={styles.menuCancelTxt}>Cancel</Text>
-              </Pressable>
+          <PopupCard backdrop={styles.backdrop} card={[styles.menuSheet, { paddingBottom: scrollBottomPadding(insets.bottom, Spacing.md) }]} onClose={() => setAdditionalFlow('closed')}>
+            <Text style={styles.menuTitle}>Add Additional Spell</Text>
+            <Text style={styles.menuSub}>Browses the whole spell library — doesn't use up your class's spell picks.</Text>
+            <Pressable style={styles.menuBtn} onPress={() => setAdditionalFlow('library')}>
+              <Text style={styles.menuBtnTxt}>Browse Spell Library</Text>
             </Pressable>
-          </Pressable>
+            <Pressable style={styles.menuBtn} onPress={() => setAdditionalFlow('homebrew')}>
+              <Text style={styles.menuBtnTxt}>Browse Homebrew</Text>
+            </Pressable>
+            <Pressable style={styles.menuBtn} onPress={() => { setAdditionalFlow('closed'); router.push('/homebrew/spell-builder'); }}>
+              <Text style={styles.menuBtnTxt}>Create New Homebrew Spell</Text>
+            </Pressable>
+            <Pressable style={styles.menuCancel} onPress={() => setAdditionalFlow('closed')}>
+              <Text style={styles.menuCancelTxt}>Cancel</Text>
+            </Pressable>
+          </PopupCard>
         </Modal>
       )}
     </View>

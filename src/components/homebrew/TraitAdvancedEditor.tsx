@@ -69,7 +69,7 @@ export function TraitAdvancedEditor({ trait, set }: Props) {
               <Text style={styles.label}>Rides</Text>
               <Chips options={RIDER_ON} value={r.on} onPick={k => updateRider(r.localId, { on: k })} />
               <View style={styles.row}>
-                <TextInput style={[styles.input, { flex: 1 }]} value={r.dice} onChangeText={v => updateRider(r.localId, { dice: v })} placeholder="Extra dice, e.g. 1d6" placeholderTextColor={Colors.textDim} />
+                <TextInput style={[styles.input, { flex: 1 }]} value={r.dice} onChangeText={v => updateRider(r.localId, { dice: v })} placeholder="Dice, e.g. 1d6" placeholderTextColor={Colors.textDim} />
                 <TextInput style={[styles.input, { flex: 1 }]} value={r.damageType} onChangeText={v => updateRider(r.localId, { damageType: v })} placeholder="Damage type" placeholderTextColor={Colors.textDim} />
               </View>
               <TextInput style={styles.input} value={r.note} onChangeText={v => updateRider(r.localId, { note: v })} placeholder="What else it does (table-resolved)" placeholderTextColor={Colors.textDim} />
@@ -78,8 +78,8 @@ export function TraitAdvancedEditor({ trait, set }: Props) {
                 value={r.limit} onPick={k => updateRider(r.localId, { limit: k })}
               />
               <View style={styles.row}>
-                <TextInput style={[styles.input, { flex: 1 }]} value={r.requires} onChangeText={v => updateRider(r.localId, { requires: v })} placeholder="Needs flag (optional)" placeholderTextColor={Colors.textDim} autoCapitalize="none" />
-                <TextInput style={[styles.input, { flex: 1 }]} value={r.clears} onChangeText={v => updateRider(r.localId, { clears: v })} placeholder="Clears flag (optional)" placeholderTextColor={Colors.textDim} autoCapitalize="none" />
+                <TextInput style={[styles.input, { flex: 1 }]} value={r.requires} onChangeText={v => updateRider(r.localId, { requires: v })} placeholder="Needs flag" placeholderTextColor={Colors.textDim} autoCapitalize="none" />
+                <TextInput style={[styles.input, { flex: 1 }]} value={r.clears} onChangeText={v => updateRider(r.localId, { clears: v })} placeholder="Clears flag" placeholderTextColor={Colors.textDim} autoCapitalize="none" />
               </View>
               {hasPool && <Toggle label="Spends one use of this trait's pool" value={r.usesPool} onPress={() => updateRider(r.localId, { usesPool: !r.usesPool })} />}
               <Pressable onPress={() => set({ riders: riders.filter(x => x.localId !== r.localId) })} accessibilityLabel={`Remove rider ${r.name}`}>

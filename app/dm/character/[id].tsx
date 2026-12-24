@@ -6,6 +6,7 @@ import { identityLabelsFor } from '../../../src/store/identityLabelsFor';
 import { useState, useCallback, useMemo } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { Pressable } from '../../../src/components/AccessibleControls';
+import { PageNotice } from '../../../src/components/PageNotice';
 import { Alert } from '../../../src/utils/alert';
 import { STEP_OPERATIONS } from '../../../src/store/pinningService';
 import { useLocalSearchParams } from 'expo-router';
@@ -91,16 +92,7 @@ export default function DmCharacterView() {
   const handleEndTurn = useCallback(() => mutate(e => playerEndTurn(e, rules), 'End Turn', 'combat', STEP_OPERATIONS.endTurn), [mutate, rules]);
 
   if (!entity) {
-    return (
-      <View style={styles.screen}>
-        <Pressable style={styles.backBtn} onPress={safeGoBack}>
-          <Text style={styles.backTxt}>← Back</Text>
-        </Pressable>
-        <View style={styles.center}>
-          <Text style={styles.errorTxt}>Character not found.</Text>
-        </View>
-      </View>
-    );
+    return <PageNotice text="Character not found." onBack={safeGoBack} />;
   }
 
   return (
@@ -220,8 +212,6 @@ export default function DmCharacterView() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: Colors.bg },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  errorTxt: { color: Colors.red, fontSize: FontSize.lg },
   header: {
     backgroundColor: Colors.surfaceHigh,
     paddingTop: Spacing.xl + 8, paddingBottom: Spacing.sm,

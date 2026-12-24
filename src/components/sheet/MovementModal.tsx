@@ -5,6 +5,7 @@ import { Entity, CampaignRules } from '../../engine/types';
 import { Colors } from '../../theme';
 import { Pressable, TextInput } from '../AccessibleControls';
 import { Modal } from '../AppModal';
+import { PopupCard } from '../PopupCard';
 import { styles } from './tabCharacterStyles';
 
 export type MoveType = 'fly' | 'swim' | 'climb' | 'burrow';
@@ -63,60 +64,58 @@ export function MovementModal({
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose}>
-        <Pressable style={styles.condPickerSheet} onPress={e => e.stopPropagation()}>
-          <Text style={styles.condPickerTitle}>Movement</Text>
-          <Text style={styles.emptyNote}>
-            Walking speed comes from your race/class — this is for extra movement
-            types (climbing, swimming, flying, burrowing) gained mid-campaign.
-          </Text>
+      <PopupCard backdrop={styles.backdrop} card={styles.condPickerSheet} onClose={onClose}>
+        <Text style={styles.condPickerTitle}>Movement</Text>
+        <Text style={styles.emptyNote}>
+          Walking speed comes from your race/class — this is for extra movement
+          types (climbing, swimming, flying, burrowing) gained mid-campaign.
+        </Text>
 
-          {manual.length > 0 && (
-            <View style={styles.senseChips}>
-              {manual.map(m => (
-                <View key={m.type} style={styles.senseChip}>
-                  <Text style={styles.senseChipTxt}>{MOVE_TYPE_LABELS[m.type]} {m.range}ft</Text>
-                  <Pressable onPress={() => removeMove(m.type)} hitSlop={8}>
-                    <Text style={styles.condX}>✕</Text>
-                  </Pressable>
-                </View>
-              ))}
-            </View>
-          )}
-
-          <View style={styles.senseTypeRow}>
-            {MOVE_TYPE_OPTIONS.map(t => (
-              <Pressable
-                key={t}
-                style={[styles.senseTypeChip, type === t && styles.senseTypeChipActive]}
-                onPress={() => setType(t)}
-              >
-                <Text style={[styles.senseTypeTxt, type === t && styles.senseTypeTxtActive]}>
-                  {MOVE_TYPE_LABELS[t]}
-                </Text>
-              </Pressable>
+        {manual.length > 0 && (
+          <View style={styles.senseChips}>
+            {manual.map(m => (
+              <View key={m.type} style={styles.senseChip}>
+                <Text style={styles.senseChipTxt}>{MOVE_TYPE_LABELS[m.type]} {m.range}ft</Text>
+                <Pressable onPress={() => removeMove(m.type)} hitSlop={8}>
+                  <Text style={styles.condX}>✕</Text>
+                </Pressable>
+              </View>
             ))}
           </View>
+        )}
 
-          <View style={styles.senseInputRow}>
-            <TextInput
-              style={[styles.condSearch, { flex: 1 }]}
-              value={range}
-              onChangeText={setRange}
-              keyboardType="number-pad"
-              placeholder="Speed (ft)"
-              placeholderTextColor={Colors.textDim}
-            />
-          </View>
+        <View style={styles.senseTypeRow}>
+          {MOVE_TYPE_OPTIONS.map(t => (
+            <Pressable
+              key={t}
+              style={[styles.senseTypeChip, type === t && styles.senseTypeChipActive]}
+              onPress={() => setType(t)}
+            >
+              <Text style={[styles.senseTypeTxt, type === t && styles.senseTypeTxtActive]}>
+                {MOVE_TYPE_LABELS[t]}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
 
-          <Pressable style={styles.rollBtn} onPress={addMove}>
-            <Text style={styles.rollBtnTxt}>Add / Update Speed</Text>
-          </Pressable>
-          <Pressable style={styles.cancelBtn} onPress={onClose}>
-            <Text style={styles.cancelTxt}>Done</Text>
-          </Pressable>
+        <View style={styles.senseInputRow}>
+          <TextInput
+            style={[styles.condSearch, { flex: 1 }]}
+            value={range}
+            onChangeText={setRange}
+            keyboardType="number-pad"
+            placeholder="Speed (ft)"
+            placeholderTextColor={Colors.textDim}
+          />
+        </View>
+
+        <Pressable style={styles.rollBtn} onPress={addMove}>
+          <Text style={styles.rollBtnTxt}>Add / Update Speed</Text>
         </Pressable>
-      </Pressable>
+        <Pressable style={styles.cancelBtn} onPress={onClose}>
+          <Text style={styles.cancelTxt}>Done</Text>
+        </Pressable>
+      </PopupCard>
     </Modal>
   );
 }

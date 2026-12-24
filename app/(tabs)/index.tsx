@@ -3,111 +3,20 @@
 import { useLayout } from '../../src/platform/layout';
 import { LAN_SESSIONS_AVAILABLE } from '../../src/platform/features';
 import { useState, useCallback, useEffect } from 'react';
-import { View, Text, StyleSheet, KeyboardAvoidingView, Platform } from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
 import { ScrollView } from '../../src/components/Lists';
-import { Pressable, TextInput } from '../../src/components/AccessibleControls';
-import { Modal } from '../../src/components/AppModal';
+import { Pressable } from '../../src/components/AccessibleControls';
+import { DiceRollerSheet } from '../../src/components/GlobalDiceRoller';
 import { useRouter } from 'expo-router';
 import { useCharacterStore } from '../../src/store/characterStore';
 import { useCampaignStore } from '../../src/store/campaignStore';
 import { useLastCharacterStore } from '../../src/store/lastCharacterStore';
 import { useHomebrewStore } from '../../src/store/homebrewStore';
 import { resolveIdentityLabels } from '../../src/content/identityLabels';
-import { rollExpression } from '../../src/engine/dice';
-import { DiceRoll, Entity } from '../../src/engine/types';
-import { ManualRollInput } from '../../src/components/ManualRollInput';
+import { Entity } from '../../src/engine/types';
 import { Alert } from '../../src/utils/alert';
 import { HitDie, Seal } from '../../src/components/Pieces';
 import { Colors, Spacing, Radius, FontSize, FontWeight } from '../../src/theme';
-
-// ── Dice Roller Modal ─────────────────────────────────────────────────────────
-
-function DiceRollerModal({ visible, onClose }: { visible: boolean; onClose: () => void }) {
-  const [expr,   setExpr]   = useState('1d20');
-  const [label,  setLabel]  = useState('');
-  const [result, setResult] = useState<DiceRoll | null>(null);
-  const [error,  setError]  = useState('');
-
-  function roll() {
-    try {
-      setError('');
-      const r = rollExpression(expr.trim() || '1d20', label.trim() || undefined);
-      setResult(r);
-    } catch {
-      setError('Invalid expression. Try: 1d20, 2d6+3, 4d6kh3');
-    }
-  }
-
-  const QUICK = ['1d4','1d6','1d8','1d10','1d12','1d20','2d6','4d6kh3'];
-
-  return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <KeyboardAvoidingView
-        style={styles.modalOverlay}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
-        <Pressable style={styles.modalBackdrop} onPress={onClose} />
-        <View style={styles.modalSheet}>
-          <Text style={styles.modalTitle}>Dice Roller</Text>
-
-          <View style={styles.quickRow}>
-            {QUICK.map(q => (
-              <Pressable key={q} style={styles.quickBtn} onPress={() => { setExpr(q); setResult(null); }}>
-                <Text style={styles.quickBtnText}>{q}</Text>
-              </Pressable>
-            ))}
-          </View>
-
-          <View style={styles.inputRow}>
-            <TextInput
-              style={styles.exprInput}
-              value={expr}
-              onChangeText={t => { setExpr(t); setResult(null); setError(''); }}
-              placeholder="e.g. 2d6+3"
-              placeholderTextColor={Colors.textDim}
-              autoCapitalize="none"
-              autoCorrect={false}
-            />
-            <TextInput
-              style={styles.labelInput}
-              value={label}
-              onChangeText={setLabel}
-              placeholder="Label (optional)"
-              placeholderTextColor={Colors.textDim}
-            />
-          </View>
-
-          {error ? <Text style={styles.errorText}>{error}</Text> : null}
-
-          <Pressable style={styles.rollBtn} onPress={roll}>
-            <Text style={styles.rollBtnText}>Roll</Text>
-          </Pressable>
-
-          <ManualRollInput
-            expression={expr.trim() || '1d20'}
-            label={label.trim() || undefined}
-            onSubmit={setResult}
-          />
-
-          {result && (
-            <View style={styles.resultBox}>
-              {result.label ? <Text style={styles.resultLabel}>{result.label}</Text> : null}
-              <Text style={styles.resultTotal}>{result.total}</Text>
-              <Text style={styles.resultBreakdown}>
-                [{result.rolls.join(', ')}]{result.modifier !== 0 ? ` + ${result.modifier}` : ''}
-              </Text>
-              <Text style={styles.resultExpr}>{result.expression}</Text>
-            </View>
-          )}
-
-          <Pressable style={styles.closeBtn} onPress={onClose}>
-            <Text style={styles.closeBtnText}>Close</Text>
-          </Pressable>
-        </View>
-      </KeyboardAvoidingView>
-    </Modal>
-  );
-}
 
 // ── Active Campaign Card ─────────────────────────────────────────────────────
 // Name, quest count, last session note, party size.
@@ -311,7 +220,7 @@ export default function HomeScreen() {
         </View>
       </ScrollView>
 
-      <DiceRollerModal visible={diceOpen} onClose={() => setDiceOpen(false)} />
+      <DiceRollerSheet open={diceOpen} onClose={() => setDiceOpen(false)} />
     </View>
   );
 }
@@ -407,80 +316,4 @@ const styles = StyleSheet.create({
   actionBtnIcon: { fontSize: 28, color: Colors.onAccent },
   actionBtnText: { fontSize: FontSize.sm, fontWeight: FontWeight.bold, color: Colors.onAccent, textAlign: 'center' },
   actionBtnTextSecondary: { color: Colors.textPrimary },
-
-  // Dice roller modal
-  modalOverlay: { flex: 1, justifyContent: 'flex-end' },
-  modalBackdrop: { ...StyleSheet.absoluteFill, backgroundColor: '#000000aa' },
-  modalSheet: {
-    backgroundColor: Colors.surfaceHigh,
-    borderTopLeftRadius:  Radius.lg,
-    borderTopRightRadius: Radius.lg,
-    padding: Spacing.lg,
-    gap:     Spacing.md,
-  },
-  modalTitle: {
-    fontSize:   FontSize.xl,
-    fontWeight: FontWeight.bold,
-    color:      Colors.textPrimary,
-    textAlign:  'center',
-  },
-  quickRow:    { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.xs },
-  quickBtn: {
-    backgroundColor: Colors.surface,
-    borderRadius:    Radius.sm,
-    paddingHorizontal: Spacing.sm,
-    paddingVertical:   Spacing.xs,
-    borderWidth:     1,
-    borderColor:     Colors.surface,
-  },
-  quickBtnText: { color: Colors.textPrimary, fontSize: FontSize.sm, fontWeight: FontWeight.bold },
-
-  inputRow:   { gap: Spacing.sm },
-  exprInput: {
-    backgroundColor: Colors.surface,
-    borderRadius:    Radius.md,
-    borderWidth:     1,
-    borderColor:     Colors.border,
-    padding:         Spacing.md,
-    fontSize:        FontSize.lg,
-    color:           Colors.textPrimary,
-    textAlign:       'center',
-    fontWeight:      FontWeight.bold,
-  },
-  labelInput: {
-    backgroundColor: Colors.surface,
-    borderRadius:    Radius.md,
-    borderWidth:     1,
-    borderColor:     Colors.border,
-    padding:         Spacing.sm,
-    fontSize:        FontSize.sm,
-    color:           Colors.textPrimary,
-  },
-
-  errorText: { color: Colors.red, fontSize: FontSize.sm, textAlign: 'center' },
-
-  rollBtn: {
-    backgroundColor: Colors.gold,
-    borderRadius:    Radius.md,
-    padding:         Spacing.md,
-    alignItems:      'center',
-  },
-  rollBtnText: { color: Colors.bg, fontSize: FontSize.lg, fontWeight: FontWeight.bold },
-
-  resultBox: {
-    backgroundColor: Colors.surface,
-    borderRadius:    Radius.lg,
-    padding:         Spacing.md,
-    alignItems:      'center',
-    gap:             Spacing.xs,
-    borderWidth:     1,
-    borderColor:     Colors.gold + '66',
-  },
-  resultLabel:     { fontSize: FontSize.sm, color: Colors.textSecondary },
-  resultTotal:     { fontSize: 56, fontWeight: FontWeight.bold, color: Colors.gold },
-  resultBreakdown: { fontSize: FontSize.md, color: Colors.textSecondary },
-  resultExpr:      { fontSize: FontSize.xs, color: Colors.textDim },
-
-  closeBtn: { padding: Spacing.sm, alignItems: 'center' },
-  closeBtnText: { color: Colors.textSecondary, fontSize: FontSize.md },
 });

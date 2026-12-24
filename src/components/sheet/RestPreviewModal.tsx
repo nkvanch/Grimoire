@@ -8,7 +8,8 @@ import { useEffect, useState } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { Pressable } from '../AccessibleControls';
 import { Modal } from '../AppModal';
-import { Entity, CampaignRules } from '../../engine/types';
+import { PopupCard } from '../PopupCard';
+import { Entity, CampaignRules, Spell } from '../../engine/types';
 import {
   takeRest, HitDiceRecoveryAllocation, hitDiceRecoveryNeedsAllocation,
   hitDiceRecoveryBudget, expendedHitDicePools, entityHitDieTier,
@@ -17,7 +18,8 @@ import { bumpedHitDie } from '../../engine/hitDieTier';
 import { expireOverrides } from '../../engine/dmOverride';
 import { endWildShape } from '../../engine/combatWildShape';
 import { simulate } from '../../engine/simulate';
-import { spellRepo } from '../../content/spellRepo';
+import { spellName } from '../../content/contentResolution';
+import { useHomebrewStore } from '../../store/homebrewStore';
 import { lookupConditionFor } from '../../content/conditions/lookup';
 import { Colors, Spacing, Radius, FontSize, FontWeight } from '../../theme';
 
@@ -38,7 +40,7 @@ export function buildRestMutation(kind: 'short' | 'long', rules: CampaignRules, 
 
 export type Row = { label: string; note?: string };
 
-export function buildRestSummaryRows(before: Entity, after: Entity): Row[] {
+export function buildRestSummaryRows(before: Entity, after: Entity, homebrewSpells: Spell[] = []): Row[] {
   const rows: Row[] = [];
 
   if (before.resources.hp.current !== after.resources.hp.current) {
@@ -89,9 +91,7 @@ export function buildRestSummaryRows(before: Entity, after: Entity): Row[] {
   }
 
   if (before.spellcasting?.concentrating && !after.spellcasting?.concentrating) {
-    const spellId = before.spellcasting.concentrating;
-    const name = spellRepo.getSpellSync(spellId)?.name ?? spellId;
-    rows.push({ label: `Concentration on ${name} dropped` });
+    rows.push({ label: `Concentration on ${spellName(before.spellcasting.concentrating, homebrewSpells, before.rulesetId)} dropped` });
   }
 
   const afterActiveIds = new Set(after.conditionMonitor.active.map(c => c.id));
@@ -169,63 +169,61 @@ export function RestPreviewModal({ visible, kind, entity, rules, onConfirm, onCa
   let rows: Row[] = [];
   if (visible) {
     const { before, after } = simulate(entity, buildRestMutation(kind, rules, allocationArray), rules);
-    rows = buildRestSummaryRows(before, after);
+    rows = buildRestSummaryRows(before, after, useHomebrewStore.getState().spells);
   }
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
-      <Pressable style={styles.backdrop} onPress={onCancel}>
-        <Pressable style={styles.sheet} onPress={e => e.stopPropagation()}>
-          <Text style={styles.title}>{kind === 'short' ? '☕ Short Rest' : '🌙 Long Rest'}</Text>
+      <PopupCard backdrop={styles.backdrop} card={styles.sheet} onClose={onCancel}>
+        <Text style={styles.title}>{kind === 'short' ? '☕ Short Rest' : '🌙 Long Rest'}</Text>
 
-          {needsAllocation && (
-            <View style={styles.rowsBox}>
-              <Text style={styles.rowTxt}>Recover {budget} Hit {budget === 1 ? 'Die' : 'Dice'}</Text>
-              {expendedPools.map(p => {
-                const used = p.total - p.remaining;
-                const chosen = allocation[p.die] ?? 0;
-                return (
-                  <View key={p.die} style={styles.hitDieAllocRow}>
-                    <Text style={styles.rowTxt}>d{bumpedHitDie(p.die, entityHitDieTier(entity, rules))}: {used} expended</Text>
-                    <View style={styles.hitDieAllocStepper}>
-                      <Pressable style={styles.hitDieAllocBtn} onPress={() => adjust(p.die, -1)} disabled={chosen <= 0}>
-                        <Text style={styles.hitDieAllocBtnTxt}>−</Text>
-                      </Pressable>
-                      <Text style={styles.hitDieAllocCount}>{chosen}</Text>
-                      <Pressable style={styles.hitDieAllocBtn} onPress={() => adjust(p.die, 1)} disabled={chosen >= used || totalSelected >= budget}>
-                        <Text style={styles.hitDieAllocBtnTxt}>+</Text>
-                      </Pressable>
-                    </View>
+        {needsAllocation && (
+          <View style={styles.rowsBox}>
+            <Text style={styles.rowTxt}>Recover {budget} Hit {budget === 1 ? 'Die' : 'Dice'}</Text>
+            {expendedPools.map(p => {
+              const used = p.total - p.remaining;
+              const chosen = allocation[p.die] ?? 0;
+              return (
+                <View key={p.die} style={styles.hitDieAllocRow}>
+                  <Text style={styles.rowTxt}>d{bumpedHitDie(p.die, entityHitDieTier(entity, rules))}: {used} expended</Text>
+                  <View style={styles.hitDieAllocStepper}>
+                    <Pressable style={styles.hitDieAllocBtn} onPress={() => adjust(p.die, -1)} disabled={chosen <= 0}>
+                      <Text style={styles.hitDieAllocBtnTxt}>−</Text>
+                    </Pressable>
+                    <Text style={styles.hitDieAllocCount}>{chosen}</Text>
+                    <Pressable style={styles.hitDieAllocBtn} onPress={() => adjust(p.die, 1)} disabled={chosen >= used || totalSelected >= budget}>
+                      <Text style={styles.hitDieAllocBtnTxt}>+</Text>
+                    </Pressable>
                   </View>
-                );
-              })}
-              <Text style={styles.rowNote}>Selected: {totalSelected} / {budget}</Text>
-            </View>
-          )}
-
-          {rows.length === 0 ? (
-            <Text style={styles.emptyTxt}>Nothing to restore.</Text>
-          ) : (
-            <View style={styles.rowsBox}>
-              {rows.map((row, i) => (
-                <View key={i} style={styles.row}>
-                  <Text style={styles.rowTxt}>{row.label}</Text>
-                  {row.note && <Text style={styles.rowNote}>{row.note}</Text>}
                 </View>
-              ))}
-            </View>
-          )}
-
-          <View style={styles.actions}>
-            <Pressable style={styles.cancelBtn} onPress={onCancel}>
-              <Text style={styles.cancelTxt}>Cancel</Text>
-            </Pressable>
-            <Pressable style={styles.confirmBtn} onPress={() => onConfirm(allocationArray)}>
-              <Text style={styles.confirmTxt}>Confirm</Text>
-            </Pressable>
+              );
+            })}
+            <Text style={styles.rowNote}>Selected: {totalSelected} / {budget}</Text>
           </View>
-        </Pressable>
-      </Pressable>
+        )}
+
+        {rows.length === 0 ? (
+          <Text style={styles.emptyTxt}>Nothing to restore.</Text>
+        ) : (
+          <View style={styles.rowsBox}>
+            {rows.map((row, i) => (
+              <View key={i} style={styles.row}>
+                <Text style={styles.rowTxt}>{row.label}</Text>
+                {row.note && <Text style={styles.rowNote}>{row.note}</Text>}
+              </View>
+            ))}
+          </View>
+        )}
+
+        <View style={styles.actions}>
+          <Pressable style={styles.cancelBtn} onPress={onCancel}>
+            <Text style={styles.cancelTxt}>Cancel</Text>
+          </Pressable>
+          <Pressable style={styles.confirmBtn} onPress={() => onConfirm(allocationArray)}>
+            <Text style={styles.confirmTxt}>Confirm</Text>
+          </Pressable>
+        </View>
+      </PopupCard>
     </Modal>
   );
 }

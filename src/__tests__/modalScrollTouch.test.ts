@@ -53,7 +53,23 @@ function offenders(file: string): string[] {
   return found;
 }
 
+// A pop-up taller than the screen must scroll, or its last buttons cannot be reached (2026-12-24: "Start hosting" and "Cancel" on
+// a small phone). PopupCard scrolls; a full-screen picker scrolls by itself; a header menu and the camera are never that tall.
+const SCROLLS_BY_ITSELF = /<\w*(PopupCard|ScrollView|FlatList|SectionList|Picker)\b|styles\.headerMenu|<CameraView/;
+
+function popupsThatCannotScroll(file: string): string[] {
+  const text = fs.readFileSync(file, 'utf8');
+  return [...text.matchAll(/<Modal\b[\s\S]*?<\/Modal>/g)]
+    .filter(m => !SCROLLS_BY_ITSELF.test(m[0]))
+    .map(m => `${path.relative(ROOT, file)}:${text.slice(0, m.index).split('\n').length}`);
+}
+
 describe('modal scroll containers', () => {
+  it('every pop-up can scroll', () => {
+    const files = [...tsxFiles(path.join(ROOT, 'app')), ...tsxFiles(path.join(ROOT, 'src'))].filter(f => !f.endsWith('AppModal.tsx'));
+    expect(files.flatMap(popupsThatCannotScroll)).toEqual([]);
+  });
+
   it('are never nested inside a touchable backdrop/sheet', () => {
     const files = [...tsxFiles(path.join(ROOT, 'app')), ...tsxFiles(path.join(ROOT, 'src'))];
     const bad = files.flatMap(offenders);

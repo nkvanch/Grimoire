@@ -82,7 +82,7 @@ export function StartingProficienciesSection({ armorProfs, toggleArmorProf, weap
       )}
       <View style={styles.inlineAddRow}>
         <TextInput style={[styles.input, { flex: 1 }]} value={newTool} onChangeText={setNewTool}
-          placeholder="Something not listed above" placeholderTextColor={Colors.textDim} onSubmitEditing={addTool} />
+          placeholder="Not listed above" placeholderTextColor={Colors.textDim} onSubmitEditing={addTool} />
         <Pressable style={styles.inlineAddBtn} onPress={addTool}>
           <Text style={styles.inlineAddTxt}>Add</Text>
         </Pressable>

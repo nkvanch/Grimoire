@@ -280,8 +280,9 @@ type CharacterStore = {
    */
   lastPersistError: string | null;
   /** How many saved characters the last loadCharacters() could not open (a row that could not be read, or a character whose
-   *  numbers could not be worked out). They are left out of `characters` and stay on disk; the Characters tab says so. */
-  unreadableCharacters: number;
+   *  numbers could not be worked out), or 'all' when they could not be read. They are left out of `characters` and stay on disk;
+   *  the Characters tab says so. */
+  unreadableCharacters: number | 'all';
 
   // ── Startup ──────────────────────────────────────────────────────────────
 
@@ -468,7 +469,7 @@ export const useCharacterStore = create<CharacterStore>((set, get) => ({
       set({ characters: recomputed, isLoading: false, unreadableCharacters: unreadable });
     } catch (e) {
       console.error('[characterStore] loadCharacters failed:', e);
-      set({ isLoading: false });
+      set({ isLoading: false, unreadableCharacters: 'all' });
     }
   },
 

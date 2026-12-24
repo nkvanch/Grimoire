@@ -172,6 +172,8 @@ export function applyActionCardUse(
 ): Entity {
   let updated = entity;
   const isRitual = castMode === 'ritual';
+  // a spell's card carries the spell's own id (generateSpellCard); any other card finds none
+  const spell = spellRepo.getSpellSync(card.featureId, entity.rulesetId) ?? content.homebrewSpells?.find(s => s.id === card.featureId);
 
   // A weapon attack used on its own (a card tapped on the Actions or Favorites tab, or by the DM) is one attack of the Attack
   // action: with Extra Attack it continues the Attack action this character has under way, or starts one, instead of spending
@@ -307,8 +309,7 @@ export function applyActionCardUse(
   // ritualLegal is false there too, since `spell.ritual` itself still needs
   // checking independently of any class policy.)
   if (isRitual) {
-    const ritualSpell = spellRepo.getSpellSync(card.featureId, entity.rulesetId) ?? content.homebrewSpells?.find(s => s.id === card.featureId);
-    if (!ritualSpell?.ritual || !revalidatedContext?.ritualEligible) return entity;
+    if (!spell?.ritual || !revalidatedContext?.ritualEligible) return entity;
   }
 
   // A-25: mark the action-economy slot used, when the entity is actively
@@ -371,11 +372,6 @@ export function applyActionCardUse(
   // Outcomes that carry effects wait for the table to say what happened; none is applied just because the card was used.
   updated = recordPendingOutcomes(updated, sourceFeature);
 
-  // A spell-granted card's featureId is the spell's own id (see
-  // generateSpellCard) — this keeps Actions-tab/Favorites casts of a
-  // concentration spell consistent with TabSpells' own handleCast, rather
-  // than spending the slot but silently never tracking concentration.
-  const spell = spellRepo.getSpellSync(card.featureId, entity.rulesetId);
   if (spell?.concentration) {
     updated = castConcentrationSpell(updated, spell, rules);
   }

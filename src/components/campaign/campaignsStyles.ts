@@ -117,7 +117,7 @@ export const styles = StyleSheet.create({
   noNetworkTxt:      { fontSize: FontSize.sm, color: Colors.textSecondary, textAlign: 'center', lineHeight: 19 },
   dmBtn:             { backgroundColor: Colors.gold, borderRadius: Radius.md, padding: Spacing.md, alignItems: 'center' },
   dmBtnSecondary:    { backgroundColor: Colors.surface, borderWidth: 1, borderColor: Colors.surface },
-  dmBtnTxt:          { color: Colors.bg, fontWeight: FontWeight.bold, fontSize: FontSize.md },
+  dmBtnTxt:          { color: Colors.bg, fontWeight: FontWeight.bold, fontSize: FontSize.md, textAlign: 'center' },
 
   // Close button (player view)
   leaveBtn: {

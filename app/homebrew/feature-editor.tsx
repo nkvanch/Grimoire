@@ -82,7 +82,7 @@ function AddEffectPanel({ onAdd }: { onAdd: (e: Effect) => void }) {
       </ScrollView>
       <View style={styles.effectInputRow}>
         <TextInput style={[styles.input, { flex: 1 }]} value={target} onChangeText={setTarget}
-          placeholder="Target (e.g. str, speed)" placeholderTextColor={Colors.textDim} />
+          placeholder="Target: str" accessibilityLabel="Target, for example str or speed" placeholderTextColor={Colors.textDim} />
         <TextInput style={[styles.input, { width: 80 }]} value={value} onChangeText={setValue}
           placeholder="Value" placeholderTextColor={Colors.textDim} keyboardType="numbers-and-punctuation" />
         <Pressable style={[styles.addBtn, !target.trim() && styles.btnDisabled]} onPress={handleAdd} disabled={!target.trim()}>
@@ -252,7 +252,7 @@ const styles = StyleSheet.create({
   addBtnTxt: { color: Colors.bg, fontWeight: FontWeight.bold, fontSize: FontSize.sm },
   footer:    { flexDirection: 'row', gap: Spacing.sm, padding: Spacing.sm, backgroundColor: Colors.surfaceHigh, borderTopWidth: 1, borderTopColor: Colors.border },
   testBtn:   { flex: 1, backgroundColor: Colors.surface, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.surface, padding: Spacing.md, alignItems: 'center' },
-  testBtnTxt:{ color: Colors.textSecondary, fontWeight: FontWeight.bold, fontSize: FontSize.md },
+  testBtnTxt:{ textAlign: 'center', color: Colors.textSecondary, fontWeight: FontWeight.bold, fontSize: FontSize.md },
   saveBtn:   { flex: 1, backgroundColor: Colors.gold, borderRadius: Radius.md, padding: Spacing.md, alignItems: 'center' },
-  saveBtnTxt:{ color: Colors.bg, fontWeight: FontWeight.bold, fontSize: FontSize.md },
+  saveBtnTxt:{ textAlign: 'center', color: Colors.bg, fontWeight: FontWeight.bold, fontSize: FontSize.md },
 });

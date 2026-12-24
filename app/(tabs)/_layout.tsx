@@ -17,9 +17,10 @@ function TabIcon({ glyph, focused }: { glyph: string; focused: boolean }) {
 export default function TabLayout() {
   const insets = useSafeAreaInsets();
   const { isWide } = useLayout();
-  // Five labelled tabs on a narrow browser window: smaller labels, so "Compendium" is not cut off and neighbours do not touch.
-  const { width } = useWindowDimensions();
-  const narrowWeb = Platform.OS === 'web' && !isWide && width < 420;
+  // Five labelled tabs on a narrow screen, or with large text: smaller labels, so "Compendium" is not cut off and neighbours do not touch.
+  const { width, fontScale } = useWindowDimensions();
+  const room = width / fontScale;
+  const narrow = !isWide && room < (Platform.OS === 'web' ? 420 : 390);
   return (
     <Tabs
       screenOptions={{
@@ -39,7 +40,7 @@ export default function TabLayout() {
         tabBarInactiveBackgroundColor: isWide ? 'transparent' : undefined,
         tabBarActiveTintColor:   Colors.textPrimary,
         tabBarInactiveTintColor: Colors.textDim,
-        tabBarLabelStyle:     isWide ? styles.sidebarLabel : narrowWeb ? (width < 340 ? styles.labelNarrower : styles.labelNarrow) : styles.label,
+        tabBarLabelStyle:     isWide ? styles.sidebarLabel : narrow ? (room < 340 ? styles.labelNarrower : styles.labelNarrow) : styles.label,
       }}
     >
       <Tabs.Screen
@@ -103,7 +104,7 @@ const styles = StyleSheet.create({
     fontFamily: Fonts.text,
     fontSize:   9,
     fontWeight: '600',
-    marginHorizontal: -3,
+    marginHorizontal: -6,
   },
   labelNarrow: {
     fontFamily: Fonts.text,

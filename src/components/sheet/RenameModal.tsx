@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { Pressable, TextInput } from '../AccessibleControls';
 import { Modal } from '../AppModal';
+import { PopupCard } from '../PopupCard';
 import { useEdited, closeAsking } from '../../hooks/useDiscardGuard';
 import { Colors, Spacing, Radius, FontSize, FontWeight } from '../../theme';
 import { NAME_INPUT } from '../nameInput';
@@ -29,32 +30,29 @@ export function RenameModal({ visible, name, onSave, onClose }: Props) {
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={close}>
-      <View style={styles.backdrop}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={close} accessible={false} />
-        <View style={styles.sheet}>
-          <Text style={styles.title}>Rename character</Text>
-          <TextInput {...NAME_INPUT}
-            testID="rename-input"
-            accessibilityLabel="Character name"
-            style={styles.input}
-            value={text}
-            onChangeText={setText}
-            onSubmitEditing={save}
-            maxLength={MAX_CHARACTER_NAME}
-            autoFocus
-            selectTextOnFocus
-            returnKeyType="done"
-          />
-          <View style={styles.buttons}>
-            <Pressable style={styles.cancelBtn} onPress={close} accessibilityRole="button">
-              <Text style={styles.cancelTxt}>Cancel</Text>
-            </Pressable>
-            <Pressable testID="rename-save" style={[styles.saveBtn, !canSave && styles.saveBtnOff]} onPress={save} disabled={!canSave} accessibilityRole="button">
-              <Text style={styles.saveTxt}>Save</Text>
-            </Pressable>
-          </View>
+      <PopupCard backdrop={styles.backdrop} card={styles.sheet} onClose={close}>
+        <Text style={styles.title}>Rename character</Text>
+        <TextInput {...NAME_INPUT}
+          testID="rename-input"
+          accessibilityLabel="Character name"
+          style={styles.input}
+          value={text}
+          onChangeText={setText}
+          onSubmitEditing={save}
+          maxLength={MAX_CHARACTER_NAME}
+          autoFocus
+          selectTextOnFocus
+          returnKeyType="done"
+        />
+        <View style={styles.buttons}>
+          <Pressable style={styles.cancelBtn} onPress={close} accessibilityRole="button">
+            <Text style={styles.cancelTxt}>Cancel</Text>
+          </Pressable>
+          <Pressable testID="rename-save" style={[styles.saveBtn, !canSave && styles.saveBtnOff]} onPress={save} disabled={!canSave} accessibilityRole="button">
+            <Text style={styles.saveTxt}>Save</Text>
+          </Pressable>
         </View>
-      </View>
+      </PopupCard>
     </Modal>
   );
 }

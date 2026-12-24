@@ -5,6 +5,7 @@
 // writes a file and opens the OS share sheet so the user chooses where it
 // goes (their own cloud drive, email to themselves, etc.) — Grimoire itself
 // never transmits it anywhere.
+import type { DesktopParts } from '../engine/desktopBackup';
 import { downloadTextFile, pickTextFileInBrowser } from './browserFiles';
 import { withRequiredPacks } from '../content/requiredPacks';
 import { installedOfficialPacks } from '../packs/officialPackService';
@@ -74,7 +75,7 @@ export function planCharacterRestore(
 
 const HOMEBREW_CATEGORIES = [
   'races', 'subraces', 'classes', 'subclasses', 'items', 'spells',
-  'backgrounds', 'features', 'feats', 'monsters', 'conditions',
+  'backgrounds', 'features', 'feats', 'monsters', 'conditions', 'spellLists',
 ] as const satisfies readonly (keyof GrimoirePackHomebrew)[];
 
 export type HomebrewIdCollision = { type: string; id: string; incomingName: string; localName: string };
@@ -119,6 +120,8 @@ export async function exportBackup(
   deviceId:   string | null,
   /** Records of the person's own categories: all of them, so a restore loses none. */
   generic:    GenericDefinition[] = [],
+  /** Campaigns, prepared fights and house rule profiles (store/desktopRestore.ts desktopPartsForBackup). */
+  desktop?:   DesktopParts,
 ): Promise<void> {
   const pack = createBackupPack(
     characters.map(c => (c.kind === 'character' ? withRequiredPacks(c, installedOfficialPacks()) : c)),
@@ -126,6 +129,7 @@ export async function exportBackup(
     deviceId,
     Constants.expoConfig?.version ?? '1.0.0',
     generic,
+    desktop,
   );
 
   const json     = JSON.stringify(pack, null, 2);

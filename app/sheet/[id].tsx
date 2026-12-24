@@ -6,6 +6,7 @@ import { useState, useCallback, useEffect, useMemo } from 'react';
 import { View, Text, Dimensions } from 'react-native';
 import { ScrollView } from '../../src/components/Lists';
 import { Pressable } from '../../src/components/AccessibleControls';
+import { PageNotice } from '../../src/components/PageNotice';
 import { useLocalSearchParams } from 'expo-router';
 import { useCharacterStore } from '../../src/store/characterStore';
 import { useCustomRuleProfileStore } from '../../src/store/customRuleProfileStore';
@@ -314,16 +315,7 @@ export default function CharacterSheetScreen() {
   // All hooks above run unconditionally (Rules of Hooks). Only now, after every
   // hook has been called, do we branch on a missing entity.
   if (!entity) {
-    return (
-      <View style={styles.screen}>
-        <Pressable style={styles.backBtn} onPress={goBack}>
-          <Text style={styles.backTxt}>← Back</Text>
-        </Pressable>
-        <View style={styles.center}>
-          <Text style={styles.errorTxt}>Character not found.</Text>
-        </View>
-      </View>
-    );
+    return <PageNotice text="Character not found." onBack={goBack} />;
   }
 
   const { identity, resources, derived } = entity;

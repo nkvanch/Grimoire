@@ -370,8 +370,8 @@ const styles = StyleSheet.create({
   content:   { padding: Spacing.lg },
   footer:    { paddingHorizontal: Spacing.lg, paddingTop: Spacing.sm },
 
-  headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  heading:   { fontSize: FontSize.xxl, fontWeight: FontWeight.black, color: Colors.textPrimary },
+  headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.sm },
+  heading:   { flexShrink: 1, fontSize: FontSize.xxl, fontWeight: FontWeight.black, color: Colors.textPrimary },
   reset:     { color: Colors.red, fontSize: FontSize.sm, fontWeight: FontWeight.bold },
   divider:   { height: 1, backgroundColor: Colors.border, marginVertical: Spacing.lg },
 

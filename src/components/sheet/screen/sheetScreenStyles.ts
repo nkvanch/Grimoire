@@ -1,12 +1,10 @@
 import { StyleSheet } from 'react-native';
-import { Colors, FontSize, Spacing, FontWeight, Radius } from '../../../theme';
+import { Fonts, Colors, FontSize, Spacing, FontWeight, Radius } from '../../../theme';
 
 // ── Styles ────────────────────────────────────────────────────────────────────
 
 export const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: Colors.bg },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  errorTxt: { color: Colors.red, fontSize: FontSize.lg },
 
   header: {
     backgroundColor:   Colors.bg,
@@ -29,7 +27,7 @@ export const styles = StyleSheet.create({
   backBtn:  { width: 40, height: 44, alignItems: 'center', justifyContent: 'center' },
   backTxt:  { color: Colors.textPrimary, fontSize: 24 },
   charNameBtn: { flex: 1, flexShrink: 1, minHeight: 44, justifyContent: 'center' },
-  charName: { fontSize: FontSize.xl, color: Colors.textPrimary },
+  charName: { fontFamily: Fonts.display, fontSize: FontSize.xl, color: Colors.textPrimary },
   freeEditBtn: {
     flexShrink: 0,
     backgroundColor: Colors.gold + '22', borderRadius: Radius.md,

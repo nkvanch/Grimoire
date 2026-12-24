@@ -5,10 +5,11 @@
 // and pops each DM request up over the sheet. Every other sheet, and every sheet outside a session, is untouched.
 // ============================================================================
 import { useCallback, useState } from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { Text, StyleSheet } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Pressable } from '../AccessibleControls';
 import { Modal } from '../AppModal';
+import { PopupCard } from '../PopupCard';
 import { useSessionRuntime } from '../../session/runtime';
 import { getSessionRuntime } from '../../store/sessionRuntime';
 import { liveCharacterId } from '../../session/routing';
@@ -69,22 +70,20 @@ export function LiveSheetBar({ characterId }: { characterId: string }) {
       </Pressable>
 
       <Modal visible={!!shown} transparent animationType="fade" onRequestClose={() => shown && setLater(l => [...l, shown.id])}>
-        <View style={s.backdrop}>
-          {shown && (
-            <View style={s.sheet} testID="live-sheet-request">
-              <Text style={s.title}>The DM asks</Text>
-              <Muted>Nothing changes until you answer.</Muted>
-              {offline && <Muted>You are offline. You can answer once you reconnect.</Muted>}
-              <RequestCard
-                key={shown.id}
-                request={shown}
-                offline={offline}
-                onRespond={(decision, opts) => answer(shown.id, decision, opts)}
-              />
-              <Btn small kind="ghost" label="Decide later" onPress={() => setLater(l => [...l, shown.id])} testID="live-sheet-later" />
-            </View>
-          )}
-        </View>
+        {shown && (
+          <PopupCard backdrop={s.backdrop} card={s.sheet} testID="live-sheet-request">
+            <Text style={s.title}>The DM asks</Text>
+            <Muted>Nothing changes until you answer.</Muted>
+            {offline && <Muted>You are offline. You can answer once you reconnect.</Muted>}
+            <RequestCard
+              key={shown.id}
+              request={shown}
+              offline={offline}
+              onRespond={(decision, opts) => answer(shown.id, decision, opts)}
+            />
+            <Btn small kind="ghost" label="Decide later" onPress={() => setLater(l => [...l, shown.id])} testID="live-sheet-later" />
+          </PopupCard>
+        )}
       </Modal>
     </>
   );

@@ -5,6 +5,8 @@ import { LAN_SESSIONS_AVAILABLE } from '../../platform/features';
 import { Colors } from '../../theme';
 import { TextInput, Pressable } from '../AccessibleControls';
 import { NAME_INPUT } from '../nameInput';
+import { UnreadableNotice } from '../UnreadableNotice';
+import { useCampaignStore } from '../../store/campaignStore';
 import { styles } from './campaignsStyles';
 
 // ── No Campaign View ──────────────────────────────────────────────────────────
@@ -16,6 +18,7 @@ export function NoCampaignView({
   onCreate: () => void; onOpenExisting: () => void; onJoinLive: () => void;
 }) {
   const router = useRouter();
+  const unreadable = useCampaignStore(s => s.unreadable);
   // A campaign is offline state on this device, so it works everywhere, a browser included. Only live sessions need the local
   // network (raw TCP, which a browser cannot open): their buttons show where LAN_SESSIONS_AVAILABLE says they can work.
 
@@ -23,6 +26,7 @@ export function NoCampaignView({
     <ScrollView style={styles.scroll} contentContainerStyle={styles.contentCenter}>
       <Text style={styles.emptyIcon}>🗺️</Text>
       <Text style={styles.emptyHeading}>No Active Campaign</Text>
+      <UnreadableNotice unreadable={unreadable} what="campaign" />
 
         <>
           <View style={[styles.nicknameRow, { alignSelf: 'stretch' }]}>

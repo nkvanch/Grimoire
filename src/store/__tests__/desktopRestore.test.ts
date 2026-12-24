@@ -1,5 +1,11 @@
 // A desktop backup's campaigns, their fights and its rule profiles kept on this device by a restore; nothing here replaced.
 const mockSaved: unknown[] = [];
+const mockEncounters: unknown[] = [];
+const mockProfiles: unknown[] = [];
+jest.mock('../../db/encounterRepo', () => ({
+  ...jest.requireActual('../../db/encounterRepo'),
+  loadAllEncounters: jest.fn(() => Promise.resolve([...mockEncounters])),
+}));
 jest.mock('../../db/campaignRepo', () => ({
   ...jest.requireActual('../../db/campaignRepo'),
   saveCampaign: jest.fn((c: unknown) => {
@@ -9,16 +15,17 @@ jest.mock('../../db/campaignRepo', () => ({
   loadAllCampaigns: jest.fn(() => Promise.resolve(mockSaved)),
 }));
 jest.mock('../../db/customRuleProfileRepo', () => ({
-  loadCustomRuleProfiles: () => Promise.resolve([]),
+  loadCustomRuleProfiles: () => Promise.resolve([...mockProfiles]),
   saveCustomRuleProfile: jest.fn(() => Promise.resolve()),
   deleteCustomRuleProfile: jest.fn(),
 }));
 
-import { restoreDesktopParts } from '../desktopRestore';
+import { desktopPartsForBackup, restoreDesktopParts } from '../desktopRestore';
 import { useCampaignStore } from '../campaignStore';
 import { useCustomRuleProfileStore } from '../customRuleProfileStore';
 import { useDeviceStore } from '../deviceStore';
 import { useEncounterStore } from '../encounterStore';
+import { loadAllCampaigns } from '../../db/campaignRepo';
 import type { PreparedEncounter } from '../../engine/types';
 
 const backup = {
@@ -47,36 +54,110 @@ const backup = {
 const drafts: PreparedEncounter[] = [];
 beforeEach(() => {
   mockSaved.length = 0;
+  mockEncounters.length = 0;
+  mockProfiles.length = 0;
   drafts.length = 0;
   useDeviceStore.setState({ session: { deviceId: 'dev-me', nickname: 'Dee', role: 'dm', campaignId: null } } as never);
   useCampaignStore.setState({ campaigns: [], activeCampaign: null, isDm: false } as never);
   useCustomRuleProfileStore.setState({ profiles: [], loaded: false });
   useEncounterStore.setState({
+    encounters: [],
     saveEncounterDraft: jest.fn(async (e: PreparedEncounter) => {
       drafts.push(e);
+      mockEncounters.push(e);
+      useEncounterStore.setState(s => ({ encounters: [e, ...s.encounters] }));
     }),
   } as never);
 });
 
-it('keeps the campaigns with fresh fight ids and the rule profiles, and a second restore adds nothing', async () => {
-  expect(await restoreDesktopParts(backup)).toEqual({ campaigns: 1, ruleProfiles: 1, skipped: [] });
+it('keeps the campaigns with their fights and the rule profiles, and a second restore adds nothing', async () => {
+  expect(await restoreDesktopParts(backup)).toEqual({ campaigns: 1, fights: 1, ruleProfiles: 1, skipped: [] });
   expect(useCampaignStore.getState().campaigns.map(c => [c.id, c.name, c.dmDeviceId])).toEqual([['camp1', 'Lost Mine', 'dev-me']]);
   expect(drafts).toHaveLength(1);
   expect(drafts[0]).toMatchObject({ campaignId: 'camp1', name: 'Ambush' });
-  expect(drafts[0].id).not.toBe('enc1');
   expect(useCustomRuleProfileStore.getState().profiles.find(p => p.id === 'custom-rules-1')).toMatchObject({
     name: 'Gritty',
     rules: { maxLevel: 10 },
   });
 
   // the same backup again: the campaign is here as it is and the profile the same, so nothing more comes in
-  expect(await restoreDesktopParts(backup)).toEqual({ campaigns: 0, ruleProfiles: 0, skipped: [] });
+  expect(await restoreDesktopParts(backup)).toEqual({ campaigns: 0, fights: 0, ruleProfiles: 0, skipped: [] });
   expect(useCampaignStore.getState().campaigns).toHaveLength(1);
   expect(useCustomRuleProfileStore.getState().profiles.filter(p => p.id.startsWith('custom-rules-1'))).toHaveLength(1);
   expect(drafts).toHaveLength(1);
 });
 
 it('does nothing for a phone backup', async () => {
-  expect(await restoreDesktopParts({ packType: 'backup', characters: [] })).toEqual({ campaigns: 0, ruleProfiles: 0, skipped: [] });
+  expect(await restoreDesktopParts({ packType: 'backup', characters: [] })).toEqual({
+    campaigns: 0,
+    fights: 0,
+    ruleProfiles: 0,
+    skipped: [],
+  });
   expect(mockSaved).toEqual([]);
+});
+
+it('a fight never takes the place of one already here: it comes in under an id of its own', async () => {
+  mockEncounters.push({ id: 'enc1', name: 'Mine', combatants: [] });
+  await restoreDesktopParts(backup);
+  expect(drafts).toHaveLength(1);
+  expect(drafts[0].id).not.toBe('enc1');
+});
+
+it('a backup made here brings the campaign, its fights, the loose ones and the rule profiles back (audit of 2026-12-24, 2)', async () => {
+  const camp = {
+    id: 'camp7',
+    name: 'The Ash Road',
+    dmDeviceId: 'dev-me',
+    joinCode: '',
+    rules: { maxLevel: 20, customRules: {} },
+    playerIds: [],
+    characterIds: [],
+    notes: 'Salt',
+    createdAt: 1,
+  };
+  const fight = (id: string, campaignId?: string) => ({
+    id,
+    campaignId,
+    name: id,
+    tags: [],
+    status: 'ready',
+    combatants: [],
+    groups: [],
+    waves: [],
+    environment: [],
+    rewards: [],
+    createdAt: 1,
+    updatedAt: 1,
+  });
+  mockSaved.push(camp);
+  mockEncounters.push(fight('f1', 'camp7'), fight('f2'));
+  mockProfiles.push({
+    id: 'custom-rules-1',
+    name: 'Gritty',
+    gameId: 'dnd',
+    baseRulesetId: 'dnd5e-2014',
+    rules: { maxLevel: 10 },
+    source: { kind: 'local' },
+    createdAt: 1,
+    updatedAt: 1,
+  });
+  const parts = await desktopPartsForBackup();
+  // a new phone: nothing here
+  for (const list of [mockSaved, mockEncounters, mockProfiles]) list.length = 0;
+  useEncounterStore.setState({ encounters: [] });
+  useCustomRuleProfileStore.setState({ profiles: [], loaded: false });
+  const pack = JSON.parse(JSON.stringify({ packType: 'backup', characters: [], deviceId: 'dev-old', desktop: parts })) as unknown;
+  expect(await restoreDesktopParts(pack)).toEqual({ campaigns: 1, fights: 2, ruleProfiles: 1, skipped: [] });
+  expect(drafts.map(f => [f.id, f.campaignId])).toEqual([
+    ['f1', 'camp7'],
+    ['f2', undefined],
+  ]);
+  expect(useCampaignStore.getState().campaigns.map(c => [c.name, c.notes])).toEqual([['The Ash Road', 'Salt']]);
+});
+
+it('no backup is made when the campaigns cannot be read', async () => {
+  jest.spyOn(console, 'error').mockImplementation(() => {});
+  (loadAllCampaigns as jest.Mock).mockRejectedValueOnce(new Error('disk'));
+  await expect(desktopPartsForBackup()).rejects.toThrow('campaigns');
 });

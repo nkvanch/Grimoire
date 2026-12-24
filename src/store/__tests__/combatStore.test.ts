@@ -447,6 +447,49 @@ describe('combatStore', () => {
     });
   });
 
+  // Audit of 2026-12-24, 1: the tracker kept its own copy of a character, so a DM action was worked out from hit points and conditions
+  // the sheet had changed since, and undid that change.
+  describe("a character's copy in the tracker follows the character", () => {
+    const hurt = (e: Entity, current: number): Entity => ({
+      ...e, resources: { ...e.resources, hp: { ...e.resources.hp, maximum: 20, current } },
+    });
+    const inTracker = () => useCombatStore.getState().entities.find(e => e.id === 'a')!;
+    afterEach(() => {
+      useCharacterStore.setState({ characters: [] });
+    });
+
+    it('healing on the sheet is what the next action in the tracker starts from', () => {
+      const a = hurt(characterAt('a', 10), 10);
+      useCharacterStore.setState({ characters: [a] });
+      useCombatStore.getState().startCombat([a, entityAt('goblin', 5)], 'enc1');
+      const goblin = useCombatStore.getState().entities.find(e => e.id === 'goblin');
+
+      useCharacterStore.setState({ characters: [hurt(a, 20)] });
+
+      expect(inTracker().resources.hp.current).toBe(20);
+      expect(useCombatStore.getState().entities.find(e => e.id === 'goblin')).toBe(goblin);
+    });
+
+    it("a condition added on the sheet survives the end of that character's turn", () => {
+      const a = applyCondition(characterAt('a', 10), 'poisoned', 'test', undefined, undefined, { unit: 'rounds', remaining: 1 });
+      useCharacterStore.setState({ characters: [a] });
+      useCombatStore.getState().startCombat([a], 'enc1');
+      useCharacterStore.setState({ characters: [applyCondition(a, 'prone', 'test')] });
+
+      useCombatStore.getState().advanceTurn();   // the poison ends; the character is still prone
+
+      expect(useCharacterStore.getState().characters[0].conditions.map(c => c.id)).toEqual(['prone']);
+    });
+
+    it('a fight restored at start takes the characters as they are now, not as they were when it was saved', async () => {
+      const a = hurt(characterAt('a', 10), 10);
+      useCharacterStore.setState({ characters: [hurt(a, 20)] });
+      jest.spyOn(combatRepo, 'loadCombatState').mockResolvedValue({ combat: useCombatStore.getState().combat, entities: [a] });
+      await hydrateCombatStateOnBoot();
+      expect(inTracker().resources.hp.current).toBe(20);
+    });
+  });
+
   describe('lastPersistError — surfaces SQLite write failures instead of only logging them (PERSIST-5)', () => {
     it('sets lastPersistError when saveCombatState rejects, and clears it on the next successful save', () => {
       saveSpy.mockRejectedValueOnce(new Error('disk full'));

@@ -16,6 +16,7 @@ import { View, Text, StyleSheet } from 'react-native';
 import { ScrollView } from '../Lists';
 import { Pressable, TextInput } from '../AccessibleControls';
 import { Modal } from '../AppModal';
+import { PopupCard } from '../PopupCard';
 import { useEdited, closeAsking } from '../../hooks/useDiscardGuard';
 import { Entity, CampaignRules, Background, Ability, SkillName } from '../../engine/types';
 import { swapBackground } from '../../engine/levelingBackground';
@@ -231,95 +232,93 @@ export function ChangeBackgroundModal({ visible, entity, rules, onConfirm, onCan
 
   return (
     <Modal visible transparent animationType="slide" onRequestClose={close}>
-      <Pressable style={styles.backdrop} onPress={close}>
-        <Pressable style={styles.sheet} onPress={e => e.stopPropagation()}>
-          <Text style={styles.title}>Change Background → {selectedBg.name}</Text>
+      <PopupCard backdrop={styles.backdrop} card={styles.sheet} onClose={close}>
+        <Text style={styles.title}>Change Background → {selectedBg.name}</Text>
 
-          {flexAsi && (
-            <View style={styles.section}>
-              <Text style={styles.sectionTitle}>{flexAsi.prompt}</Text>
-              {flexAsi.mode.kind === 'two_one_or_three_one' && (
-                <View style={styles.subModeRow}>
-                  <Pressable
-                    style={[styles.subModeBtn, flexSubMode === '2_1' && styles.subModeBtnActive]}
-                    onPress={() => { setFlexSubMode('2_1'); setFlexPicks([]); }}
-                  >
-                    <Text style={[styles.subModeTxt, flexSubMode === '2_1' && styles.subModeTxtActive]}>+2 / +1</Text>
-                  </Pressable>
-                  <Pressable
-                    style={[styles.subModeBtn, flexSubMode === '3x1' && styles.subModeBtnActive]}
-                    onPress={() => { setFlexSubMode('3x1'); setFlexPicks([]); }}
-                  >
-                    <Text style={[styles.subModeTxt, flexSubMode === '3x1' && styles.subModeTxtActive]}>+1 / +1 / +1</Text>
-                  </Pressable>
-                </View>
-              )}
-              <View style={styles.abilityRow}>
-                {flexAbilityOptions.map(ab => {
-                  const idx = flexPicks.indexOf(ab);
-                  const picked = idx !== -1;
-                  const amount = flexAsi.mode.kind === 'two_distinct_plus_one' ? 1
-                    : flexPicks.length === 3 || flexSubMode === '3x1' ? 1 : (idx === 0 ? 2 : 1);
-                  return (
-                    <Pressable key={ab} style={[styles.abilityBtn, picked && styles.abilityBtnActive]} onPress={() => toggleFlexPick(ab)}>
-                      <Text style={[styles.abilityTxt, picked && styles.abilityTxtActive]}>
-                        {ab.toUpperCase()}{picked ? ` +${amount}` : ''}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
+        {flexAsi && (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>{flexAsi.prompt}</Text>
+            {flexAsi.mode.kind === 'two_one_or_three_one' && (
+              <View style={styles.subModeRow}>
+                <Pressable
+                  style={[styles.subModeBtn, flexSubMode === '2_1' && styles.subModeBtnActive]}
+                  onPress={() => { setFlexSubMode('2_1'); setFlexPicks([]); }}
+                >
+                  <Text style={[styles.subModeTxt, flexSubMode === '2_1' && styles.subModeTxtActive]}>+2 / +1</Text>
+                </Pressable>
+                <Pressable
+                  style={[styles.subModeBtn, flexSubMode === '3x1' && styles.subModeBtnActive]}
+                  onPress={() => { setFlexSubMode('3x1'); setFlexPicks([]); }}
+                >
+                  <Text style={[styles.subModeTxt, flexSubMode === '3x1' && styles.subModeTxtActive]}>+1 / +1 / +1</Text>
+                </Pressable>
               </View>
-            </View>
-          )}
-
-          {oldBgSkills.length > 0 && (
-            <View style={styles.section}>
-              <Text style={styles.sectionTitle}>Skills from your old background</Text>
-              {oldBgSkills.map(skill => {
-                const keep = skillChecklist[skill] ?? false;
+            )}
+            <View style={styles.abilityRow}>
+              {flexAbilityOptions.map(ab => {
+                const idx = flexPicks.indexOf(ab);
+                const picked = idx !== -1;
+                const amount = flexAsi.mode.kind === 'two_distinct_plus_one' ? 1
+                  : flexPicks.length === 3 || flexSubMode === '3x1' ? 1 : (idx === 0 ? 2 : 1);
                 return (
-                  <Pressable
-                    key={skill}
-                    style={styles.checklistRow}
-                    onPress={() => setSkillChecklist(prev => ({ ...prev, [skill]: !keep }))}
-                  >
-                    <Text style={styles.checklistCheckbox}>{keep ? '☑' : '☐'}</Text>
-                    <Text style={styles.checklistLabel}>{skillName(skill)}</Text>
-                    <Text style={styles.checklistState}>{keep ? 'kept' : 'untrained'}</Text>
+                  <Pressable key={ab} style={[styles.abilityBtn, picked && styles.abilityBtnActive]} onPress={() => toggleFlexPick(ab)}>
+                    <Text style={[styles.abilityTxt, picked && styles.abilityTxtActive]}>
+                      {ab.toUpperCase()}{picked ? ` +${amount}` : ''}
+                    </Text>
                   </Pressable>
                 );
               })}
             </View>
-          )}
-
-          {rows.length > 0 && (
-            <View style={styles.rowsBox}>
-              {rows.map((row, i) => (
-                <View key={i} style={styles.row}>
-                  <Text style={styles.rowTxt}>{row.label}</Text>
-                  {row.note && <Text style={styles.rowNote}>{row.note}</Text>}
-                </View>
-              ))}
-            </View>
-          )}
-
-          <View style={styles.actions}>
-            <Pressable style={styles.cancelBtn} onPress={() => setSelectedBg(null)}>
-              <Text style={styles.cancelTxt}>← Back</Text>
-            </Pressable>
-            <Pressable
-              style={[styles.confirmBtn, !flexComplete && styles.confirmBtnDisabled]}
-              disabled={!flexComplete}
-              onPress={() => onConfirm(after)}
-            >
-              <Text style={styles.confirmTxt}>Confirm</Text>
-            </Pressable>
           </View>
-          <Pressable style={styles.discardBtn} onPress={onCancel}>
-            <Text style={styles.discardTxt}>Discard</Text>
+        )}
+
+        {oldBgSkills.length > 0 && (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Skills from your old background</Text>
+            {oldBgSkills.map(skill => {
+              const keep = skillChecklist[skill] ?? false;
+              return (
+                <Pressable
+                  key={skill}
+                  style={styles.checklistRow}
+                  onPress={() => setSkillChecklist(prev => ({ ...prev, [skill]: !keep }))}
+                >
+                  <Text style={styles.checklistCheckbox}>{keep ? '☑' : '☐'}</Text>
+                  <Text style={styles.checklistLabel}>{skillName(skill)}</Text>
+                  <Text style={styles.checklistState}>{keep ? 'kept' : 'untrained'}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        )}
+
+        {rows.length > 0 && (
+          <View style={styles.rowsBox}>
+            {rows.map((row, i) => (
+              <View key={i} style={styles.row}>
+                <Text style={styles.rowTxt}>{row.label}</Text>
+                {row.note && <Text style={styles.rowNote}>{row.note}</Text>}
+              </View>
+            ))}
+          </View>
+        )}
+
+        <View style={styles.actions}>
+          <Pressable style={styles.cancelBtn} onPress={() => setSelectedBg(null)}>
+            <Text style={styles.cancelTxt}>← Back</Text>
           </Pressable>
+          <Pressable
+            style={[styles.confirmBtn, !flexComplete && styles.confirmBtnDisabled]}
+            disabled={!flexComplete}
+            onPress={() => onConfirm(after)}
+          >
+            <Text style={styles.confirmTxt}>Confirm</Text>
+          </Pressable>
+        </View>
+        <Pressable style={styles.discardBtn} onPress={onCancel}>
+          <Text style={styles.discardTxt}>Discard</Text>
         </Pressable>
-      </Pressable>
+      </PopupCard>
     </Modal>
   );
 }

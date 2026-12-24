@@ -36,7 +36,9 @@ describe('deepDiff', () => {
   it('handles added and removed keys', () => {
     const prev = { a: 1, b: 2 };
     const next = { a: 1, c: 3 };
-    expect(deepDiff(prev, next)).toEqual({ b: undefined, c: 3 });
+    // toStrictEqual: toEqual takes a missing member for an undefined one, so it passed while removals were dropped
+    expect(deepDiff(prev, next)).toStrictEqual({ b: undefined, c: 3 });
+    expect(deepDiff({ a: 1, b: undefined }, { a: 1 })).toBeUndefined();
   });
 });
 
@@ -93,5 +95,13 @@ describe('deepDiff + deepMerge round trip', () => {
     const b = { resources: { hp: { current: 12, maximum: 20 }, speed: 30 }, name: 'Aria' };
     const patch = deepDiff(a, b);
     expect(deepMerge(a, patch)).toEqual(b);
+  });
+
+  it('a removed member is removed, at any depth, and what the other side changed meanwhile stays', () => {
+    const a = { spellcasting: { concentrating: 'bless', concentratingDuration: { unit: 'rounds', remaining: 3 } }, hp: 20 };
+    const b = { spellcasting: { concentrating: null }, hp: 20 };
+    const patch = deepDiff(a, b);
+    expect(deepMerge(a, patch)).toStrictEqual(b);
+    expect(deepMerge({ ...a, hp: 12 }, patch)).toStrictEqual({ ...b, hp: 12 });
   });
 });

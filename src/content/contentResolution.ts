@@ -87,6 +87,10 @@ export function resolveSpellById(id: string, homebrewSpells: Spell[], activeRule
   return matchesRuleset(official.rulesetId, activeRuleset) ? official : undefined;
 }
 
+/** What to call a spell on screen: its name, or its id when neither the homebrew nor the official spells have it. */
+export const spellName = (id: string, homebrewSpells: Spell[], activeRuleset?: RulesetId): string =>
+  resolveSpellById(id, homebrewSpells, activeRuleset)?.name ?? id;
+
 /** Official item index + homebrew, deduped by id (homebrew wins), homebrew filtered by ruleset. */
 export function mergeItemIndex(homebrewItems: Item[], activeRuleset?: RulesetId): ItemIndexEntry[] {
   const inScope = homebrewItems.filter(i => matchesRuleset(i.rulesetId, activeRuleset));

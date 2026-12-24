@@ -35,6 +35,9 @@ type CampaignStore = {
   campaigns:      Campaign[];
   activeCampaign: Campaign | null;
   isLoading:      boolean;
+  /** How many saved campaigns the last load could not open, or 'all' when they could not be read: they stay on the device, and the lists
+   *  say so (components/UnreadableNotice.tsx). */
+  unreadable: number | 'all';
 
   /** True when the logged-in device owns the active campaign. */
   isDm: boolean;
@@ -90,19 +93,21 @@ export const useCampaignStore = create<CampaignStore>((set, get) => ({
   campaigns:      [],
   activeCampaign: null,
   isLoading:      false,
+  unreadable:     0,
   isDm:           false,
 
   loadCampaigns: async () => {
     set({ isLoading: true });
     try {
-      const campaigns = await loadAllCampaigns();
+      let unreadable = 0;
+      const campaigns = await loadAllCampaigns(() => { unreadable++; });
       const session   = useDeviceStore.getState().session;
       const active    = campaigns.find(c => c.id === session?.campaignId) ?? null;
       const isDm      = !!active && !!session && active.dmDeviceId === session.deviceId;
-      set({ campaigns, activeCampaign: active, isDm, isLoading: false });
+      set({ campaigns, activeCampaign: active, isDm, isLoading: false, unreadable });
     } catch (e) {
       console.error('[campaignStore] loadCampaigns failed:', e);
-      set({ isLoading: false });
+      set({ isLoading: false, unreadable: 'all' });
     }
   },
 

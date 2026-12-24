@@ -2,6 +2,28 @@
 
 One entry per build that testers can install. To see which build you have, open Android Settings, Apps, Grimoire.
 
+## 0.2.16 alpha
+
+Released 24 December 2026. [Download it from GitHub Releases](https://github.com/nkvanch/Grimoire/releases/tag/v0.2.16-alpha).
+
+Same signing key as 0.2.15, so it installs over 0.2.0 to 0.2.15 as a normal update and keeps your characters.
+
+### New
+
+- A backup now holds your campaigns with their prepared fights, and your house rules, not only characters and homebrew. Restoring the same backup twice adds nothing twice. Grimoire Desktop reads it too.
+- Home opens the full dice roller, with advantage, disadvantage and the last rolls.
+
+### Fixed
+
+- Buttons at the bottom of a pop-up, like Done, Cancel or Start hosting, could lie below the edge of a small screen, or with large text, where nobody could reach them. Pop-ups scroll now when they do not fit.
+- The filters of the monster, item and spell lists no longer push the list off a small screen, and titles, names and conditions that were cut in half are whole, also with large text.
+- The fight tracker no longer undoes healing or damage that was entered on the character sheet.
+- A homebrew spell that needs concentration starts it from Actions and Favorites and when the DM casts it, not only from the Spells tab.
+- A homebrew spell you concentrate on shows its name, not its id.
+- Removing a homebrew package no longer deletes homebrew of your own that was in the same file, and an updated package still knows all of its records.
+- You are warned before a restore replaces a spell list you changed.
+- When saved campaigns or fights cannot be read, the app says so instead of showing an empty list.
+
 ## 0.2.15 alpha
 
 Released 24 December 2026. [Download it from GitHub Releases](https://github.com/nkvanch/Grimoire/releases/tag/v0.2.15-alpha).

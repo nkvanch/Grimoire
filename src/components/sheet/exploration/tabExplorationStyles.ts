@@ -107,7 +107,7 @@ export const styles = StyleSheet.create({
     borderBottomColor: Colors.border,
   },
   skillLabel: { flex: 1, fontSize: FontSize.sm, color: Colors.textPrimary },
-  skillAbility: { fontSize: FontSize.xs, color: Colors.textDim, width: 28 },
+  skillAbility: { fontSize: FontSize.xs, color: Colors.textDim, minWidth: 28 },
   skillVal: { fontSize: FontSize.sm, fontWeight: FontWeight.bold, color: Colors.gold, width: 40, textAlign: 'right' },
   profDot: { width: 10, height: 10, borderRadius: Radius.full, borderWidth: 1, borderColor: Colors.textDim },
   profDotActive: { backgroundColor: Colors.gold, borderColor: Colors.gold },

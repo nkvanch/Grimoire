@@ -10,6 +10,7 @@
 import { View, Text, StyleSheet } from 'react-native';
 import { Pressable } from './AccessibleControls';
 import { Modal } from './AppModal';
+import { PopupCard } from './PopupCard';
 import { Entity, Feat, Ability, SkillName, DerivedStats, DERIVED_NUMERIC_KEYS } from '../engine/types';
 import { applyStatModifiers, collectAllEffects } from '../engine/pipeline';
 import { diffEffectSets } from '../engine/effectDiff';
@@ -78,35 +79,33 @@ export function FeatPreviewModal({ visible, before, after, feat, onConfirm, onCa
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
-      <Pressable style={styles.backdrop} onPress={onCancel}>
-        <Pressable style={styles.sheet} onPress={e => e.stopPropagation()}>
-          <Text style={styles.title}>Taking {feat?.name}</Text>
+      <PopupCard backdrop={styles.backdrop} card={styles.sheet} onClose={onCancel}>
+        <Text style={styles.title}>Taking {feat?.name}</Text>
 
-          {rows.length === 0 ? (
-            <Text style={styles.emptyTxt}>
-              This feat's effects aren't automatically tracked — see its description above.
-            </Text>
-          ) : (
-            <View style={styles.rowsBox}>
-              {rows.map((row, i) => (
-                <View key={i} style={styles.row}>
-                  <Text style={styles.rowTxt}>{row.label}</Text>
-                  {row.note && <Text style={styles.rowNote}>{row.note}</Text>}
-                </View>
-              ))}
-            </View>
-          )}
-
-          <View style={styles.actions}>
-            <Pressable style={styles.cancelBtn} onPress={onCancel}>
-              <Text style={styles.cancelTxt}>Cancel</Text>
-            </Pressable>
-            <Pressable style={styles.confirmBtn} onPress={onConfirm}>
-              <Text style={styles.confirmTxt}>Confirm</Text>
-            </Pressable>
+        {rows.length === 0 ? (
+          <Text style={styles.emptyTxt}>
+            This feat's effects aren't automatically tracked — see its description above.
+          </Text>
+        ) : (
+          <View style={styles.rowsBox}>
+            {rows.map((row, i) => (
+              <View key={i} style={styles.row}>
+                <Text style={styles.rowTxt}>{row.label}</Text>
+                {row.note && <Text style={styles.rowNote}>{row.note}</Text>}
+              </View>
+            ))}
           </View>
-        </Pressable>
-      </Pressable>
+        )}
+
+        <View style={styles.actions}>
+          <Pressable style={styles.cancelBtn} onPress={onCancel}>
+            <Text style={styles.cancelTxt}>Cancel</Text>
+          </Pressable>
+          <Pressable style={styles.confirmBtn} onPress={onConfirm}>
+            <Text style={styles.confirmTxt}>Confirm</Text>
+          </Pressable>
+        </View>
+      </PopupCard>
     </Modal>
   );
 }

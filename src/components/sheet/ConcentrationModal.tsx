@@ -13,9 +13,12 @@ import { useState } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { Pressable } from '../AccessibleControls';
 import { Modal } from '../AppModal';
+import { PopupCard } from '../PopupCard';
 import { Entity, CampaignRules } from '../../engine/types';
 import { rollConcentrationSave, resolveConcentrationOutcome, concentrationSaveDc } from '../../engine/concentration';
 import { recomputeDerived } from '../../engine/pipeline';
+import { spellName } from '../../content/contentResolution';
+import { useHomebrewStore } from '../../store/homebrewStore';
 import { Colors, Spacing, Radius, FontSize, FontWeight } from '../../theme';
 
 interface Props {
@@ -35,7 +38,9 @@ export function ConcentrationModal({ visible, damageTaken, entity, rules, onReso
   // possibly-stale `entity` prop never leaks into the displayed DC/bonus,
   // the roll, or the final resolution.
   const freshEntity = recomputeDerived(entity, rules);
-  const spellName = freshEntity.spellcasting?.concentrating ?? 'spell';
+  const homebrewSpells = useHomebrewStore(s => s.spells);
+  const heldId    = freshEntity.spellcasting?.concentrating;
+  const held      = heldId ? spellName(heldId, homebrewSpells, freshEntity.rulesetId) : 'spell';
   const dc        = concentrationSaveDc(damageTaken, freshEntity.rulesetId);
   const conBonus  = freshEntity.derived.savingThrows.con;
 
@@ -58,42 +63,40 @@ export function ConcentrationModal({ visible, damageTaken, entity, rules, onReso
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={handleClose}>
-      <Pressable style={styles.backdrop} onPress={handleClose}>
-        <Pressable style={styles.concSheet} onPress={e => e.stopPropagation()}>
-          <Text style={styles.concTitle}>🧠 Concentration Check</Text>
-          <Text style={styles.concSpell}>Concentrating on: {spellName}</Text>
-          <Text style={styles.concDc}>DC {dc} Constitution save (+{conBonus})</Text>
+      <PopupCard backdrop={styles.backdrop} card={styles.concSheet} onClose={handleClose}>
+        <Text style={styles.concTitle}>🧠 Concentration Check</Text>
+        <Text style={styles.concSpell}>Concentrating on: {held}</Text>
+        <Text style={styles.concDc}>DC {dc} Constitution save (+{conBonus})</Text>
 
-          {passed === null ? (
-            <>
-              {/* Primary — table-first: the save was already made at the table. */}
-              <View style={styles.concBtnRow}>
-                <Pressable style={[styles.concBtn, styles.concBtnFail]} onPress={() => resolve(false, null)}>
-                  <Text style={styles.concBtnFailTxt}>✖ Failure</Text>
-                </Pressable>
-                <Pressable style={[styles.concBtn, styles.concBtnPass]} onPress={() => resolve(true, null)}>
-                  <Text style={styles.concBtnPassTxt}>✔ Success</Text>
-                </Pressable>
-              </View>
-              {/* Secondary convenience — rolls, then resolves through the same path. */}
-              <Pressable style={styles.rollBtn} onPress={handleRoll}>
-                <Text style={styles.rollBtnTxt}>🎲 Roll in App</Text>
+        {passed === null ? (
+          <>
+            {/* Primary — table-first: the save was already made at the table. */}
+            <View style={styles.concBtnRow}>
+              <Pressable style={[styles.concBtn, styles.concBtnFail]} onPress={() => resolve(false, null)}>
+                <Text style={styles.concBtnFailTxt}>✖ Failure</Text>
               </Pressable>
-            </>
-          ) : (
-            <View style={[styles.concResult, passed ? styles.concPass : styles.concFail]}>
-              <Text style={styles.concResultLabel}>
-                {rolled !== null ? `Rolled ${rolled} — ` : ''}
-                {passed ? '✅ Pass — Concentration kept' : '❌ Fail — Concentration dropped'}
-              </Text>
+              <Pressable style={[styles.concBtn, styles.concBtnPass]} onPress={() => resolve(true, null)}>
+                <Text style={styles.concBtnPassTxt}>✔ Success</Text>
+              </Pressable>
             </View>
-          )}
+            {/* Secondary convenience — rolls, then resolves through the same path. */}
+            <Pressable style={styles.rollBtn} onPress={handleRoll}>
+              <Text style={styles.rollBtnTxt}>🎲 Roll in App</Text>
+            </Pressable>
+          </>
+        ) : (
+          <View style={[styles.concResult, passed ? styles.concPass : styles.concFail]}>
+            <Text style={styles.concResultLabel}>
+              {rolled !== null ? `Rolled ${rolled} — ` : ''}
+              {passed ? '✅ Pass — Concentration kept' : '❌ Fail — Concentration dropped'}
+            </Text>
+          </View>
+        )}
 
-          <Pressable style={styles.closeBtnSm} onPress={handleClose}>
-            <Text style={styles.closeBtnSmTxt}>Done</Text>
-          </Pressable>
+        <Pressable style={styles.closeBtnSm} onPress={handleClose}>
+          <Text style={styles.closeBtnSmTxt}>Done</Text>
         </Pressable>
-      </Pressable>
+      </PopupCard>
     </Modal>
   );
 }

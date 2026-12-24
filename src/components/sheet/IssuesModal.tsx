@@ -6,6 +6,7 @@
 import { View, Text, StyleSheet } from 'react-native';
 import { Pressable } from '../AccessibleControls';
 import { Modal } from '../AppModal';
+import { PopupCard } from '../PopupCard';
 import { Issue } from '../../engine/types';
 import { Colors, Spacing, Radius, FontSize, FontWeight } from '../../theme';
 
@@ -26,30 +27,28 @@ interface Props {
 export function IssuesModal({ visible, issues, title, onClose }: Props) {
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose}>
-        <Pressable style={styles.sheet} onPress={e => e.stopPropagation()}>
-          <Text style={styles.title}>{title ?? 'Character Issues'}</Text>
+      <PopupCard backdrop={styles.backdrop} card={styles.sheet} onClose={onClose}>
+        <Text style={styles.title}>{title ?? 'Character Issues'}</Text>
 
-          {issues.length === 0 ? (
-            <Text style={styles.emptyTxt}>No issues found — this character opens cleanly.</Text>
-          ) : (
-            <View style={styles.rowsBox}>
-              {issues.map((issue, i) => (
-                <View key={i} style={styles.row}>
-                  <Text style={[styles.rowTxt, { color: SEVERITY_COLOR[issue.severity] }]}>
-                    {SEVERITY_ICON[issue.severity]} {issue.message}
-                  </Text>
-                  {issue.suggestedFix && <Text style={styles.rowNote}>{issue.suggestedFix}</Text>}
-                </View>
-              ))}
-            </View>
-          )}
+        {issues.length === 0 ? (
+          <Text style={styles.emptyTxt}>No issues found — this character opens cleanly.</Text>
+        ) : (
+          <View style={styles.rowsBox}>
+            {issues.map((issue, i) => (
+              <View key={i} style={styles.row}>
+                <Text style={[styles.rowTxt, { color: SEVERITY_COLOR[issue.severity] }]}>
+                  {SEVERITY_ICON[issue.severity]} {issue.message}
+                </Text>
+                {issue.suggestedFix && <Text style={styles.rowNote}>{issue.suggestedFix}</Text>}
+              </View>
+            ))}
+          </View>
+        )}
 
-          <Pressable style={styles.closeBtn} onPress={onClose}>
-            <Text style={styles.closeTxt}>Close</Text>
-          </Pressable>
+        <Pressable style={styles.closeBtn} onPress={onClose}>
+          <Text style={styles.closeTxt}>Close</Text>
         </Pressable>
-      </Pressable>
+      </PopupCard>
     </Modal>
   );
 }

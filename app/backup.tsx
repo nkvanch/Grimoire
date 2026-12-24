@@ -7,16 +7,19 @@ import { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, ActivityIndicator } from 'react-native';
 import { ScrollView } from '../src/components/Lists';
 import { Pressable } from '../src/components/AccessibleControls';
+import { Modal } from '../src/components/AppModal';
+import { PopupCard } from '../src/components/PopupCard';
 import { useCharacterStore } from '../src/store/characterStore';
 import { Alert } from '../src/utils/alert';
 import { useHomebrewStore } from '../src/store/homebrewStore';
 import { useDeviceStore } from '../src/store/deviceStore';
 import { exportBackup, pickAndValidateBackup, ImportPreview, findStaleCharacterOverwrites, findHomebrewIdCollisions, HomebrewIdCollision, planCharacterRestore, RestoreChoice } from '../src/io/backupIO';
 import { recordInstalledPack, loadAllEntityMeta, getMeta, setMeta } from '../src/store/savedData';
-import type { PackItemRef, HomebrewContent, ContentCacheType } from '../src/engine/contentRecords';
+import type { PackItemRef } from '../src/engine/contentRecords';
 import { categoryLabel, genericKey, genericRowType, sortGenericImport } from '../src/engine/genericDefinitions';
 import { desktopPartCounts } from '../src/engine/desktopBackup';
-import { restoreDesktopParts } from '../src/store/desktopRestore';
+import { flattenPackageContents } from '../src/engine/packageConflicts';
+import { desktopPartsForBackup, restoreDesktopParts } from '../src/store/desktopRestore';
 import { useSafeGoBack } from '../src/hooks/useSafeGoBack';
 import { Fonts, Colors, Spacing, Radius, FontSize, FontWeight } from '../src/theme';
 
@@ -26,6 +29,7 @@ const RESTORE_ADDED_KEY = 'backup.lastRestoreAdded';
 export default function BackupScreen() {
     const safeGoBack = useSafeGoBack('/(tabs)');
   const characters = useCharacterStore(s => s.characters);
+  const unreadableCharacters = useCharacterStore(s => s.unreadableCharacters);
   const applyIncomingEntity = useCharacterStore(s => s.applyIncomingEntity);
   const deleteCharacter = useCharacterStore(s => s.deleteCharacter);
   const homebrew = useHomebrewStore(s => s);
@@ -72,12 +76,14 @@ export default function BackupScreen() {
     void setMeta(RESTORE_ADDED_KEY, JSON.stringify(ids)).catch(() => undefined);
   };
   const added = keptAdded.filter(id => characters.some(c => c.id === id));
-  const deskCounts = preview?.pack.packType === 'backup' ? desktopPartCounts(preview.pack) : { campaigns: 0, ruleProfiles: 0 };
+  const deskCounts = preview?.pack.packType === 'backup' ? desktopPartCounts(preview.pack) : { campaigns: 0, fights: 0, ruleProfiles: 0 };
 
   async function handleExport() {
     setExporting(true);
     setResultMsg(null);
     try {
+      // a backup without them would pass for a whole one
+      if (unreadableCharacters === 'all') throw new Error('Your characters could not be read, so no backup was made. Close the app, open it again and try once more.');
       await exportBackup(
         characters,
         {
@@ -96,6 +102,7 @@ export default function BackupScreen() {
         },
         deviceId,
         homebrew.generic,
+        await desktopPartsForBackup(),
       );
     } catch (e: any) {
       Alert.alert('Export failed', e?.message ?? 'Something went wrong.');
@@ -148,39 +155,24 @@ export default function BackupScreen() {
       // through, everything saved before it is still registered and
       // removable as a group instead of becoming untracked, orphaned
       // content only discoverable via the Library (audit finding BACKUP-2).
-      const hb = preview.pack.homebrew;
+      // Only what this file adds belongs to the pack: removing the pack must not delete a record that was here before.
       const itemRefs: PackItemRef[] = [];
       const isContentPack = preview.pack.packType === 'content-pack';
       const packId = `pack_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-      async function saveAndTrack(type: ContentCacheType, item: HomebrewContent) {
+      const hereBefore = new Set(flattenPackageContents(homebrew).map(c => `${c.type}:${c.item.id}`));
+      for (const { type, item } of flattenPackageContents(preview.pack.homebrew)) {
         await saveHomebrewItem(type, item);
+        if (hereBefore.has(`${type}:${item.id}`)) continue;
         itemRefs.push({ type, id: item.id });
-        if (isContentPack) {
-          await recordInstalledPack(packId, preview!.suggestedName, itemRefs);
-        }
-      }
-      if (hb) {
-        for (const r of hb.races ?? [])       await saveAndTrack('race', r);
-        for (const sr of hb.subraces ?? [])   await saveAndTrack('subrace', sr);
-        for (const c of hb.classes ?? [])     await saveAndTrack('class', c);
-        for (const sc of hb.subclasses ?? []) await saveAndTrack('subclass', sc);
-        for (const s of hb.spells ?? [])      await saveAndTrack('spell', s);
-        for (const b of hb.backgrounds ?? []) await saveAndTrack('background', b);
-        for (const f of hb.features ?? [])    await saveAndTrack('feature', f);
-        for (const it of hb.items ?? [])      await saveAndTrack('item', it);
-        for (const ft of hb.feats ?? [])      await saveAndTrack('feat', ft);
-        for (const m of hb.monsters ?? [])    await saveAndTrack('monster', m);
-        for (const c of hb.conditions ?? [])  await saveAndTrack('condition', c);
-        for (const sl of hb.spellLists ?? []) await saveAndTrack('spellList', sl);
+        if (isContentPack) await recordInstalledPack(packId, preview.suggestedName, itemRefs);
       }
       // The person's own categories: one batch, tracked with the rest when this is a content pack.
       const generic = preview.pack.genericDefinitions ?? [];
       if (generic.length > 0) {
         const already = new Set(homebrew.generic.map(genericKey));
         await saveHomebrewItems([], generic);
-        // only what this file added belongs to the pack: removing the pack must not delete a record that was here before
         itemRefs.push(...generic.filter(d => !already.has(genericKey(d))).map(d => ({ type: genericRowType(d.type), id: d.id })));
-        if (isContentPack) await recordInstalledPack(packId, preview.suggestedName, itemRefs);
+        if (isContentPack && itemRefs.length > 0) await recordInstalledPack(packId, preview.suggestedName, itemRefs);
       }
       // Characters come after the homebrew they may use (audit 2026-12-08, 14): a homebrew record that cannot be written stops
       // the restore before any character on this device has been replaced.
@@ -192,28 +184,33 @@ export default function BackupScreen() {
         if (!(await applyIncomingEntity(entity))) throw new Error(`${entity.identity.name} could not be saved on this device. Free some space and try again.`);
       }
       setAdded(plan.added);
-      // A desktop backup's campaigns (with their fights) and house rule profiles; nothing already here is replaced
+      // Campaigns with their prepared fights, and house rule profiles; nothing already here is replaced
       const desk = isContentPack ? null : await restoreDesktopParts(preview.pack);
       const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
       setResultMsg(
         `Imported ${preview.characterCount} character${preview.characterCount !== 1 ? 's' : ''}` +
         (preview.homebrewCount > 0 ? ` and ${preview.homebrewCount} homebrew item${preview.homebrewCount !== 1 ? 's' : ''}` : '') +
         (preview.genericCount > 0 ? `, ${preview.genericCount} record${preview.genericCount !== 1 ? 's' : ''} of your own categories.` : '.') +
-        (desk && desk.campaigns + desk.ruleProfiles > 0
-          ? ` Restored ${plural(desk.campaigns, 'campaign')} and ${plural(desk.ruleProfiles, 'house rule profile')}.`
+        (desk && desk.campaigns + desk.fights + desk.ruleProfiles > 0
+          ? ` Restored ${plural(desk.campaigns, 'campaign')}, ${plural(desk.fights, 'prepared fight')} and ${plural(desk.ruleProfiles, 'house rule profile')}.`
           : '') +
         (desk && desk.skipped.length > 0 ? ` Not restored: ${desk.skipped.join(', ')}.` : '')
       );
-      setPreview(null);
-      setStaleWarnings([]);
-      setIdCollisions([]);
-      setMatches([]);
+      clearPreview();
     } catch (e: any) {
       Alert.alert('Import failed partway through', e?.message ?? 'Some data may have been imported. Check your character list.');
     } finally {
       setCommitting(false);
     }
   }
+
+  function clearPreview() {
+    setPreview(null);
+    setStaleWarnings([]);
+    setIdCollisions([]);
+    setMatches([]);
+  }
+  const closePreview = () => { if (!committing) clearPreview(); };
 
   function confirmDeleteAdded() {
     const n = added.length;
@@ -259,8 +256,9 @@ export default function BackupScreen() {
       <Section title="Export">
         <Text style={styles.body}>
           Creates a .grimoire-pack file with all {characters.length} of your
-          characters and your homebrew content, then opens the share sheet
-          so you choose where to save it.
+          characters, your campaigns with their prepared fights, your house
+          rule profiles and your homebrew content, then opens the share
+          sheet so you choose where to save it.
         </Text>
         <Pressable style={[styles.actionBtn, exporting && styles.actionBtnDisabled]} onPress={() => { void handleExport(); }} disabled={exporting}>
           {exporting ? <ActivityIndicator color={Colors.bg} /> : <Text style={styles.actionBtnTxt}>Export Backup</Text>}
@@ -291,8 +289,8 @@ export default function BackupScreen() {
 
       {/* Import preview / confirm */}
       {preview && (
-        <View style={styles.previewOverlay}>
-          <View style={styles.previewSheet}>
+        <Modal visible transparent animationType="fade" onRequestClose={closePreview}>
+          <PopupCard backdrop={styles.previewOverlay} card={styles.previewSheet}>
             <Text style={styles.previewTitle}>Ready to import</Text>
             <View style={styles.previewRow}>
               <Text style={styles.previewLabel}>Characters</Text>
@@ -312,6 +310,12 @@ export default function BackupScreen() {
               <View style={styles.previewRow}>
                 <Text style={styles.previewLabel}>Campaigns</Text>
                 <Text style={styles.previewValue}>{deskCounts.campaigns}</Text>
+              </View>
+            )}
+            {deskCounts.fights > 0 && (
+              <View style={styles.previewRow}>
+                <Text style={styles.previewLabel}>Prepared fights</Text>
+                <Text style={styles.previewValue}>{deskCounts.fights}</Text>
               </View>
             )}
             {deskCounts.ruleProfiles > 0 && (
@@ -366,15 +370,15 @@ export default function BackupScreen() {
               </View>
             )}
             <View style={styles.previewBtnRow}>
-              <Pressable style={styles.previewCancelBtn} onPress={() => { setPreview(null); setStaleWarnings([]); setIdCollisions([]); setMatches([]); }} disabled={committing}>
+              <Pressable style={styles.previewCancelBtn} onPress={closePreview} disabled={committing}>
                 <Text style={styles.previewCancelTxt}>Cancel</Text>
               </Pressable>
               <Pressable style={[styles.previewConfirmBtn, committing && styles.actionBtnDisabled]} onPress={() => { void handleConfirmImport(); }} disabled={committing}>
                 {committing ? <ActivityIndicator color={Colors.bg} /> : <Text style={styles.previewConfirmTxt}>Import</Text>}
               </Pressable>
             </View>
-          </View>
-        </View>
+          </PopupCard>
+        </Modal>
       )}
 
     </ScrollView>
@@ -405,11 +409,12 @@ const styles = StyleSheet.create({
     flexDirection:  'row',
     alignItems:     'center',
     justifyContent: 'space-between',
+    gap:            Spacing.sm,
     paddingTop:     Spacing.xl + 8,
     marginBottom:   Spacing.md,
   },
   back:  { color: Colors.gold, fontSize: FontSize.md, fontWeight: FontWeight.bold },
-  title: { fontSize: FontSize.xl, fontWeight: FontWeight.bold, color: Colors.textPrimary },
+  title: { flexShrink: 1, textAlign: 'center', fontSize: FontSize.xl, fontWeight: FontWeight.bold, color: Colors.textPrimary },
 
   section:      { gap: Spacing.sm },
   sectionTitle: { fontSize: FontSize.lg, fontFamily: Fonts.display, color: Colors.textPrimary, },
@@ -441,8 +446,7 @@ const styles = StyleSheet.create({
   resultTxt: { color: Colors.green, fontSize: FontSize.sm, fontWeight: FontWeight.bold },
 
   previewOverlay: {
-    position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
-    backgroundColor: '#000000bb',
+    flex: 1, backgroundColor: '#000000bb',
     alignItems: 'center', justifyContent: 'center',
     padding: Spacing.lg,
   },

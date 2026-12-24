@@ -11,36 +11,17 @@
 // shared gate here covers every current and future screen in this route
 // group instead of repeating the guard per-screen.
 import { Stack } from 'expo-router';
-import { View, Text, StyleSheet } from 'react-native';
-import { Pressable } from '../../src/components/AccessibleControls';
+import { PageNotice } from '../../src/components/PageNotice';
 import { useCampaignStore } from '../../src/store/campaignStore';
 import { useSafeGoBack } from '../../src/hooks/useSafeGoBack';
-import { Colors, FontSize, FontWeight } from '../../src/theme';
 
 export default function DmLayout() {
   const isDm = useCampaignStore(s => s.isDm);
   const safeGoBack = useSafeGoBack('/(tabs)');
 
   if (!isDm) {
-    return (
-      <View style={styles.screen}>
-        <Pressable style={styles.backBtn} onPress={safeGoBack}>
-          <Text style={styles.backTxt}>← Back</Text>
-        </Pressable>
-        <View style={styles.center}>
-          <Text style={styles.errorTxt}>DM access only.</Text>
-        </View>
-      </View>
-    );
+    return <PageNotice text="DM access only." onBack={safeGoBack} />;
   }
 
   return <Stack screenOptions={{ headerShown: false }} />;
 }
-
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: Colors.bg, padding: 16 },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  errorTxt: { color: Colors.red, fontSize: FontSize.lg },
-  backBtn: { alignSelf: 'flex-start' },
-  backTxt: { color: Colors.gold, fontSize: FontSize.md, fontWeight: FontWeight.bold },
-});

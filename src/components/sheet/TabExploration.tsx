@@ -17,6 +17,7 @@ import { View, Text, StyleSheet } from 'react-native';
 import { ScrollView } from '../Lists';
 import { Pressable, TextInput } from '../AccessibleControls';
 import { Modal } from '../AppModal';
+import { PopupCard } from '../PopupCard';
 import { Entity, Ability, SkillName, CampaignRules, ItemInstance, Spell, DurationTracker } from '../../engine/types';
 import { recomputeDerived } from '../../engine/pipeline';
 import { skillCheck } from '../../engine/skillCheck';
@@ -25,7 +26,8 @@ import { HpModal } from './HpModal';
 import { ConcentrationModal } from './ConcentrationModal';
 import { useCharacterStore } from '../../store/characterStore';
 import { useDiceLogStore } from '../../store/diceLogStore';
-import { spellRepo } from '../../content/spellRepo';
+import { useHomebrewStore } from '../../store/homebrewStore';
+import { resolveSpellById } from '../../content/contentResolution';
 import { itemRepo } from '../../content/itemRepo';
 import { proficiencyLabel } from '../../content/identityLabels';
 import { Colors } from '../../theme';
@@ -387,42 +389,40 @@ function TabExplorationInner({
 
       {/* Condition picker */}
       <Modal visible={condOpen} transparent animationType="slide" onRequestClose={() => setCondOpen(false)}>
-        <Pressable style={styles.backdrop} onPress={() => setCondOpen(false)}>
-          <Pressable style={styles.sheet} onPress={e => e.stopPropagation()}>
-            <Text style={styles.sheetTitle}>Add Condition</Text>
-            <View style={styles.chipWrap}>
-              {COMMON_CONDITIONS.map(c => (
-                <Pressable key={c} style={styles.typeChip} onPress={() => { onAddCondition(c, null); setCondOpen(false); }}>
-                  <Text style={styles.typeChipTxt}>{c}</Text>
-                </Pressable>
-              ))}
-            </View>
-            <Text style={styles.emptyNote}>
-              Or track a spell effect / status that isn't a standard condition
-              (Silence, magical Darkness, a curse, etc.) — reminder only, no
-              mechanical enforcement, same as the 12 above beyond what's listed.
-            </Text>
-            <View style={styles.senseInputRow}>
-              <TextInput style={[styles.input, { flex: 1 }]} value={customCond} onChangeText={setCustomCond}
-                placeholder="e.g. Silenced (spell)" placeholderTextColor={Colors.textDim} />
-              <Pressable
-                style={styles.primaryBtn}
-                onPress={() => {
-                  const name = customCond.trim();
-                  if (!name) return;
-                  onAddCondition(name, null);
-                  setCustomCond('');
-                  setCondOpen(false);
-                }}
-              >
-                <Text style={styles.primaryBtnTxt}>Add</Text>
+        <PopupCard backdrop={styles.backdrop} card={styles.sheet} onClose={() => setCondOpen(false)}>
+          <Text style={styles.sheetTitle}>Add Condition</Text>
+          <View style={styles.chipWrap}>
+            {COMMON_CONDITIONS.map(c => (
+              <Pressable key={c} style={styles.typeChip} onPress={() => { onAddCondition(c, null); setCondOpen(false); }}>
+                <Text style={styles.typeChipTxt}>{c}</Text>
               </Pressable>
-            </View>
-            <Pressable style={styles.secondaryBtn} onPress={() => setCondOpen(false)}>
-              <Text style={styles.secondaryBtnTxt}>Cancel</Text>
+            ))}
+          </View>
+          <Text style={styles.emptyNote}>
+            Or track a spell effect / status that isn't a standard condition
+            (Silence, magical Darkness, a curse, etc.) — reminder only, no
+            mechanical enforcement, same as the 12 above beyond what's listed.
+          </Text>
+          <View style={styles.senseInputRow}>
+            <TextInput style={[styles.input, { flex: 1 }]} value={customCond} onChangeText={setCustomCond}
+              placeholder="e.g. Silenced (spell)" placeholderTextColor={Colors.textDim} />
+            <Pressable
+              style={styles.primaryBtn}
+              onPress={() => {
+                const name = customCond.trim();
+                if (!name) return;
+                onAddCondition(name, null);
+                setCustomCond('');
+                setCondOpen(false);
+              }}
+            >
+              <Text style={styles.primaryBtnTxt}>Add</Text>
             </Pressable>
+          </View>
+          <Pressable style={styles.secondaryBtn} onPress={() => setCondOpen(false)}>
+            <Text style={styles.secondaryBtnTxt}>Cancel</Text>
           </Pressable>
-        </Pressable>
+        </PopupCard>
       </Modal>
 
       {/* Spell detail */}
@@ -491,11 +491,12 @@ function FeatureRow({ feature, onToggleStar }: {
 
 // ── Spell list grouped by level ──────────────────────────────────────────────
 function SpellList({ ids, onTap, rulesetId }: { ids: string[]; onTap: (s: Spell) => void; rulesetId?: Entity["rulesetId"] }) {
+  const homebrewSpells = useHomebrewStore(s => s.spells);
   const resolved = ids
-    .map(id => spellRepo.getSpellSync(id, rulesetId))
+    .map(id => resolveSpellById(id, homebrewSpells, rulesetId))
     .filter((s): s is Spell => !!s)
     .sort((a, b) => a.level - b.level || a.name.localeCompare(b.name));
-  const unknown = ids.filter(id => !spellRepo.getSpellSync(id, rulesetId));
+  const unknown = ids.filter(id => !resolveSpellById(id, homebrewSpells, rulesetId));
 
   if (resolved.length === 0 && unknown.length === 0) {
     return <Text style={styles.emptyNote}>None known</Text>;

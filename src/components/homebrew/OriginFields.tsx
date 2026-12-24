@@ -21,7 +21,7 @@ export function OriginFields({ value, onChange }: { value: ContentOrigin | undef
     <View style={styles.wrap}>
       <Text style={styles.label}>Source (optional)</Text>
       <TextInput {...NAME_INPUT} style={styles.input} value={name} onChangeText={v => update({ name: v })}
-        placeholder="Where it came from: book, creator or post title" placeholderTextColor={Colors.textDim} />
+        placeholder="Book, creator or post title" placeholderTextColor={Colors.textDim} />
       <TextInput style={styles.input} value={link} onChangeText={v => update({ link: v })}
         placeholder="Link (optional)" placeholderTextColor={Colors.textDim} autoCapitalize="none" autoCorrect={false} keyboardType="url" />
       <Text style={styles.note}>Kept with the content and shown where it appears, so anyone it is shared with can trace it back.</Text>

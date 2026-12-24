@@ -22,6 +22,7 @@ import { useState, useEffect } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { Pressable, TextInput } from '../AccessibleControls';
 import { Modal } from '../AppModal';
+import { PopupCard } from '../PopupCard';
 import { useEdited, closeAsking } from '../../hooks/useDiscardGuard';
 import { Entity, CampaignRules, DraftTrait, DurationTracker } from '../../engine/types';
 import { newDraftTrait, TraitEditorModal } from '../homebrew/TraitEditor';
@@ -79,47 +80,45 @@ export function DmRulingModal({ visible, entities, rules, onApply, onCancel }: P
     const roundsValid = !isNaN(rounds) && rounds >= 1;
     return (
       <Modal visible transparent animationType="fade" onRequestClose={close}>
-        <Pressable style={styles.backdrop} onPress={close}>
-          <Pressable style={styles.sheet} onPress={e => e.stopPropagation()}>
-            <Text style={styles.title}>How long — {draft.name || 'New Ruling'}?</Text>
-            <Text style={styles.targetSummary}>
-              Applies to {entities.length} target{entities.length === 1 ? '' : 's'}: {entities.map(e => e.identity.name).join(', ')}
-            </Text>
-            <Pressable style={styles.durationItem} onPress={() => { setDuration(null); setStep('preview'); }}>
-              <Text style={styles.durationItemTxt}>Permanent</Text>
-              <Text style={styles.durationItemNote}>Lasts until manually removed.</Text>
-            </Pressable>
-            <Pressable
-              style={styles.durationItem}
-              onPress={() => { setDuration({ unit: 'until_rest', remaining: 0 }); setStep('preview'); }}
-            >
-              <Text style={styles.durationItemTxt}>Until Next Rest</Text>
-            </Pressable>
-            <View style={styles.durationItem}>
-              <Text style={styles.durationItemTxt}>N Rounds</Text>
-              <View style={styles.roundsRow}>
-                <TextInput
-                  style={styles.roundsInput}
-                  value={roundsText}
-                  onChangeText={setRoundsText}
-                  keyboardType="number-pad"
-                  placeholder="e.g. 3"
-                  placeholderTextColor={Colors.textDim}
-                />
-                <Pressable
-                  style={[styles.roundsBtn, !roundsValid && styles.roundsBtnDisabled]}
-                  disabled={!roundsValid}
-                  onPress={() => { setDuration({ unit: 'rounds', remaining: rounds }); setStep('preview'); }}
-                >
-                  <Text style={styles.roundsBtnTxt}>Set</Text>
-                </Pressable>
-              </View>
-            </View>
-            <Pressable style={styles.cancelBtn} onPress={() => setStep('editing')}>
-              <Text style={styles.cancelTxt}>← Back</Text>
-            </Pressable>
+        <PopupCard backdrop={styles.backdrop} card={styles.sheet} onClose={close}>
+          <Text style={styles.title}>How long — {draft.name || 'New Ruling'}?</Text>
+          <Text style={styles.targetSummary}>
+            Applies to {entities.length} target{entities.length === 1 ? '' : 's'}: {entities.map(e => e.identity.name).join(', ')}
+          </Text>
+          <Pressable style={styles.durationItem} onPress={() => { setDuration(null); setStep('preview'); }}>
+            <Text style={styles.durationItemTxt}>Permanent</Text>
+            <Text style={styles.durationItemNote}>Lasts until manually removed.</Text>
           </Pressable>
-        </Pressable>
+          <Pressable
+            style={styles.durationItem}
+            onPress={() => { setDuration({ unit: 'until_rest', remaining: 0 }); setStep('preview'); }}
+          >
+            <Text style={styles.durationItemTxt}>Until Next Rest</Text>
+          </Pressable>
+          <View style={styles.durationItem}>
+            <Text style={styles.durationItemTxt}>N Rounds</Text>
+            <View style={styles.roundsRow}>
+              <TextInput
+                style={styles.roundsInput}
+                value={roundsText}
+                onChangeText={setRoundsText}
+                keyboardType="number-pad"
+                placeholder="e.g. 3"
+                placeholderTextColor={Colors.textDim}
+              />
+              <Pressable
+                style={[styles.roundsBtn, !roundsValid && styles.roundsBtnDisabled]}
+                disabled={!roundsValid}
+                onPress={() => { setDuration({ unit: 'rounds', remaining: rounds }); setStep('preview'); }}
+              >
+                <Text style={styles.roundsBtnTxt}>Set</Text>
+              </Pressable>
+            </View>
+          </View>
+          <Pressable style={styles.cancelBtn} onPress={() => setStep('editing')}>
+            <Text style={styles.cancelTxt}>← Back</Text>
+          </Pressable>
+        </PopupCard>
       </Modal>
     );
   }
@@ -142,45 +141,43 @@ export function DmRulingModal({ visible, entities, rules, onApply, onCancel }: P
 
   return (
     <Modal visible transparent animationType="fade" onRequestClose={close}>
-      <Pressable style={styles.backdrop} onPress={close}>
-        <Pressable style={styles.sheet} onPress={e => e.stopPropagation()}>
-          <Text style={styles.title}>{draft.name || 'New Ruling'}</Text>
-          <Text style={styles.durationSummary}>Duration: {durationLabel}</Text>
-          <Text style={styles.targetSummary}>
-            Applies to {entities.length} target{entities.length === 1 ? '' : 's'}
+      <PopupCard backdrop={styles.backdrop} card={styles.sheet} onClose={close}>
+        <Text style={styles.title}>{draft.name || 'New Ruling'}</Text>
+        <Text style={styles.durationSummary}>Duration: {durationLabel}</Text>
+        <Text style={styles.targetSummary}>
+          Applies to {entities.length} target{entities.length === 1 ? '' : 's'}
+        </Text>
+
+        {rows.length === 0 ? (
+          <Text style={styles.emptyTxt}>
+            No automatically-tracked mechanical effect — this ruling is a disclosed reminder only
+            (visible as a condition tag on each targeted combatant). Describe what it does in the
+            ruling's name/description for the table to see.
           </Text>
-
-          {rows.length === 0 ? (
-            <Text style={styles.emptyTxt}>
-              No automatically-tracked mechanical effect — this ruling is a disclosed reminder only
-              (visible as a condition tag on each targeted combatant). Describe what it does in the
-              ruling's name/description for the table to see.
-            </Text>
-          ) : (
-            <View style={styles.rowsBox}>
-              <Text style={styles.rowsBoxLabel}>Effect on {entities[0].identity.name} (applies the same way to every other target):</Text>
-              {rows.map((row, i) => (
-                <View key={i} style={styles.row}>
-                  <Text style={styles.rowTxt}>{row.label}</Text>
-                  {row.note && <Text style={styles.rowNote}>{row.note}</Text>}
-                </View>
-              ))}
-            </View>
-          )}
-
-          <View style={styles.actions}>
-            <Pressable style={styles.cancelBtn} onPress={() => setStep('duration')}>
-              <Text style={styles.cancelTxt}>← Duration</Text>
-            </Pressable>
-            <Pressable style={styles.confirmBtn} onPress={confirm}>
-              <Text style={styles.confirmTxt}>Apply Ruling</Text>
-            </Pressable>
+        ) : (
+          <View style={styles.rowsBox}>
+            <Text style={styles.rowsBoxLabel}>Effect on {entities[0].identity.name} (applies the same way to every other target):</Text>
+            {rows.map((row, i) => (
+              <View key={i} style={styles.row}>
+                <Text style={styles.rowTxt}>{row.label}</Text>
+                {row.note && <Text style={styles.rowNote}>{row.note}</Text>}
+              </View>
+            ))}
           </View>
-          <Pressable style={styles.discardBtn} onPress={onCancel}>
-            <Text style={styles.discardTxt}>Discard</Text>
+        )}
+
+        <View style={styles.actions}>
+          <Pressable style={styles.cancelBtn} onPress={() => setStep('duration')}>
+            <Text style={styles.cancelTxt}>← Duration</Text>
           </Pressable>
+          <Pressable style={styles.confirmBtn} onPress={confirm}>
+            <Text style={styles.confirmTxt}>Apply Ruling</Text>
+          </Pressable>
+        </View>
+        <Pressable style={styles.discardBtn} onPress={onCancel}>
+          <Text style={styles.discardTxt}>Discard</Text>
         </Pressable>
-      </Pressable>
+      </PopupCard>
     </Modal>
   );
 }

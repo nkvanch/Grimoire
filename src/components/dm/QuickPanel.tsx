@@ -150,7 +150,9 @@ export function QuickPanel({ entity, rules, onUpdate, onRuling, onClose }: Quick
   function handleUseCard(card: ActionCard, option?: ActivationOption, overrule?: ReadonlySet<CardOverrule>) {
     if (!option && card.activation.options?.length) { setPendingActivation(card); return; }
     requestPayment(card, option, payment => {
-      const updated = applyActionCardUse(entity, card, rules, option, payment, undefined, undefined, undefined, undefined, undefined, undefined, overrule);
+      const { classes, spells, races, items } = getMergedContentDB(entity.rulesetId);
+      const content = { classDefs: classes, homebrewSpells: spells, races, items };
+      const updated = applyActionCardUse(entity, card, rules, option, payment, undefined, undefined, content, undefined, undefined, undefined, overrule);
       if (updated !== entity) onUpdate(updated, entity.identity.name + ': used ' + card.name + (overrule ? ` (${option?.label}, overruled)` : ''));
     });
   }

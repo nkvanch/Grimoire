@@ -20,6 +20,7 @@ import { buildUnderstudyPack, buildBreadthPack } from '../../demo/sample-packs/s
 import { sortGenericImport, type GenericDefinition } from '../engine/genericDefinitions';
 import { flattenPackageContents } from '../engine/packageConflicts';
 import { useHomebrewStore } from '../store/homebrewStore';
+import { recordInstalledPack } from '../db/packRegistryRepo';
 
 const texts = (r: TestRenderer.ReactTestRenderer): string[] => {
   const out: string[] = [];
@@ -109,6 +110,33 @@ describe('the same pack is already installed', () => {
       await pressText(r, 'Update');
       expect(saveItems).toHaveBeenCalledTimes(1);
       expect(deleteItem).not.toHaveBeenCalled();
+    } finally {
+      useHomebrewStore.setState({ saveItems: real.saveItems, deleteItem: real.deleteItem } as never);
+    }
+  });
+
+  it('an update keeps the records that did not change on the pack\'s list (audit of 2026-12-24, 6)', async () => {
+    const pack = { ...buildUnderstudyPack(), packageId: 'pkg_understudy' };
+    const all = flattenPackageContents(pack.homebrew);
+    const itemRefs = all.map(c => ({ type: c.type, id: c.item.id }));
+    expect(itemRefs.length).toBeGreaterThan(1);
+    mockInstalled.current = [{ id: 'pkg_understudy', name: 'Understudy Test Pack', importedAt: 1, itemRefs }];
+    const real = useHomebrewStore.getState();
+    useHomebrewStore.setState({ saveItems: jest.fn(async () => {}), deleteItem: jest.fn(async () => {}) } as never);
+    (recordInstalledPack as jest.Mock).mockClear();
+    try {
+      mockPick.mockResolvedValueOnce({
+        pack, validation: { blocking: [], blockingIssues: [], issues: [] }, conflicts: [], identical: [{ type: all[0].type, id: all[0].item.id }],
+        generic: sortGenericImport([], []), suggestedName: 'Pack',
+      });
+      let r!: TestRenderer.ReactTestRenderer;
+      await act(async () => { r = TestRenderer.create(<ImportPackageScreen />); await Promise.resolve(); });
+      await pressText(r, 'Choose Package File…');
+      await pressText(r, 'Update Pack');
+      await pressText(r, 'Update');
+      const recorded = (recordInstalledPack as jest.Mock).mock.calls[0][2] as { type: string; id: string }[];
+      const keys = (refs: { type: string; id: string }[]) => refs.map(x => `${x.type}:${x.id}`).sort();
+      expect(keys(recorded)).toEqual(keys(itemRefs));
     } finally {
       useHomebrewStore.setState({ saveItems: real.saveItems, deleteItem: real.deleteItem } as never);
     }

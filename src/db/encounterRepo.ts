@@ -58,13 +58,17 @@ export async function loadEncounter(id: string): Promise<PreparedEncounter | nul
   return row ? fromRow(row) : null;
 }
 
-/** Load every PreparedEncounter, newest-updated first. Empty on web. */
-export async function loadAllEncounters(): Promise<PreparedEncounter[]> {
+/** Load every PreparedEncounter, newest-updated first. Empty on web. `onSkipped` hears of each row that could not be read. */
+export async function loadAllEncounters(onSkipped?: (id: string) => void): Promise<PreparedEncounter[]> {
   const db   = getDb();
   const rows = await db.getAllAsync<PreparedEncounterRow>(
     'SELECT * FROM prepared_encounters ORDER BY updatedAt DESC',
   );
-  return rows.map(fromRow).filter((e): e is PreparedEncounter => e !== null);
+  return rows.flatMap(row => {
+    const encounter = fromRow(row);
+    if (!encounter) onSkipped?.(row.id);
+    return encounter ? [encounter] : [];
+  });
 }
 
 /** Permanently delete a PreparedEncounter by id. */

@@ -607,5 +607,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginTop: Spacing.md,
   },
-  saveTxt: { color: Colors.bg, fontWeight: FontWeight.bold, fontSize: FontSize.md },
+  saveTxt: { textAlign: 'center', color: Colors.bg, fontWeight: FontWeight.bold, fontSize: FontSize.md },
 });

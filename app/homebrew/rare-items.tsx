@@ -107,7 +107,7 @@ export default function RareItemsScreen() {
     <View style={styles.screen}>
       <View style={styles.header}>
         <Pressable style={styles.backBtn} onPress={goBack}>
-          <Text style={styles.backTxt}>{'<- Back'}</Text>
+          <Text style={styles.backTxt}>← Back</Text>
         </Pressable>
         <Text style={styles.title}>Rare Items</Text>
         <Pressable style={styles.newBtn} onPress={() => router.push('/homebrew/item-builder')}>
@@ -167,7 +167,7 @@ export default function RareItemsScreen() {
 const styles = StyleSheet.create({
   screen:  { flex: 1, backgroundColor: Colors.bg },
   header:  {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+    flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.xs, alignItems: 'center', justifyContent: 'space-between',
     backgroundColor: Colors.surfaceHigh, paddingTop: Spacing.xl + 8, paddingBottom: Spacing.md,
     paddingHorizontal: Spacing.md, borderBottomWidth: 1, borderBottomColor: Colors.border,
   },

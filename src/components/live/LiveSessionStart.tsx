@@ -10,9 +10,10 @@
 // unaffected by where it's mounted.
 // ============================================================================
 import { useEffect, useMemo, useState } from 'react';
-import { View, Text, KeyboardAvoidingView, ActivityIndicator, StyleSheet, Platform } from 'react-native';
+import { View, Text, ActivityIndicator, StyleSheet, Platform } from 'react-native';
 import { Pressable } from '../AccessibleControls';
 import { Modal } from '../AppModal';
+import { PopupCard } from '../PopupCard';
 import { useRouter } from 'expo-router';
 import { useSessionRuntime } from '../../session/runtime';
 import { getSessionRuntime } from '../../store/sessionRuntime';
@@ -128,43 +129,40 @@ export function HostModal({ visible, onClose, nickname, initialRole, onHosted }:
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <KeyboardAvoidingView style={m.backdrop} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <Pressable style={m.backdropTapArea} onPress={onClose} />
-        <Pressable style={m.sheet} onPress={e => e.stopPropagation()}>
-          <Text style={m.title}>Host Campaign</Text>
-          <Muted>The Host runs the connection. Hosting does NOT make you the DM unless you choose Host + DM.</Muted>
-          <TrustedNetworkNotice />
-          <Row wrap>
-            <Chip label="Host only" active={hostRole === 'host'} onPress={() => setHostRole('host')} testID="live-role-host" />
-            <Chip label="Host + DM" active={hostRole === 'host+dm'} onPress={() => setHostRole('host+dm')} testID="live-role-hostdm" />
-            <Chip label="Host + Player" active={hostRole === 'host+player'} onPress={() => setHostRole('host+player')} testID="live-role-hostplayer" />
-          </Row>
-          <Row wrap>
-            <Chip label="Approve DMs manually" active={!autoDm} onPress={() => setAutoDm(false)} testID="live-policy-manual" />
-            <Chip label="First DM joins automatically" active={autoDm} onPress={() => setAutoDm(true)} testID="live-policy-auto" />
-          </Row>
-          <Field label="Room name (optional)" value={roomName} onChangeText={setRoomName} placeholder="Tuesday Table" testID="live-room-name" />
-          <Field label="Max participants (optional)" value={maxParticipants} onChangeText={setMaxParticipants}
-            placeholder="Uncapped" keyboardType="number-pad" testID="live-max-participants" />
-          <Row wrap>
-            <Chip label="Let any device join" active={!onlyProtected} onPress={() => setOnlyProtected(false)} testID="live-seal-optional" />
-            <Chip label="Only let in protected devices" active={onlyProtected} onPress={() => setOnlyProtected(true)} testID="live-seal-required" />
-          </Row>
-          {onlyProtected && <Muted>A device that does not protect its connection is turned away. This app and the desktop app protect theirs.</Muted>}
-          {hostRole === 'host+player' && <CharacterPicker characters={characters} value={characterId} onChange={setCharacterId} />}
-          <Pressable style={[m.primaryBtn, rt.busy && m.btnDisabled]} onPress={() => { void startHosting(false); }} disabled={rt.busy} testID="live-start-hosting">
-            {rt.busy ? <ActivityIndicator color={Colors.bg} /> : <Text style={m.primaryBtnTxt}>Start hosting</Text>}
-          </Pressable>
-          {resumable && (
-            <Pressable style={m.ghostBtn} onPress={() => { void startHosting(true); }} testID="live-resume-hosting">
-              <Text style={m.ghostBtnTxt}>Resume previous hosted session</Text>
-            </Pressable>
-          )}
-          <Pressable style={m.cancelBtn} onPress={onClose}>
-            <Text style={m.cancelTxt}>Cancel</Text>
-          </Pressable>
+      <PopupCard backdrop={m.backdrop} card={m.sheet} onClose={onClose}>
+        <Text style={m.title}>Host Campaign</Text>
+        <Muted>The Host runs the connection. Hosting does NOT make you the DM unless you choose Host + DM.</Muted>
+        <TrustedNetworkNotice />
+        <Row wrap>
+          <Chip label="Host only" active={hostRole === 'host'} onPress={() => setHostRole('host')} testID="live-role-host" />
+          <Chip label="Host + DM" active={hostRole === 'host+dm'} onPress={() => setHostRole('host+dm')} testID="live-role-hostdm" />
+          <Chip label="Host + Player" active={hostRole === 'host+player'} onPress={() => setHostRole('host+player')} testID="live-role-hostplayer" />
+        </Row>
+        <Row wrap>
+          <Chip label="Approve DMs manually" active={!autoDm} onPress={() => setAutoDm(false)} testID="live-policy-manual" />
+          <Chip label="First DM joins automatically" active={autoDm} onPress={() => setAutoDm(true)} testID="live-policy-auto" />
+        </Row>
+        <Field label="Room name (optional)" value={roomName} onChangeText={setRoomName} placeholder="Tuesday Table" testID="live-room-name" />
+        <Field label="Max participants (optional)" value={maxParticipants} onChangeText={setMaxParticipants}
+          placeholder="Uncapped" keyboardType="number-pad" testID="live-max-participants" />
+        <Row wrap>
+          <Chip label="Let any device join" active={!onlyProtected} onPress={() => setOnlyProtected(false)} testID="live-seal-optional" />
+          <Chip label="Only let in protected devices" active={onlyProtected} onPress={() => setOnlyProtected(true)} testID="live-seal-required" />
+        </Row>
+        {onlyProtected && <Muted>A device that does not protect its connection is turned away. This app and the desktop app protect theirs.</Muted>}
+        {hostRole === 'host+player' && <CharacterPicker characters={characters} value={characterId} onChange={setCharacterId} />}
+        <Pressable style={[m.primaryBtn, rt.busy && m.btnDisabled]} onPress={() => { void startHosting(false); }} disabled={rt.busy} testID="live-start-hosting">
+          {rt.busy ? <ActivityIndicator color={Colors.bg} /> : <Text style={m.primaryBtnTxt}>Start hosting</Text>}
         </Pressable>
-      </KeyboardAvoidingView>
+        {resumable && (
+          <Pressable style={m.ghostBtn} onPress={() => { void startHosting(true); }} testID="live-resume-hosting">
+            <Text style={m.ghostBtnTxt}>Resume previous hosted session</Text>
+          </Pressable>
+        )}
+        <Pressable style={m.cancelBtn} onPress={onClose}>
+          <Text style={m.cancelTxt}>Cancel</Text>
+        </Pressable>
+      </PopupCard>
     </Modal>
   );
 }
@@ -298,117 +296,114 @@ export function JoinModal({ visible, onClose, nickname, onJoined }: { visible: b
         onScan={scanned => { setScannerOpen(false); setCode(scanned); void findRoom(targetFromCode(scanned)); }}
         onClose={() => setScannerOpen(false)} />
       <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-        <KeyboardAvoidingView style={m.backdrop} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-          <Pressable style={m.backdropTapArea} onPress={onClose} />
-          <Pressable style={m.sheet} onPress={e => e.stopPropagation()}>
+        <PopupCard backdrop={m.backdrop} card={m.sheet} onClose={onClose}>
 
-            {step === 'find' && (
-              <>
-                <Text style={m.title}>Join Session</Text>
-                <Muted>Enter the Host's 7-character room code, or scan the QR they're showing.</Muted>
-                <TrustedNetworkNotice />
-                <Field label="Room code" value={code} onChangeText={t => setCode(t.toUpperCase().slice(0, 7))}
-                  placeholder="K7M4XQP" autoCapitalize="characters" maxLength={7} testID="live-address" />
-                {Platform.OS !== 'web' && (
-                  <Pressable style={m.ghostBtn} onPress={() => setScannerOpen(true)} testID="live-scan-qr">
-                    <Text style={m.ghostBtnTxt}>📷  Scan QR Code</Text>
+          {step === 'find' && (
+            <>
+              <Text style={m.title}>Join Session</Text>
+              <Muted>Enter the Host's 7-character room code, or scan the QR they're showing.</Muted>
+              <TrustedNetworkNotice />
+              <Field label="Room code" value={code} onChangeText={t => setCode(t.toUpperCase().slice(0, 7))}
+                placeholder="K7M4XQP" autoCapitalize="characters" maxLength={7} testID="live-address" />
+              {Platform.OS !== 'web' && (
+                <Pressable style={m.ghostBtn} onPress={() => setScannerOpen(true)} testID="live-scan-qr">
+                  <Text style={m.ghostBtnTxt}>📷  Scan QR Code</Text>
+                </Pressable>
+              )}
+              {!!peekError && <Muted>{peekError}</Muted>}
+              <Pressable style={[m.primaryBtn, peeking && m.btnDisabled]} onPress={() => { void findRoom(targetFromCode(code)); }} disabled={peeking} testID="live-find-room">
+                {peeking ? <ActivityIndicator color={Colors.bg} /> : <Text style={m.primaryBtnTxt}>Find room</Text>}
+              </Pressable>
+
+              <Pressable style={m.advancedToggle} onPress={() => setAdvancedOpen(o => !o)} testID="live-join-advanced-toggle">
+                <Text style={m.advancedToggleTxt}>Advanced {advancedOpen ? '▴' : '▾'}</Text>
+              </Pressable>
+              {advancedOpen && (
+                <View style={m.advancedBody}>
+                  <Field label="Connect by IP" value={ip} onChangeText={setIp} placeholder="192.168.1.20" autoCapitalize="none" testID="live-join-ip" />
+                  <Pressable style={[m.ghostBtn, peeking && m.btnDisabled]} onPress={() => { void findRoom(parseAddress(ip)); }} disabled={peeking} testID="live-join-ip-connect">
+                    <Text style={m.ghostBtnTxt}>Connect</Text>
                   </Pressable>
-                )}
-                {!!peekError && <Muted>{peekError}</Muted>}
-                <Pressable style={[m.primaryBtn, peeking && m.btnDisabled]} onPress={() => { void findRoom(targetFromCode(code)); }} disabled={peeking} testID="live-find-room">
-                  {peeking ? <ActivityIndicator color={Colors.bg} /> : <Text style={m.primaryBtnTxt}>Find room</Text>}
-                </Pressable>
+                </View>
+              )}
 
-                <Pressable style={m.advancedToggle} onPress={() => setAdvancedOpen(o => !o)} testID="live-join-advanced-toggle">
-                  <Text style={m.advancedToggleTxt}>Advanced {advancedOpen ? '▴' : '▾'}</Text>
-                </Pressable>
-                {advancedOpen && (
-                  <View style={m.advancedBody}>
-                    <Field label="Connect by IP" value={ip} onChangeText={setIp} placeholder="192.168.1.20" autoCapitalize="none" testID="live-join-ip" />
-                    <Pressable style={[m.ghostBtn, peeking && m.btnDisabled]} onPress={() => { void findRoom(parseAddress(ip)); }} disabled={peeking} testID="live-join-ip-connect">
-                      <Text style={m.ghostBtnTxt}>Connect</Text>
-                    </Pressable>
-                  </View>
-                )}
+              <Pressable style={m.cancelBtn} onPress={onClose}>
+                <Text style={m.cancelTxt}>Cancel</Text>
+              </Pressable>
+            </>
+          )}
 
-                <Pressable style={m.cancelBtn} onPress={onClose}>
-                  <Text style={m.cancelTxt}>Cancel</Text>
-                </Pressable>
-              </>
-            )}
-
-            {step === 'confirm' && peek && (
-              <>
-                <Text style={m.title}>{peek.roomName ?? 'Room Found'}</Text>
-                <Card testID="live-join-confirm">
-                  <Row wrap>
-                    <Body bold>{peek.hostNickname ?? 'Unknown Host'}</Body>
-                    <Badge label={peek.dmApprovalRequired ? 'DM approval required' : 'DM joins freely'} tone={peek.dmApprovalRequired ? 'warn' : 'good'} />
-                    {peek.maxParticipants !== null && peek.participantCount >= peek.maxParticipants && (
-                      <Badge label="Room full" tone="bad" />
-                    )}
-                  </Row>
-                  <Muted>{peek.campaign ? `Campaign attached: ${peek.campaign.name}` : 'No campaign attached yet'}</Muted>
-                  <Muted>
-                    {peek.participantCount}{peek.maxParticipants !== null ? ` / ${peek.maxParticipants}` : ''} participant{peek.participantCount === 1 ? '' : 's'} connected
-                  </Muted>
-                </Card>
-
-                {storedIdentity && (
-                  <Card testID="live-join-reconnect">
-                    <Body bold>Previous participant found</Body>
-                    {storedIdentity.characterId && (
-                      <Muted>Character: {characters.find(c => c.id === storedIdentity.characterId)?.identity.name ?? 'Unknown character'}</Muted>
-                    )}
-                    <Muted>Role: {roleLabel(storedIdentity.capabilities)}</Muted>
-                    <Pressable style={[m.primaryBtn, reconnecting && m.btnDisabled]} onPress={() => { void reconnectAsStored(); }} disabled={reconnecting} testID="live-join-reconnect-confirm">
-                      {reconnecting ? <ActivityIndicator color={Colors.bg} /> : <Text style={m.primaryBtnTxt}>Reconnect as {storedIdentity.nickname}</Text>}
-                    </Pressable>
-                  </Card>
-                )}
-
-                <Pressable style={storedIdentity ? m.ghostBtn : m.primaryBtn} onPress={() => setStep('role')} testID="live-join-confirm-continue">
-                  <Text style={storedIdentity ? m.ghostBtnTxt : m.primaryBtnTxt}>{storedIdentity ? 'Join as someone else' : 'Continue'}</Text>
-                </Pressable>
-                <Pressable style={m.ghostBtn} onPress={() => setStep('find')} testID="live-join-confirm-back">
-                  <Text style={m.ghostBtnTxt}>Back</Text>
-                </Pressable>
-                <Pressable style={m.cancelBtn} onPress={onClose}>
-                  <Text style={m.cancelTxt}>Cancel</Text>
-                </Pressable>
-              </>
-            )}
-
-            {step === 'role' && (
-              <>
-                <Text style={m.title}>Join as…</Text>
-                <Muted>There's no Host role here — Host is only ever created locally when starting a room.</Muted>
+          {step === 'confirm' && peek && (
+            <>
+              <Text style={m.title}>{peek.roomName ?? 'Room Found'}</Text>
+              <Card testID="live-join-confirm">
                 <Row wrap>
-                  <Chip label="Player" active={wantPlayer} onPress={() => setWantPlayer(!wantPlayer)} testID="live-want-player" />
-                  <Chip label="DM" active={wantDm} onPress={() => setWantDm(!wantDm)} testID="live-want-dm" />
+                  <Body bold>{peek.hostNickname ?? 'Unknown Host'}</Body>
+                  <Badge label={peek.dmApprovalRequired ? 'DM approval required' : 'DM joins freely'} tone={peek.dmApprovalRequired ? 'warn' : 'good'} />
+                  {peek.maxParticipants !== null && peek.participantCount >= peek.maxParticipants && (
+                    <Badge label="Room full" tone="bad" />
+                  )}
                 </Row>
-                {wantPlayer && <CharacterPicker characters={characters} value={characterId} onChange={setCharacterId} />}
-                {compatIssues.length > 0 && (
-                  <Card tone="warn" testID="live-join-compat-issues">
-                    <Body bold>This character doesn't fully match the campaign's rules</Body>
-                    {compatIssues.map((issue, i) => <Muted key={i}>• {issue.message}</Muted>)}
-                    <Muted>You can still join — the DM can review this once you're in.</Muted>
-                  </Card>
-                )}
-                <Pressable style={[m.primaryBtn, rt.busy && m.btnDisabled]} onPress={() => { void join().catch(reportFailure('join the session')); }} disabled={rt.busy} testID="live-join">
-                  {rt.busy ? <ActivityIndicator color={Colors.bg} /> : <Text style={m.primaryBtnTxt}>{compatIssues.length > 0 ? 'Join anyway' : 'Join session'}</Text>}
-                </Pressable>
-                <Pressable style={m.ghostBtn} onPress={() => setStep('confirm')}>
-                  <Text style={m.ghostBtnTxt}>Back</Text>
-                </Pressable>
-                <Pressable style={m.cancelBtn} onPress={onClose}>
-                  <Text style={m.cancelTxt}>Cancel</Text>
-                </Pressable>
-              </>
-            )}
+                <Muted>{peek.campaign ? `Campaign attached: ${peek.campaign.name}` : 'No campaign attached yet'}</Muted>
+                <Muted>
+                  {peek.participantCount}{peek.maxParticipants !== null ? ` / ${peek.maxParticipants}` : ''} participant{peek.participantCount === 1 ? '' : 's'} connected
+                </Muted>
+              </Card>
 
-          </Pressable>
-        </KeyboardAvoidingView>
+              {storedIdentity && (
+                <Card testID="live-join-reconnect">
+                  <Body bold>Previous participant found</Body>
+                  {storedIdentity.characterId && (
+                    <Muted>Character: {characters.find(c => c.id === storedIdentity.characterId)?.identity.name ?? 'Unknown character'}</Muted>
+                  )}
+                  <Muted>Role: {roleLabel(storedIdentity.capabilities)}</Muted>
+                  <Pressable style={[m.primaryBtn, reconnecting && m.btnDisabled]} onPress={() => { void reconnectAsStored(); }} disabled={reconnecting} testID="live-join-reconnect-confirm">
+                    {reconnecting ? <ActivityIndicator color={Colors.bg} /> : <Text style={m.primaryBtnTxt}>Reconnect as {storedIdentity.nickname}</Text>}
+                  </Pressable>
+                </Card>
+              )}
+
+              <Pressable style={storedIdentity ? m.ghostBtn : m.primaryBtn} onPress={() => setStep('role')} testID="live-join-confirm-continue">
+                <Text style={storedIdentity ? m.ghostBtnTxt : m.primaryBtnTxt}>{storedIdentity ? 'Join as someone else' : 'Continue'}</Text>
+              </Pressable>
+              <Pressable style={m.ghostBtn} onPress={() => setStep('find')} testID="live-join-confirm-back">
+                <Text style={m.ghostBtnTxt}>Back</Text>
+              </Pressable>
+              <Pressable style={m.cancelBtn} onPress={onClose}>
+                <Text style={m.cancelTxt}>Cancel</Text>
+              </Pressable>
+            </>
+          )}
+
+          {step === 'role' && (
+            <>
+              <Text style={m.title}>Join as…</Text>
+              <Muted>There's no Host role here — Host is only ever created locally when starting a room.</Muted>
+              <Row wrap>
+                <Chip label="Player" active={wantPlayer} onPress={() => setWantPlayer(!wantPlayer)} testID="live-want-player" />
+                <Chip label="DM" active={wantDm} onPress={() => setWantDm(!wantDm)} testID="live-want-dm" />
+              </Row>
+              {wantPlayer && <CharacterPicker characters={characters} value={characterId} onChange={setCharacterId} />}
+              {compatIssues.length > 0 && (
+                <Card tone="warn" testID="live-join-compat-issues">
+                  <Body bold>This character doesn't fully match the campaign's rules</Body>
+                  {compatIssues.map((issue, i) => <Muted key={i}>• {issue.message}</Muted>)}
+                  <Muted>You can still join — the DM can review this once you're in.</Muted>
+                </Card>
+              )}
+              <Pressable style={[m.primaryBtn, rt.busy && m.btnDisabled]} onPress={() => { void join().catch(reportFailure('join the session')); }} disabled={rt.busy} testID="live-join">
+                {rt.busy ? <ActivityIndicator color={Colors.bg} /> : <Text style={m.primaryBtnTxt}>{compatIssues.length > 0 ? 'Join anyway' : 'Join session'}</Text>}
+              </Pressable>
+              <Pressable style={m.ghostBtn} onPress={() => setStep('confirm')}>
+                <Text style={m.ghostBtnTxt}>Back</Text>
+              </Pressable>
+              <Pressable style={m.cancelBtn} onPress={onClose}>
+                <Text style={m.cancelTxt}>Cancel</Text>
+              </Pressable>
+            </>
+          )}
+
+        </PopupCard>
       </Modal>
     </>
   );
@@ -458,7 +453,6 @@ const m = StyleSheet.create({
   pillGhostLabel: { color: Colors.textDim, fontSize: FontSize.xs, fontWeight: FontWeight.bold },
 
   backdrop: { flex: 1, backgroundColor: '#000000bb', justifyContent: 'flex-end' },
-  backdropTapArea: StyleSheet.absoluteFill,
   sheet: {
     backgroundColor: Colors.surfaceHigh, borderTopLeftRadius: Radius.lg, borderTopRightRadius: Radius.lg,
     padding: Spacing.lg, gap: Spacing.sm, maxHeight: '85%',

@@ -1,5 +1,13 @@
-import { desktopCampaignsIn, desktopPartCounts, desktopRuleProfilesIn } from '../desktopBackup';
-import type { Campaign } from '../types';
+import {
+  desktopCampaignsIn,
+  desktopPartCounts,
+  desktopPartsOut,
+  desktopRuleProfilesIn,
+  fightsToAdd,
+  looseFightsIn,
+} from '../desktopBackup';
+import { DEFAULT_RULES } from '../defaults';
+import { asGameId, asRulesetId, type Campaign, type CustomRuleProfile, type PreparedEncounter } from '../types';
 
 // A desktop backup's `desktop` member as core/app/Backup.cpp writes it (CampaignBook::toJson; rule profile records as saved)
 const desktopCampaign = {
@@ -64,9 +72,9 @@ describe('a desktop backup restores its campaigns and rule profiles', () => {
   });
 
   it('counts what the desktop member holds, and nothing for a phone backup', () => {
-    expect(desktopPartCounts(pack([desktopCampaign], [{ id: 'p' }]))).toEqual({ campaigns: 1, ruleProfiles: 1 });
-    expect(desktopPartCounts({ characters: [] })).toEqual({ campaigns: 0, ruleProfiles: 0 });
-    expect(desktopPartCounts({ desktop: { campaigns: [] } })).toEqual({ campaigns: 0, ruleProfiles: 0 });
+    expect(desktopPartCounts(pack([desktopCampaign], [{ id: 'p' }]))).toEqual({ campaigns: 1, fights: 1, ruleProfiles: 1 });
+    expect(desktopPartCounts({ characters: [] })).toEqual({ campaigns: 0, fights: 0, ruleProfiles: 0 });
+    expect(desktopPartCounts({ desktop: { campaigns: [] } })).toEqual({ campaigns: 0, fights: 0, ruleProfiles: 0 });
   });
 
   it("makes a desktop campaign this device's own, with its table rules, quests, log and fights", () => {
@@ -110,7 +118,9 @@ describe('a desktop backup restores its campaigns and rule profiles', () => {
 
   it('never replaces a campaign here: the same one is skipped, another with its id comes in under a new id', () => {
     const [{ campaign }] = desktopCampaignsIn(pack([desktopCampaign]), [], 'dev-me', fresh);
-    expect(desktopCampaignsIn(pack([desktopCampaign]), [campaign], 'dev-me', fresh)).toEqual([]);
+    expect(desktopCampaignsIn(pack([desktopCampaign]), [campaign], 'dev-me', fresh).map(x => [x.campaign.id, x.here])).toEqual([
+      ['camp1', true],
+    ]);
     const other: Campaign = { ...campaign, name: 'Another campaign' };
     const [again] = desktopCampaignsIn(pack([desktopCampaign]), [other], 'dev-me', fresh);
     expect(again.campaign.id).toBe('fresh-1');
@@ -168,5 +178,123 @@ describe('a desktop backup restores its campaigns and rule profiles', () => {
       },
     ]);
     expect(skipped).toEqual(['Other game (rules mygame, not on this device)']);
+  });
+});
+
+// Audit of 2026-12-24, 2: a phone backup held characters and homebrew only. It now carries the member a desktop backup has, with what only
+// the phone keeps riding along.
+describe("a phone backup's campaigns, prepared fights and rule profiles", () => {
+  const campaign: Campaign = {
+    id: 'camp-phone',
+    name: 'The Ash Road',
+    description: 'A salt town',
+    dmDeviceId: 'old-phone',
+    joinCode: '',
+    rules: {
+      ...DEFAULT_RULES,
+      hpMode: 'max',
+      maxLevel: null,
+      customRules: { monsterHpDisplay: 'bloodied', lockPlayerFreeEdit: true, featsEnabled: false },
+    },
+    playerIds: ['dev-tess'],
+    characterIds: ['char-a'],
+    party: [{ characterId: 'char-a', name: 'Selka', hp: 7, maxHp: 12, ac: 14, seenAt: 1700000000123 }],
+    notes: 'The ferryman lies.',
+    createdAt: 1699999999999,
+    quests: [{ id: 'q1', name: 'Find the bell', description: 'In the marsh', status: 'active' }],
+    sessionLog: [
+      { id: 'l2', summary: 'Second', date: 1700000100456 },
+      { id: 'l1', summary: 'First', date: 1700000000123 },
+    ],
+    bannedPackIds: ['pack-x'],
+    bannedSubclassIds: ['thief'],
+    requiredPacks: [{ id: 'srd', minVersion: '1.0.0' }],
+    rulesetId: asRulesetId('dnd5e-2024'),
+    rulesetRevision: '2',
+  };
+  const fight = (id: string, campaignId?: string): PreparedEncounter => ({
+    id,
+    name: `Fight ${id}`,
+    tags: ['marsh'],
+    status: 'ready',
+    groups: [],
+    environment: [],
+    rewards: [],
+    createdAt: 1,
+    updatedAt: 2,
+    ...(campaignId ? { campaignId } : {}),
+    combatants: [{ id: 'c1', monsterId: 'goblin', quantity: 3, hpMode: 'average' }],
+    waves: [{ id: 'w1', name: 'More', trigger: 'manual', combatantIds: ['c1'] } as unknown as PreparedEncounter['waves'][number]],
+  });
+  const profile: CustomRuleProfile = {
+    id: 'custom-rules-7',
+    name: 'Gritty',
+    gameId: asGameId('dnd'),
+    baseRulesetId: asRulesetId('dnd5e-2014'),
+    rules: { maxLevel: 10 },
+    source: { kind: 'local' },
+    createdAt: 3,
+    updatedAt: 4,
+  };
+  // through JSON, as a file is
+  const file = (campaigns: Campaign[], fights: PreparedEncounter[], profiles: CustomRuleProfile[] = []) =>
+    JSON.parse(
+      JSON.stringify({ deviceId: 'old-phone', characters: [], desktop: desktopPartsOut(campaigns, fights, profiles, () => undefined) }),
+    ) as unknown;
+
+  it('comes back on a new phone as it was, with this phone as its DM', () => {
+    const pack = file([campaign], [fight('f1', 'camp-phone'), fight('f2')], [profile]);
+    expect(desktopPartCounts(pack)).toEqual({ campaigns: 1, fights: 2, ruleProfiles: 1 });
+    const [back] = desktopCampaignsIn(pack, [], 'new-phone', fresh);
+    expect(back.campaign).toMatchObject({
+      ...campaign,
+      dmDeviceId: 'new-phone',
+      sessionLog: [
+        { id: 'l2', summary: 'Second', date: 1700000100000 },
+        { id: 'l1', summary: 'First', date: 1700000000000 },
+      ],
+    });
+    expect(back.fights).toEqual([fight('f1', 'camp-phone')]);
+    expect(looseFightsIn(pack)).toEqual([fight('f2')]);
+    expect(desktopRuleProfilesIn(pack).profiles).toEqual([profile]);
+  });
+
+  it("a campaign another device is the DM of stays that device's", () => {
+    const [back] = desktopCampaignsIn(file([{ ...campaign, dmDeviceId: 'someone-else' }], []), [], 'new-phone', fresh);
+    expect(back.campaign.dmDeviceId).toBe('someone-else');
+  });
+
+  it('a second restore adds no campaign again, only a fight that has gone since', () => {
+    const pack = file([campaign], [fight('f1', 'camp-phone')]);
+    const again = desktopCampaignsIn(pack, [campaign], 'old-phone', fresh);
+    expect(again.map(x => [x.campaign.id, x.here])).toEqual([['camp-phone', true]]);
+    expect(fightsToAdd(again[0].fights, [{ ...fight('f1', 'camp-phone'), updatedAt: 99 }], fresh)).toEqual([]);
+    expect(fightsToAdd(again[0].fights, [], fresh)).toEqual([fight('f1', 'camp-phone')]);
+    n = 0;
+    expect(fightsToAdd(again[0].fights, [{ ...fight('f1', 'camp-phone'), name: 'Mine now' }], fresh).map(f => f.id)).toEqual(['fresh-1']);
+  });
+
+  it('is in the shape the desktop reads: its rules, its order of the log, seconds, and a fight with its monsters counted out', () => {
+    const { campaigns } = desktopPartsOut([campaign], [fight('f1', 'camp-phone')], [], () => undefined);
+    const [c] = campaigns.campaigns;
+    expect(c).toMatchObject({
+      id: 'camp-phone',
+      party: ['char-a'],
+      rules: {
+        monsterHpDisplay: 'bloodied',
+        freeEditAllowed: false,
+        bannedPackIds: ['pack-x'],
+        bannedSubclassIds: ['thief'],
+        requiredPacks: [{ id: 'srd' }],
+      },
+      rulesetLock: { id: 'dnd5e-2024', revision: '2' },
+      quests: [{ id: 'q1', title: 'Find the bell', notes: 'In the marsh', status: 'active' }],
+      sessionLog: [
+        { text: 'First', at: 1700000000 },
+        { text: 'Second', at: 1700000100 },
+      ],
+      encounters: [{ id: 'f1', name: 'Fight f1', combatants: 3 }],
+    });
+    expect(c.phoneCampaign).not.toHaveProperty('notes'); // one place for each thing: the desktop may change it
   });
 });

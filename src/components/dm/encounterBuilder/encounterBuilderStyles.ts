@@ -190,6 +190,6 @@ export const styles = StyleSheet.create({
   pickerClose: { alignItems: 'center', padding: Spacing.sm },
   pickerCloseTxt: { color: Colors.textDim },
   startBtn: { backgroundColor: Colors.gold, borderRadius: Radius.lg, padding: Spacing.md, alignItems: 'center', marginTop: Spacing.sm },
-  startBtnTxt: { color: Colors.bg, fontWeight: FontWeight.bold, fontSize: FontSize.md },
+  startBtnTxt: { textAlign: 'center', color: Colors.bg, fontWeight: FontWeight.bold, fontSize: FontSize.md },
   btnDisabled: { opacity: 0.5 },
 });

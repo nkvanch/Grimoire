@@ -8,6 +8,7 @@ import { identityLabelsFor } from '../../store/identityLabelsFor';
 import { Alert } from '../../utils/alert';
 import { Pressable } from '../AccessibleControls';
 import { Modal } from '../AppModal';
+import { PopupCard } from '../PopupCard';
 import { CampaignPacksNote } from '../CampaignPacksNote';
 import { showError } from './campaignHelpers';
 import { QuestsSection, SessionLogSection, PartySection } from './CampaignSections';
@@ -96,28 +97,26 @@ export function PlayerActiveView() {
 
       {/* Character picker modal */}
       <Modal visible={claimOpen} transparent animationType="slide" onRequestClose={() => setClaimOpen(false)}>
-        <Pressable style={styles.backdrop} onPress={() => setClaimOpen(false)}>
-          <Pressable style={styles.modalSheet} onPress={e => e.stopPropagation()}>
-            <Text style={styles.modalTitle}>Choose Your Character</Text>
-            {characters.length === 0 ? (
-              <Text style={styles.emptyNote}>You have no characters yet. Create one first.</Text>
-            ) : (
-              characters.map(c => { const notice = campaignRulesetNotice(activeCampaign, c); return (
-                <Pressable key={c.id} style={styles.pickRow} onPress={() => { void claim(c.id); }}>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.partyName}>{c.identity.name || 'Unnamed'}</Text>
-                    <Text style={styles.partySub}>Lv {c.identity.level} · {identityLabelsFor(c).class || '—'}</Text>
-                    {!!notice && <Text style={styles.partySub}>⚠️ {notice}</Text>}
-                  </View>
-                  {myChar?.id === c.id && <Text style={styles.changeLink}>✓</Text>}
-                </Pressable>
-              ); })
-            )}
-            <Pressable style={styles.cancelBtn} onPress={() => setClaimOpen(false)}>
-              <Text style={styles.cancelTxt}>Cancel</Text>
-            </Pressable>
+        <PopupCard backdrop={styles.backdrop} card={styles.modalSheet} onClose={() => setClaimOpen(false)}>
+          <Text style={styles.modalTitle}>Choose Your Character</Text>
+          {characters.length === 0 ? (
+            <Text style={styles.emptyNote}>You have no characters yet. Create one first.</Text>
+          ) : (
+            characters.map(c => { const notice = campaignRulesetNotice(activeCampaign, c); return (
+              <Pressable key={c.id} style={styles.pickRow} onPress={() => { void claim(c.id); }}>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.partyName}>{c.identity.name || 'Unnamed'}</Text>
+                  <Text style={styles.partySub}>Lv {c.identity.level} · {identityLabelsFor(c).class || '—'}</Text>
+                  {!!notice && <Text style={styles.partySub}>⚠️ {notice}</Text>}
+                </View>
+                {myChar?.id === c.id && <Text style={styles.changeLink}>✓</Text>}
+              </Pressable>
+            ); })
+          )}
+          <Pressable style={styles.cancelBtn} onPress={() => setClaimOpen(false)}>
+            <Text style={styles.cancelTxt}>Cancel</Text>
           </Pressable>
-        </Pressable>
+        </PopupCard>
       </Modal>
 
     </ScrollView>

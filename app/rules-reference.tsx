@@ -75,9 +75,9 @@ export default function RulesReferenceScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: Colors.bg, padding: Spacing.md, paddingTop: Spacing.xl + 8 },
-  headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: Spacing.sm },
-  back: { color: Colors.gold, fontSize: FontSize.md, width: 60 },
-  title: { color: Colors.textPrimary, fontSize: FontSize.xl, fontWeight: FontWeight.black },
+  headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.sm, marginBottom: Spacing.sm },
+  back: { color: Colors.gold, fontSize: FontSize.md, minWidth: 60 },
+  title: { flexShrink: 1, textAlign: 'center', color: Colors.textPrimary, fontSize: FontSize.xl, fontWeight: FontWeight.black },
   tabs: { flexDirection: 'row', gap: Spacing.xs, marginBottom: Spacing.sm },
   tab: { flex: 1, paddingVertical: 8, alignItems: 'center', borderBottomWidth: 2, borderBottomColor: 'transparent' },
   tabOn: { borderBottomColor: Colors.gold },

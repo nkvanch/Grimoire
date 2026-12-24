@@ -72,7 +72,7 @@ export function LevelFeaturesSection({ sortedLevels, featuresByLevel, setOpenFea
           style={[styles.input, { flex: 1 }]}
           value={addName}
           onChangeText={setAddName}
-          placeholder="Feature name (e.g. Second Wind)"
+          placeholder="Name, e.g. Second Wind"
           placeholderTextColor={Colors.textDim}
           onSubmitEditing={addFeature}
         />

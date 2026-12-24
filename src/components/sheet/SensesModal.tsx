@@ -4,6 +4,7 @@ import { recomputeDerived } from '../../engine/pipeline';
 import { Entity, CampaignRules } from '../../engine/types';
 import { styles } from './tabCharacterStyles';
 import { Modal } from '../AppModal';
+import { PopupCard } from '../PopupCard';
 import { Pressable, TextInput } from '../AccessibleControls';
 import { Colors } from '../../theme';
 
@@ -101,68 +102,66 @@ export function SensesModal({
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose}>
-        <Pressable style={styles.condPickerSheet} onPress={e => e.stopPropagation()}>
-          <Text style={styles.condPickerTitle}>Senses</Text>
+      <PopupCard backdrop={styles.backdrop} card={styles.condPickerSheet} onClose={onClose}>
+        <Text style={styles.condPickerTitle}>Senses</Text>
 
-          {/* Current manual senses */}
-          {manual.length > 0 && (
-            <View style={styles.senseChips}>
-              {manual.map(s => (
-                <View key={s.type} style={styles.senseChip}>
-                  <Text style={styles.senseChipTxt}>
-                    {SENSE_LABELS[s.type]} {s.range}ft{s.note ? ` · ${s.note}` : ''}
-                  </Text>
-                  <Pressable onPress={() => removeSense(s.type)} hitSlop={8}>
-                    <Text style={styles.condX}>✕</Text>
-                  </Pressable>
-                </View>
-              ))}
-            </View>
-          )}
-
-          {/* Type selector */}
-          <View style={styles.senseTypeRow}>
-            {SENSE_TYPE_OPTIONS.map(t => (
-              <Pressable
-                key={t}
-                style={[styles.senseTypeChip, type === t && styles.senseTypeChipActive]}
-                onPress={() => setType(t)}
-              >
-                <Text style={[styles.senseTypeTxt, type === t && styles.senseTypeTxtActive]}>
-                  {SENSE_LABELS[t]}
+        {/* Current manual senses */}
+        {manual.length > 0 && (
+          <View style={styles.senseChips}>
+            {manual.map(s => (
+              <View key={s.type} style={styles.senseChip}>
+                <Text style={styles.senseChipTxt}>
+                  {SENSE_LABELS[s.type]} {s.range}ft{s.note ? ` · ${s.note}` : ''}
                 </Text>
-              </Pressable>
+                <Pressable onPress={() => removeSense(s.type)} hitSlop={8}>
+                  <Text style={styles.condX}>✕</Text>
+                </Pressable>
+              </View>
             ))}
           </View>
+        )}
 
-          {/* Range + note */}
-          <View style={styles.senseInputRow}>
-            <TextInput
-              style={[styles.condSearch, { flex: 1 }]}
-              value={range}
-              onChangeText={setRange}
-              keyboardType="number-pad"
-              placeholder="Range (ft)"
-              placeholderTextColor={Colors.textDim}
-            />
-            <TextInput
-              style={[styles.condSearch, { flex: 2 }]}
-              value={note}
-              onChangeText={setNote}
-              placeholder="Note (e.g. in color, heat)"
-              placeholderTextColor={Colors.textDim}
-            />
-          </View>
+        {/* Type selector */}
+        <View style={styles.senseTypeRow}>
+          {SENSE_TYPE_OPTIONS.map(t => (
+            <Pressable
+              key={t}
+              style={[styles.senseTypeChip, type === t && styles.senseTypeChipActive]}
+              onPress={() => setType(t)}
+            >
+              <Text style={[styles.senseTypeTxt, type === t && styles.senseTypeTxtActive]}>
+                {SENSE_LABELS[t]}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
 
-          <Pressable style={styles.rollBtn} onPress={addSense}>
-            <Text style={styles.rollBtnTxt}>Add / Update Sense</Text>
-          </Pressable>
-          <Pressable style={styles.cancelBtn} onPress={onClose}>
-            <Text style={styles.cancelTxt}>Done</Text>
-          </Pressable>
+        {/* Range + note */}
+        <View style={styles.senseInputRow}>
+          <TextInput
+            style={[styles.condSearch, { flex: 1 }]}
+            value={range}
+            onChangeText={setRange}
+            keyboardType="number-pad"
+            placeholder="Range (ft)"
+            placeholderTextColor={Colors.textDim}
+          />
+          <TextInput
+            style={[styles.condSearch, { flex: 2 }]}
+            value={note}
+            onChangeText={setNote}
+            accessibilityLabel="Note" placeholder="e.g. in color"
+            placeholderTextColor={Colors.textDim}
+          />
+        </View>
+
+        <Pressable style={styles.rollBtn} onPress={addSense}>
+          <Text style={styles.rollBtnTxt}>Add / Update Sense</Text>
         </Pressable>
-      </Pressable>
+        <Pressable style={styles.cancelBtn} onPress={onClose}>
+          <Text style={styles.cancelTxt}>Done</Text>
+        </Pressable>
+      </PopupCard>
     </Modal>
   );
 }

@@ -18,6 +18,7 @@ import { View, Text, StyleSheet } from 'react-native';
 import { ScrollView } from '../../src/components/Lists';
 import { Pressable, TextInput } from '../../src/components/AccessibleControls';
 import { Modal } from '../../src/components/AppModal';
+import { PopupCard } from '../../src/components/PopupCard';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { useCharacterStore } from '../../src/store/characterStore';
@@ -469,45 +470,41 @@ export default function EquipmentScreen() {
 
       {addFlow === 'menu' && (
         <Modal visible transparent animationType="fade" onRequestClose={() => setAddFlow('closed')}>
-          <Pressable style={styles.backdrop} onPress={() => setAddFlow('closed')}>
-            <Pressable style={[styles.menuSheet, { paddingBottom: scrollBottomPadding(insets.bottom, Spacing.md) }]} onPress={e => e.stopPropagation()}>
-              <Text style={styles.menuTitle}>Add Additional Item</Text>
-              <Pressable style={styles.menuBtn} onPress={() => setAddFlow('library')}>
-                <Text style={styles.menuBtnTxt}>Browse Item Library</Text>
-              </Pressable>
-              <Pressable style={styles.menuBtn} onPress={() => setAddFlow('homebrew')}>
-                <Text style={styles.menuBtnTxt}>Browse Homebrew</Text>
-              </Pressable>
-              <Pressable style={styles.menuBtn} onPress={() => { setAddFlow('closed'); router.push('/homebrew/item-builder'); }}>
-                <Text style={styles.menuBtnTxt}>Create New Homebrew Item</Text>
-              </Pressable>
-              <Pressable style={styles.menuBtn} onPress={() => setAddFlow('simple')}>
-                <Text style={styles.menuBtnTxt}>Create Simple Custom Item</Text>
-              </Pressable>
-              <Pressable style={styles.menuCancel} onPress={() => setAddFlow('closed')}>
-                <Text style={styles.menuCancelTxt}>Cancel</Text>
-              </Pressable>
+          <PopupCard backdrop={styles.backdrop} card={[styles.menuSheet, { paddingBottom: scrollBottomPadding(insets.bottom, Spacing.md) }]} onClose={() => setAddFlow('closed')}>
+            <Text style={styles.menuTitle}>Add Additional Item</Text>
+            <Pressable style={styles.menuBtn} onPress={() => setAddFlow('library')}>
+              <Text style={styles.menuBtnTxt}>Browse Item Library</Text>
             </Pressable>
-          </Pressable>
+            <Pressable style={styles.menuBtn} onPress={() => setAddFlow('homebrew')}>
+              <Text style={styles.menuBtnTxt}>Browse Homebrew</Text>
+            </Pressable>
+            <Pressable style={styles.menuBtn} onPress={() => { setAddFlow('closed'); router.push('/homebrew/item-builder'); }}>
+              <Text style={styles.menuBtnTxt}>Create New Homebrew Item</Text>
+            </Pressable>
+            <Pressable style={styles.menuBtn} onPress={() => setAddFlow('simple')}>
+              <Text style={styles.menuBtnTxt}>Create Simple Custom Item</Text>
+            </Pressable>
+            <Pressable style={styles.menuCancel} onPress={() => setAddFlow('closed')}>
+              <Text style={styles.menuCancelTxt}>Cancel</Text>
+            </Pressable>
+          </PopupCard>
         </Modal>
       )}
 
       {addFlow === 'simple' && (
         <Modal visible transparent animationType="fade" onRequestClose={() => setAddFlow('closed')}>
-          <Pressable style={styles.backdrop} onPress={() => setAddFlow('closed')}>
-            <Pressable style={[styles.menuSheet, { paddingBottom: scrollBottomPadding(insets.bottom, Spacing.md) }]} onPress={e => e.stopPropagation()}>
-              <Text style={styles.menuTitle}>Create Simple Custom Item</Text>
-              <TextInput {...NAME_INPUT} style={styles.input} value={scName} onChangeText={setScName} placeholder="Item name" placeholderTextColor={Colors.textDim} />
-              <TextInput style={styles.input} value={scProps} onChangeText={setScProps} placeholder="Properties (comma-separated, optional)" placeholderTextColor={Colors.textDim} />
-              <TextInput style={[styles.input, styles.inputMulti]} value={scDesc} onChangeText={setScDesc} placeholder="Description (optional)" placeholderTextColor={Colors.textDim} multiline />
-              <Pressable style={[styles.nextBtn, !scName.trim() && styles.nextBtnDisabled]} disabled={!scName.trim()} onPress={() => { void handleCreateSimpleCustom().catch(reportFailure('add the custom item')); }}>
-                <Text style={styles.nextBtnText}>Create & Add</Text>
-              </Pressable>
-              <Pressable style={styles.menuCancel} onPress={() => setAddFlow('closed')}>
-                <Text style={styles.menuCancelTxt}>Cancel</Text>
-              </Pressable>
+          <PopupCard backdrop={styles.backdrop} card={[styles.menuSheet, { paddingBottom: scrollBottomPadding(insets.bottom, Spacing.md) }]} onClose={() => setAddFlow('closed')}>
+            <Text style={styles.menuTitle}>Create Simple Custom Item</Text>
+            <TextInput {...NAME_INPUT} style={styles.input} value={scName} onChangeText={setScName} placeholder="Item name" placeholderTextColor={Colors.textDim} />
+            <TextInput style={styles.input} value={scProps} onChangeText={setScProps} placeholder="Properties (comma-separated, optional)" placeholderTextColor={Colors.textDim} />
+            <TextInput style={[styles.input, styles.inputMulti]} value={scDesc} onChangeText={setScDesc} placeholder="Description (optional)" placeholderTextColor={Colors.textDim} multiline />
+            <Pressable style={[styles.nextBtn, !scName.trim() && styles.nextBtnDisabled]} disabled={!scName.trim()} onPress={() => { void handleCreateSimpleCustom().catch(reportFailure('add the custom item')); }}>
+              <Text style={styles.nextBtnText}>Create & Add</Text>
             </Pressable>
-          </Pressable>
+            <Pressable style={styles.menuCancel} onPress={() => setAddFlow('closed')}>
+              <Text style={styles.menuCancelTxt}>Cancel</Text>
+            </Pressable>
+          </PopupCard>
         </Modal>
       )}
     </>

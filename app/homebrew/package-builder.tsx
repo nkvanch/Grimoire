@@ -366,9 +366,9 @@ const REVIEW_BUTTON_LIFT = 18;
 
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: Colors.bg },
-  headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: Spacing.xl + 8, paddingHorizontal: Spacing.lg, paddingBottom: Spacing.sm },
+  headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.sm, paddingTop: Spacing.xl + 8, paddingHorizontal: Spacing.lg, paddingBottom: Spacing.sm },
   back: { color: Colors.gold, fontSize: FontSize.md, fontWeight: FontWeight.bold },
-  title: { fontSize: FontSize.xl, fontWeight: FontWeight.bold, color: Colors.textPrimary },
+  title: { flexShrink: 1, textAlign: 'center', fontSize: FontSize.xl, fontWeight: FontWeight.bold, color: Colors.textPrimary },
   selectedCount: { fontSize: FontSize.md, fontWeight: FontWeight.bold, color: Colors.gold, paddingHorizontal: Spacing.lg },
   depHint: { fontSize: FontSize.xs, color: Colors.textSecondary, paddingHorizontal: Spacing.lg },
   controls: { paddingHorizontal: Spacing.lg, paddingTop: Spacing.sm, gap: Spacing.xs },
@@ -420,7 +420,7 @@ const s = StyleSheet.create({
   warnTxt: { fontSize: FontSize.xs, color: Colors.red, lineHeight: 16 },
   btnRow: { flexDirection: 'row', gap: Spacing.sm, marginTop: Spacing.lg },
   saveBtn: { flex: 1, backgroundColor: Colors.surface, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.gold + '66', paddingVertical: Spacing.md, alignItems: 'center' },
-  saveBtnTxt: { color: Colors.gold, fontWeight: FontWeight.bold, fontSize: FontSize.sm },
+  saveBtnTxt: { textAlign: 'center', color: Colors.gold, fontWeight: FontWeight.bold, fontSize: FontSize.sm },
   shareBtn: { flex: 1, backgroundColor: Colors.gold, borderRadius: Radius.md, paddingVertical: Spacing.md, alignItems: 'center' },
   shareBtnTxt: { color: Colors.bg, fontWeight: FontWeight.bold, fontSize: FontSize.sm },
 });

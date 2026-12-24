@@ -14,6 +14,7 @@ import { useCampaignStore } from '../../src/store/campaignStore';
 import { Entity } from '../../src/engine/types';
 import { Alert } from '../../src/utils/alert';
 import { LoadingScreen } from '../../src/components/LoadingScreen';
+import { UnreadableNotice } from '../../src/components/UnreadableNotice';
 import { EmptyState }    from '../../src/components/EmptyState';
 import { Colors, Spacing, Radius, FontSize, FontWeight } from '../../src/theme';
 
@@ -217,16 +218,9 @@ export default function CharactersScreen() {
         </View>
       </View>
 
-      {/* Saved characters the last load could not open: say so, or they are just absent (and an empty list reads "No characters yet"). */}
-      {unreadableCharacters > 0 && (
-        <Text style={styles.unreadableTxt} accessibilityRole="alert">
-          {unreadableCharacters === 1
-            ? '⚠️ 1 character could not be opened. It is still saved on this device.'
-            : `⚠️ ${unreadableCharacters} characters could not be opened. They are still saved on this device.`}
-        </Text>
-      )}
+      <UnreadableNotice unreadable={unreadableCharacters} what="character" />
 
-      {characters.length === 0 ? (
+      {characters.length === 0 ? unreadableCharacters !== 'all' && (
         <EmptyState
           icon="👤"
           title="No characters yet"
@@ -343,6 +337,8 @@ const styles = StyleSheet.create({
 
   header: {
     flexDirection:     'row',
+    flexWrap:          'wrap',   // on a narrow screen or with large text the buttons go under the title
+    rowGap:            Spacing.xs,
     alignItems:        'center',
     justifyContent:    'space-between',
     paddingHorizontal: Spacing.md,
@@ -410,7 +406,6 @@ const styles = StyleSheet.create({
 
   list: { padding: Spacing.md, gap: Spacing.sm },
   noResultsTxt: { color: Colors.textDim, fontSize: FontSize.sm, fontStyle: 'italic', textAlign: 'center', padding: Spacing.lg },
-  unreadableTxt: { color: Colors.red, fontSize: FontSize.sm, textAlign: 'center', paddingHorizontal: Spacing.lg, paddingVertical: Spacing.sm },
 
   card: {
     backgroundColor: Colors.surface,

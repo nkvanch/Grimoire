@@ -9,6 +9,7 @@
 // Designed once now so the bigger import pipeline doesn't need a new file
 // format later — exactly what the roadmap asked for.
 //
+import type { DesktopParts } from './desktopBackup';
 import { Entity, Race, Subrace, CharClass, HomebrewSubclass, Item, Spell, Background, Feature, Feat, Condition, SpellList, RulesetId } from './types';
 import { MonsterTemplate } from '../content/monsters/types';
 import { ContentCacheType } from './contentRecords';
@@ -120,6 +121,8 @@ export type GrimoirePack = {
   /** Records of the person's own categories (engine/genericDefinitions.ts), the desktop's format. Kept out of `homebrew`, whose
    *  unknown members an import refuses. Written only when there are some. */
   genericDefinitions?:   GenericDefinition[];
+  /** A backup's campaigns, prepared fights and house rule profiles (engine/desktopBackup.ts), in the desktop's own member so both apps read it. */
+  desktop?:              DesktopParts;
 };
 
 export function createBackupPack(
@@ -128,6 +131,7 @@ export function createBackupPack(
   deviceId:   string | null,
   appVersion: string,
   generic:    GenericDefinition[] = [],
+  desktop?:   DesktopParts,
 ): GrimoirePack {
   return {
     formatVersion: GRIMOIRE_PACK_FORMAT_VERSION,
@@ -138,6 +142,7 @@ export function createBackupPack(
     characters,
     homebrew,
     ...(generic.length > 0 ? { genericDefinitions: generic } : {}),
+    ...(desktop ? { desktop } : {}),
   };
 }
 

@@ -187,16 +187,20 @@ export default function ImportPackageScreen() {
       // file's own contents list: an empty or wrong list there deleted the
       // items that had just been saved (audit 2026-12-08, 14).
       let removalNote = '';
+      const refKey = (r: Pick<PackItemRef, 'type' | 'id'>) => `${r.type}:${r.id}`;
+      let stillInPack: PackItemRef[] = [];   // what the installed version listed and the new one still holds
       if (isUpdatingInstalledPack(updateChoice, updateTarget) && updateTarget) {
         const newRefs: Pick<PackItemRef, 'type' | 'id'>[] = [
           ...flattenPackageContents(preview.pack.homebrew).map(c => ({ type: c.type, id: c.item.id })),
           ...preview.generic.incoming.map(d => ({ type: genericRowType(d.type), id: d.id })),
         ];
         const removed = removedPackItemRefs(updateTarget.itemRefs, newRefs);
+        const inNewVersion = new Set(newRefs.map(refKey));
+        stillInPack = updateTarget.itemRefs.filter(r => inNewVersion.has(refKey(r)));
         const kept = stillReferencedRefs(removed, installedPacks, homebrew, characters, encounters);
-        const keptKeys = new Set(kept.map(r => `${r.type}:${r.id}`));
+        const keptKeys = new Set(kept.map(refKey));
         // and a record another installed pack lists stays with that pack
-        const toDelete = refsNoOtherPackLists(updateTarget.id, removed.filter(r => !keptKeys.has(`${r.type}:${r.id}`)), installedPacks);
+        const toDelete = refsNoOtherPackLists(updateTarget.id, removed.filter(r => !keptKeys.has(refKey(r))), installedPacks);
         for (const ref of toDelete) await deleteHomebrewItem(ref.type, ref.id);
         if (kept.length > 0) {
           removalNote = ` ${kept.length} item${kept.length === 1 ? '' : 's'} dropped from this pack's new version ${kept.length === 1 ? 'was' : 'were'} kept because still in use.`;
@@ -211,6 +215,9 @@ export default function ImportPackageScreen() {
         return included ? { type: entry.type, id: entry.finalId, included } : { type: entry.type, id: entry.finalId };
       });
       itemRefs.push(...genericToSave.map(d => ({ type: genericRowType(d.type), id: d.id })));
+      // a record that did not change, or whose local edit was kept, was not saved again, and is still the pack's
+      const listed = new Set(itemRefs.map(refKey));
+      itemRefs.push(...stillInPack.filter(r => !listed.has(refKey(r))));
       await recordInstalledPack(packId, packName, itemRefs, packMeta);
       const copiedCount = toSave.filter(e => e.resolution === 'copy').length;
       const replacedCount = toSave.filter(e => e.resolution === 'replace').length;
@@ -476,9 +483,9 @@ function countTotal(preview: PackageImportPreview): number {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: Colors.bg },
   content: { padding: Spacing.lg, paddingBottom: Spacing.xxl, gap: Spacing.lg },
-  headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: Spacing.xl + 8 },
+  headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.sm, paddingTop: Spacing.xl + 8 },
   back: { color: Colors.gold, fontSize: FontSize.md, fontWeight: FontWeight.bold },
-  title: { fontSize: FontSize.xl, fontWeight: FontWeight.bold, color: Colors.textPrimary },
+  title: { flexShrink: 1, textAlign: 'center', fontSize: FontSize.xl, fontWeight: FontWeight.bold, color: Colors.textPrimary },
 
   section: {
     backgroundColor: Colors.surface, borderRadius: Radius.lg, borderWidth: 1, borderColor: Colors.surface,

@@ -85,7 +85,7 @@ export default function RuleProfileScreen() {
         <Text style={styles.summary}>
           {name.trim() || 'Custom profile'}
           <Text style={styles.help}>
-            Based on {rulesetLabel(base)} · {gameLabel(gameIdForRuleset(base))}
+            {'\n'}Based on {rulesetLabel(base)} · {gameLabel(gameIdForRuleset(base))}
           </Text>
         </Text>
         {dndRulesets.map(r => (

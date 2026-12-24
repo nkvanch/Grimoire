@@ -588,3 +588,20 @@ describe('rules-completeness batch — D. combined pending-execution-state flow'
     expect(result.resources.hp.current).toBe(0);
   });
 });
+
+// Audit of 2026-12-24, 3: only the official spells were looked up, so a homebrew one spent its slot and never started concentration.
+describe('a homebrew concentration spell', () => {
+  it('starts concentration when its card is used, and ends the spell held before', () => {
+    const spell = leveledSpell('ember_veil', 1, { concentration: true });
+    const e: Entity = {
+      ...makeEmptyEntity('e1'),
+      entitlements: [ent('spell_access', 'ember_veil', 'class', 'wizard')],
+      spellcasting: { ability: 'int', slots: emptySlots({ '1': { total: 2, used: 0 } }), cantrips: [], known: ['ember_veil'], prepared: ['ember_veil'], concentrating: 'detect_magic' },
+    };
+    const content = { classDefs: ALL_CHAR_CLASSES, homebrewSpells: [spell] };
+    const card = generateSpellCard('ember_veil', e, content)!;
+    const result = applyActionCardUse(e, card, DEFAULT_RULES, undefined, undefined, undefined, undefined, content);
+    expect(result.spellcasting!.slots['1'].used).toBe(1);
+    expect(result.spellcasting!.concentrating).toBe('ember_veil');
+  });
+});

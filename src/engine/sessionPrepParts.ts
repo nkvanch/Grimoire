@@ -14,9 +14,9 @@ type Obj = Record<string, unknown>;
 const isObject = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
 const text = (v: unknown): string => (typeof v === 'string' ? v : '');
 const num = (v: unknown, fallback = 0): number => (typeof v === 'number' && Number.isFinite(v) ? v : fallback);
-const seconds = (ms: number): number => Math.floor(ms / 1000);
+export const seconds = (ms: number): number => Math.floor(ms / 1000);
 /** The object without the named members: what the other side keeps as it came. */
-const without = (o: Obj, names: readonly string[]): Obj => Object.fromEntries(Object.entries(o).filter(([k]) => !names.includes(k)));
+export const without = (o: Obj, names: readonly string[]): Obj => Object.fromEntries(Object.entries(o).filter(([k]) => !names.includes(k)));
 
 export type PrepQuest = { id: string; title: string; status: string; notes: string; updatedAt: number } & Obj;
 export type PrepLogEntry = { id: string; kind: string; text: string; at: number } & Obj;
@@ -208,7 +208,7 @@ function isPhoneEncounter(v: unknown): v is PreparedEncounter {
   );
 }
 
-export function preparedFightIn(f: Obj, campaignId: string): PreparedEncounter {
+export function preparedFightIn(f: Obj, campaignId: string | undefined): PreparedEncounter {
   if (isPhoneEncounter(f.phoneEncounter)) return { ...f.phoneEncounter, campaignId };
   const data = isObject(f.data) ? f.data : {};
   const combatants: PreparedCombatant[] = (Array.isArray(data.combatants) ? data.combatants : [])

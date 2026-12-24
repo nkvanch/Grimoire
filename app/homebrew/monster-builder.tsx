@@ -289,7 +289,7 @@ export default function MonsterBuilderScreen() {
     <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <View style={styles.header}>
         <Pressable style={styles.backBtn} onPress={goBack}>
-          <Text style={styles.backTxt}>{'<- Back'}</Text>
+          <Text style={styles.backTxt}>← Back</Text>
         </Pressable>
         <Text style={styles.title}>{editing ? 'Edit Monster' : 'New Monster'}</Text>
       </View>
@@ -458,8 +458,8 @@ const styles = StyleSheet.create({
   chipTxtActive: { color: Colors.pickedInk, fontWeight: FontWeight.bold },
   footer:    { flexDirection: 'row', gap: Spacing.sm, padding: Spacing.sm, backgroundColor: Colors.surfaceHigh, borderTopWidth: 1, borderTopColor: Colors.border },
   testBtn:   { flex: 1, backgroundColor: Colors.surface, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.surface, padding: Spacing.md, alignItems: 'center' },
-  testBtnTxt:{ color: Colors.textSecondary, fontWeight: FontWeight.bold, fontSize: FontSize.md },
+  testBtnTxt:{ textAlign: 'center', color: Colors.textSecondary, fontWeight: FontWeight.bold, fontSize: FontSize.md },
   saveBtn:   { flex: 1, backgroundColor: Colors.gold, borderRadius: Radius.md, padding: Spacing.md, alignItems: 'center' },
   btnDisabled: { opacity: 0.4 },
-  saveBtnTxt:  { color: Colors.bg, fontWeight: FontWeight.bold, fontSize: FontSize.md },
+  saveBtnTxt:  { textAlign: 'center', color: Colors.bg, fontWeight: FontWeight.bold, fontSize: FontSize.md },
 });

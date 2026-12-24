@@ -93,6 +93,15 @@ describe('findHomebrewIdCollisions', () => {
     ]);
   });
 
+  it('flags a record of every kind a pack can hold (audit of 2026-12-24, 11: spell lists were left out)', () => {
+    const one = [{ id: 'mine', name: 'Mine' }];
+    const every = {
+      races: one, subraces: one, classes: one, subclasses: one, items: one, spells: one, backgrounds: one, features: one, feats: one,
+      monsters: one, conditions: one, spellLists: one,
+    } as unknown as Required<GrimoirePackHomebrew>;
+    expect(findHomebrewIdCollisions(every, every).map(c => c.type).sort()).toEqual(Object.keys(every).sort());
+  });
+
   it('does not flag an id that only exists in the incoming pack', () => {
     const incoming: GrimoirePackHomebrew = { races: [{ id: 'brand_new', name: 'Brand New', features: [] }] };
     const local: GrimoirePackHomebrew = { races: [{ id: 'ironclad', name: 'Ironclad', features: [] }] };
