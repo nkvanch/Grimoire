@@ -8,6 +8,7 @@ import { installedOfficialPacks } from '../packs/officialPackService';
 import { create } from 'zustand';
 import { Campaign, CampaignRules, RulesetId } from '../engine/types';
 import { saveCampaign, loadAllCampaigns, deleteCampaign, loadCampaign } from '../db/campaignRepo';
+import { deleteCampaignPicture } from '../db/campaignPictureRepo';
 import { useDeviceStore } from './deviceStore';
 import { DEFAULT_RULES } from '../engine/defaults';
 import { RULESET_REVISION } from '../engine/ruleset/dnd5eOperations';
@@ -27,6 +28,13 @@ function inTurn(change: () => Promise<void>): Promise<void> {
   const done = lastChange.then(change);
   lastChange = done.catch(() => {});   // the caller gets the failure; the next change does not wait for it
   return done;
+}
+
+/** A picture no page of any campaign has any more is deleted. One that cannot be deleted only takes room, so it stops nothing. */
+async function forgetPictures(before: Campaign | undefined, kept: readonly Campaign[]): Promise<void> {
+  const used = new Set(kept.flatMap(c => (c.pages ?? []).map(p => p.picture)));
+  const gone = new Set((before?.pages ?? []).flatMap(p => (p.picture && !used.has(p.picture) ? [p.picture] : [])));
+  for (const name of gone) await deleteCampaignPicture(name).catch(e => console.error('[campaignStore] picture not deleted:', e));
 }
 
 // ── Store ─────────────────────────────────────────────────────────────────────
@@ -184,6 +192,7 @@ export const useCampaignStore = create<CampaignStore>((set, get) => ({
       activeCampaign:
         state.activeCampaign?.id === id ? updated : state.activeCampaign,
     }));
+    await forgetPictures(existing, get().campaigns);
   }),
 
   leaveCampaign: async () => {
@@ -197,7 +206,9 @@ export const useCampaignStore = create<CampaignStore>((set, get) => ({
     const { activeCampaign, leaveCampaign } = get();
     if (activeCampaign?.id === id) await leaveCampaign();
     await deleteCampaign(id);
+    const deleted = get().campaigns.find(c => c.id === id);
     set(state => ({ campaigns: state.campaigns.filter(c => c.id !== id) }));
+    await forgetPictures(deleted, get().campaigns);
   }),
 
   switchToCampaign: async (campaignId) => {

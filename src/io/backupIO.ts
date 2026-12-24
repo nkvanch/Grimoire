@@ -5,7 +5,8 @@
 // writes a file and opens the OS share sheet so the user chooses where it
 // goes (their own cloud drive, email to themselves, etc.) — Grimoire itself
 // never transmits it anywhere.
-import type { DesktopParts } from '../engine/desktopBackup';
+import { copyName, type DesktopParts } from '../engine/desktopBackup';
+import { dayOf } from '../engine/days';
 import { downloadTextFile, pickTextFileInBrowser } from './browserFiles';
 import { withRequiredPacks } from '../content/requiredPacks';
 import { installedOfficialPacks } from '../packs/officialPackService';
@@ -63,8 +64,7 @@ export function planCharacterRestore(
       added.push(e.id);
     } else if (choices[e.id] === 'copy') {
       const id = newId();
-      const name = e.identity.name.endsWith(' (copy)') ? e.identity.name : `${e.identity.name} (copy)`;
-      save.push({ ...e, id, identity: { ...e.identity, name } });
+      save.push({ ...e, id, identity: { ...e.identity, name: copyName(e.identity.name) } });
       added.push(id);
     } else {
       save.push(e);
@@ -133,8 +133,7 @@ export async function exportBackup(
   );
 
   const json     = JSON.stringify(pack, null, 2);
-  const stamp    = new Date().toISOString().slice(0, 10);
-  const filename = `grimoire-backup-${stamp}.grimoire-pack`;
+  const filename = `grimoire-backup-${dayOf(Date.now())}.grimoire-pack`;
   if (Platform.OS === 'web') { downloadTextFile(json, filename, 'application/json'); return; }
   const uri      = FileSystem.cacheDirectory + filename;
 

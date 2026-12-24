@@ -2,6 +2,26 @@
 
 One entry per build that testers can install. To see which build you have, open Android Settings, Apps, Grimoire.
 
+## 0.2.17 alpha
+
+Released 24 December 2026. [Download it from GitHub Releases](https://github.com/nkvanch/Grimoire/releases/tag/v0.2.17-alpha).
+
+Same signing key as 0.2.16, so it installs over 0.2.0 to 0.2.16 as a normal update and keeps your characters.
+
+### New
+
+- A campaign has pages now, for its people, places, things and notes. Write a page's name in a quest, the session log or another page, and the name is a link by itself. A page lists where it is mentioned.
+- Show to the players puts a page's picture and what the players may know on the whole screen, to hold up to the table. Your own text on the page is not part of it.
+- Search looks through the campaign: its pages, quests, session log, notes and prepared fights.
+- Bring in your own notes: a Markdown file is split into pages at its headings, or several files come in at once. Export writes a folder that Obsidian opens.
+- A backup carries the pages and their pictures, and Grimoire Desktop reads them.
+
+### Fixed
+
+- Restoring a backup whose campaign you changed since puts the backup's version beside yours, now with "(copy)" after its name. Both had the same name before. Restoring the same backup again does not add another.
+- The on-screen keyboard no longer covers the last fields of a page and the button under them, for example in the homebrew builders. The page ends above it now.
+- The date in a backup's file name is the day where you are. Late in the evening or just after midnight it could be off by one.
+
 ## 0.2.16 alpha
 
 Released 24 December 2026. [Download it from GitHub Releases](https://github.com/nkvanch/Grimoire/releases/tag/v0.2.16-alpha).

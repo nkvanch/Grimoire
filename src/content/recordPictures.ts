@@ -39,3 +39,6 @@ export function pictureBytes(dataUri: string): number {
   const base64 = dataUri.slice(dataUri.indexOf(',') + 1);
   return Math.floor((base64.length * 3) / 4) - (base64.endsWith('==') ? 2 : base64.endsWith('=') ? 1 : 0);
 }
+
+/** A campaign page's picture, when it is one and no larger than the desktop keeps (its ui/CampaignPictures.cpp); a map is read up close. */
+export const campaignPicture = (v: unknown): string | null => (isPicture(v) && pictureBytes(v) <= 8 * 1024 * 1024 ? v : null);

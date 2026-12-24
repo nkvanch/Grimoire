@@ -47,6 +47,23 @@ export type Quest = {
   status:      'active' | 'completed' | 'failed';
 };
 
+/** A person, place, thing or note the DM keeps on a page of its own, linked by its name (engine/campaignPages.ts). The desktop app's shape. */
+export type CampaignPage = {
+  id: string;
+  kind: 'person' | 'place' | 'thing' | 'note';
+  name: string;
+  /** Other names it goes by; each is a link to it too. */
+  also?: string[];
+  /** The DM's own, in Markdown; never shown to players. */
+  text: string;
+  /** What the players may know, in Markdown. */
+  forPlayers?: string;
+  /** The name of a kept picture (db/campaignPictureRepo.ts). */
+  picture?: string;
+  /** In seconds, as Grimoire Desktop keeps it. */
+  updatedAt: number;
+};
+
 /** A campaign is owned by one DM device and is offline state on it. Playing over LAN is a Live Session (src/session). */
 export type Campaign = {
   id:           string;
@@ -65,6 +82,8 @@ export type Campaign = {
   sessionLog?:  SessionLogEntry[];
   /** Quest tracker — DM manages status. */
   quests?:      Quest[];
+  /** The DM's pages. Never part of a session prep or of what a live session shares. */
+  pages?:       CampaignPage[];
   /**
    * Item 15 (campaign content manifest) — InstalledPack.id values (see
    * src/db/packRegistryRepo.ts) the DM has banned from this specific

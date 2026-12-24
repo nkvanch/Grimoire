@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { View, Text } from 'react-native';
 import { ScrollView } from '../Lists';
+import type { CampaignPage } from '../../engine/types';
 import { LAN_SESSIONS_AVAILABLE } from '../../platform/features';
 import { useCampaignStore } from '../../store/campaignStore';
 import { useSessionRuntime } from '../../session/runtime';
@@ -14,6 +15,9 @@ import { HostModal } from '../live/LiveSessionStart';
 import { NotesSection, QuestsSection, SessionLogSection, CampaignContentSection, PartySection } from './CampaignSections';
 import { styles } from './campaignsStyles';
 import { BannedSubclassesSection } from './BannedSubclassesSection';
+import { LinkedText } from './PageText';
+
+const NO_PAGES: readonly CampaignPage[] = [];
 
 // ── DM Active View ────────────────────────────────────────────────────────────
 
@@ -30,6 +34,7 @@ export function DmActiveView() {
 
   const quests     = activeCampaign.quests ?? [];
   const log        = activeCampaign.sessionLog ?? [];
+  const pages      = activeCampaign.pages ?? NO_PAGES;
   const campaignId = activeCampaign.id;   // captured after null guard for closure safety
 
   function save(patch: Partial<typeof activeCampaign>) {
@@ -57,6 +62,7 @@ export function DmActiveView() {
 
       <View style={styles.campaignCard}>
         <Text style={styles.campaignName}>{activeCampaign.name}</Text>
+        {activeCampaign.description ? <LinkedText style={styles.notesReadOnly} text={activeCampaign.description} pages={pages} /> : null}
 
         <View style={styles.noNetworkNotice}>
           <Text style={styles.noNetworkTxt}>
@@ -68,6 +74,9 @@ export function DmActiveView() {
 
         <Pressable style={styles.dmBtn} onPress={() => router.push('/dm/dashboard')}>
           <Text style={styles.dmBtnTxt}>🎲 Open DM Dashboard</Text>
+        </Pressable>
+        <Pressable style={[styles.dmBtn, styles.dmBtnSecondary]} onPress={() => router.push('/dm/pages')} testID="campaign-pages">
+          <Text style={[styles.dmBtnTxt, { color: Colors.textPrimary }]}>{pages.length > 0 ? `📚 Pages (${pages.length})` : '📚 Pages'}</Text>
         </Pressable>
         {LAN_SESSIONS_AVAILABLE && (
           <Pressable style={[styles.dmBtn, styles.dmBtnSecondary]} onPress={roomRuns ? openRoom : () => setHostOpen(true)} testID="campaign-host-live-session">
@@ -91,16 +100,19 @@ export function DmActiveView() {
       {/* Overview sections */}
       <NotesSection
         notes={activeCampaign.notes}
+        pages={pages}
         editable
         onChange={notes => save({ notes })}
       />
       <QuestsSection
         quests={quests}
+        pages={pages}
         editable
         onUpdate={q => save({ quests: q })}
       />
       <SessionLogSection
         log={log}
+        pages={pages}
         editable
         onUpdate={l => save({ sessionLog: l })}
       />

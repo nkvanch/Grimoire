@@ -135,6 +135,16 @@ describe('a desktop backup restores its campaigns and rule profiles', () => {
     expect(two.map(x => x.campaign.id)).toEqual(['fresh-2', 'fresh-3']);
   });
 
+  it('a campaign that changed since the backup gets its copy beside it once, told apart by its name', () => {
+    const [{ campaign }] = desktopCampaignsIn(pack([desktopCampaign]), [], 'dev-me', fresh);
+    const changed: Campaign = { ...campaign, notes: 'Written after the backup' };
+    const [first] = desktopCampaignsIn(pack([desktopCampaign]), [changed], 'dev-me', fresh);
+    expect(first).toMatchObject({ here: false, campaign: { name: `${campaign.name} (copy)`, notes: campaign.notes } });
+    expect(first.campaign.id).not.toBe(campaign.id);
+    const [second] = desktopCampaignsIn(pack([desktopCampaign]), [changed, first.campaign], 'dev-me', fresh);
+    expect(second).toMatchObject({ here: true, campaign: { id: first.campaign.id } });
+  });
+
   it('leaves the defaults where the desktop names no rule', () => {
     const [{ campaign, fights }] = desktopCampaignsIn(pack([{ id: 'camp9', name: '' }]), [], 'd', fresh);
     expect(campaign).toMatchObject({ name: 'Campaign', characterIds: [], quests: [], sessionLog: [], notes: '' });

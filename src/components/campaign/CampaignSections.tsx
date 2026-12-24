@@ -1,8 +1,9 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { View, Text } from 'react-native';
 import { loadInstalledPacks } from '../../store/savedData';
+import { pagesNamed } from '../../engine/campaignPages';
 import { InstalledPack } from '../../engine/contentRecords';
-import { Campaign, Quest, SessionLogEntry } from '../../engine/types';
+import { Campaign, CampaignPage, Quest, SessionLogEntry } from '../../engine/types';
 import { useCharacterStore } from '../../store/characterStore';
 import { identityLabelsFor } from '../../store/identityLabelsFor';
 import { Colors } from '../../theme';
@@ -13,6 +14,7 @@ import { PopupCard } from '../PopupCard';
 import { NAME_INPUT } from '../nameInput';
 import { genId, formatDate } from './campaignHelpers';
 import { styles } from './campaignsStyles';
+import { LinkedText } from './PageText';
 
 // Joining is now exclusively through Live Session (see LiveJoinModal, wired below) — a Player
 // no longer attaches directly to a DM's persistent campaignStore campaign by room code. They
@@ -26,12 +28,13 @@ import { styles } from './campaignsStyles';
 
 // ── Notes Section ─────────────────────────────────────────────────────────────
 
-export function NotesSection({ notes, editable, onChange }: {
-  notes: string; editable: boolean; onChange: (n: string) => void;
+export function NotesSection({ notes, pages = [], editable, onChange }: {
+  notes: string; pages?: readonly CampaignPage[]; editable: boolean; onChange: (n: string) => void;
 }) {
   // The DM's notes never leave the DM's device (a Live Session host never receives them), so the section says so.
   const [local, setLocal] = useState(notes);
   useEffect(() => setLocal(notes), [notes]);
+  const named = useMemo(() => pagesNamed(notes, pages), [notes, pages]);   // a text field cannot hold links, so they stand under it
 
   return (
     <View style={styles.section}>
@@ -52,6 +55,7 @@ export function NotesSection({ notes, editable, onChange }: {
       ) : (
         <Text style={styles.emptyNote}>No campaign notes yet.</Text>
       )}
+      {named.length > 0 ? <LinkedText style={styles.notesReadOnly} text={named.map(p => p.name).join(', ')} pages={named} /> : null}
     </View>
   );
 }
@@ -78,8 +82,10 @@ function QuestChip({ status }: { status: Quest['status'] }) {
 
 // ── Quests Section ────────────────────────────────────────────────────────────
 
-export function QuestsSection({ quests, editable, onUpdate }: {
+export function QuestsSection({ quests, pages, editable, onUpdate }: {
   quests: Quest[];
+  /** The DM's pages: their names in a quest are links. */
+  pages?: readonly CampaignPage[];
   editable: boolean;
   onUpdate: (quests: Quest[]) => void;
 }) {
@@ -122,8 +128,8 @@ export function QuestsSection({ quests, editable, onUpdate }: {
           <View key={q.id} style={styles.questRow}>
             <QuestChip status={q.status} />
             <View style={styles.questBody}>
-              <Text style={styles.questName}>{q.name}</Text>
-              {q.description ? <Text style={styles.questDesc} numberOfLines={2}>{q.description}</Text> : null}
+              <LinkedText style={styles.questName} text={q.name} pages={pages} />
+              {q.description ? <LinkedText style={styles.questDesc} lines={2} text={q.description} pages={pages} /> : null}
             </View>
             {editable && (
               <View style={styles.questActions}>
@@ -170,8 +176,9 @@ export function QuestsSection({ quests, editable, onUpdate }: {
 
 // ── Session Log Section ───────────────────────────────────────────────────────
 
-export function SessionLogSection({ log, editable, onUpdate }: {
+export function SessionLogSection({ log, pages, editable, onUpdate }: {
   log: SessionLogEntry[];
+  pages?: readonly CampaignPage[];
   editable: boolean;
   onUpdate: (log: SessionLogEntry[]) => void;
 }) {
@@ -212,7 +219,7 @@ export function SessionLogSection({ log, editable, onUpdate }: {
                   </Pressable>
                 )}
               </View>
-              <Text style={styles.logSummary}>{entry.summary}</Text>
+              <LinkedText style={styles.logSummary} text={entry.summary} pages={pages} />
             </View>
           ))}
           {log.length > 3 && (

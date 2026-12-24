@@ -14,6 +14,12 @@ jest.mock('../../db/campaignRepo', () => ({
   }),
   loadAllCampaigns: jest.fn(() => Promise.resolve(mockSaved)),
 }));
+const mockPictures: [string, string][] = [];
+jest.mock('../../db/campaignPictureRepo', () => ({
+  saveCampaignPicture: jest.fn(async (name: string, data: string) => void mockPictures.push([name, data])),
+  loadCampaignPicture: jest.fn(async (name: string) => mockPictures.find(p => p[0] === name)?.[1] ?? null),
+  deleteCampaignPicture: jest.fn(),
+}));
 jest.mock('../../db/customRuleProfileRepo', () => ({
   loadCustomRuleProfiles: () => Promise.resolve([...mockProfiles]),
   saveCustomRuleProfile: jest.fn(() => Promise.resolve()),
@@ -54,6 +60,7 @@ const backup = {
 const drafts: PreparedEncounter[] = [];
 beforeEach(() => {
   mockSaved.length = 0;
+  mockPictures.length = 0;
   mockEncounters.length = 0;
   mockProfiles.length = 0;
   drafts.length = 0;
@@ -85,6 +92,46 @@ it('keeps the campaigns with their fights and the rule profiles, and a second re
   expect(useCampaignStore.getState().campaigns).toHaveLength(1);
   expect(useCustomRuleProfileStore.getState().profiles.filter(p => p.id.startsWith('custom-rules-1'))).toHaveLength(1);
   expect(drafts).toHaveLength(1);
+});
+
+it('brings the pages with the pictures they name, and no other file', async () => {
+  const pages = [
+    {
+      id: 'p1',
+      kind: 'place',
+      name: 'Phandalin',
+      also: ['the town', 7],
+      text: 'A road',
+      forPlayers: 'A town',
+      picture: 'pic1.jpg',
+      updatedAt: 5,
+      later: 1,
+    },
+    { id: 'p2', kind: 'dragon', name: 'Cryovain' },
+    { id: 'p4', name: 'Too large a map', picture: 'big.png' },
+    { id: '', name: 'No id' },
+    { id: 'p3', name: ' ' },
+  ];
+  const pictures = {
+    'pic1.jpg': 'AAAA',
+    'big.png': 'A'.repeat(12 * 1024 * 1024),
+    'pic2.png': 'BBBB',
+    '../evil.jpg': 'CCCC',
+    'run.exe': 'DDDD',
+  };
+  const { campaigns } = backup.desktop;
+  const withPages = {
+    ...backup,
+    desktop: { ...backup.desktop, campaigns: { ...campaigns, campaigns: [{ ...campaigns.campaigns[0], pages }], pictures } },
+  };
+  await restoreDesktopParts(withPages);
+  expect(useCampaignStore.getState().campaigns[0].pages).toMatchObject([
+    { id: 'p1', kind: 'place', name: 'Phandalin', also: ['the town'], text: 'A road', forPlayers: 'A town', picture: 'pic1.jpg', later: 1 },
+    { id: 'p2', kind: 'note', name: 'Cryovain', text: '' },
+    { id: 'p4', picture: 'big.png' },
+  ]);
+  expect(mockPictures).toEqual([['pic1.jpg', 'data:image/jpeg;base64,AAAA']]);
+  expect(await restoreDesktopParts(withPages)).toMatchObject({ campaigns: 0 }); // the same backup adds nothing
 });
 
 it('does nothing for a phone backup', async () => {
@@ -154,6 +201,34 @@ it('a backup made here brings the campaign, its fights, the loose ones and the r
     ['f2', undefined],
   ]);
   expect(useCampaignStore.getState().campaigns.map(c => [c.name, c.notes])).toEqual([['The Ash Road', 'Salt']]);
+});
+
+it('a backup made here carries the pages and the pictures they name, and restoring it here adds nothing', async () => {
+  const page = { id: 'p1', kind: 'place', name: 'Salt Gate', text: 'A door', picture: 'pic_1.jpg', updatedAt: 5 };
+  mockSaved.push({
+    id: 'camp7',
+    name: 'The Ash Road',
+    dmDeviceId: 'dev-me',
+    joinCode: '',
+    rules: { maxLevel: 20, customRules: {} },
+    playerIds: [],
+    characterIds: [],
+    notes: '',
+    createdAt: 1,
+    pages: [page],
+  });
+  mockPictures.push(['pic_1.jpg', 'data:image/jpeg;base64,AAAA'], ['pic_other.jpg', 'data:image/jpeg;base64,BBBB']);
+  const parts = await desktopPartsForBackup();
+  const pack = JSON.parse(JSON.stringify({ packType: 'backup', characters: [], deviceId: 'dev-me', desktop: parts })) as unknown;
+  expect(pack).toMatchObject({ desktop: { campaigns: { campaigns: [{ pages: [page] }], pictures: { 'pic_1.jpg': 'AAAA' } } } });
+  expect(Object.keys(parts.campaigns.pictures ?? {})).toEqual(['pic_1.jpg']);
+  expect(await restoreDesktopParts(pack)).toMatchObject({ campaigns: 0 });
+  // a new phone
+  mockSaved.length = 0;
+  mockPictures.length = 0;
+  expect(await restoreDesktopParts(pack)).toMatchObject({ campaigns: 1 });
+  expect(useCampaignStore.getState().campaigns[0].pages).toMatchObject([page]);
+  expect(mockPictures).toEqual([['pic_1.jpg', 'data:image/jpeg;base64,AAAA']]);
 });
 
 it('no backup is made when the campaigns cannot be read', async () => {

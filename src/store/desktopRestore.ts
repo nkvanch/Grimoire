@@ -8,12 +8,15 @@ import {
   desktopCampaignsIn,
   desktopPartCounts,
   desktopPartsOut,
+  desktopPicturesIn,
   desktopRuleProfilesIn,
   fightsToAdd,
   looseFightsIn,
 } from '../engine/desktopBackup';
 import { newId } from '../engine/ids';
 import type { PreparedEncounter } from '../engine/types';
+import { campaignPicture } from '../content/recordPictures';
+import { loadCampaignPicture, saveCampaignPicture } from '../db/campaignPictureRepo';
 import { loadAllCampaigns, saveCampaign } from '../db/campaignRepo';
 import { loadCustomRuleProfiles } from '../db/customRuleProfileRepo';
 import { loadAllEncounters } from '../db/encounterRepo';
@@ -36,8 +39,13 @@ export async function desktopPartsForBackup(): Promise<DesktopParts> {
     read('prepared fights', loadAllEncounters()),
     read('house rule profiles', loadCustomRuleProfiles()),
   ]);
+  const pictures = new Map<string, string>();
+  for (const { picture } of campaigns.flatMap(c => c.pages ?? [])) {
+    const uri = picture ? await read('pictures', loadCampaignPicture(picture)) : null;
+    if (picture && uri) pictures.set(picture, uri);
+  }
   const { monsters } = useHomebrewStore.getState();
-  return desktopPartsOut(campaigns, fights, profiles, id => resolveMonsterById(id, monsters));
+  return desktopPartsOut(campaigns, fights, profiles, id => resolveMonsterById(id, monsters), pictures);
 }
 
 export async function restoreDesktopParts(
@@ -71,6 +79,9 @@ export async function restoreDesktopParts(
     }
   };
   const incoming = desktopCampaignsIn(pack, useCampaignStore.getState().campaigns, deviceId, () => newId('camp'));
+  const used = new Set(incoming.flatMap(({ campaign }) => (campaign.pages ?? []).map(p => p.picture)));
+  for (const { name, dataUri } of desktopPicturesIn(pack))
+    if (used.has(name) && campaignPicture(dataUri)) await saveCampaignPicture(name, dataUri);
   for (const c of incoming) {
     if (!c.here) await saveCampaign(c.campaign);
     await keepFights(c.fights);

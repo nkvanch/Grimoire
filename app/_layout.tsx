@@ -4,6 +4,7 @@
 import { ensureBundledPacks } from '../src/packs/firstRunPacks';
 import { refreshBundledPacks } from '../src/packs/bundledPacks';
 import { bootOfficialPacks, installedOfficialPacks } from '../src/packs/officialPackService';
+import { AboveKeyboard } from '../src/components/AppModal';
 import { ContentPacksPrompt } from '../src/components/ContentPacksPrompt';
 import { sqlitePackStore } from '../src/packs/officialPackStore';
 import { useEffect, useState } from 'react';
@@ -285,6 +286,7 @@ export default function RootLayout() {
     <View style={styles.root}>
       <StatusBar style={isLight ? 'dark' : 'light'} />
       <ThemeProvider value={NAV_THEME}>
+      <AboveKeyboard>
       <Stack
         screenOptions={{
           headerStyle:      { backgroundColor: Colors.surfaceHigh },
@@ -334,6 +336,7 @@ export default function RootLayout() {
         <Stack.Screen name="onboarding"                    options={{ headerShown: false }} />
         <Stack.Screen name="import-character"                options={{ headerShown: false }} />
       </Stack>
+      </AboveKeyboard>
       </ThemeProvider>
       <ContentPacksPrompt
         visible={packsPromptOpen}

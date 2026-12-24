@@ -195,6 +195,14 @@ export const CREATE_OFFICIAL_PACKS_TABLE = `
   );
 `;
 
+// The pictures of campaign pages, each a data:image URI under its own name. Not inside the campaign: that record is written whole at every edit.
+export const CREATE_CAMPAIGN_PICTURES_TABLE = `
+  CREATE TABLE IF NOT EXISTS campaign_pictures (
+    name TEXT PRIMARY KEY NOT NULL,
+    data TEXT NOT NULL
+  );
+`;
+
 export const CREATE_CUSTOM_RULE_PROFILES_TABLE = `
   CREATE TABLE IF NOT EXISTS custom_rule_profiles (
     id TEXT PRIMARY KEY NOT NULL,
@@ -245,6 +253,7 @@ export const ALL_TABLES = [
   CREATE_DEFINITION_REVISIONS_TABLE,
   CREATE_ENTITIES_TABLE,
   CREATE_CAMPAIGNS_TABLE,
+  CREATE_CAMPAIGN_PICTURES_TABLE,
   CREATE_SYNC_EVENTS_TABLE,
   CREATE_DEVICE_SESSION_TABLE,
   CREATE_CONTENT_CACHE_TABLE,

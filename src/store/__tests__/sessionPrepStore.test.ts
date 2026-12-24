@@ -64,6 +64,12 @@ it("builds a campaign's prep from its parts, its revision rising each time", asy
   expect(second).toMatchObject({ revision: 2, view: 'blocked' });
 });
 
+it("never sends the DM's pages with a prep", async () => {
+  const pages = [{ id: 'p1', kind: 'person', name: 'The traitor', text: 'SECRET', updatedAt: 1 }];
+  useCampaignStore.setState({ campaigns: [{ ...CURSE, pages }] } as never);
+  expect(JSON.stringify(await buildPrepFor('c1', 'full'))).not.toMatch(/SECRET|traitor/);
+});
+
 it('keeps a prep sealed to this device, updates it from the same sender, and says why one is refused', async () => {
   const env = (revision: number, over: object = {}) => JSON.stringify({ ...((await_built as object) ?? {}), revision, ...over });
   const await_built = await buildPrepFor('c1', 'full');

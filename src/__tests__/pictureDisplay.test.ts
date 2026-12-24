@@ -1,11 +1,15 @@
 // A stored picture is drawn only through the checked components (RecordPicture's RecordIcon / RecordDetailPicture, and
-// PictureField, which runs its value through picturesOf): they refuse what is not a raster data picture and anything over the
+// PictureField, which runs its value through picturesOf, and a campaign page's PagePicture, through campaignPicture): they refuse what is not a raster data picture and anything over the
 // display cap. A raw <Image> elsewhere would draw an imported record's picture unchecked.
 import * as fs from 'fs';
 import * as path from 'path';
 
 const ROOT = path.resolve(__dirname, '..', '..');
-const CHECKED = new Set(['src/components/RecordPicture.tsx', 'src/components/homebrew/PictureField.tsx'].map(p => path.join(ROOT, p)));
+const CHECKED = new Set(
+  ['src/components/RecordPicture.tsx', 'src/components/homebrew/PictureField.tsx', 'src/components/campaign/PagePicture.tsx'].map(p =>
+    path.join(ROOT, p),
+  ),
+);
 
 function tsxFiles(dir: string, acc: string[] = []): string[] {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {

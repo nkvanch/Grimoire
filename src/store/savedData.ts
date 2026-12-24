@@ -6,4 +6,5 @@ export { loadTimeline } from '../db/timelineRepo';
 export type { TimelineCategory, TimelineEntry } from '../db/timelineRepo';
 export { loadInstalledPacks, recordInstalledPack, deleteInstalledPack, buildPackOwnershipIndex } from '../db/packRegistryRepo';
 export { loadAllEntityMeta } from '../db/entityRepo';
+export { loadCampaignPicture } from '../db/campaignPictureRepo';
 export type { ContentVersionEntry } from '../db/contentCacheRepo';

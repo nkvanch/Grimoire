@@ -2,7 +2,7 @@
   "expo": {
     "name": "Grimoire",
     "slug": "grimoire",
-    "version": "0.2.16",
+    "version": "0.2.17",
     "scheme": "dndapp",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -24,7 +24,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.nkvanch.grimoire",
-      "versionCode": 21,
+      "versionCode": 22,
       "allowBackup": false,
       "permissions": [
         "ACCESS_WIFI_STATE",

@@ -28,6 +28,7 @@ export default function TabLayout() {
         // A wide window gets a navigation bar down the left side; a phone keeps the bar along the bottom.
         tabBarPosition:       isWide ? 'left' : 'bottom',
         tabBarLabelPosition:  isWide ? 'beside-icon' : undefined,
+        tabBarHideOnKeyboard: !isWide,   // else it would stand between the keyboard and the list being searched (AboveKeyboard)
         tabBarStyle:          isWide
           ? styles.sidebar
           : {

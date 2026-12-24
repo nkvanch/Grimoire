@@ -1,11 +1,14 @@
 // src/components/AppModal.tsx
-// React Native's Modal, kept clear of the Android navigation bar and the on-screen keyboard.
-import { useContext, useEffect, useState } from 'react';
+// React Native's Modal, kept clear of the Android navigation bar and the on-screen keyboard, and the same for the screens (AboveKeyboard).
+import { ReactNode, useContext, useEffect, useState } from 'react';
 import { Keyboard, Modal as RNModal, ModalProps, Platform, View } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { Colors } from '../theme';
 
-/** Android: the height of the on-screen keyboard while it is open, else 0. Edge-to-edge windows are not resized for it. */
+/**
+ * Android: how far the open on-screen keyboard reaches above the navigation bar, else 0. Edge-to-edge windows are not resized for it.
+ * (React Native's KeyboardAvoidingView keeps room for the system bars here after the keyboard has closed, so on Android it is not used.)
+ */
 function useAndroidKeyboardHeight(): number {
   const [height, setHeight] = useState(0);
   useEffect(() => {
@@ -15,6 +18,14 @@ function useAndroidKeyboardHeight(): number {
     return () => { show.remove(); hide.remove(); };
   }, []);
   return height;
+}
+
+/**
+ * Round all screens (app/_layout.tsx): they end where the keyboard begins, as they did when Android resized the window for it, so
+ * the last field and the button under it can be reached. The screens keep clear of the navigation bar themselves.
+ */
+export function AboveKeyboard({ children }: { children: ReactNode }) {
+  return <View style={{ flex: 1, paddingBottom: useAndroidKeyboardHeight() }}>{children}</View>;
 }
 
 /**
@@ -35,7 +46,7 @@ export function Modal({ children, ...props }: ModalProps) {
       <SafeAreaInsetsContext.Provider value={{ ...insets, bottom: 0 }}>
         <View style={{ flex: 1 }}>{children}</View>
       </SafeAreaInsetsContext.Provider>
-      <View style={{ height: Math.max(insets.bottom, keyboard), backgroundColor: props.transparent ? '#000000cc' : Colors.bg }} />
+      <View style={{ height: insets.bottom + keyboard, backgroundColor: props.transparent ? '#000000cc' : Colors.bg }} />
     </RNModal>
   );
 }

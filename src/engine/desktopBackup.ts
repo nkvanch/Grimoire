@@ -5,7 +5,7 @@
 // campaign, `phoneEncounter` in a fight, and `looseFights` for the prepared fights of no campaign. They are restored as the desktop
 // restores them: a campaign never replaces one here (one here exactly as it is is skipped, one whose id is taken comes in under a new id:
 // CampaignBook::merge), nor does a fight. A rule profile goes through this app's own profile import.
-import type { Campaign, CustomRuleProfile, PreparedEncounter, RulesetId } from './types';
+import type { Campaign, CampaignPage, CustomRuleProfile, PreparedEncounter, RulesetId } from './types';
 import { DEFAULT_RULES } from './defaults';
 import type { MonsterTemplate } from '../content/monsters/types';
 import { canonicalJson } from './contentPackManifest';
@@ -43,6 +43,32 @@ export function desktopPartCounts(pack: unknown): { campaigns: number; fights: n
   return { campaigns: campaigns.length, fights, ruleProfiles: objects(d.ruleProfiles).length };
 }
 
+/** The pictures of the backup's campaign pages: their names, and what each holds as base64. */
+export function desktopPicturesIn(pack: unknown): { name: string; dataUri: string }[] {
+  const campaigns = desktopOf(pack).campaigns;
+  const pictures = isObject(campaigns) && isObject(campaigns.pictures) ? campaigns.pictures : {};
+  return Object.entries(pictures).flatMap(([name, base64]) => {
+    const type = /^[\w-]+\.(png|jpg)$/.exec(name)?.[1];
+    return type && typeof base64 === 'string' ? [{ name, dataUri: `data:image/${type === 'png' ? 'png' : 'jpeg'};base64,${base64}` }] : [];
+  });
+}
+
+const KINDS: readonly unknown[] = ['person', 'place', 'thing', 'note'] satisfies CampaignPage['kind'][];
+const pagesIn = (v: unknown): CampaignPage[] =>
+  objects(v)
+    .filter(p => text(p.id) && text(p.name).trim())
+    .map(p => ({
+      ...p,
+      id: text(p.id),
+      kind: KINDS.includes(p.kind) ? (p.kind as CampaignPage['kind']) : 'note',
+      name: text(p.name),
+      also: texts(p.also),
+      text: text(p.text),
+      forPlayers: text(p.forPlayers),
+      picture: text(p.picture),
+      updatedAt: num(p.updatedAt),
+    }));
+
 /** The table rules the desktop keeps in a campaign's `rules` (the room-link policy) that this app keeps in its house rules. */
 const CHOICE_RULES = ['monsterHpDisplay', 'bloodiedThreshold', 'revealMonsterAc'] as const;
 const FLAG_RULES = ['permanentRewardsAutomatic', 'ruleSuggestionsEnabled', 'homebrewNeedsApproval'] as const;
@@ -56,6 +82,7 @@ const SHARED_MEMBERS = [
   'characterIds',
   'quests',
   'sessionLog',
+  'pages',
   'bannedPackIds',
   'bannedSubclassIds',
   'requiredPacks',
@@ -66,7 +93,8 @@ const SHARED_MEMBERS = [
 /** A backup's `desktop` member as this app writes it. */
 export type DesktopParts = {
   formatVersion: 1;
-  campaigns: { next: number; campaigns: Obj[] };
+  /** `pictures`: those the pages name, as base64. */
+  campaigns: { next: number; campaigns: Obj[]; pictures?: Record<string, string> };
   ruleProfiles: CustomRuleProfile[];
   looseFights: PrepSavedFight[];
 };
@@ -76,6 +104,8 @@ export function desktopPartsOut(
   fights: readonly PreparedEncounter[],
   profiles: readonly CustomRuleProfile[],
   monsterOf: (id: string) => MonsterTemplate | undefined,
+  /** The pictures the campaigns' pages name: data URIs by name. */
+  pictures: ReadonlyMap<string, string> = new Map(),
 ): DesktopParts {
   const kept = new Set(campaigns.map(c => c.id));
   return {
@@ -91,6 +121,9 @@ export function desktopPartsOut(
           ),
         ),
       ),
+      ...(pictures.size > 0
+        ? { pictures: Object.fromEntries([...pictures].map(([name, uri]) => [name, uri.slice(uri.indexOf(',') + 1)])) }
+        : {}),
     },
     ruleProfiles: profiles.filter(p => !isPresetProfileId(p.id)),
     // a fight of no campaign, or of one that has been deleted
@@ -124,6 +157,7 @@ function campaignOut(c: Campaign, encounters: PrepSavedFight[]): Obj {
     quests: questsOut(c.quests ?? []),
     // this app keeps the log newest first; the desktop keeps it newest last
     sessionLog: sessionLogOut(c.sessionLog ?? []).reverse(),
+    ...(c.pages?.length ? { pages: c.pages } : {}),
     phoneCampaign: without(c, SHARED_MEMBERS),
   };
 }
@@ -144,6 +178,7 @@ function campaignIn(c: Obj, deviceId: string, madeBy: string, now: number): Camp
   const maxLevel = typeof level === 'number' && Number.isInteger(level) && level >= 1 ? level : noLevel;
   const banned = texts(rules.bannedPackIds);
   const bannedSubclasses = texts(rules.bannedSubclassIds);
+  const pages = pagesIn(c.pages);
   const required = objects(rules.requiredPacks)
     .filter(p => text(p.id))
     .map(p => ({ id: text(p.id), ...(text(p.minVersion) ? { minVersion: text(p.minVersion) } : {}) }));
@@ -173,6 +208,7 @@ function campaignIn(c: Obj, deviceId: string, madeBy: string, now: number): Camp
     sessionLog: sessionLogIn(c.sessionLog)
       .reverse()
       .sort((a, b) => b.date - a.date),
+    ...(pages.length > 0 ? { pages } : {}),
     ...(banned.length > 0 ? { bannedPackIds: banned } : {}),
     ...(bannedSubclasses.length > 0 ? { bannedSubclassIds: bannedSubclasses } : {}),
     ...(required.length > 0 ? { requiredPacks: required } : {}),
@@ -192,14 +228,19 @@ const sameAs = (a: Campaign, b: Campaign): boolean => {
       questsOut(c.quests ?? []),
       sessionLogOut(c.sessionLog ?? []),
       c.rulesetId ?? '',
+      pagesIn(c.pages), // as they are read, so a page without its optional members is the same page
     ]);
   return key(a) === key(b);
 };
 
+/** What a restored copy is called beside the one already here; a name that already says it keeps it as it is. */
+export const copyName = (name: string): string => (name.endsWith(' (copy)') ? name : `${name} (copy)`);
+
 /**
  * The backup's campaigns, each with its saved fights as prepared fights (fightsToAdd says which of them to keep). Nothing here is
  * replaced: a campaign here exactly as it is comes back marked `here`, to be left as it is, and one whose id is taken (ids are counted
- * per computer, so another computer's "camp1" is not this one's) comes in under `freshId()`.
+ * per computer, so another computer's "camp1" is not this one's) comes in under `freshId()`,
+ * named as a copy when it has the name of the one here.
  */
 export function desktopCampaignsIn(
   pack: unknown,
@@ -213,7 +254,14 @@ export function desktopCampaignsIn(
   return campaignsOf(desktopOf(pack)).map(raw => {
     let campaign = campaignIn(raw, deviceId, madeBy, now);
     const mine = taken.find(c => c.id === campaign.id);
-    const same = !!mine && sameAs(mine, campaign);
+    let same = !!mine && sameAs(mine, campaign);
+    if (mine && !same) {
+      // a changed one keeps its place: the backup's goes beside it, told apart by its name, and once however often the backup is restored
+      if (mine.name === campaign.name) campaign = { ...campaign, name: copyName(campaign.name) };
+      const before = taken.find(c => sameAs(c, campaign));
+      if (before) campaign = { ...campaign, id: before.id };
+      same = !!before;
+    }
     if (!same && (mine || !campaign.id)) {
       let id = freshId();
       while (taken.some(c => c.id === id)) id = freshId();
