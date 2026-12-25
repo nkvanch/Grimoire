@@ -9,10 +9,8 @@
 <link rel="stylesheet" href="/Grimoire/style.css">
 <script src="/Grimoire/theme.js" defer></script>
 <script>
-  // The browser version is a single page; a first visit to one of its inner paths lands here, so remember the path and send the
-  // browser to the app's start (scripts/web/coi-bootstrap.js puts the path back; after that the service worker answers refreshes).
+  // the browser version ended (docs/app/index.html says so); its inner addresses lead to that page
   if (location.pathname.indexOf('/Grimoire/app/') === 0) {
-    try { sessionStorage.setItem('grimoire-deeplink', location.pathname + location.search + location.hash); } catch (e) { /* none */ }
     location.replace('/Grimoire/app/');
   }
 </script>

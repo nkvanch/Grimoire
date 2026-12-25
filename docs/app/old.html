@@ -2,10 +2,15 @@
 <html lang="en">
   <head>
 <script src="coi-bootstrap.js"></script>
+<script>
+  // the ended browser version, only to take a backup out of it: open on that screen, once the page can read the database
+  if (window.crossOriginIsolated) history.replaceState(null, '', '/Grimoire/app/backup');
+</script>
+    <meta name="robots" content="noindex" />
     <meta charset="utf-8" />
     <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
-    <title>Grimoire</title>
+    <title>Export your backup - Grimoire</title>
     <!-- The `react-native-web` recommended style reset: https://necolas.github.io/react-native-web/docs/setup/#root-element -->
     <style id="expo-reset">
       /* These styles make the body full-height */
@@ -31,6 +36,12 @@
 @font-face { font-family: "Grimoire Text"; font-weight: 700; font-display: block; src: url("/Grimoire/app/fonts/GrimoireText-Bold.ttf"); }
 @font-face { font-family: "Grimoire Display"; font-weight: 600; font-display: block; src: url("/Grimoire/app/fonts/GrimoireDisplay-SemiBold.ttf"); }
 </style>
+<style>
+  body { display: flex; flex-direction: column; }
+  body > #root { flex: 1; height: auto; min-height: 0; }
+  .ended { padding: 10px 16px; background: #d4b06a; color: #14120f; font: 600 15px/1.4 "Grimoire Text", sans-serif; text-align: center; }
+  .ended a { color: inherit; }
+</style>
 </head>
 
   <body>
@@ -39,6 +50,7 @@
       You need to enable JavaScript to run this app.
     </noscript>
     <!-- The root element for your Expo app. -->
+    <div class="ended">The browser version has ended. Export a backup here, then restore it in <a href="/Grimoire/index.html#download">the app you install</a>.</div>
     <div id="root"></div>
   <script src="/Grimoire/app/_expo/static/js/web/index-d11c6cdc182a752ec3c088b4743c6d46.js" defer></script>
 </body>

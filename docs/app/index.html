@@ -1,45 +1,42 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-  <head>
-<script src="coi-bootstrap.js"></script>
-    <meta charset="utf-8" />
-    <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
-    <title>Grimoire</title>
-    <!-- The `react-native-web` recommended style reset: https://necolas.github.io/react-native-web/docs/setup/#root-element -->
-    <style id="expo-reset">
-      /* These styles make the body full-height */
-      html,
-      body {
-        height: 100%;
-      }
-      /* These styles disable body scrolling if you are using <ScrollView> */
-      body {
-        overflow: hidden;
-      }
-      /* These styles make the root element full-height */
-      #root {
-        display: flex;
-        height: 100%;
-        flex: 1;
-      }
-    </style>
-  <link rel="icon" href="/Grimoire/app/favicon.ico" /><style id="app-fonts">
-@font-face { font-family: "Grimoire Text"; font-weight: 400; font-display: block; src: url("/Grimoire/app/fonts/GrimoireText-Regular.ttf"); }
-@font-face { font-family: "Grimoire Text"; font-weight: 500; font-display: block; src: url("/Grimoire/app/fonts/GrimoireText-Medium.ttf"); }
-@font-face { font-family: "Grimoire Text"; font-weight: 600; font-display: block; src: url("/Grimoire/app/fonts/GrimoireText-SemiBold.ttf"); }
-@font-face { font-family: "Grimoire Text"; font-weight: 700; font-display: block; src: url("/Grimoire/app/fonts/GrimoireText-Bold.ttf"); }
-@font-face { font-family: "Grimoire Display"; font-weight: 600; font-display: block; src: url("/Grimoire/app/fonts/GrimoireDisplay-SemiBold.ttf"); }
-</style>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>The browser version has ended - Grimoire</title>
+<link rel="icon" href="/Grimoire/assets/logo.svg?v=2" type="image/svg+xml">
+<script>try{var t=localStorage.getItem('grimoire-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+<link rel="stylesheet" href="/Grimoire/style.css">
+<script src="/Grimoire/theme.js" defer></script>
 </head>
-
-  <body>
-    <!-- Use static rendering with Expo Router to support running without JavaScript. -->
-    <noscript>
-      You need to enable JavaScript to run this app.
-    </noscript>
-    <!-- The root element for your Expo app. -->
-    <div id="root"></div>
-  <script src="/Grimoire/app/_expo/static/js/web/index-d11c6cdc182a752ec3c088b4743c6d46.js" defer></script>
+<body>
+<header class="site"><div class="wrap">
+  <a class="brand" href="/Grimoire/index.html"><img src="/Grimoire/assets/logo.svg?v=2" alt="">Grimoire</a>
+  <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch between light and dark mode">Dark</button>
+</div></header>
+<main><div class="wrap">
+  <h1>The browser version has ended</h1>
+  <p class="lead">It was a test copy, not the real app. Grimoire is an app you install, on an Android phone or on a Windows or Linux computer. It is
+    free, and it needs no account.</p>
+  <div class="actions">
+    <a class="btn primary" href="/Grimoire/index.html?app=phone#download">Get it for Android</a>
+    <a class="btn secondary" href="/Grimoire/index.html?app=desktop#dl-desktop">Get it for a computer</a>
+  </div>
+  <div id="saved" hidden>
+    <h2>You saved something here</h2>
+    <p>What you made in the browser version is still in this browser. <a href="old.html">Open the old version once more</a> and export a backup,
+      then restore that file in the app you installed. This works until 25 January 2027.</p>
+  </div>
+</div></main>
+<script>
+  // the old version kept its database in this browser's private storage: only somebody who has one sees the way to it (old.html)
+  (async function () {
+    try {
+      const folder = await navigator.storage.getDirectory();
+      for await (const _ of folder.keys()) { document.getElementById('saved').hidden = false; break; }
+    } catch (e) { /* no private storage, so nothing was saved */ }
+  })();
+</script>
 </body>
 </html>

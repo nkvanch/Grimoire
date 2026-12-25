@@ -92,7 +92,7 @@
     <tr><td><code>src/platform/</code></td><td>Shims that let the same code run in the browser and in the desktop shell.</td></tr>
     <tr><td><code>assets/packs/</code></td><td>The two signed SRD packs the app installs on first launch.</td></tr>
     <tr><td><code>third_party/wotc/srd/</code></td><td>The SRD 5.1 and 5.2.1 source documents the packs are checked against.</td></tr>
-    <tr><td><code>docs/</code></td><td>This website, and the exported web build in <code>docs/app/</code>.</td></tr>
+    <tr><td><code>docs/</code></td><td>This website.</td></tr>
     <tr><td><code>desktop/</code>, <code>scripts/</code></td><td>The Electron app; pack builders, audits, the web export finisher, end-to-end test drivers.</td></tr>
   </table>
   </div>
@@ -146,7 +146,7 @@
 
   <h2 id="storage">Storage</h2>
   <p>One SQLite database per install. Characters, campaigns and homebrew are stored as JSON documents in a few tables rather than spread across a relational schema, so the domain model can grow without table rewrites. Tables include <code>entities</code>, <code>campaigns</code>, <code>content_cache</code> (homebrew) and its <code>content_cache_history</code>, <code>character_timeline</code>, <code>installed_packs</code>, <code>official_packs</code>, <code>prepared_encounters</code>, <code>combat_state</code> and <code>custom_rule_profiles</code>. Tables are created with <code>CREATE TABLE IF NOT EXISTS</code> at start-up (<code>src/db/db.ts</code>).</p>
-  <p>In the browser, <code>expo-sqlite</code> runs as WebAssembly with a file in the browser's private storage. That needs a cross-origin-isolated page, and GitHub Pages cannot send the headers, so a small service worker (<code>scripts/web/coi-sw.js</code>) adds them.</p>
+  <p>In the browser, <code>expo-sqlite</code> runs as WebAssembly with a file in the browser's private storage. That needs a cross-origin-isolated page, and a static host cannot send the headers, so a small service worker (<code>scripts/web/coi-sw.js</code>) adds them.</p>
 
   <h2 id="live">Live play over the LAN</h2>
   <p>Live play is direct device-to-device TCP on the local network. Messages are newline-delimited JSON. A room code is the host's IPv4 address written as 7 characters from a 32-character alphabet without 0, O, 1, I or L, so it is a convenience, not a secret.</p>
@@ -158,7 +158,7 @@
   <h2 id="platforms">Android, browser and desktop</h2>
   <ul>
     <li><strong>Android</strong> is the main build, released as a signed APK on GitHub Releases.</li>
-    <li><strong>Browser.</strong> <code>expo export --platform web</code>, finished by <code>scripts/web/finish-web-export.js</code> (service worker, fallback for deep links) and published in <code>docs/app/</code>. <code>GRIMOIRE_WEB_BASE_URL</code> sets the sub-path. No live play there, because a web page cannot open TCP sockets.</li>
+    <li><strong>Browser.</strong> <code>expo export --platform web</code>, finished by <code>scripts/web/finish-web-export.js</code> (service worker, fallback for deep links). It is for development and for the Electron wrapper, and is not published. <code>GRIMOIRE_WEB_BASE_URL</code> sets the sub-path. No live play there, because a web page cannot open TCP sockets.</li>
     <li><strong>Desktop.</strong> <code>desktop/</code> loads the same web build in Electron through a <code>grimoire://</code> scheme that adds the isolation headers and a content security policy. It gives the page real TCP sockets through a narrow IPC bridge that checks the caller is the app's own page, and <code>metro.config.js</code> swaps <code>react-native-tcp-socket</code> for a shim over that bridge, so the live-session code can run there. In the current source the live-session buttons are still hidden on every web build, the desktop one included (<code>src/platform/features.ts</code>). It is built from source for Windows; there is no desktop release yet.</li>
   </ul>
 
