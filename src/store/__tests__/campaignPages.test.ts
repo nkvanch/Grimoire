@@ -12,9 +12,10 @@ jest.mock('../../db/campaignRepo', () => ({
 }));
 
 import { pagesFromMarkdown } from '../../engine/campaignMarkdown';
+import { foldersOf } from '../../engine/campaignPages';
 import type { Campaign, CampaignPage } from '../../engine/types';
 import { saveCampaign } from '../../db/campaignRepo';
-import { importPages, removePage, savePage } from '../campaignPages';
+import { addPageFolder, importPages, removePage, removePageFolder, renamePageFolder, savePage } from '../campaignPages';
 import { useCampaignStore } from '../campaignStore';
 
 const JPG = 'data:image/jpeg;base64,AAAA';
@@ -22,6 +23,7 @@ const PNG = 'data:image/png;base64,BBBB';
 const campaign = (id: string, pages: CampaignPage[] = []) => ({ id, name: id, notes: '', characterIds: [], pages }) as unknown as Campaign;
 const pagesOf = (id = 'c1') => useCampaignStore.getState().campaigns.find(c => c.id === id)?.pages ?? [];
 const pageNamed = (name: string) => pagesOf().find(p => p.name === name)!;
+const folders = () => foldersOf(useCampaignStore.getState().campaigns[0]);
 
 beforeEach(() => {
   mockPictures.clear();
@@ -91,4 +93,42 @@ it('a document comes in with its pictures, and a name already here is left as it
     ['Dunmar', 'A city'],
   ]);
   expect([...mockPictures.keys()]).toEqual([pageNamed('Dunmar').picture]); // no picture is kept that no page has
+});
+
+it('a folder is made, renamed with its pages, and deleted without them', async () => {
+  expect(await addPageFolder('c1', '  Session 10 ')).toBe('Session 10');
+  expect(await addPageFolder('c1', 'session 10')).toBe('Session 10'); // the one that is there, in any capitals
+  await savePage('c1', { kind: 'note', name: 'Plan', text: '', folder: 'SESSION 10' });
+  await savePage('c1', { kind: 'note', name: 'Recap', text: '', folder: 'Session 2' }); // a new one, named on the page
+  expect(pagesOf().map(p => p.folder)).toEqual(['Session 10', 'Session 2']);
+  expect(folders()).toEqual(['Session 2', 'Session 10']); // by number, not by letter
+
+  await expect(renamePageFolder('c1', 'Session 2', 'session 10')).rejects.toThrow('There is a folder “Session 10” already.');
+  await expect(renamePageFolder('c1', 'Session 2', '  ')).rejects.toThrow('needs a name');
+  expect(await renamePageFolder('c1', 'Session 10', 'SESSION 10')).toBe('SESSION 10'); // only its capitals
+  expect(await renamePageFolder('c1', 'Session 2', 'Before')).toBe('Before');
+  expect(pagesOf().map(p => p.folder)).toEqual(['SESSION 10', 'Before']);
+
+  await removePage('c1', pageNamed('Recap').id);
+  expect(folders()).toEqual(['Before', 'SESSION 10']); // empty, and still there
+  await removePageFolder('c1', 'SESSION 10');
+  expect(folders()).toEqual(['Before']);
+  expect(pagesOf().map(p => [p.name, p.folder])).toEqual([['Plan', '']]);
+  await removePageFolder('c1', 'Before');
+  expect(folders()).toEqual([]);
+  await expect(addPageFolder('gone', 'A')).rejects.toThrow('not on this device');
+});
+
+it('pages that come in keep their own folder, and the others go into the open one', async () => {
+  await addPageFolder('c1', 'Factions');
+  const incoming = [
+    ...pagesFromMarkdown('---\nfolder: "factions"\n---\nA guild', 0, 'Salt Guild'),
+    ...pagesFromMarkdown('A port', 0, 'Dunmar'),
+  ];
+  await importPages('c1', incoming, new Map(), 'Session 5');
+  expect(pagesOf().map(p => [p.name, p.folder])).toEqual([
+    ['Salt Guild', 'Factions'],
+    ['Dunmar', 'Session 5'],
+  ]);
+  expect(folders()).toEqual(['Factions', 'Session 5']);
 });

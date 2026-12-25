@@ -20,11 +20,18 @@ jest.mock('../db/campaignPictureRepo', () => ({
   deleteCampaignPicture: jest.fn(() => Promise.resolve()),
 }));
 const mockPick = jest.fn();
-jest.mock('../io/campaignFiles', () => ({ CAN_EXPORT_FOLDER: true, pickCampaignFiles: () => mockPick(), exportCampaignFolder: jest.fn() }));
+const mockExport = jest.fn();
+jest.mock('../io/campaignFiles', () => ({
+  CAN_EXPORT_FOLDER: true,
+  pickCampaignFiles: () => mockPick(),
+  exportCampaignFolder: (...args: unknown[]) => mockExport(...args),
+}));
 
 import TestRenderer, { act } from 'react-test-renderer';
+import { Alert as RNAlert } from 'react-native';
 import PagesScreen from '../../app/dm/pages';
 import PageScreen from '../../app/dm/page/[id]';
+import { addPageFolder } from '../store/campaignPages';
 import { useCampaignStore } from '../store/campaignStore';
 import { useEncounterStore } from '../store/encounterStore';
 import type { Campaign } from '../engine/types';
@@ -142,4 +149,74 @@ it('a document is split at its headings, a page is left out, and one already her
     ['Harun-Va', ''],
     ['Dunmar', 'a port'],
   ]);
+});
+
+const chip = (r: Tree, label: string) =>
+  r.root.findAll(n => typeof n.type !== 'string' && n.props.onPress && n.findAll(c => c.children[0] === label).length > 0).at(-1)!;
+const pressChip = (r: Tree, label: string) => act(async () => void (await chip(r, label).props.onPress()));
+const pagesNow = () => useCampaignStore.getState().activeCampaign?.pages ?? [];
+
+it('a folder is made on the list, a new page goes into it, and deleting it keeps the page', async () => {
+  const alert = jest.spyOn(RNAlert, 'alert').mockImplementation(() => {});
+  const r = await show(<PagesScreen />);
+  expect(byId(r, 'folder-rename')).toBeUndefined();
+  await press(r, 'folder-new');
+  await type(r, 'name-input', 'Session 5');
+  await press(r, 'name-save');
+  expect(textOf(r)).toContain('Nothing in this folder yet.'); // it opens
+  await press(r, 'pages-new');
+  expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/dm/page/[id]', params: { id: 'new', folder: 'Session 5' } });
+
+  const editor = await show(<PageScreen />, { id: 'new', folder: 'Session 5' });
+  await type(editor, 'page-name', 'Plan');
+  await press(editor, 'page-save');
+  expect(pagesNow()[2]).toMatchObject({ name: 'Plan', folder: 'Session 5' });
+  expect(textOf(r)).toContain('Plan');
+  expect(textOf(r)).not.toContain('Selka');
+
+  await press(r, 'folder-rename');
+  await type(r, 'name-input', 'Session 6');
+  await press(r, 'name-save');
+  expect(pagesNow()[2].folder).toBe('Session 6');
+  expect(textOf(r)).toContain('Plan'); // still the open folder
+
+  await press(r, 'folder-delete');
+  expect(alert.mock.calls[0][1]).toContain('The page in it stays');
+  await act(async () => alert.mock.calls[0][2]?.[1].onPress?.());
+  expect(pagesNow()[2]).toMatchObject({ name: 'Plan', folder: '' });
+  expect(textOf(r)).toMatch(/Harun-VaPlace.*PlanPerson.*SelkaPerson/);
+  alert.mockRestore();
+});
+
+it('a page is moved to another folder, or into a new one, where it is written', async () => {
+  await addPageFolder('c1', 'Factions');
+  const r = await show(<PageScreen />, { id: 'p1' });
+  await press(r, 'page-edit');
+  await pressChip(r, 'Factions');
+  await press(r, 'page-save');
+  expect(pagesNow()[0].folder).toBe('Factions');
+  expect(textOf(r)).toContain('Person, in Factions');
+  await press(r, 'page-edit');
+  await press(r, 'page-new-folder');
+  await type(r, 'name-input', 'Session 5');
+  await press(r, 'name-save');
+  await press(r, 'page-save');
+  expect(pagesNow()[0].folder).toBe('Session 5');
+  await press(r, 'page-edit');
+  await pressChip(r, 'No folder');
+  await press(r, 'page-save');
+  expect(pagesNow()[0].folder).toBe('');
+});
+
+it('the export asks what its new folder is called, with the name of the campaign to begin with', async () => {
+  const alert = jest.spyOn(RNAlert, 'alert').mockImplementation(() => {});
+  mockExport.mockResolvedValue('For Obsidian');
+  const r = await show(<PagesScreen />);
+  await press(r, 'pages-export');
+  expect(byId(r, 'name-input').props.value).toBe('Ember');
+  await type(r, 'name-input', 'For Obsidian');
+  await press(r, 'name-save');
+  expect(mockExport.mock.calls[0][0]).toBe('For Obsidian');
+  expect(alert.mock.calls[0][1]).toContain('in the folder “For Obsidian”');
+  alert.mockRestore();
 });

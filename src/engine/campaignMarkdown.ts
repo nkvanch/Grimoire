@@ -8,8 +8,14 @@ import type { Campaign, CampaignPage } from './types';
 const FOR_PLAYERS_HEADING = '## What players may know';
 const KINDS: readonly string[] = ['person', 'place', 'thing', 'note'];
 
-/** A page read from a document; `picture` is the name of a picture file beside it. */
-export type ImportedPage = Pick<CampaignPage, 'name' | 'kind' | 'text'> & { also: string[]; forPlayers: string; picture: string };
+/** A page read from a document; `picture` is the name of a picture file beside it, `folder` the one it was in when it was exported. */
+export type ImportedPage = Pick<CampaignPage, 'name' | 'kind' | 'text'> & {
+  also: string[];
+  forPlayers: string;
+  picture: string;
+  folder: string;
+};
+const emptyPage = (name: string): ImportedPage => ({ name, kind: 'note', also: [], text: '', forPlayers: '', picture: '', folder: '' });
 
 const linesOf = (document: string): string[] => document.replace(/^\uFEFF/, '').split(/\r?\n/);
 const joined = (lines: readonly string[]): string => lines.join('\n').trim();
@@ -78,14 +84,11 @@ function sectionText(lines: readonly string[]): string {
   return joined(lines.slice(0, end));
 }
 
-const listOf = (value: string): string[] =>
-  value
-    .replace(/[[\]]/g, '')
-    .split(',')
-    .map(item => item.trim().replace(/^(["'])(.*)\1$/, '$2'))
-    .filter(Boolean);
+const unquoted = (value: string): string => value.trim().replace(/^(["'])(.*)\1$/, '$2');
 
-/** The properties Obsidian keeps at the top of a file, between two lines of "---": they are taken off, and aliases and kind are read. */
+const listOf = (value: string): string[] => value.replace(/[[\]]/g, '').split(',').map(unquoted).filter(Boolean);
+
+/** The properties Obsidian keeps at the top of a file, between two lines of "---": they are taken off, and aliases, kind and folder are read. */
 function takeProperties(lines: string[], page: ImportedPage): string[] {
   const end = lines[0]?.trim() === '---' ? lines.findIndex((l, i) => i > 0 && l.trim() === '---') : -1;
   if (end < 0) return lines;
@@ -102,6 +105,7 @@ function takeProperties(lines: string[], page: ImportedPage): string[] {
     const value = line.slice(colon + 1).trim();
     if (key === 'aliases') page.also = listOf(value);
     if (key === 'kind' && KINDS.includes(value)) page.kind = value as CampaignPage['kind'];
+    if (key === 'folder') page.folder = unquoted(value).trim();
   }
   return lines.slice(end + 1);
 }
@@ -118,7 +122,7 @@ function takePicture(lines: string[], page: ImportedPage): string[] {
 
 /** A page's file whole, as Obsidian keeps one: an empty file too, which there is a note not written yet. */
 function onePage(document: string, name: string): ImportedPage {
-  const page: ImportedPage = { name, kind: 'note', also: [], text: '', forPlayers: '', picture: '' };
+  const page = emptyPage(name);
   const lines = takePicture(takeProperties(linesOf(document), page), page);
   const shared = lines.findIndex(l => l.trim() === FOR_PLAYERS_HEADING);
   page.text = joined(shared < 0 ? lines : lines.slice(0, shared));
@@ -135,8 +139,7 @@ export function pagesFromMarkdown(document: string, maxLevel: number, title: str
   type Section = { level: number; name: string; also: string; rest: string; lines: string[]; parent: number; parts: string[] };
   const sections: Section[] = [{ level: 0, name: title, also: '', rest: '', lines: [], parent: -1, parts: [] }];
   const read = headingReader();
-  const ignored: ImportedPage = { name: '', kind: 'note', also: [], text: '', forPlayers: '', picture: '' };
-  for (const line of takeProperties(linesOf(document), ignored)) {
+  for (const line of takeProperties(linesOf(document), emptyPage(''))) {
     const heading = read(line);
     if (!heading || heading.level > maxLevel) {
       sections[sections.length - 1].lines.push(line);
@@ -162,7 +165,7 @@ export function pagesFromMarkdown(document: string, maxLevel: number, title: str
     }
     const kind = kindUnder(chapter);
     const also = [s.also, kind === 'person' ? firstNameOf(s.name) : ''].filter(Boolean);
-    const page: ImportedPage = { name: s.name, kind, also, text, forPlayers: '', picture: '' };
+    const page: ImportedPage = { ...emptyPage(s.name), kind, also, text };
     byName.set(s.name.toLowerCase(), page);
     pages.push(page);
   });
@@ -183,18 +186,22 @@ export type MarkdownFile = { name: string; text: string };
 
 /**
  * A file for each page, and one each for the quests, the log and the campaign's own notes when there are any. A page's name in a text is
- * written as [[Name]], which Obsidian links by. File names are safe on every system and differ in any capitals.
+ * written as [[Name]], which Obsidian links by, in whatever folder the file is. File names are safe on every system and differ in any
+ * capitals; the file of a page in a folder is named "Folder/Name.md".
  */
 export function campaignMarkdownFiles(c: Campaign): MarkdownFile[] {
   const pages = c.pages ?? [];
-  const taken = new Set<string>();
-  const fileNameFor = (name: string): string => {
+  const names = (taken: Set<string>) => (name: string) => {
     const stem = safeFileName(name);
     let one = stem;
     for (let n = 2; taken.has(one.toLowerCase()); n++) one = `${stem} ${n}`;
     taken.add(one.toLowerCase());
     return one;
   };
+  const fileNameFor = names(new Set());
+  const directoryFor = names(new Set(['pictures'])); // the pictures' own folder
+  const directories = new Map<string, string>();
+  for (const { folder } of pages) if (folder && !directories.has(folder)) directories.set(folder, `${directoryFor(folder)}/`);
   const stems = new Map(pages.map(p => [p.id, fileNameFor(p.name)]));
   const linked = (text: string, selfId?: string): string =>
     linkParts(text, pages, selfId)
@@ -207,7 +214,7 @@ export function campaignMarkdownFiles(c: Campaign): MarkdownFile[] {
       .join('');
   const pageFile = (p: CampaignPage): string =>
     [
-      `---\nkind: ${p.kind}\n${p.also?.length ? `aliases:\n${p.also.map(name => `  - "${name}"\n`).join('')}` : ''}---`,
+      `---\nkind: ${p.kind}\n${p.folder ? `folder: "${p.folder}"\n` : ''}${p.also?.length ? `aliases:\n${p.also.map(name => `  - "${name}"\n`).join('')}` : ''}---`,
       p.picture ? `![[${p.picture}]]` : '',
       linked(p.text, p.id),
       p.forPlayers ? `${FOR_PLAYERS_HEADING}\n\n${linked(p.forPlayers, p.id)}` : '',
@@ -215,7 +222,7 @@ export function campaignMarkdownFiles(c: Campaign): MarkdownFile[] {
       .filter(Boolean)
       .join('\n\n') + '\n';
 
-  const files = pages.map(p => ({ name: `${stems.get(p.id)}.md`, text: pageFile(p) }));
+  const files = pages.map(p => ({ name: `${directories.get(p.folder ?? '') ?? ''}${stems.get(p.id)}.md`, text: pageFile(p) }));
   const quests = (c.quests ?? []).map(q => {
     const how = q.status === 'failed' ? ' (failed)' : '';
     const notes = q.description.trim() ? `\n  ${linked(q.description)}` : '';

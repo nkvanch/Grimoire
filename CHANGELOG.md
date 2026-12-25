@@ -2,6 +2,18 @@
 
 One entry per build that testers can install. To see which build you have, open Android Settings, Apps, Grimoire.
 
+## 0.2.18 alpha
+
+Released 25 December 2026. [Download it from GitHub Releases](https://github.com/nkvanch/Grimoire/releases/tag/v0.2.18-alpha).
+
+Same signing key as 0.2.17, so it installs over 0.2.0 to 0.2.17 as a normal update and keeps your characters.
+
+### New
+
+- Folders for the pages of a campaign. "New folder" makes one, for example for a session or a place, and you choose a page's folder where you write the page. You can rename or delete a folder, and deleting it keeps its pages.
+- Export asks what to call the new folder, then where to put it. Each folder of pages becomes a folder inside it.
+- A backup carries the folders, and Grimoire Desktop 0.1.6 has them too.
+
 ## 0.2.17 alpha
 
 Released 25 December 2026. [Download it from GitHub Releases](https://github.com/nkvanch/Grimoire/releases/tag/v0.2.17-alpha).

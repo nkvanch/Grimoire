@@ -8,6 +8,7 @@ import { FilterChipRow } from '../FilterChipRow';
 import { NAME_INPUT } from '../nameInput';
 import { pickPicture } from '../pickPicture';
 import { PAGE_KINDS } from './CampaignHits';
+import { FolderChoice } from './PageFolders';
 import { FramedPicture, PagePicture } from './PagePicture';
 
 export const PICTURE_SIDE = 2048; // a map is read up close
@@ -25,7 +26,15 @@ export const editsOf = ({ newPicture: _picture, also, ...edits }: PageForm): Pag
     .filter(Boolean),
 });
 
-export function PageEditor({ form, onChange }: { form: PageForm; onChange: (form: PageForm) => void }) {
+export function PageEditor({
+  form,
+  folders,
+  onChange,
+}: {
+  form: PageForm;
+  folders: readonly string[];
+  onChange: (form: PageForm) => void;
+}) {
   const hasPicture = !!(form.newPicture ?? form.picture);
   const choosePicture = async () => {
     const newPicture = await pickPicture(false, PICTURE_SIDE, PICTURE_BYTES);
@@ -45,6 +54,8 @@ export function PageEditor({ form, onChange }: { form: PageForm; onChange: (form
       <View style={styles.chips}>
         <FilterChipRow options={PAGE_KINDS} value={form.kind} onChange={kind => kind && onChange({ ...form, kind })} />
       </View>
+      <Text style={styles.label}>Folder</Text>
+      <FolderChoice folders={folders} value={form.folder ?? ''} onChange={folder => onChange({ ...form, folder })} />
       <Text style={styles.label}>Other names, with commas between</Text>
       <TextInput
         {...NAME_INPUT}

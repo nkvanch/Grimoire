@@ -14,7 +14,7 @@ import { EquipmentPreviewModal } from '../EquipmentPreviewModal';
 import { FreeEditModal } from '../FreeEditModal';
 import { IssuesModal } from '../IssuesModal';
 import { ItemCustomizeModal } from '../ItemCustomizeModal';
-import { RenameModal } from '../RenameModal';
+import { NameModal } from '../../NameModal';
 import { RestPreviewModal } from '../RestPreviewModal';
 import { RulesetChangeModal } from '../RulesetChangeModal';
 import { VersionsModal } from '../VersionsModal';
@@ -131,7 +131,7 @@ export function SheetModals({
       />
       <CharacterInfoModal visible={infoOpen} name={identity.name || ''} rows={infoRows} onClose={() => setInfoOpen(false)}
         portraitUri={identity.portraitUri} onPortrait={handlePortrait} />
-      <RenameModal visible={renameOpen} name={identity.name || ''} onSave={handleRename} onClose={() => setRenameOpen(false)} />
+      <NameModal visible={renameOpen} title="Rename character" label="Character name" name={identity.name || ''} onSave={handleRename} onClose={() => setRenameOpen(false)} />
 
       {versions && (
         <VersionsModal

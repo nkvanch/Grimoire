@@ -178,3 +178,15 @@ export function renamedPage(c: Campaign, page: CampaignPage, name: string): Camp
   if (next.name === old || (next.also ?? []).includes(old) || mentionsOf(c, page.id).length === 0) return next;
   return { ...next, also: [...(next.also ?? []), old] };
 }
+
+/** The folders of the campaign's pages by name, "Session 2" before "Session 10": those the DM made and those a page names. */
+export const foldersOf = (c: Pick<Campaign, 'pages' | 'pageFolders'>): string[] =>
+  [...new Set([...(c.pageFolders ?? []), ...(c.pages ?? []).flatMap(p => (p.folder ? [p.folder] : []))])].sort((a, b) =>
+    a.localeCompare(b, undefined, { numeric: true }),
+  );
+
+/** The name as a folder that is there has it, in any capitals; otherwise as it was typed. */
+export function folderNamed(folders: readonly string[], name: string): string {
+  const typed = name.trim();
+  return folders.find(f => f.toLowerCase() === typed.toLowerCase()) ?? typed;
+}

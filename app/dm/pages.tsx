@@ -5,13 +5,15 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Pressable, TextInput } from '../../src/components/AccessibleControls';
-import { CampaignHitRow, kindLabel, PAGE_KINDS, useCampaignFights } from '../../src/components/campaign/CampaignHits';
+import { CampaignHitRow, pageAbout, PAGE_KINDS, useCampaignFights } from '../../src/components/campaign/CampaignHits';
 import { ImportPages } from '../../src/components/campaign/ImportPages';
+import { FolderBar } from '../../src/components/campaign/PageFolders';
 import { useOpenPage } from '../../src/components/campaign/PageText';
 import { FilterChipRow } from '../../src/components/FilterChipRow';
 import { FlatList } from '../../src/components/Lists';
-import { campaignMarkdownFiles } from '../../src/engine/campaignMarkdown';
-import { searchCampaign } from '../../src/engine/campaignPages';
+import { NameModal } from '../../src/components/NameModal';
+import { campaignMarkdownFiles, safeFileName } from '../../src/engine/campaignMarkdown';
+import { foldersOf, searchCampaign } from '../../src/engine/campaignPages';
 import type { Campaign, CampaignPage } from '../../src/engine/types';
 import { useSafeGoBack } from '../../src/hooks/useSafeGoBack';
 import { CAN_EXPORT_FOLDER, exportCampaignFolder, pickCampaignFiles, type PickedCampaignFiles } from '../../src/io/campaignFiles';
@@ -22,17 +24,16 @@ import { Alert, reportFailure } from '../../src/utils/alert';
 
 const KIND_CHIPS = PAGE_KINDS.map(({ id, label }) => ({ id, label: id === 'person' ? 'People' : `${label}s` }));
 
-/** Writes the campaign into a folder the person picks, and says where, and which pictures this device does not have. */
-async function exportCampaign(campaign: Campaign): Promise<void> {
+/** Writes the campaign into a new folder where the person picks, and says so, and which pictures this device does not have. */
+async function exportCampaign(campaign: Campaign, folderName: string): Promise<void> {
   const files = campaignMarkdownFiles(campaign);
-  if (files.length === 0) return Alert.alert('Nothing to export yet', 'Write a page, a quest or a note first.');
   const names = [...new Set((campaign.pages ?? []).flatMap(p => (p.picture ? [p.picture] : [])))];
   const pictures: { name: string; dataUri: string }[] = [];
   for (const name of names) {
     const dataUri = await loadCampaignPicture(name);
     if (dataUri) pictures.push({ name, dataUri });
   }
-  const folder = await exportCampaignFolder(campaign.name, files, pictures);
+  const folder = await exportCampaignFolder(folderName, files, pictures);
   if (folder === null) return;
   const missing = names.length - pictures.length;
   Alert.alert(
@@ -52,11 +53,17 @@ export default function CampaignPagesScreen() {
   const fights = useCampaignFights(campaign?.id);
   const [query, setQuery] = useState('');
   const [kind, setKind] = useState<CampaignPage['kind'] | null>(null);
+  const [folder, setFolder] = useState('');
+  const [exporting, setExporting] = useState(false);
   const [picked, setPicked] = useState<PickedCampaignFiles | null>(null);
 
+  const open = campaign && foldersOf(campaign).includes(folder) ? folder : ''; // deleted, or another campaign's
   const pages = useMemo(
-    () => [...(campaign?.pages ?? [])].filter(p => !kind || p.kind === kind).sort((a, b) => a.name.localeCompare(b.name)),
-    [campaign, kind],
+    () =>
+      (campaign?.pages ?? [])
+        .filter(p => (!kind || p.kind === kind) && (!open || p.folder === open))
+        .sort((a, b) => a.name.localeCompare(b.name)),
+    [campaign, kind, open],
   );
   const hits = useMemo(() => (campaign ? searchCampaign(campaign, query, fights) : []), [campaign, query, fights]);
   if (!campaign) return null;
@@ -82,7 +89,11 @@ export default function CampaignPagesScreen() {
         </Pressable>
         {CAN_EXPORT_FOLDER ? (
           <Pressable
-            onPress={() => void exportCampaign(campaign).catch(reportFailure('export the campaign'))}
+            onPress={() =>
+              campaignMarkdownFiles(campaign).length > 0
+                ? setExporting(true)
+                : Alert.alert('Nothing to export yet', 'Write a page, a quest or a note first.')
+            }
             hitSlop={8}
             testID="pages-export"
           >
@@ -91,7 +102,9 @@ export default function CampaignPagesScreen() {
         ) : null}
         <Pressable
           style={styles.new}
-          onPress={() => router.push({ pathname: '/dm/page/[id]', params: { id: 'new', ...(kind ? { kind } : {}) } })}
+          onPress={() =>
+            router.push({ pathname: '/dm/page/[id]', params: { id: 'new', ...(kind ? { kind } : {}), ...(open ? { folder: open } : {}) } })
+          }
           testID="pages-new"
         >
           <Text style={styles.newTxt}>New</Text>
@@ -124,29 +137,47 @@ export default function CampaignPagesScreen() {
         <FlatList
           {...list}
           data={pages}
+          ListHeaderComponent={<FolderBar campaign={campaign} open={open} onOpen={setFolder} />}
           keyExtractor={page => page.id}
           renderItem={({ item }) => (
             <Pressable style={styles.row} onPress={() => openPage(item.id)}>
               <Text style={styles.name} numberOfLines={2}>
                 {item.name}
               </Text>
-              <Text style={styles.small}>{kindLabel(item.kind)}</Text>
+              <Text style={[styles.small, styles.about]} numberOfLines={2}>
+                {pageAbout(open ? { kind: item.kind } : item)}
+              </Text>
             </Pressable>
           )}
           ListEmptyComponent={
             <Text style={styles.empty}>
-              {none
-                ? 'A page for each person, place and thing. Write its name in a quest, the session log or another page, and the name is a link by itself. Only you see pages, until you show one.'
-                : 'No pages of this kind.'}
+              {open
+                ? kind
+                  ? 'No pages of this kind in this folder.'
+                  : 'Nothing in this folder yet.'
+                : none
+                  ? 'A page for each person, place and thing. Write its name in a quest, the session log or another page, and the name is a link by itself. Only you see pages, until you show one.'
+                  : 'No pages of this kind.'}
             </Text>
           }
         />
       )}
+      <NameModal
+        visible={exporting}
+        title="Export to a new folder"
+        label="The name of the new folder"
+        name={safeFileName(campaign.name)}
+        save="Choose where…"
+        asItIs
+        onSave={name => void exportCampaign(campaign, name).catch(reportFailure('export the campaign'))}
+        onClose={() => setExporting(false)}
+      />
       {picked ? (
         <ImportPages
           campaignId={campaign.id}
           pages={campaign.pages ?? []}
           picked={picked}
+          into={open}
           onClose={added => {
             setPicked(null);
             if (added !== undefined) Alert.alert('Pages', added === 1 ? '1 page came in.' : `${added} pages came in.`);
@@ -195,5 +226,6 @@ const styles = StyleSheet.create({
   },
   name: { flex: 1, fontSize: FontSize.md, fontWeight: FontWeight.bold, color: Colors.textPrimary },
   small: { fontSize: FontSize.sm, color: Colors.textDim },
+  about: { maxWidth: '45%', textAlign: 'right' }, // a long folder's name leaves room for the page's
   empty: { fontSize: FontSize.md, lineHeight: 23, color: Colors.textDim, marginTop: Spacing.lg },
 });

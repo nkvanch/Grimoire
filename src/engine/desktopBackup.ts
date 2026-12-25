@@ -8,6 +8,7 @@
 import type { Campaign, CampaignPage, CustomRuleProfile, PreparedEncounter, RulesetId } from './types';
 import { DEFAULT_RULES } from './defaults';
 import type { MonsterTemplate } from '../content/monsters/types';
+import { foldersOf } from './campaignPages';
 import { canonicalJson } from './contentPackManifest';
 import {
   type PrepSavedFight,
@@ -66,8 +67,12 @@ const pagesIn = (v: unknown): CampaignPage[] =>
       text: text(p.text),
       forPlayers: text(p.forPlayers),
       picture: text(p.picture),
+      folder: text(p.folder).trim(),
       updatedAt: num(p.updatedAt),
     }));
+
+const foldersIn = (c: { pageFolders?: unknown }, pages: CampaignPage[]): string[] =>
+  foldersOf({ pages, pageFolders: texts(c.pageFolders).flatMap(name => name.trim() || []) });
 
 /** The table rules the desktop keeps in a campaign's `rules` (the room-link policy) that this app keeps in its house rules. */
 const CHOICE_RULES = ['monsterHpDisplay', 'bloodiedThreshold', 'revealMonsterAc'] as const;
@@ -83,6 +88,7 @@ const SHARED_MEMBERS = [
   'quests',
   'sessionLog',
   'pages',
+  'pageFolders',
   'bannedPackIds',
   'bannedSubclassIds',
   'requiredPacks',
@@ -158,6 +164,7 @@ function campaignOut(c: Campaign, encounters: PrepSavedFight[]): Obj {
     // this app keeps the log newest first; the desktop keeps it newest last
     sessionLog: sessionLogOut(c.sessionLog ?? []).reverse(),
     ...(c.pages?.length ? { pages: c.pages } : {}),
+    ...(foldersOf(c).length ? { pageFolders: foldersOf(c) } : {}),
     phoneCampaign: without(c, SHARED_MEMBERS),
   };
 }
@@ -179,6 +186,7 @@ function campaignIn(c: Obj, deviceId: string, madeBy: string, now: number): Camp
   const banned = texts(rules.bannedPackIds);
   const bannedSubclasses = texts(rules.bannedSubclassIds);
   const pages = pagesIn(c.pages);
+  const pageFolders = foldersIn(c, pages);
   const required = objects(rules.requiredPacks)
     .filter(p => text(p.id))
     .map(p => ({ id: text(p.id), ...(text(p.minVersion) ? { minVersion: text(p.minVersion) } : {}) }));
@@ -209,6 +217,7 @@ function campaignIn(c: Obj, deviceId: string, madeBy: string, now: number): Camp
       .reverse()
       .sort((a, b) => b.date - a.date),
     ...(pages.length > 0 ? { pages } : {}),
+    ...(pageFolders.length > 0 ? { pageFolders } : {}),
     ...(banned.length > 0 ? { bannedPackIds: banned } : {}),
     ...(bannedSubclasses.length > 0 ? { bannedSubclassIds: bannedSubclasses } : {}),
     ...(required.length > 0 ? { requiredPacks: required } : {}),
@@ -229,6 +238,7 @@ const sameAs = (a: Campaign, b: Campaign): boolean => {
       sessionLogOut(c.sessionLog ?? []),
       c.rulesetId ?? '',
       pagesIn(c.pages), // as they are read, so a page without its optional members is the same page
+      foldersIn(c, pagesIn(c.pages)),
     ]);
   return key(a) === key(b);
 };

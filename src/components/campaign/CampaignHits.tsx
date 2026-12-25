@@ -17,7 +17,11 @@ export const PAGE_KINDS: { id: CampaignPage['kind']; label: string }[] = [
   { id: 'thing', label: 'Thing' },
   { id: 'note', label: 'Note' },
 ];
-export const kindLabel = (kind: CampaignPage['kind']): string => PAGE_KINDS.find(k => k.id === kind)?.label ?? 'Note';
+const kindLabel = (kind: CampaignPage['kind']): string => PAGE_KINDS.find(k => k.id === kind)?.label ?? 'Note';
+
+/** "Person, in Factions" */
+export const pageAbout = ({ kind, folder }: Pick<CampaignPage, 'kind' | 'folder'>): string =>
+  folder ? `${kindLabel(kind)}, in ${folder}` : kindLabel(kind);
 
 const HIT_LABELS: Record<CampaignHit['kind'], string> = {
   page: 'Page',

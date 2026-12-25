@@ -116,7 +116,39 @@ describe('Markdown out', () => {
         text: 'Lives in [[Harun-Va|harun-va]].\n\nSee [[Harun-Va|the city]].',
         forPlayers: 'A quiet rider.',
         picture: 'abc.jpg',
+        folder: '',
       },
+    ]);
+  });
+
+  it('puts the pages of a folder in a folder, by a name that is safe and only its own, and reads the folder back', () => {
+    const inFolder = (id: string, name: string, folder: string) => page(id, 'note', name, { folder });
+    const written = campaignMarkdownFiles(
+      campaign({
+        pages: [
+          inFolder('p1', 'Selka', 'Session 5: the port'),
+          inFolder('p2', 'selka', '../../evil'),
+          inFolder('p3', 'Tide', 'Pictures'),
+          inFolder('p4', 'Ebb', 'a/b'),
+          inFolder('p5', 'Flow', 'A-B'),
+          page('p6', 'note', 'Loose', { text: 'See Tide.' }),
+        ],
+      }),
+    );
+    expect(written.map(f => f.name)).toEqual([
+      'Session 5- the port/Selka.md',
+      '-..-evil/selka 2.md',
+      'Pictures 2/Tide.md', // "pictures" is where the pictures go
+      'a-b/Ebb.md',
+      'A-B 2/Flow.md',
+      'Loose.md',
+    ]);
+    expect(written[5].text).toContain('See [[Tide]].'); // Obsidian finds a file by its name in any folder
+    expect(written.slice(0, 4).map(f => pagesFromMarkdown(f.text, 0, 'x')[0].folder)).toEqual([
+      'Session 5: the port',
+      '../../evil',
+      'Pictures',
+      'a/b',
     ]);
   });
 

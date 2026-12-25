@@ -39,11 +39,12 @@ export async function pickCampaignFiles(): Promise<PickedCampaignFiles | null> {
 export const CAN_EXPORT_FOLDER = Platform.OS !== 'web';
 
 /**
- * Asks where, makes a new folder there and writes the files into it, the pictures in "pictures". Returns the folder's name, or null when the
- * person cancels. The folder is always a new one: what was changed in Obsidian since the last export stays as it is.
+ * Asks where, makes a new folder there by this name and writes the files into it, those of a folder of pages in one of their own and the
+ * pictures in "pictures". Returns the folder's name, or null when the person cancels. The folder is always a new one ("name 2"): what was
+ * changed in Obsidian since the last export stays as it is.
  */
 export async function exportCampaignFolder(
-  campaignName: string,
+  folderName: string,
   files: readonly MarkdownFile[],
   pictures: readonly { name: string; dataUri: string }[],
 ): Promise<string | null> {
@@ -54,18 +55,28 @@ export async function exportCampaignFolder(
     if (/cancel/i.test(String(e))) return null;
     throw e;
   }
-  const base = safeFileName(campaignName);
+  const base = safeFileName(folderName);
   const taken = new Set(where.list().map(entry => entry.name.toLowerCase()));
   let name = base;
   for (let n = 2; taken.has(name.toLowerCase()); n++) name = `${base} ${n}`;
   const folder = where.createDirectory(name);
-  for (const file of files) folder.createFile(file.name, 'text/markdown').write(file.text);
-  if (pictures.length > 0) {
-    const inside = folder.createDirectory('pictures');
-    for (const { name: picture, dataUri } of pictures) {
-      const type = dataUri.slice(5, dataUri.indexOf(';'));
-      inside.createFile(picture, type).write(dataUri.slice(dataUri.indexOf(',') + 1), { encoding: 'base64' });
-    }
+  const inside = new Map<string, Directory>([['', folder]]);
+  const within = (directory: string): Directory => {
+    const made = inside.get(directory) ?? folder.createDirectory(directory);
+    inside.set(directory, made);
+    return made;
+  };
+  for (const { name: path, text } of files) {
+    const slash = path.indexOf('/');
+    within(path.slice(0, Math.max(slash, 0)))
+      .createFile(path.slice(slash + 1), 'text/markdown')
+      .write(text);
+  }
+  for (const { name: picture, dataUri } of pictures) {
+    const type = dataUri.slice(5, dataUri.indexOf(';'));
+    within('pictures')
+      .createFile(picture, type)
+      .write(dataUri.slice(dataUri.indexOf(',') + 1), { encoding: 'base64' });
   }
   return name;
 }

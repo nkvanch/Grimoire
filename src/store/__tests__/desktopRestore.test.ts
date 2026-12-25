@@ -204,7 +204,7 @@ it('a backup made here brings the campaign, its fights, the loose ones and the r
 });
 
 it('a backup made here carries the pages and the pictures they name, and restoring it here adds nothing', async () => {
-  const page = { id: 'p1', kind: 'place', name: 'Salt Gate', text: 'A door', picture: 'pic_1.jpg', updatedAt: 5 };
+  const page = { id: 'p1', kind: 'place', name: 'Salt Gate', text: 'A door', picture: 'pic_1.jpg', folder: 'Session 5', updatedAt: 5 };
   mockSaved.push({
     id: 'camp7',
     name: 'The Ash Road',
@@ -216,11 +216,16 @@ it('a backup made here carries the pages and the pictures they name, and restori
     notes: '',
     createdAt: 1,
     pages: [page],
+    pageFolders: ['Session 5', 'Empty yet'],
   });
   mockPictures.push(['pic_1.jpg', 'data:image/jpeg;base64,AAAA'], ['pic_other.jpg', 'data:image/jpeg;base64,BBBB']);
   const parts = await desktopPartsForBackup();
   const pack = JSON.parse(JSON.stringify({ packType: 'backup', characters: [], deviceId: 'dev-me', desktop: parts })) as unknown;
-  expect(pack).toMatchObject({ desktop: { campaigns: { campaigns: [{ pages: [page] }], pictures: { 'pic_1.jpg': 'AAAA' } } } });
+  expect(pack).toMatchObject({
+    desktop: {
+      campaigns: { campaigns: [{ pages: [page], pageFolders: ['Empty yet', 'Session 5'] }], pictures: { 'pic_1.jpg': 'AAAA' } },
+    },
+  });
   expect(Object.keys(parts.campaigns.pictures ?? {})).toEqual(['pic_1.jpg']);
   expect(await restoreDesktopParts(pack)).toMatchObject({ campaigns: 0 });
   // a new phone
@@ -228,6 +233,7 @@ it('a backup made here carries the pages and the pictures they name, and restori
   mockPictures.length = 0;
   expect(await restoreDesktopParts(pack)).toMatchObject({ campaigns: 1 });
   expect(useCampaignStore.getState().campaigns[0].pages).toMatchObject([page]);
+  expect(useCampaignStore.getState().campaigns[0].pageFolders).toEqual(['Empty yet', 'Session 5']);
   expect(mockPictures).toEqual([['pic_1.jpg', 'data:image/jpeg;base64,AAAA']]);
 });
 

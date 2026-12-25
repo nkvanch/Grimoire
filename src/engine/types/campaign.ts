@@ -60,6 +60,8 @@ export type CampaignPage = {
   forPlayers?: string;
   /** The name of a kept picture (db/campaignPictureRepo.ts). */
   picture?: string;
+  /** The name of the folder the DM put it in; none when it is in no folder. */
+  folder?: string;
   /** In seconds, as Grimoire Desktop keeps it. */
   updatedAt: number;
 };
@@ -84,6 +86,8 @@ export type Campaign = {
   quests?:      Quest[];
   /** The DM's pages. Never part of a session prep or of what a live session shares. */
   pages?:       CampaignPage[];
+  /** The folders the DM made for the pages, so that one with nothing in it stays (engine/campaignPages.ts foldersOf). */
+  pageFolders?: string[];
   /**
    * Item 15 (campaign content manifest) — InstalledPack.id values (see
    * src/db/packRegistryRepo.ts) the DM has banned from this specific

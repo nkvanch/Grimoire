@@ -5,13 +5,13 @@ import { KeyboardAvoidingView, Platform, StyleSheet, Text, View } from 'react-na
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Pressable } from '../../../src/components/AccessibleControls';
-import { CampaignHitRow, kindLabel, PAGE_KINDS, useCampaignFights } from '../../../src/components/campaign/CampaignHits';
+import { CampaignHitRow, pageAbout, PAGE_KINDS, useCampaignFights } from '../../../src/components/campaign/CampaignHits';
 import { editsOf, formOf, PageEditor, type PageForm } from '../../../src/components/campaign/PageEditor';
 import { PagePicture } from '../../../src/components/campaign/PagePicture';
 import { PageText } from '../../../src/components/campaign/PageText';
 import { ShowToPlayers } from '../../../src/components/campaign/ShowToPlayers';
 import { ScrollView } from '../../../src/components/Lists';
-import { mentionsOf, pagesNamed } from '../../../src/engine/campaignPages';
+import { foldersOf, mentionsOf, pagesNamed } from '../../../src/engine/campaignPages';
 import type { Campaign, CampaignPage } from '../../../src/engine/types';
 import { closeAsking } from '../../../src/hooks/useDiscardGuard';
 import { useLeaveGuard } from '../../../src/hooks/useLeaveGuard';
@@ -42,13 +42,13 @@ function PageRead({ campaign, page }: { campaign: Campaign; page: CampaignPage }
     [campaign, page],
   );
   const [shown, setShown] = useState<'page' | 'picture' | null>(null);
-  const kind = [kindLabel(page.kind), ...(page.also?.length ? [`also ${page.also.join(', ')}`] : [])].join(', ');
+  const about = [pageAbout(page), ...(page.also?.length ? [`also ${page.also.join(', ')}`] : [])].join(', ');
   return (
     <>
       <Text style={styles.name} accessibilityRole="header">
         {page.name}
       </Text>
-      <Text style={styles.small}>{kind}</Text>
+      <Text style={styles.small}>{about}</Text>
       <View style={styles.buttons}>
         <Pressable style={styles.show} onPress={() => setShown('page')} testID="page-show">
           <Text style={styles.showTxt}>Show to the players</Text>
@@ -93,11 +93,11 @@ function PageRead({ campaign, page }: { campaign: Campaign; page: CampaignPage }
 
 /** The router may keep the screen and only change its id (a new page once it is saved), so what a form holds is thrown away with the id. */
 export default function CampaignPageScreen() {
-  const { id, kind } = useLocalSearchParams<{ id: string; kind?: string }>();
-  return <PageScreen key={id} id={id} kind={kind} />;
+  const { id, kind, folder } = useLocalSearchParams<{ id: string; kind?: string; folder?: string }>();
+  return <PageScreen key={id} id={id} kind={kind} folder={folder} />;
 }
 
-function PageScreen({ id, kind }: { id: string; kind?: string }) {
+function PageScreen({ id, kind, folder }: { id: string; kind?: string; folder?: string }) {
   const router = useRouter();
   const goBack = useSafeGoBack('/dm/pages');
   const insets = useSafeAreaInsets();
@@ -105,7 +105,7 @@ function PageScreen({ id, kind }: { id: string; kind?: string }) {
   const page = campaign?.pages?.find(p => p.id === id);
   const isNew = id === 'new';
   const [start, setStart] = useState<PageForm | null>(() =>
-    isNew ? formOf({ kind: PAGE_KINDS.find(k => k.id === kind)?.id ?? 'person', name: '', text: '' }) : null,
+    isNew ? formOf({ kind: PAGE_KINDS.find(k => k.id === kind)?.id ?? 'person', name: '', text: '', folder }) : null,
   );
   const [form, setForm] = useState(start);
   const [busy, setBusy] = useState(false);
@@ -180,7 +180,7 @@ function PageScreen({ id, kind }: { id: string; kind?: string }) {
         >
           {form ? (
             <>
-              <PageEditor form={form} onChange={setForm} />
+              <PageEditor form={form} folders={campaign ? foldersOf(campaign) : []} onChange={setForm} />
               {page ? (
                 <Pressable style={styles.delete} onPress={askDelete} testID="page-delete">
                   <Text style={styles.deleteTxt}>Delete the page</Text>

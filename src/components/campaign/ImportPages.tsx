@@ -13,7 +13,7 @@ import { Modal } from '../AppModal';
 import { FilterChipRow } from '../FilterChipRow';
 import { FlatList } from '../Lists';
 import { shrinkPicture } from '../pickPicture';
-import { kindLabel } from './CampaignHits';
+import { pageAbout } from './CampaignHits';
 import { PICTURE_BYTES, PICTURE_SIDE } from './PageEditor';
 
 type Level = '0' | '1' | '2' | '3';
@@ -29,11 +29,14 @@ export function ImportPages({
   campaignId,
   pages,
   picked,
+  into,
   onClose,
 }: {
   campaignId: string;
   pages: readonly CampaignPage[];
   picked: PickedCampaignFiles;
+  /** The folder for the pages that name none themselves, '' for no folder. */
+  into: string;
   onClose: (added?: number) => void;
 }) {
   const { documents } = picked;
@@ -67,7 +70,7 @@ export function ImportPages({
         const small = await shrinkPicture({ uri }, PICTURE_SIDE, PICTURE_BYTES);
         if (small) pictures.set(name, small);
       }
-      onClose(await importPages(campaignId, coming, pictures));
+      onClose(await importPages(campaignId, coming, pictures, into));
     } catch (e) {
       reportFailure('bring the pages in')(e);
       setBusy(false);
@@ -104,7 +107,9 @@ export function ImportPages({
                   <Text style={[styles.mark, taken && styles.markTaken]}>{taken ? '☑' : '☐'}</Text>
                   <View style={styles.words}>
                     <Text style={[styles.name, !taken && styles.nameOut]}>{page.name}</Text>
-                    <Text style={styles.small}>{here ? 'Here already, left as it is' : kindLabel(page.kind)}</Text>
+                    <Text style={styles.small}>
+                      {here ? 'Here already, left as it is' : pageAbout({ ...page, folder: page.folder || into })}
+                    </Text>
                   </View>
                 </Pressable>
               );
