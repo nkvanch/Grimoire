@@ -135,7 +135,7 @@
   if (winHero && win && linux) {
     const onLinux = /Linux/.test(navigator.userAgent) && !/Android/.test(navigator.userAgent);
     if (onLinux) { winHero.href = linux.href; winHero.textContent = "Download for Linux"; }
-    const SHIPPED = "v0.1.4-alpha";
+    const SHIPPED = "v0.1.5-alpha";
     fetch("https://api.github.com/repos/nkvanch/Grimoire-Desktop/releases/latest", { headers: { Accept: "application/vnd.github+json" } })
       .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
       .then((release) => {
