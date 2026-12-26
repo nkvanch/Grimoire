@@ -4,7 +4,9 @@ One entry per build that testers can install. To see which build you have, open 
 
 ## 0.2.18 alpha
 
-Released 25 December 2026. [Download it from GitHub Releases](https://github.com/nkvanch/Grimoire/releases/tag/v0.2.18-alpha).
+Released 26 December 2026. [Download it from GitHub Releases](https://github.com/nkvanch/Grimoire/releases/tag/v0.2.18-alpha).
+
+APK SHA-256: f0deefd2b7a2432285283c50e4157085d66d5efd36e47a36df3957a6c76b8890
 
 Same signing key as 0.2.17, so it installs over 0.2.0 to 0.2.17 as a normal update and keeps your characters.
 
