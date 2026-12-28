@@ -6,10 +6,10 @@ import { useState } from 'react';
 import { newId } from '../../engine/ids';
 import { SessionPeer } from '../../session/peer';
 import { PrepEncounter } from '../../session/prep';
-import { formatContentId } from '../../session/roles';
 import { MonsterVisibility, MONSTER_VISIBILITY_PRESETS, LiveEncounter, PublicParticipant } from '../../session/types';
 import { Alert } from '../../utils/alert';
 import { Card, Row, Body, Badge, Muted, Btn, Chip, Field } from './LiveUi';
+import { conditionName } from '../../content/conditions/lookup';
 
 // reminder, same disclosed tradeoff as everywhere else this wire deals in raw content ids.
 export const SRD_CONDITIONS = [
@@ -158,7 +158,7 @@ export function ActiveEncounterPanel({ encounter, players, nameOf, offline, peer
             {(c.conditions ?? []).length > 0 && (
               <Row wrap>
                 {(c.conditions ?? []).map(cond => (
-                  <Chip key={cond} label={formatContentId(cond)} active
+                  <Chip key={cond} label={conditionName(cond)} active
                     onPress={() => run(() => peer.setCombatantConditions(encounter.id, c.id, (c.conditions ?? []).filter(x => x !== cond)))}
                     testID={`dm-monster-condition-${c.name}-${cond}`} />
                 ))}
@@ -167,7 +167,7 @@ export function ActiveEncounterPanel({ encounter, players, nameOf, offline, peer
             {addingMonsterCondition === c.id ? (
               <Row wrap>
                 {SRD_CONDITIONS.filter(cond => !(c.conditions ?? []).includes(cond)).map(cond => (
-                  <Chip key={cond} label={formatContentId(cond)}
+                  <Chip key={cond} label={conditionName(cond)}
                     onPress={() => { run(() => peer.setCombatantConditions(encounter.id, c.id, [...(c.conditions ?? []), cond])); setAddingMonsterCondition(null); }}
                     testID={`dm-monster-addcondition-${c.name}-${cond}`} />
                 ))}

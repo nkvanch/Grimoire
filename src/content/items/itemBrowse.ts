@@ -30,6 +30,19 @@ function hasProp(i: ItemIndexEntry, kw: string): boolean {
   return propsLower(i).some(p => p.includes(kw));
 }
 
+function says(name: string, word: string, tail = false): boolean {
+  for (let at = name.indexOf(word); at >= 0; at = name.indexOf(word, at + 1)) {
+    if ((tail || at === 0 || !/\w/.test(name[at - 1])) && /^(?:e?s)?(?!\w)/.test(name.slice(at + word.length))) return true;
+  }
+  return false;
+}
+/** What a record says it is wins over what its name sounds like: a feather token shaped like a whip is no whip, a Signet Ring no weapon. */
+const OTHER_KINDS = new Set([
+  'adventuring gear', 'gear', 'wondrous item', 'ring', 'potion', 'wand', 'rod', 'scroll', 'poison', 'equipment pack', 'clothing',
+  'gaming set', 'mount', 'tack and vehicles', 'vehicle', 'ship',
+]);
+const isOtherKind = (i: ItemIndexEntry): boolean => propsLower(i).some(p => OTHER_KINDS.has(p));
+
 export function isMagic(i: ItemIndexEntry): boolean {
   return propsLower(i).some(p => p.includes('magic') || p.includes('wondrous') || p.includes('artifact'));
 }
@@ -48,6 +61,8 @@ const WEAPON_WORD_FALLBACK: Record<string, WeaponClass> = {
 // not re-sorted on every classification call — see TabInventory.tsx's own
 // original comment for why this matters at ~891 items.
 const BASE_WEAPON_KEYS_BY_LENGTH = Object.keys(BASE_WEAPONS).sort((a, b) => b.length - a.length);
+/** Those a longer word can end with ("Thornlance"); one that ends in "net" or "pike" is a coronet or a spike. */
+const TAIL_WEAPON_KEYS = BASE_WEAPON_KEYS_BY_LENGTH.filter(k => k !== 'net' && k !== 'pike');
 /** The weapons a magic weapon with an open base can be (baseWeaponChoices): the table less the Net (it deals no damage) and the
  *  Yklwa (not an SRD weapon), with their item ids. */
 export const BASE_WEAPON_CHOICES = Object.entries(BASE_WEAPONS).filter(([k]) => k !== 'net' && k !== 'yklwa')
@@ -67,13 +82,13 @@ const ARMOR_WORD_HINTS = ['armor', 'mail', 'plate', 'cuirass', 'breastplate', 'c
 /** Resolve the mundane base weapon id embedded in a magic weapon name. */
 export function baseWeaponIdFromName(name: string): string | null {
   const lower = name.toLowerCase();
-  const book = BASE_WEAPON_KEYS_BY_LENGTH.find(candidate => lower.includes(candidate));
+  const book = BASE_WEAPON_KEYS_BY_LENGTH.find(candidate => says(lower, candidate));
   // a weapon a pack adds (decision 5) is its item ("Katana +1"); the longer name wins ("Elven Longsword" over "longsword")
   const pack = packWeapons()
-    .filter(w => w.type.name.length > 0 && lower.includes(w.type.name.toLowerCase()))
+    .filter(w => w.type.name.length > 0 && says(lower, w.type.name.toLowerCase()))
     .sort((a, b) => b.type.name.length - a.type.name.length)[0];
   if (pack && (!book || pack.type.name.length > book.length)) return pack.item.id;
-  const key = book ?? WEAPON_WORD_FALLBACK_KEYS_BY_LENGTH.find(candidate => lower.includes(candidate));
+  const key = book ?? [...WEAPON_WORD_FALLBACK_KEYS_BY_LENGTH, ...TAIL_WEAPON_KEYS].find(candidate => says(lower, candidate, true));
   return key ? key.replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '') : null;
 }
 
@@ -82,24 +97,33 @@ export function classifyWeaponByName(i: ItemIndexEntry): WeaponClass | null {
   const name = i.name.toLowerCase();
   // Ammunition and its containers name a weapon ("Case, crossbow bolt", "Crossbow Bolts (20)") without being one.
   if (/\b(case|quiver|bolts?|bullets?|needles?)\b/.test(name) && !i.hasDamageEffect) return null;
+  const isOne = i.hasDamageEffect || hasProp(i, 'weapon'); // else only its name can say so
+  if (!isOne && (hasProp(i, 'shield') || isOtherKind(i))) return null;
   for (const base of BASE_WEAPON_KEYS_BY_LENGTH) {
-    if (name.includes(base)) return BASE_WEAPONS[base];
+    if (says(name, base)) return BASE_WEAPONS[base];
   }
   // a weapon type a pack adds (decision 5): an item named for it is that kind of weapon
   const packType = allWeaponTypes()
-    .filter(w => w.name.length > 0 && name.includes(w.name.toLowerCase()))
+    .filter(w => w.name.length > 0 && says(name, w.name.toLowerCase()))
     .sort((a, b) => b.name.length - a.name.length)[0];
   if (packType) return { martial: packType.martial, ranged: packType.ranged };
   for (const w of WEAPON_WORD_FALLBACK_KEYS_BY_LENGTH) {
-    if (name.includes(w)) return WEAPON_WORD_FALLBACK[w];
+    if (says(name, w, true)) return WEAPON_WORD_FALLBACK[w];
   }
-  return null;
+  const tail = isOne && TAIL_WEAPON_KEYS.find(base => says(name, base, true));
+  return tail ? BASE_WEAPONS[tail] : null;
 }
 
 export function isWeapon(i: ItemIndexEntry): boolean {
   if (i.hasDamageEffect) return true;
   if (hasProp(i, 'magic weapon')) return true;
+  if (propsLower(i).includes('weapon') && !isAmmo(i)) return true; // SRD 5.2.1 types its ammunition "Weapon" too
   return classifyWeaponByName(i) !== null;
+}
+/** A magic weapon whose base its owner picks (a Defender is any sword): neither simple nor martial, melee nor ranged, until then. */
+export function isOpenWeapon(i: ItemIndexEntry): boolean {
+  return isWeapon(i) && !i.hasDamageEffect && classifyWeaponByName(i) === null
+    && !propsLower(i).some(p => /martial|simple|heavy|reach|two-handed|special|ranged|melee|ammunition|thrown/.test(p));
 }
 export function isRangedWeapon(i: ItemIndexEntry): boolean {
   const cls = classifyWeaponByName(i);
@@ -131,7 +155,7 @@ export function armorWeight(i: ItemIndexEntry): ArmorWeight | null {
   if (p.some(x => x.includes('light armor')))  return 'light';
   // By name only for armor that the name really names: whole words, never a tool or kit, and the words that also name other
   // things (leather, hide, padded) only with "armor" in the name or properties (Dragonhide Belt, Leatherworker's Tools are not armor).
-  if (isToolOrKit(i)) return null;
+  if (isToolOrKit(i) || isOtherKind(i)) return null;
   const name = i.name.toLowerCase();
   for (const base of BASE_ARMOR_KEYS_BY_LENGTH) {
     if (!new RegExp(`\\b${base}\\b`).test(name)) continue;
@@ -145,15 +169,16 @@ export function isArmorItem(i: ItemIndexEntry): boolean {
   if (hasProp(i, 'armor')) return true;
   if (armorWeight(i) !== null) return true;
   const name = i.name.toLowerCase();
-  if (isShield(i)) return false;
-  return ARMOR_WORD_HINTS.some(w => name.includes(w));
+  if (isShield(i) || isOtherKind(i)) return false;
+  return ARMOR_WORD_HINTS.some(w => says(name, w, true));
 }
 export function isShield(i: ItemIndexEntry): boolean {
   return hasProp(i, 'shield') || /\bshield\b/.test(i.name.toLowerCase());
 }
 export function isAmmo(i: ItemIndexEntry): boolean {
   if (hasProp(i, 'ammunition')) return true;
-  return /\b(arrow|arrows|bolt|bolts|bullet|bullets|sling stone|needle)\b/.test(i.name.toLowerCase());
+  const name = i.name.toLowerCase(); // a quiver, a Wand of Lightning Bolts and an Arrow-Catching Shield only name it
+  return /\b(ammunition|arrow|arrows|bolt|bolts|bullet|bullets|sling stone|needle)\b/.test(name) && !/\b(case|quiver)\b/.test(name) && !isShield(i) && !isFocus(i);
 }
 export function isToolOrKit(i: ItemIndexEntry): boolean {
   if (propsLower(i).some(p => ['tool', 'kit', 'instrument', 'artisan'].some(kw => p.includes(kw)))) return true;
@@ -182,6 +207,12 @@ export function itemCategory(i: ItemIndexEntry): ItemCategoryId {
   if (isFocus(i)) return 'focus';
   return 'gear';
 }
+
+/** What the lists' Martial or Simple and Melee or Ranged choices ask; a weapon with an open base is none of them. */
+export const weaponClassIs = (i: ItemIndexEntry, kind: 'martial' | 'simple'): boolean =>
+  itemCategory(i) === 'weapon' && !isOpenWeapon(i) && isMartialWeapon(i) === (kind === 'martial');
+export const weaponRangeIs = (i: ItemIndexEntry, kind: 'melee' | 'ranged'): boolean =>
+  itemCategory(i) === 'weapon' && !isOpenWeapon(i) && isRangedWeapon(i) === (kind === 'ranged');
 
 // D&D rarity tiers (low → high). Items with no rarity property sort/filter
 // as 0 ("Mundane" — not a real rarity tier, but the only honest bucket for
@@ -260,14 +291,8 @@ export function buildSimpleCustomItem(name: string, propsText: string, descripti
  *  choices. */
 export function itemMatchesConstraint(item: ItemIndexEntry, constraint: ItemFilterConstraint): boolean {
   if (constraint.category && itemCategory(item) !== constraint.category) return false;
-  if (constraint.weaponClass) {
-    if (itemCategory(item) !== 'weapon') return false;
-    if (isMartialWeapon(item) !== (constraint.weaponClass === 'martial')) return false;
-  }
-  if (constraint.weaponRange) {
-    if (itemCategory(item) !== 'weapon') return false;
-    if (isRangedWeapon(item) !== (constraint.weaponRange === 'ranged')) return false;
-  }
+  if (constraint.weaponClass && !weaponClassIs(item, constraint.weaponClass)) return false;
+  if (constraint.weaponRange && !weaponRangeIs(item, constraint.weaponRange)) return false;
   if (constraint.armorWeight && armorWeight(item) !== constraint.armorWeight) return false;
   return true;
 }

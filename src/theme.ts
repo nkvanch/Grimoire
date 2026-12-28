@@ -136,6 +136,9 @@ export function scrollBottomPadding(insetsBottom: number, visualSpacing: number 
   return visualSpacing + insetsBottom;
 }
 
+/** Empty space at the end of a sheet tab, so the round dice button never lies over its last row. */
+export const DICE_BUTTON_ROOM = 72;
+
 export const FontSize = {
   xs:   11,
   sm:   13,

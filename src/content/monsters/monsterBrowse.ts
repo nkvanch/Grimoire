@@ -10,6 +10,8 @@
 import { MonsterTemplate } from './types';
 import { SortOption, nameSortOptions, sourceSortOption } from '../contentQuery';
 import { getContentProvenance } from '../provenance';
+import { skillName } from '../vocabulary';
+import { modifier, proficiencyBonus } from '../../engine/abilityMath';
 
 // MonsterTemplate.size is a lowercase literal union ('tiny'|'small'|...) —
 // this order list is kept lowercase to match the real field values directly
@@ -61,6 +63,16 @@ export function monsterIsSpellcaster(t: MonsterTemplate): boolean {
     /spellcasting/i.test(f.name)
   );
 }
+
+const signed = (n: number) => (n < 0 ? `${n}` : `+${n}`);
+
+/** The stat block's "Saving throws" line ("CON +6, INT +8"): the ability's modifier and the proficiency bonus its rating gives. */
+export const monsterSaves = (t: MonsterTemplate): string =>
+  t.savingThrows.map(a => `${a.toUpperCase()} ${signed(modifier(t.stats[a]) + proficiencyBonus(Math.max(1, t.cr)))}`).join(', ');
+
+/** The stat block's "Skills" line ("History +12"): the bonuses are stored as printed. */
+export const monsterSkills = (t: MonsterTemplate): string =>
+  Object.entries(t.skills).map(([id, bonus]) => `${skillName(id)} ${signed(bonus)}`).join(', ');
 
 export function crLabel(cr: number): string {
   if (cr === 0.125) return '1/8';

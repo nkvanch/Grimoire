@@ -10,9 +10,10 @@
 import { gridKey, gridProps, withGridCell } from '../GridCell';
 import { useListColumns } from '../../platform/layout';
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import { View, Text, StyleSheet, ActivityIndicator, Linking } from 'react-native';
+import { View, Text, StyleSheet, ActivityIndicator } from 'react-native';
 import { ScrollView, FlatList } from '../Lists';
 import { Pressable, TextInput } from '../AccessibleControls';
+import { SourceLine } from '../SourceLine';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { useHomebrewStore } from '../../store/homebrewStore';
 import { useCharacterStore } from '../../store/characterStore';
@@ -31,7 +32,7 @@ import { sortByOption } from '../../content/contentQuery';
 import type { DependencyRef } from '../../engine/contentDependencies';
 import {
   LibraryEntry, LIBRARY_CATEGORIES, LIBRARY_SORT_OPTIONS, buildLibraryEntries, filterLibraryEntries,
-  libraryRulesets, editHrefFor, originLabel, descriptionOf, rulesetIdOf, sourceOf,
+  libraryRulesets, editHrefFor, originLabel, descriptionOf, rulesetIdOf,
 } from '../../content/homebrewLibrary';
 import { Colors, Spacing, Radius, FontSize, FontWeight } from '../../theme';
 import { RecordIcon } from '../RecordPicture';
@@ -231,14 +232,7 @@ export function HomebrewLibraryView() {
             <Text style={styles.detailDim}>
               {originLabel(entry, packOwnership)}{ruleset ? ` · Ruleset ${ruleset}` : ''}
             </Text>
-            {sourceOf(item) && (
-              <Text style={styles.detailDim}>
-                Source: {sourceOf(item)!.name}
-                {sourceOf(item)!.link ? (
-                  <Text style={{ textDecorationLine: 'underline' }} onPress={() => { void Linking.openURL(sourceOf(item)!.link!).catch(() => undefined); }}>{`  ${sourceOf(item)!.link}`}</Text>
-                ) : null}
-              </Text>
-            )}
+            <SourceLine item={item} />
             <Text style={styles.detailDim}>Tap 🕐 for version history.</Text>
           </View>
         )}

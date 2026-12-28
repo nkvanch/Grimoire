@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Text, View } from 'react-native';
-import { ScrollView } from '../Lists';
+import { FlatList } from '../Lists';
 import { ALL_PROGRESSIONS } from '../../content/classes';
 import { getProgressionForClass, mergeSubclassIntoProgression } from '../../content/classes/progressions';
 import { spellRepo } from '../../content/spellRepo';
@@ -374,12 +374,13 @@ Overrule takes the class anyway.`, [
             instead of a fresh class's full starting kit.
             {requirementApplies ? ' A new class needs the ability scores both it and your present classes ask for.' : ''}
           </Text>
-          <ScrollView contentContainerStyle={styles.addClassList}>
-            {availableToAdd.length === 0 ? (
-              <Text style={styles.addClassEmpty}>No other classes available to add.</Text>
-            ) : availableToAdd.map(c => (
+          <FlatList
+            contentContainerStyle={styles.addClassList}
+            data={availableToAdd}
+            keyExtractor={c => c.id}
+            ListEmptyComponent={<Text style={styles.addClassEmpty}>No other classes available to add.</Text>}
+            renderItem={({ item: c }) => (
               <Pressable
-                key={c.id}
                 style={styles.addClassRow}
                 onPress={() => pressAddClass(c)}
               >
@@ -387,8 +388,8 @@ Overrule takes the class anyway.`, [
                 <CampaignRefusalNote reason={refusalOf('class', c.id)} />
                 {lacksFor(c.id).map(l => <Text key={l.classId} style={styles.addClassLack}>{l.message}</Text>)}
               </Pressable>
-            ))}
-          </ScrollView>
+            )}
+          />
         </View>
       </Modal>
 

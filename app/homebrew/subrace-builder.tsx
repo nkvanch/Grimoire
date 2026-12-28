@@ -6,7 +6,7 @@
 // for the "I want to add a subrace to Elf" case, which the inline editor
 // can't do (it only edits races the player already owns/authored — see
 // race-builder.tsx's editId lookup, which searches homebrewRaces only).
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { View, Text, StyleSheet, KeyboardAvoidingView, Platform } from 'react-native';
 import { ScrollView } from '../../src/components/Lists';
 import { Pressable, TextInput } from '../../src/components/AccessibleControls';
@@ -34,9 +34,10 @@ import { HomebrewTestModal, Row } from '../../src/components/homebrew/HomebrewTe
 import { useCharacterStore } from '../../src/store/characterStore';
 import { makeEmptyEntity, DEFAULT_RULES } from '../../src/engine/defaults';
 import { mergeHomebrewDefinition } from '../../src/engine/homebrewRoundTrip';
-import { compileSubraceFields } from '../../src/content/homebrewCompile';
+import { compileSubraceFields, keptInSubrace } from '../../src/content/homebrewCompile';
 import { hydrateLosslessChoices } from '../../src/engine/homebrewNestedSerializers';
 import { Colors, Spacing, Radius, FontSize, FontWeight } from '../../src/theme';
+import { KeptNote } from '../../src/components/homebrew/KeptNote';
 import { PictureField } from '../../src/components/homebrew/PictureField';
 import { picturesOf, withPictures, type RecordPictures } from '../../src/content/recordPictures';
 import { NAME_INPUT } from '../../src/components/nameInput';
@@ -62,6 +63,7 @@ export default function SubraceBuilderScreen() {
   // (no param) keeps its existing search-based picker unchanged.
   const { editId, parentId: parentIdParam } = useLocalSearchParams<{ editId?: string; parentId?: string }>();
   const editing = editId ? homebrewSubraces.find(sr => sr.id === editId) ?? null : null;
+  const kept = useMemo(() => (editing ? keptInSubrace(editing) : []), [editing]);
   // HOMEBREW-RULESET-1 (item 2): a subrace's most specific available default
   // is its own PARENT race's ruleset (when launched with a parentId, e.g.
   // from race-detail.tsx's "+ Create New Homebrew Subrace") — falls back to
@@ -125,17 +127,7 @@ export default function SubraceBuilderScreen() {
     // A standalone subrace keeps the editId (if editing) so re-saving
     // updates the same record rather than minting a new one — buildSubrace
     // derives an id from the name, which would drift if the name changed.
-    const finalSubrace = editing
-      ? mergeHomebrewDefinition(editing, {
-          ...subrace, id: editing.id,
-          // Imported definitions without an authoring draft cannot be safely
-          // reverse-compiled; preserve their structured mechanics on rename.
-          ...(!editing.homebrewDraft ? {
-            features: editing.features, resources: editing.resources,
-            pendingChoices: editing.pendingChoices,
-          } : {}),
-        })
-      : subrace;
+    const finalSubrace = editing ? mergeHomebrewDefinition(editing, { ...subrace, id: editing.id }) : subrace;
     try {
       await saveItem('subrace', withPictures(pictures, finalSubrace));
       // SAVE-AND-ADD-1: tell race-detail.tsx's subrace picker which subrace
@@ -267,6 +259,7 @@ export default function SubraceBuilderScreen() {
           Add a trait by name, then tap it to optionally add a description and choose
           what it actually does.
         </Text>
+        <KeptNote names={kept} />
         <TraitListEditor traits={traits} onChange={setTraits} />
 
         <Text style={[styles.fieldLabel, { marginTop: Spacing.md }]}>Player Choices (optional)</Text>

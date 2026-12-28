@@ -54,8 +54,8 @@ export async function loadInstalledPacks(): Promise<InstalledPack[]> {
 
 
 /** Removes a pack's registry row only — does NOT delete the content items
- *  themselves. Callers that want a full "uninstall" must separately call
- *  useHomebrewStore's deleteItem for each of the pack's itemRefs first
+ *  themselves. Callers that want a full "uninstall" must first call
+ *  useHomebrewStore's deleteItems with the pack's itemRefs
  *  (see src/components/compendium/InstalledPackagesView.tsx). Kept as two
  *  explicit steps rather than one so a user can un-track a pack (e.g. it
  *  turned out to be a mistake) without losing content they've since

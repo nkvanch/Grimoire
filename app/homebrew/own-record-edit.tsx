@@ -10,6 +10,8 @@ import { Stack, useLocalSearchParams } from 'expo-router';
 import { ScrollView } from '../../src/components/Lists';
 import { Pressable, TextInput } from '../../src/components/AccessibleControls';
 import { useHomebrewStore } from '../../src/store/homebrewStore';
+import { useEdited } from '../../src/hooks/useDiscardGuard';
+import { useLeaveGuard } from '../../src/hooks/useLeaveGuard';
 import { useSafeGoBack } from '../../src/hooks/useSafeGoBack';
 import { Alert } from '../../src/utils/alert';
 import {
@@ -72,6 +74,7 @@ export default function OwnRecordEditScreen() {
   const [pendingText, setPendingText] = useState<Record<string, string>>({});
   const [issues, setIssues] = useState<FormIssue[]>([]);
   const [saving, setSaving] = useState(false);
+  const leave = useLeaveGuard(useEdited(() => [record, typedId, pendingText], params.key));
 
   const name = typeof record.name === 'string' ? record.name : '';
   // a new record's id follows its name until the person types one
@@ -130,6 +133,7 @@ export default function OwnRecordEditScreen() {
     setSaving(true);
     try {
       await saveItems([], [entry]);
+      leave();
       goBack();
     } catch (e: unknown) {
       Alert.alert('Not saved', (e as Error)?.message ?? 'Something went wrong. Nothing was changed.');

@@ -26,7 +26,7 @@ import {
 } from '../../content/choiceDefinitionCompiler';
 import { TraitListEditor } from './TraitEditor';
 import type { ChoiceReplacePolicy } from '../../engine/types';
-import { languageGroupLabels, toolGroupLabels } from '../../content/vocabulary';
+import { languageGroupLabels, skillPickLabel, toolGroupLabels } from '../../content/vocabulary';
 import { SafeBottomView } from '../SafeBottomView';
 import { Colors, Spacing, Radius, FontSize, FontWeight } from '../../theme';
 import { styles as traitStyles } from './traitEditorStyles';
@@ -261,7 +261,9 @@ export function ChoiceDefinitionEditorModal({ draft, visible, onChange, onDone, 
                         const active = draft.restrictedIds.includes(o.id);
                         return (
                           <Pressable key={o.id} style={[traitStyles.chip, active && traitStyles.chipActive]} onPress={() => toggleRestricted(o.id)}>
-                            <Text style={[traitStyles.chipTxt, active && traitStyles.chipTxtActive]}>{o.label}</Text>
+                            <Text style={[traitStyles.chipTxt, active && traitStyles.chipTxtActive]}>
+                              {draft.kind === 'skill' || draft.kind === 'expertise' ? skillPickLabel(o.id) : o.label}
+                            </Text>
                           </Pressable>
                         );
                       })}

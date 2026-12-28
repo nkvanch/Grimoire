@@ -36,6 +36,7 @@ export function SpellSlotsSection({ spellcasting, SLOT_TIERS, onSpendSlot, onRes
                       <Pressable
                         key={i}
                         hitSlop={10}
+                        accessibilityLabel={`Spend a ${kind === 'pact' ? 'pact ' : ''}level ${tier} slot, ${slot.total - slot.used} of ${slot.total} left`}
                         style={[styles.pip2, i < slot.used && styles.pip2Used]}
                         onPress={() => onSpendSlot(tier, kind)}
                       />
@@ -47,7 +48,7 @@ export function SpellSlotsSection({ spellcasting, SLOT_TIERS, onSpendSlot, onRes
                       style={styles.slotRestoreBtn}
                       disabled={slot.used === 0}
                       onPress={() => onRestoreSlot(tier, kind)}
-                      accessibilityLabel={`Restore a level ${tier} slot`}
+                      accessibilityLabel={`Restore a ${kind === 'pact' ? 'pact ' : ''}level ${tier} slot`}
                     >
                       <Text style={[styles.slotRestoreBtnTxt, slot.used === 0 && styles.disabled]}>+</Text>
                     </Pressable>

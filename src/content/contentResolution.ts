@@ -32,6 +32,7 @@ import type { SpellIndexEntry } from './spellRepo.types';
 import type { ItemIndexEntry } from './itemRepo.types';
 import { MonsterTemplate } from './monsters/types';
 import { officialMonsters } from './runtimeRules';
+import { editionChoiceFor, matchesEdition } from './editionFilter';
 
 /** Official spell index + homebrew, deduped by id (homebrew wins), homebrew filtered by ruleset. */
 export function mergeSpellIndex(homebrewSpells: Spell[], activeRuleset?: RulesetId): SpellIndexEntry[] {
@@ -115,7 +116,9 @@ export function resolveItemById(id: string, homebrewItems: Item[], activeRuleset
 }
 
 /**
- * Official SRD monster list + homebrew, deduped by id (homebrew wins).
+ * Official SRD monster list + homebrew, deduped by id (homebrew wins). With a
+ * ruleset: its own stat blocks (the two SRDs print other numbers under the same
+ * names) and the homebrew of it or of every edition.
  * Monsters have no Tier-1/Tier-2 lazy-loading split like spells/items — the
  * official side is already a plain in-memory array — so this is the same
  * precedence rule with no repo indirection needed. Extracted here once a
@@ -126,7 +129,7 @@ export function resolveItemById(id: string, homebrewItems: Item[], activeRuleset
 export function mergeMonsterIndex(homebrewMonsters: MonsterTemplate[], activeRuleset?: RulesetId): MonsterTemplate[] {
   const inScope = homebrewMonsters.filter(m => matchesRuleset(m.rulesetId, activeRuleset));
   const homebrewIds = new Set(inScope.map(m => m.id));
-  const official = officialMonsters().filter(m => !homebrewIds.has(m.id));
+  const official = officialMonsters().filter(m => !homebrewIds.has(m.id) && matchesEdition(m, true, editionChoiceFor(activeRuleset)));
   return [...official, ...inScope];
 }
 

@@ -2,7 +2,7 @@
 // Pure model behind Compendium → Homebrew (the Homebrew LIBRARY). Extracted
 // unchanged in behavior from the old Library panel on the Homebrew tab so it
 // can be unit-tested and reused; creation flows are not part of this module.
-import type { ContentCacheType, HomebrewContent, HomebrewArrays } from '../engine/contentRecords';
+import type { ContentCacheType, HomebrewContent, HomebrewArrays, PackOwnershipIndex } from '../engine/contentRecords';
 import { getContentProvenance } from './provenance';
 import type { SortOption } from './contentQuery';
 
@@ -77,7 +77,7 @@ export function rulesetIdOf(item: unknown): string | undefined {
   return (item && typeof item === 'object' && 'rulesetId' in item) ? (item as { rulesetId?: string }).rulesetId : undefined;
 }
 
-export type PackOwnershipIndex = Map<string, { packId: string; packName: string }>;
+export type { PackOwnershipIndex };
 
 export type LibraryFilter = {
   search: string;
@@ -108,8 +108,8 @@ export function filterLibraryEntries(entries: LibraryEntry[], f: LibraryFilter):
     if (q && !entry.item.name.toLowerCase().includes(q)) return false;
     if (f.ruleset && rulesetIdOf(entry.item) !== f.ruleset) return false;
     if (f.source !== 'all') {
-      const prov = provenanceOfEntry(entry, f.packOwnership);
-      if (f.source === 'local' ? prov.originKind !== 'local_homebrew' : prov.packId !== f.source) return false;
+      const packIds = f.packOwnership.get(`${entry.type}:${entry.item.id}`)?.packIds ?? [];
+      if (f.source === 'local' ? packIds.length > 0 : !packIds.includes(f.source)) return false;
     }
     return true;
   });
@@ -136,10 +136,12 @@ export function originLabel(entry: LibraryEntry, packOwnership: PackOwnershipInd
   return prov.originKind === 'imported_homebrew' ? `Pack: ${prov.packLabel ?? prov.packId ?? 'unknown'}` : 'Local Homebrew';
 }
 
-/** Free-text description of an entry for the expanded row, if the type carries one. */
+/** An entry's text for the expanded row: its own description, else what its features say (an item and a monster have no other text). */
 export function descriptionOf(entry: LibraryEntry): string | undefined {
-  const d = (entry.item as { description?: unknown }).description;
-  return typeof d === 'string' && d.trim() ? d.trim() : undefined;
+  const { name, description, features } = entry.item as { name: string; description?: unknown; features?: { name: string; description?: string }[] };
+  if (typeof description === 'string' && description.trim()) return description.trim();
+  const texts = (features ?? []).filter(f => f.description).map(f => (f.name === name ? f.description : `${f.name}. ${f.description}`));
+  return texts.join('\n\n') || undefined;
 }
 
 /** The source a creator recorded for this content (a name, and a link when they gave one), or null. */

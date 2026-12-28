@@ -20,6 +20,7 @@ import { playerEndTurn } from '../../../src/engine/combat';
 import { applyHealing } from '../../../src/engine/combatDamage';
 import { endConcentration } from '../../../src/engine/concentration';
 import { dmDamageMutation } from '../../../src/engine/dmCharacterDamage';
+import { hitPointsAtRisk } from '../../../src/engine/formHitPoints';
 import { applyCondition, removeCondition } from '../../../src/engine/conditions';
 import { dmFullStatVisibility } from '../../../src/engine/houseRules';
 import { commitSpellPayment, restoreSpellSlot, SlotTier } from '../../../src/engine/spellPayment';
@@ -109,11 +110,9 @@ export default function DmCharacterView() {
         </View>
         <View style={styles.hpPill}>
           <Text style={styles.hpPillTxt}>
-            {entity.wildShapeState?.active
-              ? `${entity.wildShapeState.beastHp}/${entity.wildShapeState.beastHpMax}`
-              : `${entity.resources.hp.current}/${entity.resources.hp.maximum}`}
+            {hitPointsAtRisk(entity).current}/{hitPointsAtRisk(entity).maximum}
           </Text>
-          <Text style={styles.hpPillLabel}>{entity.wildShapeState?.active ? 'Beast HP' : 'HP'}</Text>
+          <Text style={styles.hpPillLabel}>{hitPointsAtRisk(entity).ofForm ? 'Beast HP' : 'HP'}</Text>
         </View>
       </View>
 
@@ -139,12 +138,9 @@ export default function DmCharacterView() {
             isDm={showFull}
             campaignId={campaignId}
             deviceId={deviceId}
-            // While Wild Shaped, damage/heal must hit the BEAST's hp pool, not
-            // the player's real HP underneath — same rule app/sheet/[id].tsx's
-            // own handleDamage/handleHeal already apply for player-side controls.
             onDamage={(amt, dt, isNonmagicalAttack) => mutate(e => dmDamageMutation(e, rules, amt, dt, isNonmagicalAttack),
               `Took ${amt}${dt ? ` ${dt}` : ''} damage`, 'combat', entity.wildShapeState?.active ? STEP_OPERATIONS.wildShapeDamage : STEP_OPERATIONS.damage)}
-            onHeal={amt => mutate(e => e.wildShapeState?.active ? e : applyHealing(e, amt, rules), `Healed ${amt}`, 'combat', STEP_OPERATIONS.heal)}
+            onHeal={amt => mutate(e => applyHealing(e, amt, rules), `Healed ${amt}`, 'combat', STEP_OPERATIONS.heal)}
             onAddCondition={(cId, duration) => {
               // Merged (not official-only CONDITIONS_BY_ID) so a homebrew
               // condition's features attach and its real name displays —

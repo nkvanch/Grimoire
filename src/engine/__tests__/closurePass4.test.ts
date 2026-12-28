@@ -10,7 +10,7 @@ import { recomputeDerived } from '../pipeline';
 import { migrateEntity } from '../multiclass';
 import { ALL_CHAR_CLASSES } from '../../content/classes';
 import { getProgressionForClass } from '../../content/classes/progressions';
-import { slotsFromCountArray } from '../../content/classes/spellSlotTables';
+import { slotsFromCountArray, multiclassCasterLevel } from '../../content/classes/spellSlotTables';
 import { legalSpellPaymentOptions, resolveDefaultPayment, commitSpellPayment } from '../spellPayment';
 import { applyActionCardUse } from '../actionUse';
 import { isFeatureAvailable } from '../actionCardAvailability';
@@ -273,13 +273,18 @@ describe('Closure 4 class acquisition and caster contribution', () => {
   });
   it('fixed starting tools and named weapons are source-owned', () => {
     const rogue = acquireClass(makeEmptyEntity('closure4'), cls('rogue'), rules);
-    expect(rogue.proficiencies.tools).toContain("Thieves' Tools");
+    expect(rogue.proficiencies.tools).toContain('thieves_tools');
     expect(rogue.proficiencies.weapons).toContain('Rapier');
     expect(rogue.entitlements).toContainEqual(expect.objectContaining({ kind: 'tool_proficiency', sourceId: 'rogue' }));
   });
   it('noncaster plus noncaster has no normal slots', () => {
     const e = acquireClass(acquireClass(caster(), cls('fighter'), rules), cls('rogue'), rules);
     expect(Object.values(e.spellcasting!.slots).every(s => s.total === 0)).toBe(true);
+  });
+  it('a third caster by its stated style, and explicit metadata precedence', () => {
+    expect(multiclassCasterLevel([{ classId: 'fighter', spellcastingStyle: 'third', level: 6 }, { classId: 'wizard', level: 2 }])).toBe(4);
+    expect(multiclassCasterLevel([{ classId: 'rogue', spellcastingStyle: 'third', level: 6 }])).toBe(2);
+    expect(multiclassCasterLevel([{ classId: 'wizard', spellcastingStyle: 'half', level: 4 }])).toBe(2);
   });
 });
 

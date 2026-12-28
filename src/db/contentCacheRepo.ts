@@ -192,8 +192,8 @@ export async function loadAllHomebrew(): Promise<Partial<Record<StoredType, Stor
   return result;
 }
 
-export async function deleteHomebrewContent(type: StoredType, id: string): Promise<void> {
-  const db   = getDb();
-  const key  = `${type}:${id}`;
-  await db.runAsync('DELETE FROM content_cache WHERE id = ?', [key]);
+/** Delete homebrew records in one statement: all of them or, when it fails, none. */
+export async function deleteHomebrewContent(refs: { type: StoredType; id: string }[]): Promise<void> {
+  const keys = refs.map(r => `${r.type}:${r.id}`);
+  await getDb().runAsync('DELETE FROM content_cache WHERE id IN (SELECT value FROM json_each(?))', [JSON.stringify(keys)]);
 }

@@ -15,6 +15,15 @@ const PICTURE = /\.(png|jpe?g|webp|gif|bmp)$/i;
 export type CampaignDocument = { title: string; text: string };
 export type PickedCampaignFiles = { documents: CampaignDocument[]; pictures: { name: string; uri: string }[] };
 
+/** A picked Markdown or text file. Fails, saying which, on one that is too large or is not text. */
+export async function readDocument(file: DocumentPicker.DocumentPickerAsset): Promise<CampaignDocument> {
+  if (!DOCUMENT.test(file.name)) throw new Error(`${file.name} is not a Markdown or text file.`);
+  if ((file.size ?? 0) > MAX_DOCUMENT_BYTES) throw new Error(`${file.name} is over 5 MB. Split it into smaller files first.`);
+  const text = await FileSystem.readAsStringAsync(file.uri);
+  if (/[\0\uFFFD]/.test(text)) throw new Error(`${file.name} is not a text file Grimoire can read (it has to be UTF-8).`);
+  return { title: file.name.replace(DOCUMENT, ''), text };
+}
+
 /** The picked files, or null when the person cancels. Fails, saying which, on one that is too large or is not text. */
 export async function pickCampaignFiles(): Promise<PickedCampaignFiles | null> {
   if (Platform.OS === 'web') {
@@ -25,11 +34,7 @@ export async function pickCampaignFiles(): Promise<PickedCampaignFiles | null> {
   if (result.canceled) return null;
   const documents: CampaignDocument[] = [];
   for (const file of result.assets.filter(f => !PICTURE.test(f.name))) {
-    if (!DOCUMENT.test(file.name)) throw new Error(`${file.name} is not a Markdown or text file.`);
-    if ((file.size ?? 0) > MAX_DOCUMENT_BYTES) throw new Error(`${file.name} is over 5 MB. Split it into smaller files first.`);
-    const text = await FileSystem.readAsStringAsync(file.uri);
-    if (/[\0\uFFFD]/.test(text)) throw new Error(`${file.name} is not a text file Grimoire can read (it has to be UTF-8).`);
-    documents.push({ title: file.name.replace(DOCUMENT, ''), text });
+    documents.push(await readDocument(file));
   }
   if (documents.length === 0) throw new Error('Pick at least one Markdown file (.md). Pictures come in with the pages that name them.');
   return { documents, pictures: result.assets.filter(f => PICTURE.test(f.name)).map(f => ({ name: f.name, uri: f.uri })) };

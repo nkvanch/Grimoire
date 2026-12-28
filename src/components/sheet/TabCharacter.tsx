@@ -13,6 +13,7 @@ import { Pressable } from '../AccessibleControls';
 import { Entity, CampaignRules, ActionCard, DurationTracker, ActivationOption } from '../../engine/types';
 import { useCharacterStore } from '../../store/characterStore';
 import { recomputeDerived } from '../../engine/pipeline';
+import { hitPointsAtRisk } from '../../engine/formHitPoints';
 import { flankingNote } from '../../engine/houseRules';
 import { Alert } from '../../utils/alert';
 import { spendHitDie, spendHitDieManual, currentHitDieSize, spendableHitDicePools } from '../../engine/rest';
@@ -171,6 +172,7 @@ function TabCharacterInner({
   }
 
   const { resources, derived, conditions, spellcasting } = entity;
+  const hp = hitPointsAtRisk(entity);
 
   // Favorited Actions-tab cards, surfaced here too — starred via the same
   // ☆/★ toggle on the Actions tab (Entity.favoriteActionIds — see
@@ -390,6 +392,7 @@ function TabCharacterInner({
       <HpSection
         setHpOpen={setHpOpen}
         isDying={isDying}
+        hp={hp}
         resources={resources}
         setManualHpOpen={setManualHpOpen}
         setMaxHpOpen={setMaxHpOpen}
@@ -505,8 +508,8 @@ function TabCharacterInner({
 
       <HpModal
         visible={hpOpen}
-        currentHp={resources.hp.current}
-        maxHp={resources.hp.maximum}
+        currentHp={hp.current}
+        maxHp={hp.maximum}
         onDamage={handleDamage}
         onHeal={onHeal}
         onClose={() => setHpOpen(false)}

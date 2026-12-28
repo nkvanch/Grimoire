@@ -2,6 +2,7 @@ import { logDamage } from './damageLog';
 import { DEFAULT_RULES } from './defaults';
 import { collectAllEffects } from './collectEffects';
 import { deathSavesPersist } from './houseRules';
+import { formHasHitPoints } from './formHitPoints';
 import { recomputeDerived } from './pipeline';
 import { resolveResistance } from './resolver';
 import { suspendForDamage } from './suspension';
@@ -110,7 +111,7 @@ export function applyDamage(
   return recomputeDerived(suspended, rules);
 }
 
-/** Heals an entity, capped at maximum HP. Any healing above 0 HP clears death saves, except failures under the deathSavesPersist house rule
+/** Heals an entity, capped at maximum HP; in a beast form with hit points of its own, the form. Any healing above 0 HP clears death saves, except failures under the deathSavesPersist house rule
  *  (they carry over until a long rest, as the desktop keeps them). */
 export function applyHealing(
   entity:  Entity,
@@ -118,6 +119,10 @@ export function applyHealing(
   rules:   CampaignRules = DEFAULT_RULES
 ): Entity {
   if (amount <= 0) return entity;
+  const form = entity.wildShapeState;
+  if (form && formHasHitPoints(entity)) {   // the form is what is hurt, so it is what heals
+    return recomputeDerived({ ...entity, wildShapeState: { ...form, beastHp: Math.min(form.beastHpMax, form.beastHp + amount) } }, rules);
+  }
   const newCurrent = Math.min(
     entity.resources.hp.maximum,
     entity.resources.hp.current + amount

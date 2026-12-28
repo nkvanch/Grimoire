@@ -11,7 +11,7 @@ describe('Druid (2024)', () => {
     expect(e.spellcasting!.ability).toBe('wis');
     expect(e.spellcasting!.known).toContain('speak_with_animals');
     expect(e.choices.some(c => c.definition.id === 'druid_2024_spells_1')).toBe(false);
-    expect(e.proficiencies.tools.map(t => t.toLowerCase())).toContain('herbalism kit');
+    expect(e.proficiencies.tools).toContain('herbalism_kit');
   });
 
   it('Wild Shape: 2 uses at level 2, 3 at 6, 4 at 17', () => {

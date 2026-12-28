@@ -50,6 +50,8 @@ export type Subrace = {
   flexibleAsi?: Race['flexibleAsi'];
   ancestryChoice?: Race['ancestryChoice'];
   replacesBaseFeatureIds?: string[];
+  /** The languages a member speaks, by name, in place of the race's and of its free pick. Unset: the race's. */
+  languages?: string[];
   /** SRD 5.1 legal status — same semantics as Spell.srd. See docs/ROADMAP_1.0.md Phase 1 Step 1.4. */
   srd?:     boolean;
   /** Which ruleset this subrace belongs to. Undefined = available under every ruleset. See the ContentHeader comment in primitives.ts. */

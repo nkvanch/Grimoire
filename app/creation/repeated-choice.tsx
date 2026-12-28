@@ -6,32 +6,27 @@
 // remain, THEN returns to the hub — never bounces back to the hub between
 // individual choices within the same kind.
 //
-// Expertise-choice deadlock/edit closure, later extended to Tool/Language
-// (Tool/Language deadlock closure): every bounded repeated choice kind
-// (Expertise/Tool/Language) shares two behaviors on top of the above:
+// Every kind shares two behaviors on top of the above:
 //   1. The completion count is capped at however many distinct options are
 //      actually eligible right now (effectiveRequiredCount, leveling.ts),
 //      so a choice asking for more than exist can still complete instead of
 //      permanently blocking creation.
-//   2. Once every Expertise choice of this character is resolved, this
-//      screen stays reachable (from the hub's "Current Progress" list,
-//      which already lets you tap ANY section regardless of done-state) as
-//      an EDIT view showing the current selections, rather than
-//      immediately bouncing back to the hub — so changing a pick no longer
-//      requires backing out of the choice entirely. Tool/Language keep the
-//      ORIGINAL reopen behavior (not reachable once resolved) — only the
-//      count-capping fix (item 1) was extended to them; see the Tool/
-//      Language deadlock closure's own report for why the reopen UX wasn't
-//      generalized this pass.
+//   2. Once every choice of the kind is resolved, the screen stays reachable
+//      (from the hub's "Current Progress" list, which lets you tap ANY
+//      section regardless of done-state) as an EDIT view of the picks,
+//      rather than bouncing back to the hub. With more than one such choice,
+//      a row of buttons names each by its picks.
 import { useEffect, useRef, useState } from 'react';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useCharacterStore } from '../../src/store/characterStore';
 import { applyExpertiseChoiceToEntity, applyToolChoiceToEntity, applyLanguageChoiceToEntity, effectiveRequiredCount, withExpertiseChoiceGrantStripped, withProficiencyChoiceGrantStripped } from '../../src/engine/levelingProficiencyChoices';
 import { eligibleExpertiseOptions, eligibleToolOptions, eligibleLanguageOptions } from '../../src/engine/choiceEligibility';
-import { allSkillOptions, languageGroupLabels, languageGroups, toolGroupLabels, toolGroups } from '../../src/content/vocabulary';
+import { languageGroupLabels, languageGroups, toolGroupLabels, toolGroups } from '../../src/content/vocabulary';
+import { pickNames } from '../../src/content/creationPicks';
 import { RepeatedChoicePicker, RepeatedChoiceOption } from '../../src/components/RepeatedChoicePicker';
 import { View, Text, StyleSheet } from 'react-native';
-import { Colors, Spacing, FontSize, FontWeight } from '../../src/theme';
+import { Pressable } from '../../src/components/AccessibleControls';
+import { Colors, Spacing, Radius, FontSize, FontWeight } from '../../src/theme';
 import { Alert } from '../../src/utils/alert';
 
 type Kind = 'expertise' | 'tool' | 'language';
@@ -75,7 +70,7 @@ const KIND_CONFIG: Record<Kind, {
 };
 
 /**
- * Expertise stale-eligibility closure: `legalOptions` (computed against the
+ * `legalOptions` (computed against the
  * grant-stripped entity — see withExpertiseChoiceGrantStripped, leveling.ts)
  * already correctly excludes a selection that's stale for a REAL reason
  * (e.g. an earlier proficiency choice changed since, so the skill isn't
@@ -84,16 +79,11 @@ const KIND_CONFIG: Record<Kind, {
  * now-invalid pick — never as a legality signal. The caller must keep
  * `legalOptions` (not this merged result) as the source of truth for
  * effectiveRequired/completion — see requiredCount's own comment below.
- * Harmless no-op for a not-yet-resolved choice (selections is empty) or for
- * tool/language (never called for those kinds).
+ * Harmless no-op for a not-yet-resolved choice (selections is empty).
  */
-function mergeStaleSelections(legalOptions: RepeatedChoiceOption[], selections: string[]): RepeatedChoiceOption[] {
+function mergeStaleSelections(legalOptions: RepeatedChoiceOption[], selections: string[], names: string[]): RepeatedChoiceOption[] {
   const known = new Set(legalOptions.map(o => o.id));
-  const stale = selections
-    .filter(id => !known.has(id))
-    .map(id => allSkillOptions().find(s => s.id === id))
-    .filter((s): s is ReturnType<typeof allSkillOptions>[number] => s !== undefined)
-    .map(s => ({ id: s.id, label: s.label, sublabel: 'No longer eligible' }));
+  const stale = selections.map((id, i) => ({ id, label: names[i], sublabel: 'No longer eligible' })).filter(o => !known.has(o.id));
   return stale.length === 0 ? legalOptions : [...legalOptions, ...stale];
 }
 
@@ -111,13 +101,10 @@ export default function RepeatedChoiceScreen() {
 
   const allOfKind = draft?.choices.filter(c => c.definition.kind === kind) ?? [];
   const pending    = allOfKind.filter(c => !c.resolved);
-  // Expertise-only: once nothing of this kind is pending, fall back to the
-  // LAST choice of this kind so it stays reachable for editing rather than
-  // vanishing entirely. Tool/Language are unaffected (this is always null
-  // for them) — see the closure's own report for why those weren't
-  // generalized this pass.
-  const editableResolved = isExpertise && pending.length === 0 && allOfKind.length > 0
-    ? allOfKind[allOfKind.length - 1]
+  // Once nothing of this kind is pending, the choices stay reachable for editing: the one tapped, else the last.
+  const [editId, setEditId] = useState<string | null>(null);
+  const editableResolved = pending.length === 0 && allOfKind.length > 0
+    ? allOfKind.find(c => c.id === editId) ?? allOfKind[allOfKind.length - 1]
     : null;
   const choice = pending[0] ?? editableResolved ?? null;
 
@@ -136,8 +123,8 @@ export default function RepeatedChoiceScreen() {
   useEffect(() => {
     if (!draft) router.replace('/creation/name');
     // Auto-advance to the hub once nothing of this kind is pending anymore
-    // — UNLESS this visit is a deliberate reopen of an already-resolved
-    // Expertise choice (isEditReentry), in which case the screen stays put
+    // — UNLESS this visit is a deliberate reopen of already-resolved
+    // choices (isEditReentry), in which case the screen stays put
     // showing the edit view instead of bouncing straight back.
     else if (pending.length === 0 && !isEditReentry) router.replace('/creation/hub');
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -153,21 +140,18 @@ export default function RepeatedChoiceScreen() {
   // other than "this choice's own grant is in the way" (e.g. an earlier
   // proficiency choice changed since — see withExpertiseChoiceGrantStripped/
   // withProficiencyChoiceGrantStripped's own doc comments, leveling.ts). A
-  // no-op for a not-yet-resolved choice regardless of kind (the ONLY
-  // reachable case for tool/language today, since they have no reopen UX —
-  // see below), so this is safe to call unconditionally.
+  // no-op for a not-yet-resolved choice regardless of kind, so this is
+  // safe to call unconditionally.
   const strippedDraft = isExpertise
     ? withExpertiseChoiceGrantStripped(draft, choice.id, rules)
     : withProficiencyChoiceGrantStripped(draft, choice.id, rules);
   const legalOptions: RepeatedChoiceOption[] = config.eligible(strippedDraft, choice.definition.pool);
   // `displayOptions` additionally includes the choice's CURRENT selections
   // purely so a genuinely-stale pick stays visible/removable — see
-  // mergeStaleSelections' own doc comment. Only meaningful for Expertise
-  // (the only kind with a reachable "already resolved" reopen state);
-  // harmless no-op for tool/language. NEVER used for legality/count — that's
-  // `legalOptions` alone, below.
-  const displayOptions = isExpertise && choice.resolved
-    ? mergeStaleSelections(legalOptions, choice.selections)
+  // mergeStaleSelections' own doc comment. NEVER used for legality/count —
+  // that's `legalOptions` alone, below.
+  const displayOptions = choice.resolved
+    ? mergeStaleSelections(legalOptions, choice.selections, pickNames(draft, choice))
     : legalOptions;
   // Tool/Language deadlock closure: the effective completion count is
   // capped by how many options are actually LEGAL right now — never by how
@@ -188,7 +172,18 @@ export default function RepeatedChoiceScreen() {
       {isEditReentry && (
         <Text style={styles.progressNote}>Editing your current selection — tap a row to change it.</Text>
       )}
+      {isEditReentry && allOfKind.length > 1 && (
+        <View style={styles.choices}>
+          {allOfKind.map(c => (
+            <Pressable key={c.id} style={[styles.choiceBtn, c.id === choice.id && styles.choiceBtnOn]} onPress={() => setEditId(c.id)}
+              accessibilityState={{ selected: c.id === choice.id }}>
+              <Text style={styles.choiceTxt}>{pickNames(draft, c).join(', ') || 'Nothing picked'}</Text>
+            </Pressable>
+          ))}
+        </View>
+      )}
       <RepeatedChoicePicker
+        key={choice.id}
         heading={config.heading}
         prompt={choice.definition.prompt}
         requiredCount={requiredCount}
@@ -229,4 +224,8 @@ const styles = StyleSheet.create({
     fontSize: FontSize.sm, color: Colors.textDim, fontWeight: FontWeight.bold,
     textAlign: 'center', paddingTop: Spacing.md,
   },
+  choices: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm, paddingHorizontal: Spacing.lg, paddingTop: Spacing.md },
+  choiceBtn: { borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.border, paddingVertical: Spacing.sm, paddingHorizontal: Spacing.md },
+  choiceBtnOn: { borderColor: Colors.gold },
+  choiceTxt: { fontSize: FontSize.sm, color: Colors.textPrimary },
 });

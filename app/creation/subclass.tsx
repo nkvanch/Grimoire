@@ -79,6 +79,7 @@ export default function SubclassScreen() {
       choice={activeChoice}
       rules={rules}
       onCreateNewSubclass={() => router.push(`/homebrew/subclass-builder?classId=${activeChoice.definition.forClassId ?? draft.identity.classId ?? ''}`)}
+      onImportPack={() => router.push('/homebrew/import-package')}
       onResolved={(updated) => {
         // REPEATED-CHOICE-1: stay on this screen if another class (rare,
         // but real for a directly-created multiclass character where more

@@ -17,6 +17,7 @@ import { grantEntitlement } from '../../../engine/entitlements';
 import { castConcentrationSpell } from '../../../engine/concentration';
 import { ALL_CHAR_CLASSES } from '../../../content/classes';
 import { spellRepo } from '../../../content/spellRepo';
+import { AddSpellModal } from '../AddSpellModal';
 import { TabSpells } from '../TabSpells';
 import type { Entity } from '../../../engine/types';
 
@@ -74,6 +75,15 @@ describe('TabSpells — restore a slot', () => {
     const t = mount(wizardWith(['detect_magic']));
     const btn = t.byLabel('Restore a level 1 slot');
     expect(btn.props.disabled).toBe(true);
+  });
+});
+
+describe('TabSpells — slots before any spell is there', () => {
+  it('lists a level with slots though no spell of it is known', () => {
+    const t = mount(wizardWith([]));
+    const texts = t.r.root.findAll(n => typeof n.type === 'string' && (n.type as string) === 'Text').map(n => [n.props.children].flat().join(''));
+    expect(texts).toContain('2/2 slots');
+    expect(texts).toContain('No spells of this level yet.');
   });
 });
 
@@ -152,5 +162,46 @@ describe('TabSpells — ritual vs spell slot', () => {
     expect(t.byLabel('Cast Detect Magic using a spell slot').props.disabled).toBe(true);
     t.press('Cast Detect Magic as a ritual, no spell slot');
     expect(t.calls.update[0].label).toBe('Cast Detect Magic (Ritual)');
+  });
+});
+
+describe('Add Spell opens on the lists of the character\'s own classes', () => {
+  // what the window lists now: every spell's id, whatever its level
+  const listed = (t: ReturnType<typeof mount>): string[] =>
+    t.r.root.findByType(AddSpellModal).findAll(n => Array.isArray(n.props?.sections))[0]
+      .props.sections.flatMap((s: { data: { id: string }[] }) => s.data.map(d => d.id));
+  const tagged = (...classes: string[]) => spellRepo.getIndex().filter(s => (s.classes ?? []).some(c => classes.includes(c))).length;
+  const open = (entity: Entity) => {
+    const t = mount(entity);
+    const button = t.r.root.findAll(n => n.props?.children === '+ Add Spell or Cantrip')[0];
+    let row = button;
+    while (typeof row.props.onPress !== 'function') row = row.parent!;
+    act(() => { row.props.onPress(); });
+    return t;
+  };
+
+  it('of a single class, and shows every spell once the filter is cleared', () => {
+    const t = open(wizardWith([]));
+    expect(listed(t)).toHaveLength(tagged('wizard'));
+    expect(listed(t)).not.toContain('cure_wounds');
+    const clear = t.r.root.findAll(n => n.props?.children?.join?.('') === 'Clear (1)')[0];
+    let row = clear;
+    while (typeof row.props.onPress !== 'function') row = row.parent!;
+    act(() => { row.props.onPress(); });
+    expect(listed(t)).toHaveLength(spellRepo.getIndex().length);
+  });
+
+  it('of both classes of a multiclass character', () => {
+    const cleric = ALL_CHAR_CLASSES.find(c => c.id === 'cleric')!;
+    const t = open(recomputeDerived(acquireClass(wizardWith([]), cleric, rules), rules));
+    expect(listed(t)).toHaveLength(tagged('wizard', 'cleric'));
+    expect(listed(t)).toEqual(expect.arrayContaining(['cure_wounds', 'magic_missile']));
+  });
+
+  it('of no class when none of them has a list', () => {
+    const fighter = ALL_CHAR_CLASSES.find(c => c.id === 'fighter')!;
+    const e = recomputeDerived(acquireClass(makeEmptyEntity('tabspells-f'), fighter, rules), rules);
+    const t = open({ ...e, spellcasting: wizardWith([]).spellcasting });
+    expect(listed(t)).toHaveLength(spellRepo.getIndex().length);
   });
 });

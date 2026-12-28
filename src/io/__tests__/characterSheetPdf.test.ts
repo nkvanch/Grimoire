@@ -35,6 +35,15 @@ function wizard(): Entity {
 describe('the sheet model', () => {
   const m = buildSheetModel(wizard(), resolveName, lookup);
 
+  it('names tools and languages as the books do', () => {
+    const made = wizard();
+    const e = { ...made, proficiencies: { ...made.proficiencies, tools: ['thieves_tools', 'kite string'], languages: ['deep_speech'] } };
+    const text = JSON.stringify(buildSheetModel(e, resolveName, lookup));
+    expect(text).toContain("Thieves' Tools, ");
+    expect(text).toContain('Deep Speech');
+    expect(text).not.toContain('thieves_tools');
+  });
+
   it('has six abilities with effective scores, eighteen skills, and what the app derived', () => {
     expect(m.abilities.map(a => a.key)).toEqual(['STR', 'DEX', 'CON', 'INT', 'WIS', 'CHA']);
     expect(m.abilities.find(a => a.key === 'INT')).toMatchObject({ saveProf: true });

@@ -9,6 +9,7 @@ import { packWeapons } from '../../content/items/packWeapons';
 import { ItemInstance, Item, Entity } from '../../engine/types';
 import { Pressable, TextInput } from '../AccessibleControls';
 import { RecordIcon } from '../RecordPicture';
+import { SourceLine } from '../SourceLine';
 import { styles } from './inventoryStyles';
 import { ModeSwitch } from './ModeSwitch';
 
@@ -141,6 +142,7 @@ export function ItemRow({
           <Text style={styles.itemDescTxt}>{desc}</Text>
         </View>
       )}
+      {expanded && item && <SourceLine item={item} />}
       {expanded && onQuantityChange && (
         <View style={styles.qtyStepperRow}>
           <Text style={styles.qtyStepperLabel}>Quantity</Text>

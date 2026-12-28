@@ -1,6 +1,7 @@
 import { findBeastForm } from '../content/runtimeRules';
 import { effectsInForce, modeKey } from './featureModes';
 import { WornGear, wornGearOf, resolveItemDefinition, itemWearsArmorOrShield, isItemMechanicallyActive, effectiveItemFeatures, statedArmorAc } from './itemMechanics';
+import { itemEffectReached } from './infusionLevel';
 import { isFeatureSuspended } from './suspension';
 import { Entity, ActiveEffect, Ability, Effect } from './types';
 
@@ -186,6 +187,7 @@ export function collectAllEffects(entity: Entity, homebrewItems: readonly import
     const itemFeatures = effectiveItemFeatures(item, definition);
     for (const fi of itemFeatures) {
       for (const effect of effectsInForce(fi, entity, modeKey(fi.id, item.id))) {
+        if (!itemEffectReached(effect, fi, entity)) continue;
         if (effect.condition != null && !effectConditionActive(effect.condition, activeFlags, activeConditionIds, entity, worn)) continue;
         if (effect.requiresNoArmorOrShield && anyArmorOrShieldEquipped) continue;
         if (effect.situational && !situationalYes(entity, effect.situational.id, worn)) continue;

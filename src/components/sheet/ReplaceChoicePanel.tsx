@@ -13,6 +13,7 @@ import { Entity, CampaignRules, Feature } from '../../engine/types';
 import { replacePoolOption, replaceableOptions } from '../../engine/levelingPoolChoices';
 import { Colors, Spacing, Radius, FontSize, FontWeight } from '../../theme';
 import { CampaignRefusalNote } from '../CampaignRefusalNote';
+import { optionsOf } from '../../content/homebrewOptions';
 import { useCampaignRefusal } from '../../store/campaignPackPolicy';
 
 const TIMING_LABEL = { level_up: 'on level-up', rest: 'after a rest', long_rest: 'after a Long Rest' } as const;
@@ -33,7 +34,7 @@ export function ReplaceChoicePanel({ entity, rules, onEntityUpdate }: { entity: 
     ? replaceableOptions(entity, target.choiceId).find(o => o.optionId === target.optionId)
     : undefined;
   const targetChoice = target ? entity.choices.find(c => c.id === target.choiceId) : undefined;
-  const pool = Array.isArray(targetChoice?.definition.pool) ? targetChoice.definition.pool : [];
+  const pool = targetChoice ? optionsOf(targetChoice.definition) : [];
 
   function close() { setTarget(null); setPick(null); setError(null); }
   function confirm() {
@@ -80,12 +81,13 @@ export function ReplaceChoicePanel({ entity, rules, onEntityUpdate }: { entity: 
             <ScrollView style={{ maxHeight: 360 }}>
               {(detail?.candidates ?? []).map(cand => {
                 const locked = cand.unmet.length > 0;
-                const feature = pool.find(o => o.id === cand.id)?.value as Feature | undefined;
+                const option = pool.find(o => o.id === cand.id);
+                const feature = option?.value as Feature | undefined;
                 return (
                   <Pressable key={cand.id} disabled={locked} onPress={() => setPick(cand.id)}
                     style={[styles.pick, pick === cand.id && styles.pickOn, locked && styles.pickOff]}
                     accessibilityState={{ disabled: locked, selected: pick === cand.id }}>
-                    <Text style={styles.pickName}>{cand.label}{pick === cand.id ? ' ✓' : ''}</Text>
+                    <Text style={styles.pickName}>{cand.label}{option?.homebrew ? ' (homebrew)' : ''}{pick === cand.id ? ' ✓' : ''}</Text>
                     {locked && <Text style={styles.blocked}>Requires: {cand.unmet.join(', ')}</Text>}
                     <CampaignRefusalNote reason={feature ? refusalOf('feature', feature.id) : null} />
                     {!!feature?.description && <Text style={styles.pickDesc} numberOfLines={3}>{feature.description}</Text>}

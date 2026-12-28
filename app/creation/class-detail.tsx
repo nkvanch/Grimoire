@@ -8,15 +8,14 @@ import { useState, useEffect } from 'react';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useCharacterStore } from '../../src/store/characterStore';
 import { useHomebrewStore } from '../../src/store/homebrewStore';
-import { acquireClass, levelUpClass, resetCreationClass } from '../../src/engine/leveling';
-import { recomputeDerived } from '../../src/engine/pipeline';
-import { getProgressionForClass } from '../../src/content/classes/progressions';
+import { takeClassInCreation } from '../../src/content/creationClass';
 import { useSafeGoBack } from '../../src/hooks/useSafeGoBack';
 import { NonSrdBadge, isNonSrd } from '../../src/components/NonSrdBadge';
 import { EditionBadge, OtherEditionNote } from '../../src/components/EditionBadge';
 import { Colors, Spacing, Radius, FontSize, FontWeight } from '../../src/theme';
 import { SafeBottomView } from '../../src/components/SafeBottomView';
 import { RecordDetailPicture } from '../../src/components/RecordPicture';
+import { SourceLine } from '../../src/components/SourceLine';
 import { ClassBrowser } from '../../src/components/creation/classDetail/ClassBrowser';
 import { ClassChangeModal, ChangePrompt } from '../../src/components/creation/classDetail/ClassChangeModal';
 import { SubclassList } from '../../src/components/creation/classDetail/SubclassList';
@@ -208,32 +207,10 @@ export default function ClassDetailScreen() {
   })();
 
   function selectClass() {
-    const progression = getProgressionForClass(cls!);
-
     const isReselect  = !!draft!.identity.classId && draft!.identity.classId !== cls!.id;
 
     function doSelect() {
-      // Strip old class data before applying new class (also resets HP & spellcasting)
-      let updated = resetCreationClass(draft!, cls!.hitDie);
-
-      // Clear visited flags so the equipment/spells screens re-show for the new class
-      const notes = (() => {
-        try { return JSON.parse(updated.notes || '{}'); }
-        catch { return {}; }
-      })();
-
-      updated = { ...updated, notes: JSON.stringify({ ...notes, equipmentVisited: false, spellsVisited: false }) };
-      const definitions = getMergedContentDB().classes;
-      updated = acquireClass(updated, cls!, rules, definitions);
-      for (let level = 2; level <= targetLevel; level++) {
-        updated = levelUpClass(updated, cls!.id, progression, rules, cls, definitions);
-      }
-
-      const contentDB = getMergedContentDB(updated.rulesetId);
-      updated = recomputeDerived(updated, rules, {
-        classDefs: contentDB.classes, homebrewSpells: contentDB.spells, races: contentDB.races, items: contentDB.items,
-      });
-      setDraft(updated);
+      setDraft(takeClassInCreation(draft!, cls!, targetLevel, rules, getMergedContentDB()));
       router.push('/creation/hub');
     }
 
@@ -306,6 +283,7 @@ export default function ClassDetailScreen() {
         expandedFeature={expandedFeature}
         setExpandedFeature={setExpandedFeature}
       />
+      <SourceLine item={cls} />
 
       <View style={styles.divider} />
 

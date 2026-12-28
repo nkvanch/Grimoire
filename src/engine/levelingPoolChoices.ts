@@ -1,9 +1,10 @@
+import { listWithPicks, optionsOf } from '../content/homebrewOptions';
 import { originFeats } from '../content/runtimeRules';
 import { removeFeature } from './levelingAsiFeats';
 import { applyGrant, queueChoice } from './levelingGrants';
 import { recomputeDerived } from './pipeline';
 import { splitSelection, lookupSpell, cantripQualifies, checkPrerequisites, heldOptionIds, dependentsOf } from './prerequisites';
-import { Entity, CampaignRules, Feature, type Prerequisite } from './types';
+import { Entity, CampaignRules, ChoiceOption, Feature } from './types';
 
 export function applyPoolChoiceToEntity(
   entity:            Entity,
@@ -13,6 +14,7 @@ export function applyPoolChoiceToEntity(
 ): Entity {
   const pending = entity.choices.find(c => c.id === choiceId);
   if (!pending || !Array.isArray(pending.definition.pool)) return entity;
+  const pool = optionsOf(pending.definition);
 
   // Prerequisites (level, another option, a known cantrip, mutual exclusion) are enforced here, not only in the picker.
   // A repeatable option may be selected as `optionId::target`: the target is validated and written on the feature.
@@ -22,7 +24,7 @@ export function applyPoolChoiceToEntity(
   const seenIds = new Set<string>();
   for (const sel of selectedOptionIds) {
     const { optionId: optId, target } = splitSelection(sel);
-    const option = pending.definition.pool.find(o => o.id === optId);
+    const option = pool.find(o => o.id === optId);
     if (seenIds.has(sel)) throw new Error(`${option?.label ?? optId} was picked twice${target ? ` for the same target` : ''}.`);
     seenIds.add(sel);
     if (target === undefined && takenTargets.has(sel)) throw new Error(`You already have ${option?.label ?? optId}.`);
@@ -46,7 +48,7 @@ export function applyPoolChoiceToEntity(
   let updated = entity;
   for (const sel of selectedOptionIds) {
     const { optionId: optId, target } = splitSelection(sel);
-    const option = pending.definition.pool.find(o => o.id === optId);
+    const option = pool.find(o => o.id === optId);
     if (option?.value) {
       let feature = option.value as Feature;
       if (target !== undefined && option.repeatable) {
@@ -77,10 +79,63 @@ export function applyPoolChoiceToEntity(
   updated = {
     ...updated,
     choices: updated.choices.map(c =>
-      c.id === choiceId ? { ...c, resolved: true, selections: selectedOptionIds } : c
+      c.id === choiceId ? { ...c, definition: listWithPicks(c.definition, selectedOptionIds), resolved: true, selections: selectedOptionIds } : c
     ),
   };
   return recomputeDerived(updated, rules);
+}
+
+/** Every option of every list the character was asked to pick from, by its id. */
+function allOptions(entity: Entity): Record<string, ChoiceOption> {
+  const byId: Record<string, ChoiceOption> = {};
+  for (const c of entity.choices) if (Array.isArray(c.definition.pool)) for (const o of c.definition.pool) byId[o.id] = o;
+  return byId;
+}
+
+function refuseIfNeeded(entity: Entity, option: ChoiceOption, held: string[]): void {
+  const byId = allOptions(entity);
+  const dependents = dependentsOf(option.id, held, byId);
+  if (dependents.length > 0) {
+    throw new Error(`${option.label} is a prerequisite of ${dependents.map(id => byId[id]?.label ?? id).join(', ')}, so it cannot be replaced.`);
+  }
+}
+
+/** Takes out the feature a picked option gave, with what an Origin-feat-targeted option brought along. */
+function withoutOption(entity: Entity, option: ChoiceOption, selection: string): Entity {
+  const { target } = splitSelection(selection);
+  const featureId = `${(option.value as Feature).id}${target !== undefined ? `::${target}` : ''}`;
+  const without = removeFeature(entity, featureId);
+  return without.features.some(f => f.id === `${featureId}::feat`) ? removeFeature(without, `${featureId}::feat`) : without;
+}
+
+/** A pick by the name its list gives it, with its target: "Agonizing Blast (eldritch blast)". */
+export function selectionLabel(pool: readonly ChoiceOption[], selection: string): string {
+  const { optionId, target } = splitSelection(selection);
+  return `${pool.find(o => o.id === optionId)?.label ?? optionId}${target ? ` (${target.replace(/_/g, ' ')})` : ''}`;
+}
+
+/**
+ * Takes back what one feature pick or infusion pick gave, so that it can be made again while the character is being created. Refused, with
+ * the reason in the error, when a pick of another choice needs one of its options.
+ */
+export function reopenPick(entity: Entity, choiceId: string, rules: CampaignRules): Entity {
+  const choice = entity.choices.find(c => c.id === choiceId);
+  if (!choice?.resolved) return entity;
+  let updated = entity;
+  if (choice.definition.kind === 'infusion') {
+    updated = { ...entity, knownInfusionIds: (entity.knownInfusionIds ?? []).filter(id => !choice.selections.includes(id)) };
+  } else {
+    const pool = Array.isArray(choice.definition.pool) ? choice.definition.pool : [];
+    const elsewhere = [...heldOptionIds({ ...entity, choices: entity.choices.filter(c => c !== choice) })];
+    for (const selection of choice.selections) {
+      const option = pool.find(o => o.id === splitSelection(selection).optionId);
+      if (!option?.value) continue;
+      refuseIfNeeded(entity, option, elsewhere);
+      updated = withoutOption(updated, option, selection);
+    }
+  }
+  const choices = updated.choices.map(c => (c.id === choiceId ? { ...c, definition: listWithPicks(c.definition, []), resolved: false, selections: [] } : c));
+  return recomputeDerived({ ...updated, choices }, rules);
 }
 
 /**
@@ -101,7 +156,7 @@ export function replacePoolOption(
   const choice = entity.choices.find(c => c.id === choiceId);
   if (!choice || !choice.resolved || !Array.isArray(choice.definition.pool)) throw new Error('That choice has not been made yet.');
   if (!choice.definition.replace) throw new Error('This choice cannot be swapped.');
-  const pool = choice.definition.pool;
+  const pool = optionsOf(choice.definition);
   const oldOpt = pool.find(o => o.id === splitSelection(oldOptionId).optionId);
   const newOpt = pool.find(o => o.id === newOptionId);
   if (!oldOpt || !choice.selections.includes(oldOptionId)) throw new Error('You do not hold that option.');
@@ -112,19 +167,10 @@ export function replacePoolOption(
   const heldFeatureIds = new Set(entity.features.map(f => f.id));
   if (held.has(newOptionId) || heldFeatureIds.has((newOpt.value as Feature).id)) throw new Error(`You already have ${newOpt.label}.`);
 
-  const optionsById: Record<string, { requires?: Prerequisite[]; label: string }> = {};
-  for (const c of entity.choices) if (Array.isArray(c.definition.pool)) for (const o of c.definition.pool) optionsById[o.id] = o;
-  const dependents = dependentsOf(oldOptionId, [...held], optionsById);
-  if (dependents.length > 0) {
-    throw new Error(`${oldOpt.label} is a prerequisite of ${dependents.map(id => optionsById[id]?.label ?? id).join(', ')}, so it cannot be replaced.`);
-  }
+  refuseIfNeeded(entity, oldOpt, [...held]);
 
   const classContext = choice.definition.forClassId ?? entity.identity.classId;
-  const oldTarget = splitSelection(oldOptionId).target;
-  const oldFeatureId = `${(oldOpt.value as Feature).id}${oldTarget !== undefined ? `::${oldTarget}` : ''}`;
-  let withoutOld = removeFeature(entity, oldFeatureId);
-  // What an Origin-feat-targeted option brought along goes with it.
-  if (withoutOld.features.some(f => f.id === `${oldFeatureId}::feat`)) withoutOld = removeFeature(withoutOld, `${oldFeatureId}::feat`);
+  const withoutOld = withoutOption(entity, oldOpt, oldOptionId);
   // Check against the character as they will be after the swap: the old option no longer counts as held.
   const afterRemoval: Entity = { ...withoutOld, choices: withoutOld.choices.map(c => c.id === choiceId ? { ...c, selections: c.selections.filter(id => id !== oldOptionId) } : c) };
   const check = checkPrerequisites(afterRemoval, newOpt.requires, { classId: classContext });
@@ -133,7 +179,11 @@ export function replacePoolOption(
   let updated = applyGrant(afterRemoval, { kind: 'feature', value: newOpt.value }, choice.grantedAt);
   updated = {
     ...updated,
-    choices: updated.choices.map(c => c.id === choiceId ? { ...c, selections: [...c.selections.filter(id => id !== oldOptionId), newOptionId] } : c),
+    choices: updated.choices.map(c => {
+      if (c.id !== choiceId) return c;
+      const selections = [...c.selections.filter(id => id !== oldOptionId), newOptionId];
+      return { ...c, definition: listWithPicks(c.definition, selections), selections };
+    }),
   };
   return recomputeDerived(updated, rules);
 }
@@ -142,22 +192,20 @@ export function replacePoolOption(
 export function replaceableOptions(entity: Entity, choiceId: string): { optionId: string; label: string; blockedBy?: string; candidates: { id: string; label: string; unmet: string[] }[] }[] {
   const choice = entity.choices.find(c => c.id === choiceId);
   if (!choice || !choice.resolved || !choice.definition.replace || !Array.isArray(choice.definition.pool)) return [];
-  const pool = choice.definition.pool;
+  const pool = optionsOf(choice.definition);
   const held = heldOptionIds(entity);
   const heldFeatureIds = new Set(entity.features.map(f => f.id));
-  const optionsById: Record<string, { requires?: Prerequisite[]; label: string }> = {};
-  for (const c of entity.choices) if (Array.isArray(c.definition.pool)) for (const o of c.definition.pool) optionsById[o.id] = o;
+  const optionsById = allOptions(entity);
   const classContext = choice.definition.forClassId ?? entity.identity.classId;
 
   return choice.selections.map(optionId => {
-    const opt = pool.find(o => o.id === splitSelection(optionId).optionId);
     const deps = dependentsOf(splitSelection(optionId).optionId, [...held], optionsById);
     const stripped: Entity = { ...entity, choices: entity.choices.map(c => c.id === choiceId ? { ...c, selections: c.selections.filter(id => id !== optionId) } : c) };
     const candidates = pool
       .filter(o => o.id !== optionId && !held.has(o.id) && !heldFeatureIds.has((o.value as Feature | undefined)?.id ?? ''))
       .map(o => ({ id: o.id, label: o.label, unmet: checkPrerequisites(stripped, o.requires, { classId: classContext }).unmet }));
     return {
-      optionId, label: `${opt?.label ?? optionId}${splitSelection(optionId).target ? ` (${splitSelection(optionId).target!.replace(/_/g, ' ')})` : ''}`,
+      optionId, label: selectionLabel(pool, optionId),
       ...(deps.length ? { blockedBy: `Needed by ${deps.map(id => optionsById[id]?.label ?? id).join(', ')}` } : {}),
       candidates,
     };

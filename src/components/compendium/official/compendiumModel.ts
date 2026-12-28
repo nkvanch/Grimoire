@@ -6,7 +6,6 @@ export const SCREEN_KEY = 'compendium';
 export const ABILITY_LABELS: Record<Ability, string> = { str: 'STR', dex: 'DEX', con: 'CON', int: 'INT', wis: 'WIS', cha: 'CHA' };
 export const ARMOR_LABELS: Record<string, string> = { light: 'Light', medium: 'Medium', heavy: 'Heavy', shield: 'Shield' };
 export const WEAPON_LABELS: Record<string, string> = { simple: 'Simple', martial: 'Martial' };
-export const skillLabel = (s: string) => s.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
 // Stable empty-array reference — contentDB.feats is optional (ContentDB.feats?),
 // so `?? []` would otherwise create a new array every render and break
 // downstream useMemo referential-equality checks that depend on `feats`.

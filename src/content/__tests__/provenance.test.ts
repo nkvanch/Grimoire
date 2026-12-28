@@ -51,11 +51,11 @@ describe('buildPackOwnershipIndex', () => {
   it('indexes every itemRef of every pack, keyed by type:id', () => {
     const idx = buildPackOwnershipIndex([
       { id: 'pack_a', name: 'Pack A', importedAt: 1, itemRefs: [{ type: 'spell', id: 's1' }, { type: 'item', id: 'i1' }] },
-      { id: 'pack_b', name: 'Pack B', importedAt: 2, itemRefs: [{ type: 'monster', id: 'm1' }] },
+      { id: 'pack_b', name: 'Pack B', importedAt: 2, itemRefs: [{ type: 'monster', id: 'm1' }, { type: 'item', id: 'i1', shared: 'theirs' }] },
     ]);
-    expect(idx.get('spell:s1')).toEqual({ packId: 'pack_a', packName: 'Pack A' });
-    expect(idx.get('item:i1')).toEqual({ packId: 'pack_a', packName: 'Pack A' });
-    expect(idx.get('monster:m1')).toEqual({ packId: 'pack_b', packName: 'Pack B' });
+    expect(idx.get('spell:s1')).toEqual({ packId: 'pack_a', packName: 'Pack A', packIds: ['pack_a'] });
+    expect(idx.get('item:i1')).toEqual({ packId: 'pack_a', packName: 'Pack A', packIds: ['pack_a', 'pack_b'] });
+    expect(idx.get('monster:m1')).toEqual({ packId: 'pack_b', packName: 'Pack B', packIds: ['pack_b'] });
     expect(idx.size).toBe(3);
   });
 
@@ -64,6 +64,14 @@ describe('buildPackOwnershipIndex', () => {
       { id: 'pack_a', name: 'Pack A', importedAt: 1, itemRefs: [{ type: 'spell', id: 's1' }] },
     ]);
     expect(idx.has('spell:s2')).toBe(false);
+  });
+
+  // The list is newest first, so every record of a single pack was named after the combined one that came later.
+  it('names a record after the pack that brought it, not after one that found it here', () => {
+    const single = { id: 'single', name: 'Monsters', importedAt: 1, itemRefs: [{ type: 'monster' as const, id: 'm1' }] };
+    const later = { id: 'later', name: 'Everything', importedAt: 2, itemRefs: [{ type: 'monster' as const, id: 'm1', shared: 'theirs' as const }] };
+    expect(buildPackOwnershipIndex([later, single]).get('monster:m1')).toEqual({ packId: 'single', packName: 'Monsters', packIds: ['single', 'later'] });
+    expect(buildPackOwnershipIndex([later]).get('monster:m1')?.packName).toBe('Everything');
   });
 
   it('first pack wins on a double-claim rather than crashing or silently overwriting to the last', () => {

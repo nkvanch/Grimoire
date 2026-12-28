@@ -123,6 +123,13 @@ export function FilterChipRow<T extends string>({
 
 /** Active-filter chip strip + "Clear all" — the pattern from Monster
  *  Library's filter panel, generalized. Each entry clears itself on tap. */
+/** The chips of a filter that holds several values: each takes its own value out of it. */
+export const chipsOf = <T extends string>(values: Set<T>, set: (next: Set<T>) => void, key: string, label: (value: T) => string) =>
+  Array.from(values).map(v => ({ key: `${key}_${v}`, label: label(v), onClear: () => set(new Set(Array.from(values).filter(o => o !== v))) }));
+
+/** Whether a record has one of the wanted values; nothing wanted means all pass. */
+export const hasAnyOf = <T extends string>(wanted: Set<T>, have: readonly T[] | undefined) => wanted.size === 0 || !!have?.some(h => wanted.has(h));
+
 export function ActiveFilterChips({
   chips, onClearAll,
 }: {

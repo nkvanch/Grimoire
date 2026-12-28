@@ -1212,7 +1212,7 @@ const MULTICLASS_PROFICIENCIES: Record<string, import('../../engine/types').Prof
   cleric:    { armor: ['light', 'medium', 'shield'] },
   druid:     { armor: ['light', 'medium', 'shield'] },
   fighter:   { armor: ['light', 'medium', 'shield'], weapons: ['simple', 'martial'] },
-  monk:      { weapons: ['simple'], tools: ['Shortsword'] },
+  monk:      { weapons: ['simple', 'Shortsword'] },
   paladin:   { armor: ['light', 'medium', 'shield'], weapons: ['simple', 'martial'] },
   ranger:    { armor: ['light'], weapons: ['simple', 'martial'] },
   rogue:     { armor: ['light'], tools: ["Thieves' Tools"] },

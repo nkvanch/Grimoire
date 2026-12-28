@@ -11,6 +11,7 @@ import { getHouseRule, featsEnabled } from '../../src/engine/houseRules';
 import { Entity } from '../../src/engine/types';
 import { weaponMasteryCapacity, masteredWeaponIds, eligibleMasteryWeapons } from '../../src/engine/weaponMastery';
 import { subclassEntriesForClassMerged } from '../../src/content/subclasses/subclassBrowse';
+import { picksOfSection } from '../../src/content/creationPicks';
 import { skillProgressFor, spellProgressFor, featureChoiceProgress, usesSpellsStep } from '../../src/content/creationProgress';
 import { Fonts, Colors, Spacing, Radius, FontSize, FontWeight } from '../../src/theme';
 import { SafeBottomView } from '../../src/components/SafeBottomView';
@@ -190,12 +191,11 @@ export default function HubScreen() {
   if (languageChoices.length > 0) sections = [...sections, LANGUAGE_SECTION];
   if (featureChoiceProgress(draft)) sections = [...sections, FEATURES_SECTION];
 
-  // CREATION-EDIT-AFFORDANCE-1: shows what's currently selected for the
-  // "named content" sections (race/class/subclass/background) instead of
+  // CREATION-EDIT-AFFORDANCE-1: a finished row names what was picked in it instead of
   // just a bare checkmark — makes it visually obvious the row represents
   // an editable choice, not a one-time completed step (matches the same
   // fix applied to subclass selection itself, SUBCLASS-CHANGE-1).
-  function progressSubtitle(sec: Section, d: Entity): string | null {
+  function finishedSubtitle(sec: Section, d: Entity): string | null {
     const mergedDB = getMergedContentDB();
     if (sec.key === 'race') return mergedDB.races.find(r => r.id === d.identity.raceId)?.name ?? null;
     if (sec.key === 'class') return mergedDB.classes.find(c => c.id === d.identity.classId)?.name ?? null;
@@ -207,7 +207,7 @@ export default function HubScreen() {
       const entries = subclassEntriesForClassMerged(forClassId, homebrewSubclasses);
       return entries.find(e => e.id === resolved.selections[0])?.name ?? null;
     }
-    return null;
+    return picksOfSection(d, sec.key).join(', ') || null;
   }
 
   // STARTING-EQUIPMENT-1: the hub should reflect ACTUAL incomplete
@@ -250,28 +250,13 @@ export default function HubScreen() {
 
   // Ability Improvements (ASI/Feat choices from leveling — the one place
   // in this engine with a genuinely BOUNDED, authoritative feat-adjacent
-  // entitlement; see the "Feats (optional)" note below for why that
-  // creation-time step itself has no fixed total to show as a fraction).
+  // entitlement: the "Feats (optional)" step has no required count).
   function asiSubtitle(d: Entity): string | null {
     const all = d.choices.filter(c => c.definition.kind === 'asi');
     if (all.length === 0) return null;
     const resolvedCount = all.filter(c => c.resolved).length;
     if (resolvedCount === all.length) return null;
     return `${resolvedCount}/${all.length}`;
-  }
-
-  // "Feats (optional)" at creation (app/creation/feats.tsx) is deliberately
-  // open-ended — "take as many feats as your table's house rule allows,"
-  // with no fixed required count anywhere in the data model (confirmed:
-  // makeCreationFeatChoice() synthesizes a throwaway single-feat choice
-  // per tap, never a persisted N-slot entitlement). A fabricated
-  // denominator here would violate the same "don't count automatic/
-  // manual against a required total" rule the ACTUAL bounded case (ASI
-  // choices, above) has to respect — so this shows a plain count of what
-  // was taken, not a fraction, rather than inventing one.
-  function featsSubtitle(d: Entity): string | null {
-    const taken = d.features.filter(f => f.source.kind === 'feat').length;
-    return taken > 0 ? `${taken} taken` : null;
   }
 
   // CHOICE-EXPANSION-1: same resolvedCount/total shape as asiSubtitle above
@@ -329,23 +314,21 @@ export default function HubScreen() {
       <View style={styles.progressList}>
         {sections.map(sec => {
           const done = sec.done(draft);
-          const subtitle =
+          const subtitle = done ? finishedSubtitle(sec, draft) :
             sec.key === 'weapon_mastery' ? `${masteredWeaponIds(draft).length}/${weaponMasteryCapacity(draft)} weapons` :
             sec.key === 'equipment' ? equipmentSubtitle(draft) :
             sec.key === 'skills'    ? skillsSubtitle(draft) :
             sec.key === 'spells'    ? spellsSubtitle(draft) :
             sec.key === 'asi'       ? asiSubtitle(draft) :
-            sec.key === 'feats'     ? featsSubtitle(draft) :
             sec.key === 'expertise' ? choiceKindSubtitle(draft, 'expertise') :
             sec.key === 'tool'      ? choiceKindSubtitle(draft, 'tool') :
             sec.key === 'language'  ? choiceKindSubtitle(draft, 'language') :
-            sec.key === 'features'  ? (() => { const p = featureChoiceProgress(draft); return p && p.done !== p.total ? `${p.done}/${p.total}` : null; })() :
-            (done ? progressSubtitle(sec, draft) : null);
+            sec.key === 'features'  ? (() => { const p = featureChoiceProgress(draft); return p && p.done !== p.total ? `${p.done}/${p.total}` : null; })() : null;
           return (
             <Pressable key={sec.key} style={styles.progressRow} onPress={() => router.push(sec.route)}>
               <View style={{ flex: 1 }}>
                 <Text style={styles.progressLabel}>{labelOf(sec)}</Text>
-                {subtitle && <Text style={styles.progressSubtitle}>{subtitle}</Text>}
+                {subtitle && <Text style={styles.progressSubtitle} numberOfLines={3}>{subtitle}</Text>}
               </View>
               <Text style={[styles.progressStatus, done ? styles.statusDone : styles.statusPending]}>
                 {done ? '✓' : '✗'}

@@ -1,7 +1,8 @@
 import { Effect, Entity, Item, ItemInstance } from './types';
+import { isInfusionFeature } from './infusionRules';
 import { BASE_ARMOR_AC, NAMED_MAGIC_ARMOR, SHIELD_AC_BONUS } from './ruleset/dnd5e';
 import { itemRepo } from '../content/itemRepo';
-import { armorWeight, baseWeaponIdFromName, isShield, isToolOrKit, isWeapon, BASE_WEAPON_CHOICES } from '../content/items/itemBrowse';
+import { armorWeight, baseWeaponIdFromName, isArmorItem, isShield, isToolOrKit, isWeapon, BASE_WEAPON_CHOICES } from '../content/items/itemBrowse';
 import { packWeapons } from '../content/items/packWeapons';
 import { ItemIndexEntry, toItemIndexEntry } from '../content/itemRepo.types';
 
@@ -157,20 +158,20 @@ export function wornGearOf(equipped: readonly ItemInstance[], resolve: (itemId: 
 }
 
 export function statedArmorAc(item: Pick<Item, 'name' | 'properties' | 'features'> & { id?: string }, plain = false, chosenBase?: string, chosenBonus?: number): Effect | null {
-  const ownAc = (item.features ?? []).some(f => (f.effects ?? []).some(e => e.target === 'ac'));
+  // an infusion on the copy adds to what the armor gives: it is not the armor's own AC, and its text states no bonus of the armor's
+  const own = (item.features ?? []).filter(f => !isInfusionFeature(f));
+  const ownAc = own.some(f => (f.effects ?? []).some(e => e.target === 'ac'));
   if (ownAc && !plain) return null;
   const entry = toItemIndexEntry({ id: item.id ?? item.name, weight: 0, cost: '', ...item });
-  const description = (item.features ?? []).map(f => f.description ?? '').join(' ');
+  const description = own.map(f => f.description ?? '').join(' ');
   const named = NAMED_MAGIC_ARMOR.find(n => n.name.test(item.name));
   // a bonus that only counts sometimes ("+2 bonus to AC against ranged attacks") is not added
   const textBonus = item.name.match(/\+(\d)/)?.[1] ?? description.match(/\+(\d) bonus to (?:AC|Armor Class)(?! against)/i)?.[1];
   const bonus = plain ? 0 : chosenBonus ?? (textBonus !== undefined ? parseInt(textBonus, 10) : named?.bonus ?? 0);
   if (isShield(entry)) return { type: 'stat_modifier', target: 'ac', operation: 'add', value: SHIELD_AC_BONUS + bonus, condition: null };
-  if (isToolOrKit(entry)) return null;
-  const weight = armorWeight(entry);
   // armor only when something says so: Dragonhide Belt or Leatherworker's Tools are not hide or leather armor
-  const saysArmor = item.properties.some(p => /armor/i.test(p)) || /armor|mail|plate|breastplate|chain shirt|splint/i.test(item.name);
-  if (!weight && !saysArmor) return null;
+  if (isToolOrKit(entry) || !isArmorItem(entry)) return null;
+  const weight = armorWeight(entry);
   const stated = item.properties.map(p => p.toLowerCase().match(/^ac (\d+)(.*)$/)).find(Boolean);
   // rules' own for a named magic armor, unless the heading says "Any…" (the player picks the base: no guess)
   const keys = Object.keys(BASE_ARMOR_AC).sort((a, b) => b.length - a.length);
@@ -235,9 +236,8 @@ export function baseWeaponChoices(item: Pick<Item, 'name' | 'features'>): string
   const heading = weaponHeading(item);
   if (!heading || /ammunition/.test(heading)) return null;
   if ((item.features ?? []).some(f => (f.abilityEffects ?? []).some(e => e.type === 'damage'))) return null;
-  const lower = item.name.toLowerCase();
-  if (BASE_WEAPON_CHOICES.some(w => lower.includes(w.key))) return null;
-  if (packWeapons().some(w => w.type.name.length > 0 && lower.includes(w.type.name.toLowerCase()))) return null;
+  const named = baseWeaponIdFromName(item.name);
+  if (BASE_WEAPON_CHOICES.some(w => w.id === named) || packWeapons().some(w => w.item.id === named)) return null; // it names its base
   const fits = (w: { key: string; martial: boolean; ranged: boolean }) =>
     (/melee/.test(heading) ? !w.ranged : /ranged/.test(heading) ? w.ranged : true)
     && (/^simple\b(?! or)/.test(heading) ? !w.martial : /^martial\b/.test(heading) ? w.martial : true)

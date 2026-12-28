@@ -4,7 +4,7 @@ import { packContentProvider } from '../../content/provider/contentProvider';
 import { createCharacter } from '../../content/provider/createCharacter';
 import { DEFAULT_RULES } from '../defaults';
 import { recomputeDerived } from '../pipeline';
-import { statedArmorAc } from '../itemMechanics';
+import { hydrateItemInstanceDefinitionFacts, statedArmorAc } from '../itemMechanics';
 import type { Entity, Item, RulesetId } from '../types';
 import { shippedSrd51 } from '../../packs/testing/shippedPacks';
 
@@ -55,7 +55,30 @@ it('armor that carries its own AC effect is left to it (never counted twice), an
 
 it('never mistakes other things for armor, and never counts a bonus that applies only sometimes (found scanning every pack)', () => {
   expect(statedArmorAc(item('t_tools', "Leatherworker's Tools", ['tool']))).toBeNull();
+  expect(statedArmorAc(item('t_splint', 'Splint', ['adventuring gear']))).toBeNull(); // for a broken leg
   expect(statedArmorAc(item('t_belt', 'Snakeskin Belt +1', ['magic item', 'uncommon']))).toBeNull();
   const arrows = statedArmorAc(item('t_arrows', 'Arrow-Catching Shield', ['shield'], 'You gain a +2 bonus to AC against ranged attacks while you wield this shield.'));
   expect(arrows?.value).toBe(2);
+});
+
+it('an infusion on armor that only states its class adds to it and does not take its place (backlog 2/07)', () => {
+  const plate = item('plate_armor', 'Plate Armor', ['heavy armor', 'ac 18']);
+  const infused = {
+    id: 'infusion_test_plating',
+    name: 'Test Plating',
+    description: 'You have a +1 bonus to AC while wearing it.',
+    source: { kind: 'item', refId: 'test_plating' },
+    level: null,
+    effects: [{ type: 'stat_modifier', target: 'ac', operation: 'add', value: 1, condition: null }],
+    actions: [],
+    choices: [],
+    passive: true,
+  };
+  const e = fighter();
+  const worn = { id: 'p', itemId: 'plate_armor', quantity: 1, attuned: true, features: [infused], infusedWith: 'test_plating' } as never;
+  const ac = (items: Item[] | undefined) =>
+    recomputeDerived({ ...e, inventory: { ...e.inventory, carried: [], equipped: [worn] } }, DEFAULT_RULES, items && { items }).derived.ac;
+  expect(ac([plate])).toBe(19);
+  // and as it is kept on the copy when it is put on
+  expect(hydrateItemInstanceDefinitionFacts(worn, plate).statedAc).toMatchObject({ operation: 'set', value: 18 });
 });

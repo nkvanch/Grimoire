@@ -5,10 +5,12 @@
 // so this module stays trivially testable and import-cycle-safe.
 import {
   Entity, CharClass, HomebrewSubclass, Spell,
-  Feature, ClassProgression, Grant, Ability,
+  Feature, ClassProgression, Grant, Ability, SkillName,
 } from '../engine/types';
 import { applyStatModifiers, collectAllEffects } from '../engine/pipeline';
+import { skillCheckBonus } from '../engine/skillCheck';
 import { skillAbility, skillName } from '../content/vocabulary';
+import { printedFeatures } from './printedFeatures';
 
 /** Caller-supplied name resolver — same shape as characterSheetPdf.ts's resolveName. */
 export type ResolveName = (kind: 'spell' | 'item' | 'race' | 'class' | 'background', id: string) => string;
@@ -130,7 +132,7 @@ export function buildSpellMarkdown(spell: Spell): string {
 // ── Character rendering ───────────────────────────────────────────────────────
 
 export function buildCharacterMarkdown(entity: Entity, resolveName: ResolveName): string {
-  const { identity, derived, resources, skills, proficiencies, inventory, spellcasting, features } = entity;
+  const { identity, derived, resources, skills, proficiencies, inventory, spellcasting } = entity;
   // entity.stats is always the character's BASE ability scores — racial/
   // item/feat bonuses exist only as stat_modifier effects, computed on the
   // fly by the pipeline and never written back into .stats. Mirrors the
@@ -152,7 +154,7 @@ export function buildCharacterMarkdown(entity: Entity, resolveName: ResolveName)
     '',
     `*Level ${identity.level} ${raceName} ${className} — ${backgroundName}${identity.alignment ? ` — ${identity.alignment}` : ''}*`,
     '',
-    `**AC** ${derived.ac}  ·  **HP** ${resources.hp.current}/${resources.hp.maximum}  ·  **Speed** ${resources.speed} ft  ·  **Prof. Bonus** ${profBonus >= 0 ? '+' : ''}${profBonus}`,
+    `**AC** ${derived.ac}  ·  **HP** ${resources.hp.current}/${resources.hp.maximum}  ·  **Speed** ${derived.speed} ft  ·  **Prof. Bonus** ${profBonus >= 0 ? '+' : ''}${profBonus}`,
     '',
     '## Ability Scores',
     '',
@@ -164,7 +166,7 @@ export function buildCharacterMarkdown(entity: Entity, resolveName: ResolveName)
     '',
     ...ABILITY_ORDER.map(ab => {
       const trained = savingThrowIds.has(ab);
-      const bonus = Math.floor((stats[ab] - 10) / 2) + (trained ? profBonus : 0);
+      const bonus = derived.savingThrows[ab];
       return `- ${trained ? '●' : '○'} **${ABILITY_LABELS[ab]}** ${bonus >= 0 ? '+' : ''}${bonus}`;
     }),
     '',
@@ -175,7 +177,7 @@ export function buildCharacterMarkdown(entity: Entity, resolveName: ResolveName)
       const ability: Ability = skillAbility(id) ?? (s as { ability?: Ability }).ability ?? 'dex';
       const trained = (s as any).trained;
       const expertise = (s as any).expertise;
-      const bonus = Math.floor((stats[ability] - 10) / 2) + (trained ? profBonus * (expertise ? 2 : 1) : 0);
+      const bonus = skillCheckBonus(entity, id as SkillName, ability);
       const marker = expertise ? '◉' : trained ? '●' : '○';
       return `- ${marker} **${skillName(id)}** (${ability.toUpperCase()}) ${bonus >= 0 ? '+' : ''}${bonus}`;
     }),
@@ -194,9 +196,7 @@ export function buildCharacterMarkdown(entity: Entity, resolveName: ResolveName)
   }
 
   parts.push('', '## Features & Traits', '');
-  const featureLines = (features ?? [])
-    .filter(f => f.passive || !f.activation)
-    .map(f => `- **${f.name}.** ${f.description}`);
+  const featureLines = printedFeatures(entity, id => resolveName('item', id)).map(f => `- **${f.name}.** ${f.text}`);
   parts.push(...(featureLines.length ? featureLines : ['_None._']));
 
   if (spellcasting) {

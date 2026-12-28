@@ -20,14 +20,8 @@ export const MARTIAL_ARTS = {
 /** The feature whose holder has a ki save DC (Wisdom-based, separate from a spell save DC). */
 export const KI_SAVE_FEATURE_ID = 'martial_arts';
 
-/** The classes whose level sets how many items can be infused at once. */
-export const INFUSION_CLASS_IDS = NON_SRD.infusionClassIds;
-
-/** Features that give advantage on Constitution saves to keep concentration. */
-export const CONCENTRATION_ADVANTAGE_FEATURE_IDS = NON_SRD.concentrationAdvantageFeatureIds;
-
-/** Attunement: the base number of items, features that set a higher number (the first held wins), and features that add to it. */
-export const ATTUNEMENT = { base: 3, setBy: NON_SRD.attunementSetBy, addBy: NON_SRD.attunementAddBy };
+/** Attunement: the base number of items, and features that add to it without saying so in an effect (kept from an older record). */
+export const ATTUNEMENT = { base: 3, addBy: NON_SRD.attunementAddBy };
 
 /** Features that make a character count as Large for weapons that care about size. */
 export const COUNTS_AS_LARGE_FEATURE_IDS = NON_SRD.countsAsLargeFeatureIds;

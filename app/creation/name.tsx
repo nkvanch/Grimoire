@@ -8,6 +8,9 @@ import { ScrollView } from '../../src/components/Lists';
 import { Pressable, TextInput } from '../../src/components/AccessibleControls';
 import { useRouter } from 'expo-router';
 import { useCharacterStore } from '../../src/store/characterStore';
+import { useHomebrewStore } from '../../src/store/homebrewStore';
+import { raiseCreationLevel, takeClassInCreation } from '../../src/content/creationClass';
+import { Alert } from '../../src/utils/alert';
 import { makeEmptyEntity } from '../../src/engine/defaults';
 import { Colors, Spacing, Radius, FontSize, FontWeight } from '../../src/theme';
 import { SafeBottomView } from '../../src/components/SafeBottomView';
@@ -34,6 +37,7 @@ function parseBasics(notes: string): { targetLevel: number; campaign: string } |
 export default function NameScreen() {
   const router   = useRouter();
   const setDraft = useCharacterStore(s => s.setDraft);
+  const rules    = useCharacterStore(s => s.rules);
   // Re-audit A09 (item 11): read the CURRENT draft once at mount, not
   // reactively — re-entering this screen (e.g. via Back from Hub) should
   // pre-fill from and continue editing whatever draft already exists
@@ -82,8 +86,17 @@ export default function NameScreen() {
       customRuleProfileId: rulesChoice.profileId,
     };
 
-    setDraft(entity);
-    router.push('/creation/hub');
+    // The class was taken at the level asked for then. A higher one adds the levels; a lower one takes the class again.
+    const proceed = (next: typeof entity) => { setDraft(next); router.push('/creation/hub'); };
+    const { getMergedContentDB, subclasses } = useHomebrewStore.getState();
+    const db = getMergedContentDB();
+    const cls = db.classes.find(c => c.id === entity.identity.classId);
+    if (!cls || level === entity.identity.level) return proceed(entity);
+    if (level > entity.identity.level) return proceed(raiseCreationLevel(entity, cls, level, rules, db, subclasses));
+    Alert.alert(`Start at level ${level}?`, `${trimmed} was made at level ${entity.identity.level}. Every pick of the ${cls.name} is made again: skills, equipment, spells and subclass.`, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: `Start at level ${level}`, onPress: () => proceed(takeClassInCreation(entity, cls, level, rules, db)) },
+    ]);
   }
 
   return (

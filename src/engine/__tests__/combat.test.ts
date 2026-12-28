@@ -20,10 +20,7 @@ import {
 import { applyAbilityEffects } from '../combatAbilityEffects';
 import { startWildShape, endWildShape, applyWildShapeDamage } from '../combatWildShape';
 import { applyDamage, applyHealing, recordDeathSave } from '../combatDamage';
-import {
-  concentrationCheck, castConcentrationSpell, dropConcentration,
-  parseConcentrationDuration, tickConcentrationDuration, rollConcentrationSave, resolveConcentrationOutcome
-} from '../concentration';
+import { concentrationCheck, castConcentrationSpell, dropConcentration, parseConcentrationDuration, tickConcentrationDuration, rollConcentrationSave, resolveConcentrationOutcome } from '../concentration';
 import { applyCondition } from '../conditions';
 import { isFeatureAvailable } from '../actionCardAvailability';
 import { recomputeDerived } from '../pipeline';

@@ -12,12 +12,12 @@
 // ============================================================================
 
 import { findBeastForm } from '../content/runtimeRules';
-import { skillAbility } from '../content/vocabulary';
+import { skillAbility, toolKey } from '../content/vocabulary';
 import { KI_SAVE_FEATURE_ID } from './ruleset/dnd5e';
 import { isFeatureSuspended } from './suspension';
 import { exhaustionSpeedPenalty } from './exhaustion';
 import {
-  Entity, CampaignRules, DerivedStats, ActiveEffect,
+  Entity, CampaignRules, DerivedStats, ActiveEffect, Effect,
   Ability, SkillName, DERIVED_NUMERIC_KEYS, Sense, AuditSourceKind,
 } from './types';
 import { tierHpBonus, hitDieTierFromEffects } from './hitDieTier';
@@ -163,6 +163,13 @@ function withScoreOverrides(entity: Entity, scores: Entity['stats']): Entity['st
  * unchanged, falling back to the deterministic official-only catalogs each
  * of those functions already defaults to.
  */
+/** The tools an effect gives: `tool:smiths_tools`, or `tools` with a list of names (what the background builder writes). */
+export function toolsOf(effect: Effect): string[] {
+  if (effect.type !== 'grant_proficiency' || effect.operation !== 'add') return [];
+  if (effect.target.startsWith('tool:')) return [toolKey(effect.target.slice(5))];
+  return effect.target === 'tools' && Array.isArray(effect.value) ? (effect.value as unknown[]).map(name => toolKey(String(name))) : [];
+}
+
 /** Keeps every `perProficiencyBonus` pool's maximum equal to the current proficiency bonus, preserving what was spent. */
 function syncProficiencyResources(entity: Entity): Entity {
   if (!entity.resources.custom.some(r => r.perProficiencyBonus)) return entity;
@@ -326,7 +333,7 @@ export function recomputeStats(
   const entDerived = deriveProficienciesFromEntitlements(entity);
   for (const s of entDerived.skills.trained)   newGrantedSkills.add(s);
   for (const s of entDerived.skills.expertise) newExpertiseSkills.add(s);
-  for (const t of entDerived.tools)     if (!newGrantedTools.some(x => x.toLowerCase() === t.toLowerCase()))     newGrantedTools.push(t);
+  for (const t of entDerived.tools.map(toolKey)) if (!newGrantedTools.some(x => x.toLowerCase() === t.toLowerCase())) newGrantedTools.push(t);
   for (const w of entDerived.weapons)   if (!newGrantedWeapons.some(x => x.toLowerCase() === w.toLowerCase())) newGrantedWeapons.push(w);
   for (const a of entDerived.armor)     if (!newGrantedArmor.some(x => x.toLowerCase() === a.toLowerCase()))   newGrantedArmor.push(a);
   for (const l of entDerived.languages) if (!newGrantedLanguages.some(x => x.toLowerCase() === l.toLowerCase())) newGrantedLanguages.push(l);
@@ -340,11 +347,7 @@ export function recomputeStats(
       if (ae.effect.operation === 'add' && ae.effect.value !== 'expertise_if_proficient') newGrantedSkills.add(skillName);
       else if (ae.effect.operation === 'multiply') { newGrantedSkills.add(skillName); newExpertiseSkills.add(skillName); }
     }
-    // target format: 'tool:thieves_tools', 'tool:herbalism_kit', etc.
-    if (ae.effect.target.startsWith('tool:') && ae.effect.operation === 'add') {
-      const toolName = ae.effect.target.slice(5).replace(/_/g, ' ');
-      if (!newGrantedTools.some(t => t.toLowerCase() === toolName.toLowerCase())) newGrantedTools.push(toolName);
-    }
+    for (const tool of toolsOf(ae.effect)) if (!newGrantedTools.some(t => t.toLowerCase() === tool.toLowerCase())) newGrantedTools.push(tool);
     // target format: 'weapon:rapier', 'weapon:battleaxe', etc.
     if (ae.effect.target.startsWith('weapon:') && ae.effect.operation === 'add') {
       const weaponName = ae.effect.target.slice(7).replace(/_/g, ' ');

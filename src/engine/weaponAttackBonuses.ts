@@ -1,3 +1,5 @@
+import { itemEffectReached } from './infusionLevel';
+import { THIS_WEAPON } from './infusionRules';
 import { itemRepo } from '../content/itemRepo';
 import { baseWeaponIdFromName, isMartialWeapon } from '../content/items/itemBrowse';
 import { packWeapons } from '../content/items/packWeapons';
@@ -134,6 +136,9 @@ export function computeWeaponAttackBonuses(
     // the bonus the owner chose for a record that covers several ("Weapon, +1, +2, or +3"), else the one its name or text gives
     const magicBonus = attuned ? inst.magicBonus ?? parseInt(magicHay.match(/\+(\d)\b/)?.[1] ?? '0', 10) : 0;
 
+    const infusionBonus = attuned ? inst.features.flatMap(f => (f.effects ?? []).filter(fx => itemEffectReached(fx, f, entity)))
+      .reduce((sum, fx) => sum + (fx.target === THIS_WEAPON && typeof fx.value === 'number' ? fx.value : 0), 0) : 0;
+
     // Re-audit A18: proficiency bonus only applies when the character is
     // actually proficient with this weapon — it used to be added
     // unconditionally. Checks the same weapon-category/named-weapon
@@ -148,10 +153,10 @@ export function computeWeaponAttackBonuses(
       id:          inst.itemId,
       instanceId:  inst.id,
       name:        base ? `${def.name} (${base.name})` : def.name,
-      bonus:       (isProficient ? profBonus : 0) + mod + magicBonus + ammoBonus + (archery && isRanged ? 2 : 0),
+      bonus:       (isProficient ? profBonus : 0) + mod + magicBonus + infusionBonus + ammoBonus + (archery && isRanged ? 2 : 0),
       type:        isRanged ? 'ranged' : 'melee',
       ability,
-      damageBonus: mod + magicBonus + ammoBonus,
+      damageBonus: mod + magicBonus + infusionBonus + ammoBonus,
       damageDice:  dice,
       damageType:  dmgType,
     };

@@ -2,31 +2,23 @@
 // FILE: src/content/backgrounds/index.ts
 // All 13 PHB backgrounds.
 // ============================================================================
-import { Background, BACKGROUND_CHOICE_PREFIX } from '../../engine/types';
+import { Background, ChoiceDefinition, BACKGROUND_CHOICE_PREFIX } from '../../engine/types';
 import { BACKGROUNDS_2024, bgAcolyte2024 } from './backgrounds2024';
 import { withStartingKit } from './startingKits2014';
 export { bgAcolyte2024 };
+const languages = (bgId: string, count: 1 | 2): ChoiceDefinition => ({
+  id: `${BACKGROUND_CHOICE_PREFIX}${bgId}_languages`,
+  prompt: count === 1 ? 'Choose one language.' : 'Choose two languages.',
+  kind: 'language', count, pool: 'all', grants: [], required: true, resolved: false,
+});
 
 export const bgAcolyte: Background = {
   id: 'acolyte',
   name: 'Acolyte',
   srd: true,
-  // FILTER-METADATA-2: known from the PHB (same authoritative text
-  // app/creation/background.tsx's BG_DETAIL table already displayed) but
-  // not mechanically granted anywhere in the engine — no grant_proficiency
-  // 'tool:' effect exists for backgrounds today (confirmed: zero such
-  // effects in this file), same class of gap as CharClass's armor/weapon
-  // profs. Populated here as additive filter/display metadata only.
   toolProficiencies: [],
   // "Languages: Two of your choice": a real choice, queued when the background is taken.
-  pendingChoices: [
-    {
-      id: `${BACKGROUND_CHOICE_PREFIX}acolyte_languages`,
-      prompt: 'Choose two languages.',
-      kind: 'language', count: 2, pool: 'all',
-      grants: [], required: true, resolved: false,
-    },
-  ],
+  pendingChoices: [languages('acolyte', 2)],
   features: [
     {
       id: 'acolyte_proficiencies',

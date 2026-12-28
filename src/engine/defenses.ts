@@ -6,6 +6,7 @@
 // ============================================================================
 import type { Entity } from './types';
 import { collectAllEffects } from './pipeline';
+import { formHasHitPoints } from './formHitPoints';
 
 export type DefenseSummary = {
   resistances:        string[];
@@ -68,7 +69,7 @@ export type DamagePreview = {
 /** HP the creature would be left with, with the death-state words the DM needs, before the damage is applied. */
 export const damagePreview = (e: Entity, amount: number, damageType?: string): DamagePreview => previewFor({
   hp: e.resources.hp, deathSaves: e.resources.deathSaves, defenses: defenseSummary(e),
-  wildShape: e.wildShapeState?.active ? { beastHp: e.wildShapeState.beastHp, beastHpMax: e.wildShapeState.beastHpMax } : null,
+  wildShape: formHasHitPoints(e) ? { beastHp: e.wildShapeState!.beastHp, beastHpMax: e.wildShapeState!.beastHpMax } : null,
 }, amount, damageType);
 
 export function previewFor(target: DamageTarget, amount: number, damageType?: string): DamagePreview {

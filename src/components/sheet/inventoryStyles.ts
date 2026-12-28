@@ -1,5 +1,5 @@
 import { StyleSheet } from 'react-native';
-import { Colors, Radius, Spacing, Fonts, FontSize, FontWeight } from '../../theme';
+import { Colors, Radius, Spacing, Fonts, FontSize, FontWeight, DICE_BUTTON_ROOM } from '../../theme';
 
 export const addStyles = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: '#000000bb', justifyContent: 'flex-end' },
@@ -83,7 +83,7 @@ export const addStyles = StyleSheet.create({
   // stays live on them (they're still addable, not a disabled state).
   itemRowOwned: {},
   itemInfo:     { flex: 1 },
-  itemNameLine: { flexDirection: 'row', alignItems: 'center', gap: Spacing.xs },
+  itemNameLine: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: Spacing.xs },
   itemName:     { fontSize: FontSize.sm, color: Colors.textPrimary, fontWeight: FontWeight.bold },
   itemNameOwned:{ color: Colors.textPrimary },
   itemProps:    { fontSize: FontSize.xs, color: Colors.textDim, marginTop: 1 },
@@ -142,7 +142,7 @@ export const infuseStyles = StyleSheet.create({
 
 export const styles = StyleSheet.create({
   scroll:   { flex: 1 },
-  content:  { padding: Spacing.md, gap: Spacing.lg, paddingBottom: Spacing.xxl },
+  content:  { padding: Spacing.md, gap: Spacing.lg, paddingBottom: DICE_BUTTON_ROOM },
 
   section: { gap: Spacing.sm },
   sectionTitle: { fontSize: FontSize.lg, fontFamily: Fonts.display, color: Colors.textPrimary, },

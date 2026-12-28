@@ -13,18 +13,20 @@ import { usePendingSelectionStore } from '../../src/store/pendingSelectionStore'
 import { bannedContentIds } from '../../src/engine/packDiagnostics';
 import { loadInstalledPacks } from '../../src/store/savedData';
 import { useSafeGoBack } from '../../src/hooks/useSafeGoBack';
-import { queueChoice } from '../../src/engine/levelingGrants';
-import { applyGrant } from '../../src/engine/levelingGrants';
+import { ancestryChoiceOf, flexibleAsiOf, grantSpecies } from '../../src/engine/levelingSpecies';
+import { flexibleAsiAmount } from '../../src/engine/flexibleAsi';
 import { revokeEntitlementsFromSource, revokeEntitlementsFromChoice } from '../../src/engine/entitlements';
-import { allLanguages } from '../../src/content/vocabulary';
-import { recomputeDerived, applyStatModifiers, collectAllEffects } from '../../src/engine/pipeline';
-import { Entity, Ability, Feature, RACE_CHOICE_PREFIX } from '../../src/engine/types';
-import { NonSrdBadge, isNonSrd } from '../../src/components/NonSrdBadge';
+import { spokenLanguagesOf } from '../../src/content/spokenLanguages';
+import { recomputeDerived } from '../../src/engine/pipeline';
+import { Entity, Ability, RACE_CHOICE_PREFIX, type Subrace } from '../../src/engine/types';
+import { HomebrewBadge, NonSrdBadge, isNonSrd } from '../../src/components/NonSrdBadge';
+import { SourceLine } from '../../src/components/SourceLine';
 import { EditionBadge, OtherEditionNote } from '../../src/components/EditionBadge';
 import { FilterSection, MultiSelectChipRow, OfficialHomebrewChipRow, ActiveFilterChips } from '../../src/components/FilterChipRow';
 import { SortControl } from '../../src/components/SortControl';
 import { SubraceOwnTrait, SUBRACE_OWN_TRAIT_LABELS, subraceOwnTraits, subraceSortOptions } from '../../src/content/races/subraceBrowse';
 import { sortByOption } from '../../src/content/contentQuery';
+import { abilityBonusText, otherFeatureNames } from '../../src/content/abilityBonuses';
 import { currentContentExposure, exposedSubraces } from '../../src/content/contentExposure';
 import { Fonts, Colors, Spacing, Radius, FontSize, FontWeight } from '../../src/theme';
 import { SafeBottomView } from '../../src/components/SafeBottomView';
@@ -251,13 +253,15 @@ export default function RaceDetailScreen() {
   ];
   const hasSubraces      = allSubraces.length > 0;
   const subracesOptional = !!race?.subracesOptional;
-  const chosenSubraceForUi = subraces.find(s => s.id === subRaceId) ?? null;
+  // looked up in the whole list: a search or a filter that hides the chosen subrace does not take it away
+  const chosenSubraceForUi = allSubraces.find(s => s.id === subRaceId) ?? null;
+  const speaks = spokenLanguagesOf({ languages: detail?.languages, pendingChoices: race?.pendingChoices }, chosenSubraceForUi);
   // of the base 10) — the two never combine. See Subrace.ancestryChoice.
-  const ancestryDef      = chosenSubraceForUi?.ancestryChoice ?? race?.ancestryChoice;
+  const ancestryDef      = race ? ancestryChoiceOf(race, chosenSubraceForUi) : undefined;
   const ancestryOptions  = ancestryDef?.options ?? [];
   const hasAncestry      = ancestryOptions.length > 0;
   // +1 to three different"). See Race.flexibleAsi's doc comment. Subrace-
-  const flexAsi = chosenSubraceForUi?.flexibleAsi ?? race?.flexibleAsi ?? null;
+  const flexAsi = race ? flexibleAsiOf(race, chosenSubraceForUi) : undefined;
   const [flexSubMode, setFlexSubMode] = useState<'2_1' | '3x1'>('2_1');
   const [flexPicks, setFlexPicks] = useState<Ability[]>([]);
   const flexRequiredCount = !flexAsi ? 0
@@ -273,10 +277,7 @@ export default function RaceDetailScreen() {
     });
   }
   function flexAmountFor(idx: number): number {
-    if (!flexAsi) return 0;
-    if (flexAsi.mode.kind === 'two_distinct_plus_one') return 1;
-    if (flexAsi.mode.kind === 'two_and_one') return idx === 0 ? 2 : 1;
-    return flexSubMode === '3x1' ? 1 : (idx === 0 ? 2 : 1);
+    return flexAsi ? flexibleAsiAmount(flexAsi.mode, flexRequiredCount, idx) : 0;
   }
   const canSelect        = (!hasSubraces || subRaceId !== null || subracesOptional)
                           && (!hasAncestry || ancestryId !== null)
@@ -311,78 +312,7 @@ export default function RaceDetailScreen() {
         subRaceId: chosenSubrace ? chosenSubrace.id : null,
       },
     };
-    // Apply base race features... applyGrant's 3rd param OVERWRITES
-    // Feature.level with whatever's passed — feature.level ?? 0 (not a
-    // hardcoded 0) so an authored unlock level (e.g. a spell_grant trait's
-    // leveled spell) actually survives onto the entity instead of always
-    // being zeroed. See actionCards.ts's generateAllActionCards level-gate.
-    // replacing the flat all-abilities-+1 ASI with its own flexibleAsi
-    // choice) skips those specific base features rather than stacking.
-    const replacedIds = new Set(chosenSubrace?.replacesBaseFeatureIds ?? []);
-    for (const feature of race!.features) {
-      if (replacedIds.has(feature.id)) continue;
-      updated = applyGrant(updated, { kind: 'feature', value: { ...feature, isActive: true } }, feature.level ?? 0);
-    }
-    // ...and any resource pools the base race grants (e.g. a limited-use
-    // racial ability) — same applyGrant mechanism classes already use for
-    // their own resource grants, just called directly at race-selection
-    // time instead of through the leveling system.
-    for (const resource of race!.resources ?? []) {
-      // Explicit source (not inferred from classId) — at race-selection time
-      // entity.identity.classId may already be set if the player picked
-      // class before race, which would otherwise mistag this as class-owned
-      // and cause it to be wiped on a later class change.
-      updated = applyGrant(updated, { kind: 'resource', value: resource }, 0, undefined, { kind: 'race', id: race!.id });
-    }
-    if (chosenSubrace) {
-      for (const feature of chosenSubrace.features) {
-        updated = applyGrant(updated, { kind: 'feature', value: { ...feature, isActive: true } }, feature.level ?? 0);
-      }
-      for (const resource of chosenSubrace.resources ?? []) {
-        updated = applyGrant(updated, { kind: 'resource', value: resource }, 0, undefined, { kind: 'subrace', id: chosenSubrace.id });
-      }
-    }
-    // ...and the chosen ancestry option's feature (e.g. Dragonborn's chosen
-    // dragon color — breath weapon + resistance bundled in one Feature) —
-    // and/or a queued choice (e.g. Half-Elf Versatility's "Skill
-    // Versatility" option, which can't be a single fixed Feature).
-    const chosenAncestry = hasAncestry ? ancestryOptions.find(a => a.id === ancestryId) ?? null : null;
-    if (chosenAncestry?.feature) {
-      updated = applyGrant(updated, { kind: 'feature', value: { ...chosenAncestry.feature, isActive: true } }, chosenAncestry.feature.level ?? 0);
-    }
-    if (chosenAncestry?.pendingChoice) {
-      updated = queueChoice(updated, chosenAncestry.pendingChoice, 0);
-    }
-    // ...and the flexible ability score choice, compiled into one generated
-    // Feature (mirrors every other racial ASI's stat_modifier-effects shape).
-    // ABILITY-CAP-1: clamp each pick to headroom under the effective cap.
-    if (flexAsi && flexPicks.length > 0) {
-      const maxScore = rules.maxAbilityScore ?? Infinity;
-      const effectiveBefore = applyStatModifiers(updated.stats, collectAllEffects(updated));
-      const flexFeature: Feature = {
-        id: `${race!.id}_flexible_asi`,
-        name: 'Ability Score Increase',
-        description: flexAsi.prompt,
-        source: { kind: 'race', refId: race!.id },
-        level: null, actions: [], choices: [], passive: true,
-        effects: flexPicks.map((ab, idx) => {
-          const headroom = Math.max(0, maxScore - effectiveBefore[ab]);
-          return { type: 'stat_modifier' as const, target: ab, operation: 'add' as const, value: Math.min(flexAmountFor(idx), headroom), condition: null };
-        }),
-      };
-      updated = applyGrant(updated, { kind: 'feature', value: { ...flexFeature, isActive: true } }, 0);
-    }
-    // ...and any choices the base race or chosen subrace queue rather than
-    // pending-choice objects the leveling system produces, just queued here.
-    for (const choice of [...(race!.pendingChoices ?? []), ...(chosenSubrace?.pendingChoices ?? [])]) {
-      updated = queueChoice(updated, choice, 0);
-    }
-    // ...and the languages every member of the race speaks. Entries that are not a language ("One extra language of
-    // your choice") are the race's own queued choices above.
-    const spoken = allLanguages().filter(l => detail!.languages.some(n => n.toLowerCase() === l.name.toLowerCase())).map(l => l.id);
-    if (spoken.length > 0) {
-      updated = applyGrant(updated, { kind: 'proficiency', value: { languages: spoken } }, 0, undefined, { kind: 'race', id: race!.id });
-    }
+    updated = grantSpecies(updated, { ...race!, languages: detail!.languages }, chosenSubrace, { ancestryId, abilities: flexPicks }, rules);
     const contentDB = getMergedContentDB(updated.rulesetId);
     updated = recomputeDerived(updated, rules, {
       classDefs: contentDB.classes, homebrewSpells: contentDB.spells, races: contentDB.races, items: contentDB.items,
@@ -400,8 +330,7 @@ export default function RaceDetailScreen() {
 
       <View style={styles.headingRow}>
         <Text style={styles.heading}>{race.name}</Text>
-        {!homebrewRaceIds.includes(race.id) && <EditionBadge item={race} official />}
-        {!homebrewRaceIds.includes(race.id) && isNonSrd(race.srd, race.rulesetId) && <NonSrdBadge />}
+        {homebrewRaceIds.includes(race.id) ? <HomebrewBadge /> : <><EditionBadge item={race} official />{isNonSrd(race.srd, race.rulesetId) && <NonSrdBadge />}</>}
       </View>
       <RecordDetailPicture record={race} />
       {!homebrewRaceIds.includes(race.id) && <OtherEditionNote item={race} />}
@@ -410,15 +339,16 @@ export default function RaceDetailScreen() {
       {detail && (
         <>
           {detail.description ? <Text style={styles.description}>{detail.description}</Text> : null}
+          <SourceLine item={race} />
           <View style={styles.divider} />
           {detail.age ? <InfoRow label="Age" value={detail.age} /> : null}
           {detail.size ? <InfoRow label="Size"  value={detail.size} /> : null}
           <InfoRow label="Speed" value={`${detail.speed} feet`} />
-          {detail.languages.length > 0 && (
+          {speaks.names.length > 0 && (
             <>
               <View style={styles.divider} />
               <Text style={styles.sectionTitle}>Languages</Text>
-              {detail.languages.map((l, i) => <Text key={i} style={styles.bullet}>• {l}</Text>)}
+              {speaks.names.map((l, i) => <Text key={i} style={styles.bullet}>• {l}</Text>)}
             </>
           )}
         </>
@@ -463,6 +393,9 @@ export default function RaceDetailScreen() {
             onPress={() => router.push(`/homebrew/subrace-builder?parentId=${race.id}`)}
           >
             <Text style={styles.createHomebrewBtnTxt}>+ Create New Homebrew Subrace</Text>
+          </Pressable>
+          <Pressable style={styles.createHomebrewBtn} onPress={() => router.push('/homebrew/import-package')}>
+            <Text style={styles.createHomebrewBtnTxt}>Import a pack…</Text>
           </Pressable>
           {allSubraces.length > 6 && (
             <View style={styles.subraceSearchRow}>
@@ -513,9 +446,7 @@ export default function RaceDetailScreen() {
           {subraces.map(sr => {
             const isSel = subRaceId === sr.id;
             const bonusText = summarizeBonuses(sr);
-            const keyFeatures = sr.features
-              .filter(f => !f.name.startsWith('Ability Score'))
-              .map(f => f.name);
+            const keyFeatures = otherFeatureNames(sr);
             return (
               <Pressable
                 key={sr.id}
@@ -622,24 +553,11 @@ export default function RaceDetailScreen() {
   );
 }
 
-const ABILITY_NAMES: Record<string, string> = {
-  str: 'STR', dex: 'DEX', con: 'CON', int: 'INT', wis: 'WIS', cha: 'CHA',
-};
-
-/** Builds a short "+1 WIS, speed 35" summary from a subrace's stat effects. */
-function summarizeBonuses(sr: { features: { effects: { type: string; target: string; operation: string; value: unknown }[] }[] }): string {
-  const parts: string[] = [];
-  for (const f of sr.features) {
-    for (const e of f.effects) {
-      if (e.type !== 'stat_modifier' || typeof e.value !== 'number') continue;
-      if (e.target === 'speed') {
-        parts.push(e.operation === 'set' ? `Speed ${e.value}` : `Speed +${e.value}`);
-      } else if (ABILITY_NAMES[e.target]) {
-        parts.push(`+${e.value} ${ABILITY_NAMES[e.target]}`);
-      }
-    }
-  }
-  return parts.join(', ');
+/** "+1 WIS, Speed 35": what a subrace adds to the abilities and the speed. */
+function summarizeBonuses(sr: Subrace): string {
+  const speed = sr.features.flatMap(f => f.effects).flatMap(e =>
+    e.type === 'stat_modifier' && e.target === 'speed' && typeof e.value === 'number' ? [`Speed ${e.operation === 'set' ? '' : '+'}${e.value}`] : []);
+  return [abilityBonusText(sr), ...speed].filter(Boolean).join(', ');
 }
 
 function InfoRow({ label, value }: { label: string; value: string }) {
@@ -657,7 +575,7 @@ const styles = StyleSheet.create({
   footer:    { paddingHorizontal: Spacing.lg, paddingTop: Spacing.sm },
   backBtn:   { marginBottom: Spacing.md },
   backBtnText: { fontSize: FontSize.md, color: Colors.gold, fontWeight: FontWeight.bold },
-  headingRow: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: Spacing.xs, marginBottom: Spacing.md },
+  headingRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: Spacing.xs, marginBottom: Spacing.md },
   heading: { fontSize: FontSize.xxl, fontWeight: FontWeight.black, color: Colors.textPrimary, textAlign: 'center' },
   divider: { height: 1, backgroundColor: Colors.border, marginVertical: Spacing.lg },
   description: { fontSize: FontSize.md, color: Colors.textSecondary, lineHeight: 22 },

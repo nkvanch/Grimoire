@@ -95,6 +95,7 @@ it('offers the base weapons the heading allows, and none for a weapon that names
   expect(melee).toContain('greatsword');
   expect(melee).not.toContain('longbow');
   expect(baseWeaponChoices(record('x', 'Flame Tongue Longsword', 'Weapon (Any Melee Weapon)', []))).toBeNull();
+  expect(baseWeaponChoices(record('x', 'Spikeward', 'Weapon (Any Melee Weapon)', []))).toEqual(melee); // a spike is no pike
   expect(baseWeaponChoices(ammo)).toBeNull();
   expect(ammunitionKindChoices(ammo)).toEqual(['arrows', 'bolts', 'sling bullets', 'firearm bullets', 'needles']);
   expect(ammunitionKindChoices(magicWeapon)).toBeNull();

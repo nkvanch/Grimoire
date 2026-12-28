@@ -6,6 +6,7 @@ import { Colors } from '../../theme';
 import { Pressable, TextInput } from '../AccessibleControls';
 import { entityDmHidden, entityCombatantNotes } from './encounterEntity';
 import { styles } from './encounterStyles';
+import { conditionName } from '../../content/conditions/lookup';
 
 // ── Combatant Row ─────────────────────────────────────────────────────────────
 
@@ -122,7 +123,7 @@ export function CombatantRow({ entry, entity, isCurrent, isSelected, onPress, on
             {/* Conditions */}
             {entity.conditions.slice(0,3).map(c => (
               <View key={c.id} style={styles.condChip}>
-                <Text style={styles.condChipTxt}>{c.id}</Text>
+                <Text style={styles.condChipTxt}>{conditionName(c.id, entity.rulesetId)}</Text>
               </View>
             ))}
           </View>

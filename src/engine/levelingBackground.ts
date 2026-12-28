@@ -1,21 +1,11 @@
-import { applyStatModifiers } from './derivedStats';
-import { collectAllEffects } from './collectEffects';
-import { revokeResourceSource } from './entitlements';
-import { queueChoice, applyGrant } from './levelingGrants';
+import { toolsOf } from './derivedStats';
+import { revokeEntitlementsFromChoice, revokeResourceSource } from './entitlements';
+import { backgroundLanguages, spokenLanguageIds } from '../content/spokenLanguages';
+import { languageName, toolById, toolKey } from '../content/vocabulary';
+import { queueChoice, applyGrant, grantLanguages } from './levelingGrants';
+import { flexibleAsiFeature } from './flexibleAsi';
 import { recomputeDerived } from './pipeline';
-import { Background, Ability, Entity, CampaignRules, SkillName, Feat, BACKGROUND_CHOICE_PREFIX, Feature } from './types';
-
-/** Computes one flexAsi pick's bonus amount — mirrors app/creation/
- *  background.tsx's own flexAmountFor exactly. 'two_distinct_plus_one' is
- *  always +1 each. 'two_one_or_three_one' depends only on how many picks
- *  were actually made (2 => +2/+1 split, first pick gets +2; 3 => +1/+1/+1)
- *  — background.tsx's own UI never lets flexPicks.length end up
- *  inconsistent with the chosen sub-mode, so the pick count alone is a
- *  reliable, sufficient signal; no separate sub-mode parameter needed. */
-function flexAsiAmountFor(mode: NonNullable<Background['flexibleAsi']>['mode'], picks: Ability[], idx: number): number {
-  if (mode.kind === 'two_distinct_plus_one') return 1;
-  return picks.length === 3 ? 1 : (idx === 0 ? 2 : 1);
-}
+import { Background, Ability, Entity, CampaignRules, SkillName, Feat, BACKGROUND_CHOICE_PREFIX, ChoiceDefinition, Feature } from './types';
 
 /**
  * Swaps a character's background live, mid-session — a straight-line port
@@ -90,65 +80,20 @@ export function swapBackground(
     if (keep === false && !candidateUntrain.has(skill)) untrain(skill);
   }
 
-  // CHOICE-AUTHORING-1: sweep any still-queued choice that originated from
-  // the OLD background's own features or its pendingChoices — same
-  // "resolved choices are history, unresolved ones get swept" pattern
-  // clearRaceFeatures() uses for RACE_CHOICE_PREFIX. Background features
-  // never carry their own Feature.choices (that's still vestigial/unused
-  // engine-wide), so unlike clearRaceFeatures only the prefix check is
-  // needed here — no feature-sourced choice ids to also collect.
-  const sweptChoices = entity.choices.filter(c =>
-    c.resolved || !c.definition.id.startsWith(BACKGROUND_CHOICE_PREFIX),
-  );
-
-  // Closure pass 2: revoke any entitlement tagged to the OLD background id
-  // — a no-op today (no current background-originated choice stamps
-  // sourceKind:'background' yet, since queueChoice below doesn't pass an
-  // explicit source), but keeps this removal path consistent with
-  // applySubclassToEntity's own pattern and correct the moment a background
-  // choice IS stamped with real provenance.
+  // the picks still waiting go with the old background; the answered ones stay as history, what they gave is taken back
   let updated: Entity = revokeResourceSource({
     ...entity,
     identity: { ...entity.identity, backgroundId: newBackground.id },
     features: otherFeatures,
     skills: { skills: updatedSkills },
-    choices: sweptChoices,
+    choices: entity.choices.filter(c => c.resolved || !c.definition.id.startsWith(BACKGROUND_CHOICE_PREFIX)),
   }, 'background', entity.identity.backgroundId);
 
-  for (const choice of newBackground.pendingChoices ?? []) {
-    updated = queueChoice(updated, choice, 0, undefined, { kind: 'background', id: newBackground.id });
-  }
+  updated = grantBackground(updated, newBackground, originFeat);
 
-  for (const feature of newBackground.features) {
-    updated = applyGrant(updated, { kind: 'feature', value: { ...feature, isActive: true } }, 0);
-  }
-  if (newBackground.originFeat) updated = applyBackgroundOriginFeat(updated, newBackground, originFeat);
-
-  if (newBackground.flexibleAsi && flexAsiPicks && flexAsiPicks.length > 0) {
-    // ABILITY-CAP-1: clamp each pick to remaining headroom under the
-    // effective cap (rules.maxAbilityScore, default Infinity when
-    // uncapped) — same rule applyAsiToEntity() enforces for the plain ASI
-    // path. Effective stats read BEFORE this grant, matching how every
-    // other ASI-mutation path measures headroom against the character's
-    // current score, not a stale pre-session snapshot.
-    const maxScore = rules.maxAbilityScore ?? Infinity;
-    const effectiveBefore = applyStatModifiers(updated.stats, collectAllEffects(updated));
-    const flexFeature: Feature = {
-      id: `${newBackground.id}_flexible_asi`,
-      name: 'Ability Score Increase',
-      description: newBackground.flexibleAsi.prompt,
-      source: { kind: 'background', refId: newBackground.id },
-      level: null, actions: [], choices: [], passive: true,
-      effects: flexAsiPicks.map((ab, idx) => {
-        const rawAmount = flexAsiAmountFor(newBackground.flexibleAsi!.mode, flexAsiPicks, idx);
-        const headroom  = Math.max(0, maxScore - effectiveBefore[ab]);
-        return {
-          type: 'stat_modifier' as const, target: ab, operation: 'add' as const,
-          value: Math.min(rawAmount, headroom), condition: null,
-        };
-      }),
-    };
-    updated = applyGrant(updated, { kind: 'feature', value: { ...flexFeature, isActive: true } }, 0);
+  if (newBackground.flexibleAsi && flexAsiPicks?.length) {
+    const raised = flexibleAsiFeature(updated, { kind: 'background', refId: newBackground.id }, newBackground.flexibleAsi, flexAsiPicks, rules);
+    updated = applyGrant(updated, { kind: 'feature', value: raised }, 0);
   }
 
   // Generalized skill-training pass, same as background.tsx's own creation-
@@ -187,6 +132,105 @@ export function swapBackground(
   }
   if (finalSkills !== recomputed.skills.skills) recomputed = { ...recomputed, skills: { skills: finalSkills } };
   return recomputed;
+}
+
+/** Everything a background gives or asks for, but for its ability scores and the skills it trains: the creation screen and the live swap
+ *  both call this one. The character's earlier background is already gone. */
+export function grantBackground(entity: Entity, bg: Background, originFeat?: Feat): Entity {
+  const source = { kind: 'background' as const, id: bg.id };
+  let updated = entity;
+  for (const choice of bg.pendingChoices ?? []) {
+    const answered = updated.choices.find(c => c.resolved && c.definition.id === choice.id);
+    if (answered && choice.kind === 'equipment') continue; // the kit was handed out when they had this background before
+    if (answered) updated = { ...updated, choices: updated.choices.filter(c => c !== answered) };
+    updated = queueChoice(updated, choice, 0, undefined, source);
+  }
+  for (const feature of bg.features) updated = applyGrant(updated, { kind: 'feature', value: { ...feature, isActive: true } }, 0);
+  updated = grantLanguages(updated, backgroundLanguages(bg), source);
+  if (bg.originFeat) updated = applyBackgroundOriginFeat(updated, bg, originFeat);
+  return offerToolsInstead(updated);
+}
+
+// ── A tool of the background the character already has ───────────────────────────────────────────────────────────────────
+
+const TOOL_INSTEAD = `${BACKGROUND_CHOICE_PREFIX}tool_instead_`;
+const isOfBackground = (f: Feature) => f.source.kind === 'background';
+const toolsIn = (features: readonly Feature[]) => features.flatMap(f => f.effects.flatMap(toolsOf));
+
+/**
+ * The 2014 rules let a character who gets the same tool from two sources choose another one instead. Asks for it when the background gives a
+ * tool the character has from elsewhere, whichever came first, and takes the question and its answer back once the tool is had only once.
+ * A tool added by hand does not count: it may stand for the background's own.
+ * shortcut: asked when the background or a class is taken; a subclass that gives the tool later does not ask, add it when someone needs it.
+ */
+export function offerToolsInstead(entity: Entity): Entity {
+  const elsewhere = new Set([
+    ...toolsIn(entity.features.filter(f => !isOfBackground(f))),
+    ...(entity.entitlements ?? []).filter(e => e.kind === 'tool_proficiency' && e.sourceKind !== 'manual').map(e => toolKey(e.key)),
+  ]);
+  const twice = entity.rulesetId === 'dnd5e-2024' ? [] : toolsIn(entity.features.filter(isOfBackground)).filter(t => elsewhere.has(t));
+  const asked = entity.choices.filter(c => c.definition.id.startsWith(TOOL_INSTEAD));
+  const over = asked.filter(c => !twice.includes(c.definition.id.slice(TOOL_INSTEAD.length)));
+  const missing = twice.filter(t => !asked.some(c => c.definition.id === TOOL_INSTEAD + t));
+
+  let updated = entity;
+  if (over.length > 0) {
+    for (const c of over) updated = revokeEntitlementsFromChoice(updated, c.id);
+    updated = { ...updated, choices: updated.choices.filter(c => !over.some(o => o.id === c.id)) };
+  }
+  for (const tool of missing) {
+    updated = queueChoice(updated, {
+      id: TOOL_INSTEAD + tool, kind: 'tool', count: 1, pool: 'all', grants: [], required: true, resolved: false,
+      prompt: `Your background gives ${toolById(tool)?.name ?? tool}, which you already have. Choose another tool instead.`,
+    }, 0, undefined, { kind: 'background', id: entity.identity.backgroundId });
+  }
+  return updated;
+}
+
+// ── What a background gives now and did not when the character was made ─────────────────────────────────────────────────
+
+const declinedId = (bgId: string) => `${BACKGROUND_CHOICE_PREFIX}declined_${bgId}`;
+
+/** The background's tool and language picks this character was never asked for, and its features that give a tool the character's copy does not. */
+function missesOf(entity: Entity, bg: Background) {
+  const none = { features: [] as Feature[], picks: [] as ChoiceDefinition[], languages: [] as string[] };
+  if (entity.identity.backgroundId !== bg.id || entity.choices.some(c => c.definition.id === declinedId(bg.id))) return none;
+  const has = toolsIn(entity.features.filter(isOfBackground));
+  const byHand = (entity.entitlements ?? []).filter(e => e.kind === 'tool_proficiency' && e.sourceKind === 'manual').map(e => toolKey(e.key));
+  return {
+    features: bg.features.filter(f => toolsIn([f]).some(t => !has.includes(t) && !byHand.includes(t))),
+    picks: (bg.pendingChoices ?? []).filter(p => (p.kind === 'tool' || p.kind === 'language') && !entity.choices.some(c => c.definition.id === p.id)),
+    languages: spokenLanguageIds(backgroundLanguages(bg)).filter(id => !entity.proficiencies.languages.includes(id)),
+  };
+}
+
+/** In words, one line each; empty when the character has it all, or said "No, thanks". */
+export function backgroundMisses(entity: Entity, bg: Background): string[] {
+  const { features, picks, languages } = missesOf(entity, bg);
+  const has = toolsIn(entity.features.filter(isOfBackground));
+  return [
+    ...toolsIn(features).filter(t => !has.includes(t)).map(t => toolById(t)?.name ?? t),
+    ...languages.map(languageName),
+    ...picks.map(p => p.prompt),
+  ];
+}
+
+export function giveBackgroundMisses(entity: Entity, bg: Background, rules: CampaignRules): Entity {
+  const { features, picks, languages } = missesOf(entity, bg);
+  const source = { kind: 'background' as const, id: bg.id };
+  let updated: Entity = { ...entity, features: entity.features.filter(f => !features.some(n => n.id === f.id)) };
+  for (const feature of features) updated = applyGrant(updated, { kind: 'feature', value: { ...feature, isActive: true } }, 0);
+  for (const pick of picks) updated = queueChoice(updated, pick, 0, undefined, source);
+  if (languages.length > 0) updated = applyGrant(updated, { kind: 'proficiency', value: { languages } }, 0, undefined, source);
+  return recomputeDerived(offerToolsInstead(updated), rules);
+}
+
+/** "No, thanks": kept as an answered question of the background, so it goes with it. */
+export function declineBackgroundMisses(entity: Entity, bg: Background): Entity {
+  const asked = queueChoice(entity, {
+    id: declinedId(bg.id), kind: 'custom', count: 0, pool: [], grants: [], required: false, resolved: true, prompt: `What ${bg.name} also gives`,
+  }, 0, undefined, { kind: 'background', id: bg.id });
+  return { ...asked, choices: asked.choices.map(c => c.definition.id === declinedId(bg.id) ? { ...c, resolved: true } : c) };
 }
 
 // ── Origin feats (2024 backgrounds) ──────────────────────────────────────────

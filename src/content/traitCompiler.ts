@@ -13,7 +13,9 @@ import {
   Ability, SkillName, SenseType, Feature, FeatureSource, Effect, ResourceGrant,
   DraftTrait, Subrace, StatBonusTarget, TraitEffectKind, FeatureActivation, AbilityEffect, Rider, ResourceUpgrade
 } from '../engine/types';
-import { allSkills } from './vocabulary';
+import { allSkills, skillPickLabel } from './vocabulary';
+import { THIS_WEAPON } from '../engine/infusionRules';
+import { abilityBonusSentence } from './abilityBonuses';
 
 export const ABILITIES: Ability[] = ['str','dex','con','int','wis','cha'];
 export const SENSE_TYPES: { key: SenseType; label: string }[] = [
@@ -26,7 +28,7 @@ export const MOVE_TYPES: { key: MoveType; label: string }[] = [
   { key: 'climb', label: 'Climb' }, { key: 'burrow', label: 'Burrow' },
 ];
 /** Every skill the vocabulary knows, the books' and the packs' (decision 5). */
-export const traitSkills = (): { id: SkillName; label: string }[] => allSkills().map(s => ({ id: s.id as SkillName, label: s.name }));
+export const traitSkills = (): { id: SkillName; label: string }[] => allSkills().map(s => ({ id: s.id as SkillName, label: skillPickLabel(s.id) }));
 export const ACTION_TYPES = [
   { key: 'action' as const, label: 'Action' },
   { key: 'bonus_action' as const, label: 'Bonus Action' },
@@ -79,7 +81,8 @@ export const SPEED_ZEROING_CONDITIONS: { key: string; label: string }[] = [
 // ── stat_bonus / gear_proficiency / condition_immunity vocabularies ─────────────
 // Every target here is one the pipeline actually honors (verified in engine/pipeline.ts). The parity table in
 // docs/EFFECT_AUTHORING_PARITY.md records what was deliberately NOT exposed and why.
-export const STAT_BONUS_TARGETS: { key: StatBonusTarget; label: string; effectTarget: string; ops: ('add' | 'set' | 'scale')[] }[] = [
+/** `onItem`: an effect only the item carrying it reads, so only the infusion builder offers it. */
+export const STAT_BONUS_TARGETS: { key: StatBonusTarget; label: string; effectTarget: string; ops: ('add' | 'set' | 'scale')[]; onItem?: true }[] = [
   { key: 'speed',                 label: 'Walking speed',         effectTarget: 'speed',                ops: ['add', 'set', 'scale'] },
   { key: 'initiative',            label: 'Initiative',            effectTarget: 'initiative',           ops: ['add', 'scale'] },
   { key: 'extra_attack',          label: 'Extra attacks',         effectTarget: 'extra_attack',         ops: ['add'] },
@@ -89,6 +92,7 @@ export const STAT_BONUS_TARGETS: { key: StatBonusTarget; label: string; effectTa
   { key: 'passive_investigation', label: 'Passive Investigation', effectTarget: 'passiveInvestigation', ops: ['add'] },
   { key: 'passive_insight',       label: 'Passive Insight',       effectTarget: 'passiveInsight',       ops: ['add'] },
   { key: 'saving_throw',          label: 'Saving throws',         effectTarget: 'savingThrows',         ops: ['add'] },
+  { key: 'this_weapon',           label: "This weapon's attack and damage", effectTarget: THIS_WEAPON, ops: ['add'], onItem: true },
 ];
 export const STAT_OP_LABELS: Record<'add' | 'set' | 'scale', string> = { add: 'Bonus (+N)', set: 'Set to N', scale: 'Multiply (×N)' };
 export const ARMOR_PROFICIENCIES: { key: string; label: string }[] = [
@@ -697,7 +701,7 @@ export function buildSubrace(draft: DraftSubrace, parentRaceId: string): Subrace
   if (asi.length > 0) {
     features.push({
       id: `${srId}_asi`, name: 'Ability Score Increase',
-      description: 'Your ability scores increase as shown.',
+      description: abilityBonusSentence(Object.fromEntries(asi.map(e => [e.target, e.value]))),
       source: { kind: 'race', refId: srId },
       level: null, actions: [], choices: [], passive: true, effects: asi,
     });

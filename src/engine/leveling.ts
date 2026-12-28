@@ -1,19 +1,17 @@
 import { officialClasses } from '../content/runtimeRules';
 export { parseStartingItem } from './startingItems';
-import { Entity, CampaignRules, ClassProgression, SpellSlots, asSubclassId, asClassId, CharClass } from './types';
+import { Entity, CampaignRules, ClassProgression, asSubclassId, asClassId, CharClass } from './types';
 import { recomputeDerived } from './pipeline';
-import { getSpellSlotsForClassLevel, multiclassCasterLevel, MULTICLASS_SPELLCASTER_SLOTS, ownSlotCounts,
-         pactSlotTableFor, slotsForLevel, slotsFromCountArray } from '../content/classes/spellSlotTables';
 import { getProgressionForClass } from '../content/classes/progressions';
-import { WARLOCK_SLOTS } from '../content/classes/spellSlotTables';
+import { slotsFromCountArray } from '../content/classes/spellSlotTables';
+import { withClassSlots } from './classCasting';
 import { bonusFeatEveryLevel, featsEnabled } from './houseRules';
 import { getClassLevels, syncLegacyIdentity, multiclassProficienciesFor } from './multiclass';
 import { initializeEntitlementInputs, revokeEntitlementsFromChoice, revokeResourceSource } from './entitlements';
 import { applyGrant, queueChoice, canAutoResolve } from './levelingGrants';
 import { applyHP } from './levelingHp';
 import { stripResolvedAsiStats } from './levelingAsiFeats';
-import { ruleApplies } from './ruleset/operationRevision';
-import { HALF_CASTER_ROUND_UP_REVISION } from './ruleset/dnd5eOperations';
+import { offerToolsInstead } from './levelingBackground';
 
 // ── Subclass selection ───────────────────────────────────────────────────────
 
@@ -134,37 +132,11 @@ export function applySubclassToEntity(
       c.id === choiceId ? { ...c, resolved: true, selections: [subclassId] } : c
     ),
   };
-  return recomputeDerived(updated, rules);
+  // a subclass that casts gave its own slots alone above; the character has what all its classes give together
+  return recomputeDerived(withClassSlots(updated, entity), rules);
 }
 
 // ── Multiclass level-up ──────────────────────────────────────────────────────
-
-/** Copies `used` counts from `prev` into `next` per tier, so recomputing slot
- * totals never resets a caster's already-spent slots. Same convention the
- * `spell_slots` applyGrant case already uses. */
-function preserveUsedSlots(prev: SpellSlots | undefined, next: SpellSlots): SpellSlots {
-  const tiers = ['1','2','3','4','5','6','7','8','9'] as const;
-  const result = { ...prev } as SpellSlots;   // a member of the map that is not a tier stays
-  tiers.forEach(t => {
-    const total = next[t]?.total ?? 0;
-    const used  = Math.max(0, Math.min(prev?.[t]?.used ?? 0, total));
-    result[t] = { ...prev?.[t], total, used };   // spread: a member of the tier this build does not know of stays
-  });
-  return result;
-}
-
-/** Pact magic is one pool whose tier can change; carry its spent count across tiers. */
-function preservePactUsedSlots(previous: SpellSlots | undefined, next: SpellSlots): SpellSlots {
-  const spent = Object.values(previous ?? {}).reduce((sum, slot) => sum + Math.max(0, slot.used), 0);
-  const result = { ...next };
-  let remaining = spent;
-  for (const tier of Object.keys(next) as (keyof SpellSlots)[]) {
-    const used = Math.min(remaining, next[tier].total);
-    result[tier] = { ...next[tier], used };
-    remaining -= used;
-  }
-  return result;
-}
 
 /**
  * Advances a (potentially multiclassed) character by exactly ONE level in
@@ -283,46 +255,12 @@ export function levelUpClass(
   updated = { ...updated, identity: { ...updated.identity, classes: nextClasses } };
   updated = syncLegacyIdentity(updated);
 
-  if (updated.spellcasting) {
-    const finalClasses = getClassLevels(updated);
-    const definitions = finalClasses.map(c => {
-      const definition = c.classId === targetClassId ? targetClass : classDefinitions.find(d => d.id === c.classId);
-      if (!definition && finalClasses.length > 1) throw new Error('Missing class definition: ' + c.classId);
-      return { ...c, spellcastingStyle: definition?.spellcastingStyle, rulesetId: definition?.rulesetId };
-    });
-    const oldClasses = getClassLevels(entity).filter(c => c.level > 0);
-    // Compatibility with old single-pact saves whose pact pool occupied slots.
-    const oldPactOnly = oldClasses.length === 1 && !entity.spellcasting?.pactSlots &&
-      (pactSlotTableFor(oldClasses[0].classId, oldClasses[0].subclassId) ||
-       classDefinitions.find(d => d.id === oldClasses[0].classId)?.spellcastingStyle === 'pact');
-    const oldNormal = oldPactOnly ? undefined : entity.spellcasting?.slots;
-    const oldPact = entity.spellcasting?.pactSlots ?? (oldPactOnly ? entity.spellcasting?.slots : undefined);
-    const pactClass = definitions.find(c => c.spellcastingStyle === 'pact' || pactSlotTableFor(c.classId, c.subclassId));
-    const pactTable = pactClass ? pactSlotTableFor(pactClass.classId, pactClass.subclassId) ?? WARLOCK_SLOTS : null;
-    let normalMax: SpellSlots;
-    if (finalClasses.length > 1) {
-      const roundUp = ruleApplies(entity, 'dnd5e.level_up', HALF_CASTER_ROUND_UP_REVISION);
-      // The shared table is for spellcasting from more than one class. With one, that class's own slots stand (audit 2026-12-08, 7).
-      const casters = definitions.filter(c => multiclassCasterLevel([c], roundUp) > 0);
-      if (casters.length === 1) {
-        const own = ownSlotCounts(casters[0]);
-        normalMax = own ? slotsFromCountArray(own) : updated.spellcasting.slots;
-      } else {
-        const casterLevel = multiclassCasterLevel(definitions, roundUp);
-        normalMax = casterLevel > 0 ? slotsForLevel(MULTICLASS_SPELLCASTER_SLOTS, casterLevel) : slotsFromCountArray(null);
-      }
-    } else if (pactClass) {
-      normalMax = slotsFromCountArray(null);
-    } else {
-      const counts = getSpellSlotsForClassLevel(targetClassId, newClassLevel);
-      normalMax = counts && !targetClass?.spellcastingStyle
-        ? slotsFromCountArray(counts) : updated.spellcasting.slots;
-    }
-    updated = { ...updated, spellcasting: { ...updated.spellcasting,
-      slots: preserveUsedSlots(oldNormal, normalMax),
-      pactSlots: pactClass && pactTable ? preservePactUsedSlots(oldPact, slotsForLevel(pactTable, pactClass.level)) : undefined,
-    } };
+  const definitions = targetClass ? [targetClass, ...classDefinitions] : classDefinitions;
+  if (updated.spellcasting && nextClasses.length > 1) {
+    const missing = nextClasses.find(c => !definitions.some(d => d.id === c.classId));
+    if (missing) throw new Error('Missing class definition: ' + missing.classId);
   }
+  updated = withClassSlots(updated, entity, definitions);
 
   return recomputeDerived(updated, rules);
 }
@@ -417,7 +355,9 @@ export function projectMulticlassSequence(
 export function acquireClass(entity: Entity, cls: CharClass, rules: CampaignRules,
   classDefinitions: readonly CharClass[] = officialClasses()): Entity {
   if (getClassLevels(entity).some(c => c.classId === cls.id && c.level > 0)) return entity;
-  return levelUpClass(entity, cls.id, getProgressionForClass(cls), rules, cls, classDefinitions);
+  const joined = levelUpClass(entity, cls.id, getProgressionForClass(cls), rules, cls, classDefinitions);
+  const settled = offerToolsInstead(joined);
+  return settled === joined ? joined : recomputeDerived(settled, rules, { classDefs: [...classDefinitions] });
 }
 
 /** Creation-only reset; historical/manual ownership survives reselection. */

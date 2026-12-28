@@ -7,7 +7,10 @@ import { View, Text, StyleSheet } from 'react-native';
 import { ScrollView } from './Lists';
 import { Pressable } from './AccessibleControls';
 import { applyInfusionChoiceToEntity } from '../engine/levelingPoolChoices';
-import { infusions } from '../content/runtimeRules';
+import { learnableInfusions } from '../engine/knownInfusions';
+import { InfusionText } from './InfusionText';
+import { NewOwnOptionButton } from './homebrew/NewOwnOptionButton';
+import { useHomebrewStore } from '../store/homebrewStore';
 import { Entity, ChoiceState, CampaignRules } from '../engine/types';
 import { Colors, Spacing, Radius, FontSize, FontWeight } from '../theme';
 
@@ -17,21 +20,20 @@ export function InfusionPicker({
   rules,
   onResolved,
   onClose,
+  beforeCreate,
 }: {
   entity:     Entity;
   choice:     ChoiceState;
   rules:      CampaignRules;
   onResolved: (updated: Entity) => void;
   onClose?:   () => void;
+  /** Closes the pop-up this is in before the builder opens. */
+  beforeCreate?: () => void;
 }) {
   const [selected, setSelected] = useState<string[]>([]);
-  const knownIds = entity.knownInfusionIds;
-  const level = entity.identity.level;
-
-  const options = useMemo(
-    () => infusions().filter(i => i.minLevel <= level && !(knownIds ?? []).includes(i.id)),
-    [level, knownIds],
-  );
+  const generic = useHomebrewStore(s => s.generic); // a homebrew infusion made meanwhile is offered at once
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- learnableInfusions reads what the store registered
+  const options = useMemo(() => learnableInfusions(entity), [entity, generic]);
 
   function toggle(id: string) {
     setSelected(prev => {
@@ -58,18 +60,14 @@ export function InfusionPicker({
       </View>
       <Text style={styles.sub}>{choice.definition.prompt}</Text>
       <Text style={styles.count}>Selected {selected.length}/{choice.definition.count}</Text>
+      <NewOwnOptionButton beforeOpen={beforeCreate} />
 
       <View style={styles.list}>
         {options.map(i => {
           const isSel = selected.includes(i.id);
           return (
             <Pressable key={i.id} style={[styles.row, isSel && styles.rowSelected]} onPress={() => toggle(i.id)}>
-              <View style={styles.rowHeader}>
-                <Text style={styles.rowName}>{i.name}{isSel ? ' ✓' : ''}</Text>
-                <Text style={styles.rowType}>{i.itemType}</Text>
-              </View>
-              <Text style={styles.rowDesc}>{i.description}</Text>
-              {!i.feature && <Text style={styles.rowFlavor}>Flavor-only — no mechanical effect in-app yet.</Text>}
+              <InfusionText infusion={i} />
             </Pressable>
           );
         })}
@@ -105,11 +103,6 @@ const styles = StyleSheet.create({
     borderWidth: 1, borderColor: Colors.surface, padding: Spacing.md,
   },
   rowSelected: { borderColor: Colors.gold, backgroundColor: Colors.gold + '22' },
-  rowHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  rowName: { fontSize: FontSize.md, fontWeight: FontWeight.bold, color: Colors.textPrimary },
-  rowType: { fontSize: FontSize.xs, color: Colors.textDim, fontWeight: FontWeight.bold },
-  rowDesc: { fontSize: FontSize.sm, color: Colors.textSecondary, marginTop: 4, lineHeight: 18 },
-  rowFlavor: { fontSize: FontSize.xs, color: Colors.textDim, fontStyle: 'italic', marginTop: 4 },
 
   applyBtn: { backgroundColor: Colors.gold, borderRadius: Radius.md, paddingVertical: Spacing.md, alignItems: 'center' },
   applyBtnDisabled: { backgroundColor: Colors.goldDim },

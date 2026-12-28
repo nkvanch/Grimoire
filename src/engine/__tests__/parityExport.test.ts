@@ -7,14 +7,19 @@ import * as path from 'path';
 import { DEFAULT_RULES } from '../defaults';
 import { recomputeDerived } from '../pipeline';
 import { commitSpellPayment, restoreSpellSlot } from '../spellPayment';
-import type { Entity } from '../types';
+import type { CharClass, Entity } from '../types';
 import { buildScenarios, buildHpCases, buildEquipmentScenarios } from './parityScenarios';
 import { buildRestCases } from './parityRestScenarios';
 import { buildSheetCases, buildWildShapeCases, runSheetOp } from './paritySheetScenarios';
 import { resolveItemDefinition } from '../itemMechanics';
 import { skillCheck } from '../skillCheck';
+import { buildInfusionCases, INFUSION_TEST_PACK, runInfusionOps } from './parityInfusionScenarios';
+import { buildOwnOptionCases, buildOwnOptionPlays, ownOptionPack, runOwnOptionCase } from './parityOwnOptionScenarios';
+import { registerHomebrewOptions } from '../../content/homebrewOptions';
 import { buildCreationCases } from './parityCreationScenarios';
+import { buildBackgroundGrantCases } from './parityBackgroundScenarios';
 import { buildSubraceCases, runSubraceCase } from './paritySubraceScenarios';
+import { buildItemEditCases, runItemEditCase } from './parityItemEditScenarios';
 import { buildSpellListCases, runSpellListCase, buildSpellPoolCases } from './paritySpellListScenarios';
 import { buildMonsterCases, runMonsterCase, spawnedEntity } from './parityMonsterScenarios';
 import { buildCardScenarios, buildWildShapeCardScenarios } from './parityCardScenarios';
@@ -206,6 +211,27 @@ run('parity fixtures', () => {
       });
     }
 
+    // infusions: learning them, putting them on items and what they add there; the invented pack is written beside the cases
+    fs.writeFileSync(path.join(OUT, 'synthetic/infusion-test-pack.json'), JSON.stringify(INFUSION_TEST_PACK, null, 2));
+    for (const c of buildInfusionCases(baseEnvelope.entity)) {
+      const file = `synthetic/infusion-${c.name}.json`;
+      fs.writeFileSync(path.join(OUT, file), JSON.stringify({ ...baseEnvelope, entity: c.entity }, null, 2));
+      const active = activateOfficialPacks([srd51, srd521, INFUSION_TEST_PACK]);
+      if (!active.ok) throw new Error(active.problems.join(' '));
+      const after = runInfusionOps(c.entity, c.ops);
+      clearOfficialPacks();
+      const { actionCards: _cards, ...entity } = after as Entity & { actionCards?: unknown };
+      void _cards;
+      cases.push({
+        id: `synthetic/infusion-${c.name}`,
+        kind: 'infusion-operations',
+        character: file,
+        pack: 'synthetic/infusion-test-pack.json',
+        operations: c.ops,
+        expected: { entity },
+      });
+    }
+
     // monsters: what a draft compiles to, and the live entity a template spawns into (the packs' own, and the ones made from drafts)
     for (const c of buildMonsterCases()) {
       const run = runMonsterCase(c);
@@ -244,6 +270,17 @@ run('parity fixtures', () => {
           expected: c.expected,
         });
       }
+    }
+
+    // backgrounds: what they give and ask for on a character
+    for (const c of buildBackgroundGrantCases(makeProviders([srd521, srd51] as never))) {
+      const file = `synthetic/background-${c.name}.json`;
+      const bare = ({ actionCards: _cards, ...entity }: Entity & { actionCards?: unknown }) => { void _cards; return entity; };
+      fs.writeFileSync(path.join(OUT, file), JSON.stringify({ ...baseEnvelope, entity: c.entity }));
+      cases.push({
+        id: `background/${c.name}`, kind: 'background', character: file, input: { backgrounds: c.backgrounds }, operation: c.op,
+        expected: { entity: bare(c.expected.entity), misses: c.expected.misses },
+      });
     }
 
     // new characters: the spec, and the whole character the app's creation path makes from the SRD packs
@@ -470,6 +507,31 @@ run('parity fixtures', () => {
     }
     clearOfficialPacks();
 
+    // the infusions and class options people make: what a draft is saved as, and play with those of an exported pack.
+    // Last, their drafts count up the ids of the traits.
+    for (const c of buildOwnOptionCases()) {
+      cases.push({ id: `homebrew/${c.name}`, kind: 'homebrew-own-option', input: { type: c.type, id: c.id, draft: c.draft }, expected: runOwnOptionCase(c) });
+    }
+    const made = ownOptionPack();
+    fs.writeFileSync(path.join(OUT, 'synthetic/own-options.grimoire-pack'), made.text);
+    const styles = (srd51.homebrew.classes as unknown as CharClass[]).find(c => c.id === 'fighter')!
+      .rawProgression!.entries.flatMap(e => e.choices).find(c => c.id === 'fighter_fighting_style')!;
+    for (const c of buildOwnOptionPlays(baseEnvelope.entity, styles)) {
+      const file = `synthetic/own-option-${c.name}.json`;
+      fs.writeFileSync(path.join(OUT, file), JSON.stringify({ ...baseEnvelope, entity: c.entity }, null, 2));
+      activateOfficialPacks([srd51, srd521, INFUSION_TEST_PACK]);
+      registerHomebrewOptions(made.records);
+      const after = runInfusionOps(c.entity, c.ops);
+      registerHomebrewOptions([]);
+      clearOfficialPacks();
+      const { actionCards: _cards, ...entity } = after as Entity & { actionCards?: unknown };
+      void _cards;
+      cases.push({
+        id: `synthetic/own-option-${c.name}`, kind: 'own-option-operations', character: file, pack: 'synthetic/own-options.grimoire-pack',
+        operations: c.ops, expected: { entity },
+      });
+    }
+
     fs.writeFileSync(
       path.join(OUT, 'parity', 'cases.json'),
       JSON.stringify({ fixtureVersion: FIXTURE_VERSION, generatedBy: 'src/engine/__tests__/parityExport.test.ts', cases }, null, 2),
@@ -480,5 +542,11 @@ run('parity fixtures', () => {
     const session = await runSessionScenario();
     fs.writeFileSync(path.join(OUT, 'parity', 'session.json'), JSON.stringify({ fixtureVersion: FIXTURE_VERSION, ...session }, null, 2));
     expect(session.expected.length).toBeGreaterThan(10);
+  });
+
+  it('writes the item edits', () => {   // alone: npx jest src/engine/__tests__/parityExport -t "item edits"
+    const cases = buildItemEditCases().map(c => ({ ...c, ...runItemEditCase(c) }));
+    fs.writeFileSync(path.join(OUT, 'parity', 'item-edits.json'), JSON.stringify({ fixtureVersion: FIXTURE_VERSION, cases },
+      (key, value: unknown) => (key === 'localId' ? 't_item' : value), 2));   // a local id is random, and the desktop app gives an item's one effect this one
   });
 });

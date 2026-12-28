@@ -35,7 +35,7 @@ it('a combatant in the fight shows the whole name of a condition', () => {
   entity.conditions = [{ id: 'blinded', source: 'dm' }] as unknown as typeof entity.conditions;
   const entry = { entityId: 'c1', name: 'Aria', initiative: 0 } as unknown as React.ComponentProps<typeof CombatantRow>['entry'];
   const r = render(<CombatantRow entry={entry} entity={entity} isCurrent={false} onPress={() => {}} />);
-  expect(r.root.findAllByType(Text).map(t => t.props.children)).toContain('blinded');
+  expect(r.root.findAllByType(Text).map(t => t.props.children)).toContain('Blinded');
 });
 
 describe('a name in a narrow place', () => {

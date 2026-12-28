@@ -2,6 +2,7 @@ import { applyStatModifiers } from './derivedStats';
 import { collectAllEffects } from './collectEffects';
 import { revokeResourceSource, revokeEntitlementsFromChoice, recomputeResourceMaximums } from './entitlements';
 import { applyGrant, queueChoice } from './levelingGrants';
+import { splitSelection } from './prerequisites';
 import { recomputeDerived } from './pipeline';
 import { Entity, CampaignRules, Ability, Feature, ChoiceDefinition, ResourceGrant } from './types';
 import { ruleApplies } from './ruleset/operationRevision';
@@ -209,6 +210,14 @@ export function removeFeature(entity: Entity, featureId: string): Entity {
   let stripped = revokeResourceSource(entity, 'feature', featureId);
   stripped = revokeResourceSource(stripped, 'manual', featureId);
   for (const choiceId of ownedResolvedChoiceIds) stripped = revokeEntitlementsFromChoice(stripped, choiceId);
+  for (const c of entity.choices) {
+    if (!ownedResolvedChoiceIds.includes(c.id) || !Array.isArray(c.definition.pool)) continue;
+    for (const sel of c.selections) {
+      const { optionId, target } = splitSelection(sel);
+      const picked = c.definition.kind === 'feature_pool' ? (c.definition.pool.find(o => o.id === optionId)?.value as Feature | undefined)?.id : undefined;
+      if (picked) stripped = removeFeature(stripped, target === undefined ? picked : `${picked}::${target}`);
+    }
+  }
   return recomputeResourceMaximums({
     ...stripped,
     features: stripped.features.filter(f => f.id !== featureId),

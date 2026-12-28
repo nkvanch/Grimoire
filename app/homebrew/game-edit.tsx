@@ -10,6 +10,8 @@ import { Stack, useLocalSearchParams } from 'expo-router';
 import { ScrollView } from '../../src/components/Lists';
 import { Pressable, TextInput } from '../../src/components/AccessibleControls';
 import { useHomebrewStore } from '../../src/store/homebrewStore';
+import { useEdited } from '../../src/hooks/useDiscardGuard';
+import { useLeaveGuard } from '../../src/hooks/useLeaveGuard';
 import { useSafeGoBack } from '../../src/hooks/useSafeGoBack';
 import { Alert } from '../../src/utils/alert';
 import { GenericDefinition, SCHEMA_RECORD_TYPE, displayName } from '../../src/engine/genericDefinitions';
@@ -65,6 +67,7 @@ export default function GameEditScreen() {
   // the check shows once a save is tried, then follows each change
   const [tried, setTried] = useState(false);
   const [saving, setSaving] = useState(false);
+  const leave = useLeaveGuard(useEdited(() => [record, side, newField], params.id));
 
   const taken = new Set([...Object.keys(RULESETS), ...generic.filter(d => d.type === RULESET_RECORD_TYPE).map(d => d.id)]);
   const id = existing ? existing.id : newCategoryId(text(record.label) || 'my_game', taken);
@@ -112,6 +115,7 @@ export default function GameEditScreen() {
     try {
       const definition: GenericDefinition = { type: RULESET_RECORD_TYPE, id, name: text(body.label), record: body };
       await saveItems([], [definition]);
+      leave();
       goBack();
     } catch (e: unknown) {
       Alert.alert('Not saved', (e as Error)?.message ?? 'Something went wrong. Nothing was changed.');

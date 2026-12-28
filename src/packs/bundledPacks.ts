@@ -21,7 +21,7 @@ export const BUNDLED_PACKS: readonly BundledPack[] = [
   },
   {
     id: 'grimoire.srd.5.2.1', name: 'SRD 5.2.1', ruleset: 'dnd5e-2024',
-    summary: 'D&D 5.5e (2024) compatible: the System Reference Document 5.2.1 classes, species, backgrounds, Origin feats, spells and Weapon Mastery. Needs SRD 5.1.',
+    summary: 'D&D 5.5e (2024) compatible: the System Reference Document 5.2.1 classes, species, backgrounds, Origin feats, spells, items, monsters and Weapon Mastery. Needs SRD 5.1.',
      
     load: () => require('../../assets/packs/grimoire.srd.5.2.1.json'),
   },

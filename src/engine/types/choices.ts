@@ -47,6 +47,8 @@ export type ChoiceOption = {
   id:    string;
   label: string;
   value: unknown;
+  /** Added to the list by a homebrew record (content/homebrewOptions.ts); the character keeps only those it picked. */
+  homebrew?: true;
   /**
    * STARTING-EQUIPMENT-1: when present, selecting this option ALSO requires
    * picking `quantity` real items matching `constraint` from the shared Item

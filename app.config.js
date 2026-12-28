@@ -6,5 +6,9 @@ module.exports = ({ config }) => {
   if (process.env.GRIMOIRE_LOOK_TEST === '1') {
     config = { ...config, name: 'Grimoire test', scheme: 'dndapptest', android: { ...config.android, package: 'com.nkvanch.grimoire.looktest' } };
   }
+  // GRIMOIRE_PRIVATE_APP=1: the build with the private packs, under an id of its own, so it installs beside the public app and leaves its data alone.
+  if (process.env.GRIMOIRE_PRIVATE_APP === '1') {
+    config = { ...config, name: 'Grimoire Private', scheme: 'dndappprivate', android: { ...config.android, package: 'com.nkvanch.grimoire.privatebuild' } };
+  }
   return baseUrl ? { ...config, experiments: { ...(config.experiments ?? {}), baseUrl } } : config;
 };

@@ -2,11 +2,12 @@ import { SessionPeer } from '../../../session/peer';
 import { describeEffectComponent, parseSignedInt } from '../../../session/prepEdit';
 import { describeRewardKind, formatContentId } from '../../../session/roles';
 import { ChangeRequest, CharacterChange, Reward, ViewState } from '../../../session/types';
-import { vitalsPreview } from '../../../session/liveAwareness';
+import { dropToZeroChange, vitalsPreview } from '../../../session/liveAwareness';
 import { Alert } from '../../../utils/alert';
 import { SRD_CONDITIONS } from '../ActiveEncounterPanel';
 import { Section, Card, Btn, Chip, Field, Row, Badge, Muted, Body } from '../LiveUi';
 import { FastAction, PartyPanelState } from './usePartyPanelState';
+import { conditionName } from '../../../content/conditions/lookup';
 
 // The DM screen's Party section: one card per reported character, with fast actions and details.
 export function PartySection({
@@ -89,14 +90,15 @@ export function PartySection({
     setFastType('');
   };
   const quickKill = (participantId: string) => {
-    const current = view?.characters[participantId]?.summary.hp ?? null;
+    const who = view?.characters[participantId];
+    if (!who) return;
     Alert.alert('Set to 0 HP?', `${nameOf(participantId)} will be sent a request to drop to 0 HP.`, [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Send request',
         style: 'destructive',
         onPress: () => {
-          run(() => peer.requestChange(participantId, 'Set to 0 HP', [{ kind: 'hp', delta: current !== null ? -current : -9999 }]));
+          run(() => peer.requestChange(participantId, 'Set to 0 HP', [dropToZeroChange(who.summary, who.vitals)]));
         },
       },
     ]);
@@ -183,11 +185,11 @@ export function PartySection({
                     {c.vitals.conditions.map(cond => (
                       <Chip
                         key={cond}
-                        label={formatContentId(cond)}
+                        label={conditionName(cond)}
                         active
                         onPress={() =>
                           run(() =>
-                            peer.requestChange(c.participantId, `Remove condition: ${formatContentId(cond)}`, [
+                            peer.requestChange(c.participantId, `Remove condition: ${conditionName(cond)}`, [
                               { kind: 'condition_remove', conditionId: cond },
                             ]),
                           )
@@ -240,10 +242,10 @@ export function PartySection({
                 {SRD_CONDITIONS.filter(cond => !c.vitals?.conditions.includes(cond)).map(cond => (
                   <Chip
                     key={cond}
-                    label={formatContentId(cond)}
+                    label={conditionName(cond)}
                     onPress={() => {
                       run(() =>
-                        peer.requestChange(c.participantId, `Add condition: ${formatContentId(cond)}`, [
+                        peer.requestChange(c.participantId, `Add condition: ${conditionName(cond)}`, [
                           { kind: 'condition_add', conditionId: cond },
                         ]),
                       );

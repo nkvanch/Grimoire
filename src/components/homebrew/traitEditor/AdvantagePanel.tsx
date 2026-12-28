@@ -3,7 +3,7 @@ import { Pressable, TextInput } from '../../AccessibleControls';
 import { DraftTrait } from '../../../engine/types';
 import { Colors } from '../../../theme';
 import { styles } from '../traitEditorStyles';
-import { allSkills } from '../../../content/vocabulary';
+import { allSkills, skillPickLabel } from '../../../content/vocabulary';
 
 /** Panel for the advantage/disadvantage reminder: direction plus what it applies to. */
 export function AdvantagePanel({ trait, set }: { trait: DraftTrait; set: (patch: Partial<DraftTrait>) => void }) {
@@ -47,13 +47,13 @@ export function AdvantagePanel({ trait, set }: { trait: DraftTrait; set: (patch:
         ))}
       </View>
       <View style={styles.chipWrap}>
-        {allSkills().map(({ id: sk, name }) => (
+        {allSkills().map(({ id: sk }) => (
           <Pressable
             key={sk}
             style={[styles.chip, trait.advTarget === `skill:${sk}` && styles.chipActive]}
             onPress={() => set({ advTarget: `skill:${sk}` })}
           >
-            <Text style={[styles.chipTxt, trait.advTarget === `skill:${sk}` && styles.chipTxtActive]}>{name}</Text>
+            <Text style={[styles.chipTxt, trait.advTarget === `skill:${sk}` && styles.chipTxtActive]}>{skillPickLabel(sk)}</Text>
           </Pressable>
         ))}
       </View>

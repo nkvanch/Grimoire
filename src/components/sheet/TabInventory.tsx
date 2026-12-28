@@ -13,8 +13,6 @@ import { applyStatModifiers, collectAllEffects } from '../../engine/pipeline';
 import { resolveItemById } from '../../content/contentResolution';
 import { useHomebrewStore } from '../../store/homebrewStore';
 import { usesLargeCreatureWeaponDice } from '../../engine/houseRules';
-import { infusions } from '../../content/runtimeRules';
-import { infusionCapacity } from '../../engine/infusionCapacity';
 import { isLargeCreature as engineIsLargeCreature } from '../../engine/actionCards';
 import { itemRequiresAttunement, attunementCap, countAttuned } from '../../engine/inventory';
 import { Colors } from '../../theme';
@@ -22,7 +20,7 @@ import { NAME_INPUT } from '../nameInput';
 import { styles } from './inventoryStyles';
 import { AddItemModal } from './AddItemModal';
 import { COIN_KEYS, COIN_COLORS, CurrencyModal } from './CurrencyModal';
-import { InfuseItemModal } from './InfuseItemModal';
+import { InfusionsSection, type InfusionActions } from './InfusionsSection';
 import { ItemRow } from './ItemRow';
 
 // ── Large creature detection ───────────────────────────────────────────────────
@@ -50,15 +48,12 @@ interface Props {
   onUpdateCurrency:  (currency: Currency) => void;
   /** Active campaign rules — used to honour homebrew toggles (e.g. large-creature dice). */
   rules?:            CampaignRules;
-  /** Present only for classes that infuse items — omitted elsewhere.
-   *  `instanceId` (item-identity closure) — the EXACT owned copy to
-   *  infuse/de-infuse, since two eligible rows can share `itemId`. */
-  onApplyInfusion?:  (itemId: string, infusionId: string, damageType: string | undefined, instanceId: string) => void;
-  onRemoveInfusion?: (itemId: string, instanceId?: string) => void;
+  /** What can be done with the infusions the character knows (InfusionsSection). */
+  infusionActions?:  InfusionActions;
   onToggleAttune?:   (itemId: string, instanceId?: string, overrule?: boolean) => void;
   /** Item 13 (loadouts) — save/apply/delete a named (equipped items,
    *  prepared spells) snapshot. Omitted entirely hides the section (same
-   *  optional-prop pattern as onApplyInfusion). */
+   *  optional-prop pattern as infusionActions). */
   onSaveLoadout?:    (name: string) => void;
   onApplyLoadout?:   (loadoutId: string) => void;
   onDeleteLoadout?:  (loadoutId: string) => void;
@@ -72,15 +67,13 @@ interface Props {
 
 function TabInventoryInner({
   entity, onEquip, onUnequip, onAddItem, onRemoveItem, onUpdateQuantity, onSetQuantity, onUpdateCurrency, rules,
-  onApplyInfusion, onRemoveInfusion, onToggleAttune, onSaveLoadout, onApplyLoadout, onDeleteLoadout, onCustomizeItem, onSetMode, onSetItemChoices,
+  infusionActions, onToggleAttune, onSaveLoadout, onApplyLoadout, onDeleteLoadout, onCustomizeItem, onSetMode, onSetItemChoices,
 }: Props) {
   const { inventory } = entity;
   const { currency }  = inventory;
   const [addOpen,    setAddOpen]    = useState(false);
   const [currOpen,   setCurrOpen]   = useState(false);
-  const [infuseOpen, setInfuseOpen] = useState(false);
   const [loadoutName, setLoadoutName] = useState('');
-  const knownInfusionIds = entity.knownInfusionIds ?? [];
 
   const homebrewItemList = useHomebrewStore(s => s.items);
   // Full records — only for equipped/carried instance ids (already warmed
@@ -100,7 +93,7 @@ function TabInventoryInner({
   // not the raw base score. Memoized (ITEMS-PERF-3): was recomputed
   // (full effect-collection pass over entity.features) on every render of
   // this tab, including renders triggered by unrelated local state
-  // (currOpen/infuseOpen/loadoutName toggles) that don't touch stats/effects.
+  // (currOpen/loadoutName toggles) that don't touch stats/effects.
   const effectiveStr  = useMemo(
     () => applyStatModifiers(entity.stats, collectAllEffects(entity)).str,
     [entity],
@@ -192,26 +185,11 @@ function TabInventoryInner({
         </View>
       )}
 
-      {/* Infusions — only shown for classes that know at least one */}
-      {onApplyInfusion && knownInfusionIds.length > 0 && (
-        <View style={styles.section}>
-          <View style={styles.sectionHeaderRow}>
-            <Text style={styles.sectionTitle}>
-              INFUSIONS ({[...inventory.equipped, ...inventory.carried].filter(i => i.infusedWith).length}/{infusionCapacity(entity)})
-            </Text>
-            <Pressable style={styles.addBtn} onPress={() => setInfuseOpen(true)}>
-              <Text style={styles.addBtnTxt}>+ Add infusion</Text>
-            </Pressable>
-          </View>
-          <Text style={styles.emptyNote}>
-            Known: {knownInfusionIds.map(id => infusions().find(i => i.id === id)?.name ?? id).join(', ')}
-          </Text>
-        </View>
-      )}
+      {infusionActions && <InfusionsSection entity={entity} allItems={allItems} actions={infusionActions} />}
 
       {/* Loadouts (item 13) — named saved (equipped items, prepared
           spells) snapshots the player can swap between. Only shown when
-          the parent screen wires the callbacks (mirrors onApplyInfusion's
+          the parent screen wires the callbacks (mirrors infusionActions'
           optional-prop pattern). */}
       {onSaveLoadout && (
         <View style={styles.section}>
@@ -276,7 +254,7 @@ function TabInventoryInner({
               allItems={allItems}
               onToggle={() => onUnequip(inst.itemId, inst.id)}
               onRemove={() => confirmRemove(inst)}
-              onRemoveInfusion={onRemoveInfusion ? () => onRemoveInfusion(inst.itemId, inst.id) : undefined}
+              onRemoveInfusion={infusionActions && (() => infusionActions.remove(inst.itemId, inst.id))}
               onToggleAttune={onToggleAttune ? () => handleAttuneToggle(inst) : undefined}
               onCustomize={onCustomizeItem ? () => onCustomizeItem(inst) : undefined}
               modeState={entity}
@@ -308,7 +286,7 @@ function TabInventoryInner({
               allItems={allItems}
               onToggle={() => onEquip(inst.itemId, inst.id)}
               onRemove={() => confirmRemove(inst)}
-              onRemoveInfusion={onRemoveInfusion ? () => onRemoveInfusion(inst.itemId, inst.id) : undefined}
+              onRemoveInfusion={infusionActions && (() => infusionActions.remove(inst.itemId, inst.id))}
               onQuantityChange={delta => onUpdateQuantity(inst.itemId, delta, inst.id)}
               onSetQuantity={qty => onSetQuantity(inst.itemId, qty, inst.id)}
               onToggleAttune={onToggleAttune ? () => handleAttuneToggle(inst) : undefined}
@@ -351,16 +329,6 @@ function TabInventoryInner({
         onSave={onUpdateCurrency}
         onClose={() => setCurrOpen(false)}
       />
-
-      {onApplyInfusion && (
-        <InfuseItemModal
-          visible={infuseOpen}
-          entity={entity}
-          allItems={allItems}
-          onApply={onApplyInfusion}
-          onClose={() => setInfuseOpen(false)}
-        />
-      )}
 
     </ScrollView>
   );

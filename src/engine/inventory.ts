@@ -4,7 +4,9 @@
 // simulate() mutators (which need a synchronous (Entity) => Entity — the
 // only async part of the original handleEquip was resolving the item's
 // definition via itemRepo, which is I/O and stays in the UI layer).
-import { Entity, Item, ItemInstance, CampaignRules, Feature } from './types';
+import { CharClass, Entity, Item, ItemInstance, CampaignRules, Feature } from './types';
+import { classTableNumber, officialClasses } from '../content/runtimeRules';
+import { getClassLevels } from './multiclass';
 import { recomputeDerived } from './pipeline';
 import { DEFAULT_RULES } from './defaults';
 import { ATTUNEMENT } from './ruleset/dnd5e';
@@ -151,11 +153,15 @@ export function unequipItem(
 
 export { itemRequiresAttunement, isStatefulItem } from './itemMechanics';
 
-export function attunementCap(entity: Entity): number {
-  const ids = new Set(entity.features.map(f => f.id));
-  const set = ATTUNEMENT.setBy.find(([id]) => ids.has(id));
-  let cap = set ? set[1] : ATTUNEMENT.base;
-  for (const [id, add] of ATTUNEMENT.addBy) if (ids.has(id)) cap += add;
+export const ATTUNEMENT_SLOTS_TARGET = 'attunement_slots';
+
+export function attunementCap(entity: Entity, classDefs: readonly CharClass[] = officialClasses()): number {
+  let cap = Math.max(ATTUNEMENT.base, ...getClassLevels(entity).map(c => classTableNumber('attunedItemsByLevel', c, classDefs) ?? 0));
+  for (const f of entity.features) {
+    const own = f.effects.filter(e => e.target === ATTUNEMENT_SLOTS_TARGET && e.operation === 'add' && typeof e.value === 'number');
+    if (own.length > 0) cap += f.isActive ? own.reduce((sum, e) => sum + (e.value as number), 0) : 0;
+    else cap += ATTUNEMENT.addBy.find(([id]) => id === f.id)?.[1] ?? 0;
+  }
   return cap;
 }
 

@@ -35,6 +35,7 @@ export function SubclassPicker({
   onResolved,
   onClose,
   onCreateNewSubclass,
+  onImportPack,
 }: {
   entity:     Entity;
   choice:     ChoiceState;
@@ -50,6 +51,8 @@ export function SubclassPicker({
    *  consumer (the same bug found and fixed once already this session for
    *  AsiFeatPicker.tsx). Route-context callers pass this in; others omit it. */
   onCreateNewSubclass?: () => void;
+  /** Opens the pack import, for a subclass someone shared; the same rule as above. */
+  onImportPack?: () => void;
 }) {
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const insets = useSafeAreaInsets();
@@ -146,6 +149,11 @@ export function SubclassPicker({
       {onCreateNewSubclass && (
         <Pressable style={styles.createNewBtn} onPress={onCreateNewSubclass}>
           <Text style={styles.createNewTxt}>+ Create New Homebrew {noun}</Text>
+        </Pressable>
+      )}
+      {onImportPack && (
+        <Pressable style={styles.createNewBtn} onPress={onImportPack}>
+          <Text style={styles.createNewTxt}>Import a pack…</Text>
         </Pressable>
       )}
 

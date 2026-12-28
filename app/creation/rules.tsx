@@ -405,7 +405,7 @@ const styles = StyleSheet.create({
   radioActive: { borderColor: Colors.gold },
   radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: Colors.gold },
 
-  segment: { flexDirection: 'row', borderRadius: Radius.md, overflow: 'hidden', borderWidth: 1, borderColor: Colors.border, alignSelf: 'flex-start' },
+  segment: { flexDirection: 'row', flexWrap: 'wrap', borderRadius: Radius.md, overflow: 'hidden', borderWidth: 1, borderColor: Colors.border, alignSelf: 'flex-start' },
   segBtn:  { paddingHorizontal: Spacing.md, paddingVertical: 6 },
   segBtnActiveBook: { backgroundColor: Colors.blue + '33' },
   segBtnActiveHome: { backgroundColor: Colors.gold + '33' },

@@ -1,9 +1,8 @@
 import { useState } from 'react';
 import { View, Text } from 'react-native';
 import { Pressable, TextInput } from '../../AccessibleControls';
-import { ALL_CONDITIONS } from '../../../content/conditions/index';
 import { crLabel } from '../../../content/monsters/monsterBrowse';
-import { PreparedCombatant, PreparedCombatantHpMode } from '../../../engine/types';
+import { Condition, PreparedCombatant, PreparedCombatantHpMode } from '../../../engine/types';
 import { isValidManualHp } from '../../../engine/monsterFactory';
 import { Colors } from '../../../theme';
 import { NAME_INPUT } from '../../nameInput';
@@ -24,6 +23,7 @@ export function PreparedCombatantRow({
   monsterCr,
   groups,
   waves,
+  conditions,
   onChange,
   onRemove,
   onDuplicate,
@@ -33,6 +33,7 @@ export function PreparedCombatantRow({
   monsterCr: number | null;
   groups: { id: string; name: string }[];
   waves: { id: string; name: string }[];
+  conditions: readonly Condition[];
   onChange: (patch: Partial<PreparedCombatant>) => void;
   onRemove: () => void;
   onDuplicate: () => void;
@@ -167,7 +168,7 @@ export function PreparedCombatantRow({
 
           <Text style={styles.fieldLabel}>Starting conditions</Text>
           <View style={styles.chipRow}>
-            {ALL_CONDITIONS.slice(0, 12).map(c => {
+            {conditions.map(c => {
               const active = (combatant.startingConditionIds ?? []).includes(c.id);
               return (
                 <Pressable

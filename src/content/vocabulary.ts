@@ -107,11 +107,20 @@ export const allSkills = (): VocabSkill[] => cur().skills;
 export const skillById = (id: string): VocabSkill | undefined => cur().skills.find(s => s.id === id);
 export const skillName = (id: string): string => skillById(id)?.name ?? SKILL_LABELS[id as SkillName] ?? words(id);
 export const skillAbility = (id: string): Ability | undefined => skillById(id)?.ability;
+/** The ability a skill is based on as the pickers show it ("DEX"); empty for a skill nobody described. */
+export const skillAbilityTag = (id: string): string => skillAbility(id)?.toUpperCase() ?? '';
+/** A skill where one is picked: "Stealth (DEX)". */
+export const skillPickLabel = (id: string): string => (skillAbilityTag(id) ? `${skillName(id)} (${skillAbilityTag(id)})` : skillName(id));
 /** {id, label, value} rows, the shape the pickers use (ALL_SKILL_OPTIONS, with the packs' skills). */
 export const allSkillOptions = () => cur().skills.map(s => ({ id: s.id as SkillName, label: s.name, value: s.id as SkillName }));
 
 export const allTools = (): VocabEntry[] => cur().tools;
 export const toolById = (id: string): VocabEntry | undefined => cur().tools.find(t => t.id === id);
+/** A tool as an effect names it ("thieves_tools", "Smith's Tools"), under the id a pick stores; one that is not in the vocabulary keeps its words. */
+export function toolKey(named: string): string {
+  const id = named.trim().toLowerCase().replace(/['’]/g, '').replace(/\s+/g, '_');
+  return toolById(id) ? id : named.replace(/_/g, ' ');
+}
 export const toolGroups = (): string[] => cur().toolGroups;
 /** Every tool group's label, the books' and the packs' (the pickers' groupLabels). */
 export const toolGroupLabels = (): Record<string, string> => Object.fromEntries(cur().toolGroups.map(g => [g, toolGroupLabel(g)]));
@@ -119,6 +128,7 @@ export const toolGroupLabel = (group: string): string => (TOOL_CATEGORY_LABELS a
 
 export const allLanguages = (): VocabEntry[] => cur().languages;
 export const languageById = (id: string): VocabEntry | undefined => cur().languages.find(l => l.id === id);
+export const languageName = (id: string): string => languageById(id)?.name ?? words(id);
 export const languageGroups = (): string[] => cur().languageGroups;
 export const selectableLanguageGroups = (): string[] => cur().selectableLanguageGroups;
 export const languageGroupLabels = (): Record<string, string> =>

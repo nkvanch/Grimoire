@@ -24,7 +24,7 @@ function sample(): HomebrewArrays {
   };
 }
 
-const owners: PackOwnershipIndex = new Map([['spell:storm_bolt', { packId: 'pack-1', packName: 'Stormbound Pack' }]]);
+const owners: PackOwnershipIndex = new Map([['spell:storm_bolt', { packId: 'pack-1', packName: 'Stormbound Pack', packIds: ['pack-1', 'pack-2'] }]]);
 
 describe('Homebrew library entries (D)', () => {
   const entries = buildLibraryEntries(sample(), [{ id: 'tidewalker', name: 'Tidewalker' }], [{ id: 'fighter', name: 'Fighter' }]);
@@ -65,6 +65,7 @@ describe('Homebrew library search / filter / sort', () => {
 
   it('filters by source: locally authored vs a specific installed pack', () => {
     expect(filterLibraryEntries(entries, { ...base, source: 'pack-1' }).map(e => e.item.id)).toEqual(['storm_bolt']);
+    expect(filterLibraryEntries(entries, { ...base, source: 'pack-2' }).map(e => e.item.id)).toEqual(['storm_bolt']); // both packs hold it
     expect(filterLibraryEntries(entries, { ...base, source: 'local' }).map(e => e.item.id)).not.toContain('storm_bolt');
     expect(filterLibraryEntries(entries, { ...base, source: 'local' })).toHaveLength(entries.length - 1);
   });
@@ -99,5 +100,12 @@ describe('Provenance, editing, details', () => {
   it('exposes a description only when the type carries one', () => {
     expect(descriptionOf(entries.find(e => e.item.id === 'storm_bolt')!)).toBe('A bolt of lightning.');
     expect(descriptionOf(entries.find(e => e.item.id === 'spear')!)).toBeUndefined();
+  });
+  // An item keeps its text on its one feature and a monster on its traits: the library said "No description." for both.
+  it('reads what the features say when the entry has no text of its own', () => {
+    const f = (name: string, description: string) => ({ id: name, name, description, effects: [] });
+    expect(descriptionOf({ type: 'item', item: c({ id: 'x', name: 'Storm Cloak', features: [f('Storm Cloak', 'Hums.')] }) })).toBe('Hums.');
+    expect(descriptionOf({ type: 'monster', item: c({ id: 'y', name: 'Golem', features: [f('Slam', 'Hits.'), f('Empty', ''), f('Aura', 'Glows.')] }) }))
+      .toBe('Slam. Hits.\n\nAura. Glows.');
   });
 });

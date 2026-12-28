@@ -3,8 +3,7 @@
 // PHB spell slot progression tables.
 // Row index = level - 1. Columns = slot tiers 1-9.
 // ============================================================================
-import { SpellSlotRow, SpellSlots } from '../../engine/types';
-import { NON_SRD } from '../../engine/ruleset/dnd5eNonSrd';
+import { ClassProgression, SpellSlotRow, SpellSlots } from '../../engine/types';
 
 /**
  * Converts a raw 9-slot count array (or null, for "no slots at all" — a
@@ -190,7 +189,7 @@ export const MULTICLASS_SPELLCASTER_SLOTS: SpellSlotRow[] = FULL_CASTER_SLOTS;
 export type CasterType = 'full' | 'half' | 'third' | 'pact' | 'none';
 
 /** Official fallback for definitions without caster metadata. Structured
- * spellcastingStyle takes precedence. Subclass-only third casters are resolved below. */
+ * spellcastingStyle takes precedence; a third caster's is its subclass's. */
 export const CASTER_TYPE: Record<string, CasterType> = {
   wizard:   'full',
   cleric:   'full',
@@ -212,57 +211,68 @@ export function pactSlotTableFor(classId: string, _subclassId: string | null): S
   return PACT_SLOT_TABLES[classId] ?? null;
 }
 
-/**
- * Resolves a class's caster type — the hardcoded CASTER_TYPE map first (every
- * official class, unaffected, zero behavior change), falling back to the
- * class's own authored `spellcastingStyle` ('full'/'half'/'pact') when the
- * classId isn't in that map. This is real, already-existing structured
- * metadata (CharClass.spellcastingStyle, authored by the homebrew class
- * builder and already used to build a homebrew class's OWN single-class slot
- * table in progressions.ts) — re-audit A13 finding was specifically that this
- * classifier never consulted it. Third-caster ('third') has no
- * spellcastingStyle equivalent (it's a subclass-granted type, not a base-
- * class one — see CASTER_TYPE's own note), so it stays reachable only via
- * the hardcoded map, same disclosed scope cut as before.
- */
-function resolveCasterType(classId: string, spellcastingStyle?: 'full' | 'half' | 'pact'): CasterType | undefined {
-  return spellcastingStyle ?? CASTER_TYPE[classId];
-}
+/** What the combined caster level needs to know of one class; `spellcastingStyle` and `slotsAtFirstLevel` come from its record (engine/classCasting.ts). */
+export type CasterLevels = {
+  classId: string;
+  level: number;
+  subclassId?: string | null;
+  rulesetId?: string;
+  spellcastingStyle?: 'full' | 'half' | 'third' | 'pact';
+  slotsAtFirstLevel?: boolean;
+};
 
-/**
- * Combined multiclass caster level per PHB: full casters count their whole
- * level, half casters floor(level/2) (ceil for one that casts from level 1), third casters floor(level/3); pact casters (Warlock)
- * don't contribute at all — their slots are
- * tracked separately as pact slots. `spellcastingStyle` is optional per
- * entry — see resolveCasterType's own doc comment; omitting it for every
- * entry reproduces the exact prior (official-classes-only) behavior.
- */
-// Third-caster subclasses have no CharClass caster metadata (and none is in the SRD).
-const isThirdCaster = (c: { classId: string; subclassId?: string | null }) =>
-  NON_SRD.thirdCasters.some(([classId, subclassId]) => c.classId === classId && c.subclassId === subclassId);
-
-/**
- * The slots one class gives by its own table at its own level. Null where no table here says: a class with a declared
- * spellcastingStyle (5.5e, homebrew) gets its slots from its progression's grants.
- */
-export function ownSlotCounts(c: { classId: string; level: number; spellcastingStyle?: 'full' | 'half' | 'pact'; subclassId?: string | null }): SpellSlotRow['slots'] | null {
+/** The slots a class with a table here gives at its own level. Null for one that states its style: its record gives its slots (progressionSlots). */
+export function ownSlotCounts(c: CasterLevels): SpellSlotRow['slots'] | null {
   if (c.spellcastingStyle) return null;
-  const table = isThirdCaster(c) ? THIRD_CASTER_SLOTS : SLOT_TABLES[c.classId];
-  return table?.find(r => r.level === c.level)?.slots ?? null;
+  return SLOT_TABLES[c.classId]?.find(r => r.level === c.level)?.slots ?? null;
 }
 
+const NO_SLOTS: SpellSlotRow['slots'] = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+
+/** The slots a progression's own `spell_slots` grants give at a level, none before the first; null when it carries no table. */
+export function progressionSlots(progression: ClassProgression, level: number): SpellSlotRow['slots'] | null {
+  let slots: SpellSlotRow['slots'] | null = null;
+  for (const entry of progression.entries) {
+    for (const grant of entry.grants) {
+      if (grant.kind !== 'spell_slots') continue;
+      const { level: from, slotsTable } = grant.value as { level: number; slotsTable?: SpellSlotRow[] };
+      if (entry.level > level) slots ??= slotsTable ? NO_SLOTS : null;
+      else slots = (slotsTable?.find(r => r.level === level) ?? slotsTable?.find(r => r.level === from))?.slots ?? slots;
+    }
+  }
+  return slots;
+}
+
+/** The progression with its slots written into it: a `spell_slots` grant with its row at every level the table changes, so an app
+ *  without this table reads them from the record. */
+export function withSlotRows(progression: ClassProgression, table: readonly SpellSlotRow[]): ClassProgression {
+  const row = (level: number) => table.find(r => r.level === level)?.slots;
+  return { ...progression, entries: progression.entries.map(entry => {
+    const slots = row(entry.level);
+    const changed = slots?.some((n, i) => n !== (row(entry.level - 1)?.[i] ?? 0));
+    const grants = entry.grants.filter(g => g.kind !== 'spell_slots');
+    return { ...entry, grants: changed ? [...grants, { kind: 'spell_slots', value: { level: entry.level, slotsTable: [{ level: entry.level, slots }] } }] : grants };
+  }) };
+}
+
+/**
+ * Combined multiclass caster level per PHB: full casters count their whole level, half casters floor(level/2) (ceil for one that
+ * casts from level 1), third casters floor(level/3); pact casters (Warlock) don't contribute at all, their slots are tracked
+ * separately as pact slots. A class that states no style goes by CASTER_TYPE (the official 2014 classes).
+ */
 export function multiclassCasterLevel(
-  classes: { classId: string; level: number; spellcastingStyle?: 'full' | 'half' | 'pact'; subclassId?: string | null; rulesetId?: string }[],
+  classes: CasterLevels[],
   /** SRD 5.2.1 counts a 2024 half caster's levels half rounded up (level_up revision 4); SRD 5.1's round down. */
   halfRoundsUpIn2024 = true,
 ): number {
   let total = 0;
   for (const c of classes) {
-    const type = c.spellcastingStyle ?? (isThirdCaster(c) ? 'third' : resolveCasterType(c.classId));
+    const type = c.spellcastingStyle ?? CASTER_TYPE[c.classId];
+    const roundsUp = c.rulesetId === 'dnd5e-2024' ? halfRoundsUpIn2024
+      : c.slotsAtFirstLevel ?? ownSlotCounts({ ...c, level: 1 })?.some(n => n > 0);
 
-    if (type === 'full')      total += c.level;
-    else if (type === 'half') total += (halfRoundsUpIn2024 && c.rulesetId === 'dnd5e-2024' || ownSlotCounts({ ...c, level: 1 })?.some(n => n > 0)
-      ? Math.ceil : Math.floor)(c.level / 2);
+    if (type === 'full')       total += c.level;
+    else if (type === 'half')  total += (roundsUp ? Math.ceil : Math.floor)(c.level / 2);
     else if (type === 'third') total += Math.floor(c.level / 3);
   }
   return total;

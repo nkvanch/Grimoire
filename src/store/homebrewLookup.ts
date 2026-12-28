@@ -10,7 +10,7 @@ import { DependencyRef } from '../engine/contentDependencies';
 
 export type { HomebrewArrays } from '../engine/contentRecords';
 
-const TYPE_TO_KEY: Record<ContentCacheType, keyof HomebrewArrays> = {
+export const TYPE_TO_KEY: Record<ContentCacheType, keyof HomebrewArrays> = {
   race: 'races', subrace: 'subraces', class: 'classes', subclass: 'subclasses',
   spell: 'spells', background: 'backgrounds', feature: 'features', item: 'items',
   feat: 'feats', monster: 'monsters', condition: 'conditions', spellList: 'spellLists',
@@ -18,7 +18,12 @@ const TYPE_TO_KEY: Record<ContentCacheType, keyof HomebrewArrays> = {
 
 /** {type,id} -> the actual local item, or undefined if none exists with that id. */
 export function makeHomebrewLookup(hb: HomebrewArrays): (ref: DependencyRef) => HomebrewContent | undefined {
-  return (ref) => hb[TYPE_TO_KEY[ref.type]].find(i => i.id === ref.id);
+  const byId = new Map<ContentCacheType, Map<string, HomebrewContent>>(); // a type is read once, when it is first asked for
+  return ({ type, id }) => {
+    let records = byId.get(type);
+    if (!records) byId.set(type, records = new Map(hb[TYPE_TO_KEY[type]].map(r => [r.id, r])));
+    return records.get(id);
+  };
 }
 
 /** {type,id} -> the local item's NAME only (detectConflicts' shape), or

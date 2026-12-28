@@ -4,33 +4,34 @@ import { rulesetLabel } from '../../src/content/rulesets';
 import { suggestFirst } from '../../src/content/rulesetSuggestion';
 import { useCharacterStore as useCreationDraftStore } from '../../src/store/characterStore';
 import { View, Text, StyleSheet } from 'react-native';
-import { FlatList } from '../../src/components/Lists';
+import { CreationList } from '../../src/components/creation/CreationList';
 import { Pressable, TextInput } from '../../src/components/AccessibleControls';
 import { useState, useEffect, useCallback } from 'react';
 import { useRouter, useFocusEffect } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { globalContentDB } from '../../src/content/classes/library';
 import { useHomebrewStore } from '../../src/store/homebrewStore';
-import { NonSrdBadge, isNonSrd } from '../../src/components/NonSrdBadge';
+import { HomebrewBadge, NonSrdBadge, isNonSrd } from '../../src/components/NonSrdBadge';
 import { MissingRulesetContentBanner } from '../../src/components/MissingRulesetContentBanner';
 import { useOfficialContentVersion } from '../../src/hooks/useOfficialContentVersion';
 import { useEditionFilter, EditionFilterSections } from '../../src/components/EditionFilter';
 import { EditionBadge } from '../../src/components/EditionBadge';
-import { FilterChipRow, MultiSelectChipRow, FilterSection, OfficialHomebrewChipRow, ActiveFilterChips } from '../../src/components/FilterChipRow';
+import { FilterChipRow, MultiSelectChipRow, FilterSection, OfficialHomebrewChipRow, ActiveFilterChips, chipsOf, hasAnyOf } from '../../src/components/FilterChipRow';
 import {
-  RACE_SIZE_ORDER, RACE_MOVEMENT_TYPES, hasDarkvision, raceMovementTypes, hasSubraces, raceSortOptions,
+  RACE_GIFTS, RACE_SIZE_ORDER, RACE_MOVEMENT_TYPES, hasDarkvision, raceGives, raceMovementTypes, raceSortOptions, raceWithSubraces, type RaceGift,
 } from '../../src/content/races/raceBrowse';
 import { sortByOption } from '../../src/content/contentQuery';
 import { SortControl } from '../../src/components/SortControl';
+import type { Ability, Race } from '../../src/engine/types';
+import { ABILITY_OPTIONS, abilitiesRaised, featureLines } from '../../src/content/abilityBonuses';
 import { useBrowseStateStore } from '../../src/store/browseStateStore';
 import { usePendingSelectionStore } from '../../src/store/pendingSelectionStore';
-import { Colors, Spacing, Radius, FontSize, FontWeight, scrollBottomPadding } from '../../src/theme';
+import { Colors, Spacing, Radius, FontSize, FontWeight } from '../../src/theme';
 
 const SCREEN_KEY = 'race_picker';
 
 const RACE_DESCRIPTIONS: Record<string, string> = {
-  human:      'Humans are the most adaptable and ambitious people among the common races. +1 to all ability scores, one extra language, one extra skill.',
-  elf:        'Elves are a magical people of otherworldly grace. DEX +2, INT +1. Darkvision 60 ft. Advantage on saves vs charm, immune to magical sleep.',
+  human:      'Humans are the most adaptable and ambitious people among the common races. +1 to all ability scores, one extra language.',
+  elf:        'Elves are a magical people of otherworldly grace. DEX +2. Darkvision 60 ft. Advantage on saves vs charm, immune to magical sleep.',
   dwarf:      'Bold and hardy, dwarves are known for skilled warriors and smiths. CON +2. Darkvision 60 ft. Resistance to poison. Speed 25 ft, not reduced by heavy armor.',
   halfling:   "The comforts of home are the goals of most halflings' lives. DEX +2. Lucky — reroll 1s. Brave — advantage vs fear. Speed 25 ft.",
   dragonborn: 'Born of dragons, dragonborn walk proudly through a world. STR +2, CHA +1. Breath weapon based on draconic ancestry. Resistance to that damage type.',
@@ -44,10 +45,10 @@ const RACE_DESCRIPTIONS: Record<string, string> = {
 // src/content/races/raceBrowse.ts (imported above) so the Compendium's
 // Race browser shares the exact same derivation, not a second copy.
 const SIZE_ORDER = RACE_SIZE_ORDER;
+const GIFT_OPTIONS = RACE_GIFTS.map(g => ({ id: g, label: g[0].toUpperCase() + g.slice(1) }));
 
 export default function RaceScreen() {
   const router  = useRouter();
-  const insets  = useSafeAreaInsets();
   // BROWSE-STATE-1: restore search/filters/sort saved before navigating away
   // (e.g. into "+ Create new homebrew race") — session-local, see
   // browseStateStore.ts's header comment.
@@ -62,16 +63,19 @@ export default function RaceScreen() {
   const edition = useEditionFilter(savedFilters);   // Game / Version, starting on the character's own rules
   const [officialFilter, setOfficialFilter] = useState<'all' | 'official' | 'homebrew'>((savedFilters.officialFilter as 'all' | 'official' | 'homebrew') ?? 'all');
   const [hasSubracesOnly, setHasSubracesOnly] = useState(!!savedFilters.hasSubracesOnly);
+  const [abilityFilter, setAbilityFilter] = useState<Set<Ability>>(new Set((savedFilters.abilityFilter as Ability[]) ?? []));
+  const [givesFilter, setGivesFilter] = useState<Set<RaceGift>>(new Set((savedFilters.givesFilter as RaceGift[]) ?? []));
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [sort, setSort] = useState(saved.sort ?? 'name_asc');
   useEffect(() => {
     setBrowseState(SCREEN_KEY, {
       search, sort,
-      filters: { sizeFilter, darkvisionOnly, movementFilter: Array.from(movementFilter), ...edition.toSave, officialFilter, hasSubracesOnly },
+      filters: { sizeFilter, darkvisionOnly, movementFilter: Array.from(movementFilter), ...edition.toSave, officialFilter, hasSubracesOnly, abilityFilter: Array.from(abilityFilter), givesFilter: Array.from(givesFilter) },
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [search, sort, sizeFilter, darkvisionOnly, movementFilter, edition.choice, officialFilter, hasSubracesOnly]);
+  }, [search, sort, sizeFilter, darkvisionOnly, movementFilter, edition.choice, officialFilter, hasSubracesOnly, abilityFilter, givesFilter]);
   const homebrewRaces = useHomebrewStore(s => s.races);
+  const homebrewSubraces = useHomebrewStore(s => s.subraces);
   const sortOptions = raceSortOptions(r => homebrewRaces.some(hr => hr.id === r.id));
 
   // SAVE-AND-ADD-1: if we're returning from "+ Create new" having just
@@ -98,28 +102,30 @@ export default function RaceScreen() {
   // CREATION-FILTERS-1: real, present field only (Race.size is a closed
   // union) — sizes actually present in the official list, in standard
   // D&D size order rather than alphabetically.
-  const availableSizes = SIZE_ORDER.filter(s => globalContentDB.races.some(r => r.size === s));
-  const availableMovement = RACE_MOVEMENT_TYPES.filter(m => globalContentDB.races.some(r => raceMovementTypes(r).includes(m)))
+  const everyRace = [...globalContentDB.races, ...homebrewRaces];
+  const availableSizes = SIZE_ORDER.filter(s => everyRace.some(r => r.size === s));
+  const availableMovement = RACE_MOVEMENT_TYPES.filter(m => everyRace.some(r => raceMovementTypes(r).includes(m)))
     .map(m => ({ id: m, label: m[0].toUpperCase() + m.slice(1) }));
 
   useOfficialContentVersion();   // follow pack installs and removals while this list is open
   const suggestedRuleset = useCreationDraftStore.getState().draft?.rulesetId;
-  const races = officialFilter === 'homebrew' ? [] : suggestFirst(sortByOption(globalContentDB.races.filter(r =>
-    r.name.toLowerCase().includes(search.toLowerCase()) &&
-    (!sizeFilter || r.size === sizeFilter) &&
-    (!darkvisionOnly || hasDarkvision(r)) &&
-    (movementFilter.size === 0 || Array.from(movementFilter).some(m => raceMovementTypes(r).includes(m))) &&
-    edition.matches(r, true) &&
-    (!hasSubracesOnly || hasSubraces(r))
-  ), sortOptions, sort), suggestedRuleset);
-  const filteredHomebrewRaces = officialFilter === 'official' ? [] : homebrewRaces.filter(r =>
-    edition.matches(r, false) &&
-    r.name.toLowerCase().includes(search.toLowerCase())
-  );
+  // the same filters for the person's own races as for the books'
+  const passes = (r: Race) => {
+    if (!r.name.toLowerCase().includes(search.toLowerCase()) || (sizeFilter && r.size !== sizeFilter) || (darkvisionOnly && !hasDarkvision(r))) return false;
+    if (movementFilter.size > 0 && !hasAnyOf(movementFilter, raceMovementTypes(r))) return false;
+    if (!hasSubracesOnly && abilityFilter.size === 0 && givesFilter.size === 0) return true;
+    const parts = raceWithSubraces(r, homebrewSubraces);
+    return (!hasSubracesOnly || parts.length > 1) && hasAnyOf(abilityFilter, abilitiesRaised(parts)) && hasAnyOf(givesFilter, raceGives(parts));
+  };
+  const races = officialFilter === 'homebrew' ? [] : suggestFirst(
+    sortByOption(globalContentDB.races.filter(r => edition.matches(r, true) && passes(r)), sortOptions, sort), suggestedRuleset);
+  const filteredHomebrewRaces = officialFilter === 'official' ? [] : homebrewRaces.filter(r => edition.matches(r, false) && passes(r));
   const activeFilterChips = [
     ...(sizeFilter ? [{ key: 'size', label: sizeFilter, onClear: () => setSizeFilter(null) }] : []),
     ...(darkvisionOnly ? [{ key: 'dv', label: 'Darkvision', onClear: () => setDarkvisionOnly(false) }] : []),
-    ...Array.from(movementFilter).map(m => ({ key: `mv_${m}`, label: m, onClear: () => setMovementFilter(prev => { const n = new Set(prev); n.delete(m); return n; }) })),
+    ...chipsOf(movementFilter, setMovementFilter, 'mv', m => m),
+    ...chipsOf(abilityFilter, setAbilityFilter, 'raises', a => `+${a.toUpperCase()}`),
+    ...chipsOf(givesFilter, setGivesFilter, 'gives', g => g),
     ...edition.chips,
     ...(officialFilter !== 'all' ? [{ key: 'official', label: officialFilter === 'official' ? 'Official' : 'Homebrew', onClear: () => setOfficialFilter('all') }] : []),
     ...(hasSubracesOnly ? [{ key: 'has_subraces', label: 'Has Subraces', onClear: () => setHasSubracesOnly(false) }] : []),
@@ -127,6 +133,7 @@ export default function RaceScreen() {
   function clearAllFilters() {
     setSizeFilter(null); setDarkvisionOnly(false); setMovementFilter(new Set());
     edition.clear(); setOfficialFilter('all'); setHasSubracesOnly(false);
+    setAbilityFilter(new Set()); setGivesFilter(new Set());
   }
 
   // SCROLL-HEADER-1: heading/search/filters used to sit in a plain View
@@ -170,6 +177,12 @@ export default function RaceScreen() {
           <FilterSection label="Movement">
             <MultiSelectChipRow options={availableMovement} values={movementFilter} onChange={setMovementFilter} />
           </FilterSection>
+          <FilterSection label="Raises">
+            <MultiSelectChipRow options={ABILITY_OPTIONS} values={abilityFilter} onChange={setAbilityFilter} />
+          </FilterSection>
+          <FilterSection label="Gives">
+            <MultiSelectChipRow options={GIFT_OPTIONS} values={givesFilter} onChange={setGivesFilter} />
+          </FilterSection>
           <EditionFilterSections edition={edition} official={globalContentDB.races} homebrew={homebrewRaces} />
           <FilterSection label="Official / Homebrew">
             <OfficialHomebrewChipRow value={officialFilter} onChange={setOfficialFilter} />
@@ -196,101 +209,45 @@ export default function RaceScreen() {
     </>
   );
 
+  const raceRow = (item: Race, homebrew: boolean) => {
+    const isOpen = expanded === item.id;
+    const desc   = homebrew ? undefined : RACE_DESCRIPTIONS[item.id];
+    return (
+      <View style={styles.itemWrap}>
+        {/* Primary tap → navigate to detail. Chevron tap → expand description. */}
+        <Pressable
+          style={styles.row}
+          onPress={() => router.push(`/creation/race-detail?id=${item.id}`)}
+        >
+          <Text style={styles.rowName}>{item.name}</Text>
+          {/* The edition tells same-named variants apart (the 2014 and the 2024 Human, audit finding RULESET-DUP-1). */}
+          {homebrew ? <HomebrewBadge /> : <EditionBadge item={item} official />}
+          {!homebrew && isNonSrd(item.srd, item.rulesetId) && <NonSrdBadge />}
+          <Pressable
+            hitSlop={12}
+            onPress={e => { e.stopPropagation(); setExpanded(isOpen ? null : item.id); }}
+          >
+            <Text style={styles.rowCaret}>{isOpen ? '▲' : '▼'}</Text>
+          </Pressable>
+          <Text style={styles.rowArrow}>›</Text>
+        </Pressable>
+
+        {/* Inline dropdown description */}
+        {isOpen && (
+          <View style={styles.dropdown}>
+            {desc && <Text style={styles.dropdownDesc}>{desc}</Text>}
+            <Text style={styles.dropdownFeatures}>
+              Features: {featureLines(item).join(', ') || 'None'}
+            </Text>
+          </View>
+        )}
+      </View>
+    );
+  };
+
   return (
     <View style={styles.container}>
-      <FlatList
-        data={races}
-        keyExtractor={r => r.id}
-        ListHeaderComponent={listHeader}
-        contentContainerStyle={[styles.list, { paddingBottom: scrollBottomPadding(insets.bottom) }]}
-        renderItem={({ item }) => {
-          const isOpen = expanded === item.id;
-          const desc   = RACE_DESCRIPTIONS[item.id];
-          return (
-            <View style={styles.itemWrap}>
-              {/* Primary tap → navigate to detail. Chevron tap → expand description. */}
-              <Pressable
-                style={styles.row}
-                onPress={() => router.push(`/creation/race-detail?id=${item.id}`)}
-              >
-                <Text style={styles.rowName}>{item.name}</Text>
-                {/* Distinguishes same-named ruleset variants (e.g. the
-                    paused 5.5e proof-slice's "Human" alongside the classic
-                    one) — non-production builds show every race unfiltered
-                    regardless of ruleset, so without this they were
-                    genuinely indistinguishable (audit finding
-                    RULESET-DUP-1). */}
-                <EditionBadge item={item} official />
-                {isNonSrd(item.srd, item.rulesetId) && <NonSrdBadge />}
-                <Pressable
-                  hitSlop={12}
-                  onPress={e => { e.stopPropagation(); setExpanded(isOpen ? null : item.id); }}
-                >
-                  <Text style={styles.rowCaret}>{isOpen ? '▲' : '▼'}</Text>
-                </Pressable>
-                <Text style={styles.rowArrow}>›</Text>
-              </Pressable>
-
-              {/* Inline dropdown description */}
-              {isOpen && (
-                <View style={styles.dropdown}>
-                  {desc && <Text style={styles.dropdownDesc}>{desc}</Text>}
-                  <Text style={styles.dropdownFeatures}>
-                    Features: {item.features.map(f => f.name).join(', ') || 'None'}
-                  </Text>
-                </View>
-              )}
-            </View>
-          );
-        }}
-        ListFooterComponent={
-          <View style={styles.homebrewSection}>
-            <View style={styles.homebrewHeader}>
-              <Text style={styles.homebrewHeading}>Homebrew races</Text>
-              <Pressable
-                style={styles.createNewBtn}
-                onPress={() => router.push('/homebrew/race-builder')}
-              >
-                <Text style={styles.createNewTxt}>+ Create new</Text>
-              </Pressable>
-            </View>
-            {filteredHomebrewRaces.length === 0 ? (
-              <Text style={styles.homebrewEmptyText}>No homebrew races yet.</Text>
-            ) : (
-              filteredHomebrewRaces.map(item => {
-                const isOpen = expanded === item.id;
-                return (
-                  <View key={item.id} style={styles.itemWrap}>
-                    <Pressable
-                      style={styles.row}
-                      onPress={() => router.push(`/creation/race-detail?id=${item.id}`)}
-                    >
-                      <Text style={styles.rowName}>{item.name}</Text>
-                      <View style={styles.homebrewTag}>
-                        <Text style={styles.homebrewTagTxt}>Homebrew</Text>
-                      </View>
-                      <Pressable
-                        hitSlop={12}
-                        onPress={e => { e.stopPropagation(); setExpanded(isOpen ? null : item.id); }}
-                      >
-                        <Text style={styles.rowCaret}>{isOpen ? '▲' : '▼'}</Text>
-                      </Pressable>
-                      <Text style={styles.rowArrow}>›</Text>
-                    </Pressable>
-                    {isOpen && (
-                      <View style={styles.dropdown}>
-                        <Text style={styles.dropdownFeatures}>
-                          Features: {item.features.map(f => f.name).join(', ') || 'None'}
-                        </Text>
-                      </View>
-                    )}
-                  </View>
-                );
-              })
-            )}
-          </View>
-        }
-      />
+      <CreationList header={listHeader} noun="races" official={races} homebrew={filteredHomebrewRaces} builder="/homebrew/race-builder" renderRow={raceRow} />
     </View>
   );
 }
@@ -311,8 +268,6 @@ const styles = StyleSheet.create({
     fontSize: FontSize.md, color: Colors.textPrimary,
     marginHorizontal: Spacing.lg, marginBottom: Spacing.sm,
   },
-  list: { paddingHorizontal: Spacing.lg },
-
   searchRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.xs, marginHorizontal: Spacing.lg, marginBottom: Spacing.sm },
   controlsRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: Spacing.xs, marginHorizontal: Spacing.lg, marginBottom: Spacing.sm },
   searchFlex: { flex: 1, marginHorizontal: 0, marginBottom: 0 },
@@ -344,33 +299,6 @@ const styles = StyleSheet.create({
   dropdownDesc:     { fontSize: FontSize.sm, color: Colors.textSecondary, marginBottom: Spacing.xs, lineHeight: 20 },
   dropdownFeatures: { fontSize: FontSize.sm, color: Colors.textDim },
 
-  homebrewSection: {
-    marginTop: Spacing.lg,
-    paddingTop: Spacing.md,
-    borderTopWidth: 1,
-    borderTopColor: Colors.border,
-  },
-  homebrewHeader: {
-    flexDirection: 'row', alignItems: 'center',
-    justifyContent: 'space-between', marginBottom: Spacing.sm,
-  },
-  homebrewHeading: {
-    fontSize: FontSize.xs, fontWeight: FontWeight.bold, color: Colors.textDim,
-    letterSpacing: 2,
-  },
-  createNewBtn: {
-    backgroundColor: Colors.gold + '22', borderRadius: Radius.md,
-    borderWidth: 1, borderColor: Colors.gold + '66',
-    paddingHorizontal: Spacing.sm, paddingVertical: 2,
-  },
-  createNewTxt: { fontSize: FontSize.xs, color: Colors.gold, fontWeight: FontWeight.bold },
-  homebrewEmptyText: { fontSize: FontSize.sm, color: Colors.textDim, fontStyle: 'italic', paddingVertical: Spacing.sm },
-  homebrewTag: {
-    backgroundColor: Colors.gold + '22', borderRadius: Radius.md,
-    borderWidth: 1, borderColor: Colors.gold + '66',
-    paddingHorizontal: Spacing.sm, paddingVertical: 2,
-  },
-  homebrewTagTxt: { fontSize: FontSize.xs, color: Colors.gold, fontWeight: FontWeight.bold },
   rulesetTag: {
     backgroundColor: Colors.textSecondary + '22', borderRadius: Radius.md,
     borderWidth: 1, borderColor: Colors.textSecondary + '66',

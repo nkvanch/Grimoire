@@ -50,6 +50,23 @@ export function defaultReplaceRule(timing: ChoiceReplacePolicy['timing']): strin
   return 'Whenever you finish a long rest.';
 }
 
+/** What a named option cannot be: it is one feature, without uses of its own or spells. */
+export function poolOptionErrors({ trait, minLevel }: { trait: DraftTrait; minLevel: string }, what = 'a pool option'): string[] {
+  const errors: string[] = [];
+  const name = trait.name.trim();
+  if (trait.effectKind === 'resource_ability' || trait.effectKind === 'spell_grant') {
+    errors.push(`${name}: ${what} cannot be a limited-use ability or grant spells of its own.`);
+  } else if (trait.limitedUse && !(trait.spendsResourceId ?? '').trim()) {
+    errors.push(`${name}: ${what} cannot keep its own use counter; spend from an existing pool or leave limited use off.`);
+  }
+  const min = minLevel.trim();
+  if (min) {
+    const n = /^\d{1,2}$/.test(min) ? parseInt(min, 10) : NaN;
+    if (!Number.isFinite(n) || n < 1 || n > 20) errors.push(`${name}: the minimum level must be a whole number from 1 to 20.`);
+  }
+  return errors;
+}
+
 export function validateFeaturePoolDraft(draft: FeaturePoolDraft): string[] {
   const errors: string[] = [];
   const count = parseInt(draft.count, 10);
@@ -65,16 +82,7 @@ export function validateFeaturePoolDraft(draft: FeaturePoolDraft): string[] {
     const key = name.toLowerCase();
     if (seen.has(key)) errors.push(`Two options are named ${name}.`);
     seen.add(key);
-    if (o.trait.effectKind === 'resource_ability' || o.trait.effectKind === 'spell_grant') {
-      errors.push(`${name}: a pool option cannot be a limited-use ability or grant spells of its own.`);
-    } else if (o.trait.limitedUse && !(o.trait.spendsResourceId ?? '').trim()) {
-      errors.push(`${name}: a pool option cannot keep its own use counter; spend from an existing pool or leave limited use off.`);
-    }
-    const min = o.minLevel.trim();
-    if (min) {
-      const n = /^\d{1,2}$/.test(min) ? parseInt(min, 10) : NaN;
-      if (!Number.isFinite(n) || n < 1 || n > 20) errors.push(`${name}: the minimum level must be a whole number from 1 to 20.`);
-    }
+    errors.push(...poolOptionErrors(o));
   });
   return errors;
 }

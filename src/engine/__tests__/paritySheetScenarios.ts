@@ -50,6 +50,10 @@ const CHARGE_WAND: Item = {
   features: [],
   resources: [{ resourceId: 'hb_wand_charges', name: 'Wand charges', maximum: 7, recharge: 'dawn' }],
 };
+const WARD_PLATE: Item = {
+  id: 'hb_ward_plate', name: 'Plate Armor of Wards', weight: 65, cost: '', properties: ['heavy armor', 'Requires attunement'],
+  features: [feature('hb_ward_plate_ac', [{ ...fx('ac', 'set', 19), type: 'base_ac_formula' }]) as unknown as Feature],
+};
 const PLAIN_TRINKET: Item = {
   id: 'hb_trinket', name: 'Trinket', weight: 0, cost: '', properties: [], features: [],
 };
@@ -82,6 +86,10 @@ export function buildSheetCases(base: Entity): SheetCase[] {
     e => bag(e, [], [inst('i-chain', 'chain_mail'), inst('i-shield', 'shield')]));
   make('equip-shield-over-armor', { name: 'equip', args: { itemId: 'shield', instanceId: 'i-shield' } },
     e => bag(e, [inst('i-chain', 'chain_mail')], [inst('i-shield', 'shield')]));
+  make('equip-magic-armor-unattuned-is-plain', { name: 'equip', args: { itemId: 'hb_ward_plate', instanceId: 'i-plate' } },
+    e => bag(e, [], [inst('i-plate', 'hb_ward_plate')]), [WARD_PLATE]);
+  make('equip-magic-armor-attuned', { name: 'equip', args: { itemId: 'hb_ward_plate', instanceId: 'i-plate' } },
+    e => bag(e, [], [inst('i-plate', 'hb_ward_plate', { attuned: true })]), [WARD_PLATE]);
   make('equip-by-item-id-takes-first-match', { name: 'equip', args: { itemId: 'longsword' } },
     e => bag(e, [], [inst('i-a', 'longsword'), inst('i-b', 'longsword')]));
   make('equip-second-copy-stays-separate', { name: 'equip', args: { itemId: 'longsword', instanceId: 'i-b' } },
@@ -122,14 +130,14 @@ export function buildSheetCases(base: Entity): SheetCase[] {
     e => bag(e, [], [inst('i-ring', 'hb_ward_ring')]), [WARD_RING]);
   make('attune-refused-at-the-cap', { name: 'toggleAttunement', args: { itemId: 'hb_ward_ring', instanceId: 'i-ring' } },
     e => bag(e, [wornRing('i-ring')], three), [WARD_RING, PLAIN_TRINKET]);
-  make('attune-cap-four-with-adept', { name: 'toggleAttunement', args: { itemId: 'hb_ward_ring', instanceId: 'i-ring' } }, e => {
+  make('attune-cap-four-with-an-effect-that-adds-one', { name: 'toggleAttunement', args: { itemId: 'hb_ward_ring', instanceId: 'i-ring' } }, e => {
     bag(e, [wornRing('i-ring')], three);
-    addFeature(e, feature('magic_item_adept', [], {}, 'class'));
+    addFeature(e, feature('hb_spare_bond', [fx('attunement_slots', 'add', 1)], {}, 'feat'));
   }, [WARD_RING, PLAIN_TRINKET]);
-  make('attune-cap-five-with-savant-and-conflux', { name: 'toggleAttunement', args: { itemId: 'hb_ward_ring', instanceId: 'i-ring' } }, e => {
+  make('attune-cap-six-with-two-effects', { name: 'toggleAttunement', args: { itemId: 'hb_ward_ring', instanceId: 'i-ring' } }, e => {
     bag(e, [wornRing('i-ring')], [...three, inst('i-4', 'hb_trinket', { attuned: true }), inst('i-5', 'hb_trinket', { attuned: true })]);
-    addFeature(e, feature('magic_item_savant', [], {}, 'class'));
-    addFeature(e, feature('feat_mystic_conflux', [], {}, 'feat'));
+    addFeature(e, feature('hb_spare_bond', [fx('attunement_slots', 'add', 1)], {}, 'feat'));
+    addFeature(e, feature('hb_deep_bond', [fx('attunement_slots', 'add', 2)], {}, 'class'));
   }, [WARD_RING, PLAIN_TRINKET]);
   make('attune-unattuning-always-works', { name: 'toggleAttunement', args: { itemId: 'hb_trinket', instanceId: 'i-1' } },
     e => bag(e, [], three), [PLAIN_TRINKET]);
@@ -251,7 +259,7 @@ export function buildSheetCases(base: Entity): SheetCase[] {
 // The sheet's own handlers (app/sheet/[id].tsx), reduced to the entity change. Item definitions come from `items` (homebrew). The sheet's
 // mutate() recomputes after every change, so the result here does too.
 export function runSheetOp(entity: Entity, op: SheetOp, items: Item[], lookupDefinition: (id: string) => Item | undefined): Entity {
-  return recomputeDerived(applySheetOp(entity, op, items, lookupDefinition), DEFAULT_RULES);
+  return recomputeDerived(applySheetOp(entity, op, items, lookupDefinition), DEFAULT_RULES, { items }); // the person's own items, as the app hands them over
 }
 
 function applySheetOp(entity: Entity, op: SheetOp, items: Item[], lookupDefinition: (id: string) => Item | undefined): Entity {

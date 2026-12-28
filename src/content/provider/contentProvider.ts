@@ -47,7 +47,7 @@ export interface ContentProvider {
   spellIndexSpells(): readonly Spell[];
   items(): readonly Item[];
   getItem(id: string): Item | undefined;
-  /** The monster templates of the installed packs (SRD 5.1 has 322). */
+  /** The monster templates of the installed packs, every edition's (SRD 5.1 has 322, SRD 5.2.1 has 330 of its own). */
   monsters(): readonly MonsterTemplate[];
   /**
    * The records of a pack rules table that is a list of records with ids (`rules.<key>.records`): beast forms, infusions,

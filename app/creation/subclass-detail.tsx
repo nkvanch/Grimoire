@@ -171,7 +171,7 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.bg },
   content:   { padding: Spacing.lg },
   footer:    { paddingHorizontal: Spacing.lg, paddingTop: Spacing.sm },
-  headingRow: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: Spacing.xs },
+  headingRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: Spacing.xs },
   heading:   { fontSize: FontSize.xxl, fontWeight: FontWeight.black, color: Colors.textPrimary, textAlign: 'center' },
   subheading:{ fontSize: FontSize.sm, color: Colors.textSecondary, textAlign: 'center', marginTop: 2 },
   divider:   { height: 1, backgroundColor: Colors.border, marginVertical: Spacing.lg },

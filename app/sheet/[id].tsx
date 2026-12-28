@@ -23,6 +23,7 @@ import { useDeviceStore }  from '../../src/store/deviceStore';
 import { recomputeDerived } from '../../src/engine/pipeline';
 import { onCurrent } from '../../src/engine/simulate';
 import { playerEndTurn } from '../../src/engine/combat';
+import { hitPointsAtRisk } from '../../src/engine/formHitPoints';
 import { shortRestMinutes, longRestHours } from '../../src/engine/houseRules';
 import { validateEntity } from '../../src/engine/validation';
 import { upgradeChanges, upgradeRefusal } from '../../src/engine/pinUpgrade';
@@ -247,8 +248,8 @@ export default function CharacterSheetScreen() {
 
   const {
     equipPreview, setEquipPreview, handleEquip, handleUnequip, confirmEquipPreview, handleSetMode, handleSetItemChoices, handleToggleAttune, handleSaveLoadout,
-    handleApplyLoadout, handleDeleteLoadout, handleAddItem, handleRemoveItem, handleUpdateQuantity, handleSetQuantity, handleApplyInfusion,
-    handleRemoveInfusion, handleUpdateCurrency,
+    handleApplyLoadout, handleDeleteLoadout, handleAddItem, handleRemoveItem, handleUpdateQuantity, handleSetQuantity, infusionActions,
+    handleUpdateCurrency,
   } = useSheetInventoryHandlers({
     entity, homebrewItems, rules, mutate,
   });
@@ -323,9 +324,7 @@ export default function CharacterSheetScreen() {
   // Header stat colours — while Wild Shaped, show the beast's hp pool (the
   // one actually taking damage right now), not the player's real HP
   // underneath, which is untouched and would misleadingly look unchanged.
-  const wildShaped = entity.wildShapeState?.active;
-  const headerHpCurrent = wildShaped ? entity.wildShapeState!.beastHp    : resources.hp.current;
-  const headerHpMax     = wildShaped ? entity.wildShapeState!.beastHpMax : resources.hp.maximum;
+  const { current: headerHpCurrent, maximum: headerHpMax, ofForm } = hitPointsAtRisk(entity);
   const hpPct   = headerHpMax > 0 ? headerHpCurrent / headerHpMax : 0;
   const hpColor = hpPct > 0.5 ? Colors.textPrimary : hpPct > 0.25 ? Colors.gold : Colors.red;
 
@@ -404,8 +403,7 @@ export default function CharacterSheetScreen() {
             handleUpdateQuantity={handleUpdateQuantity}
             handleSetQuantity={handleSetQuantity}
             handleUpdateCurrency={handleUpdateCurrency}
-            handleApplyInfusion={handleApplyInfusion}
-            handleRemoveInfusion={handleRemoveInfusion}
+            infusionActions={infusionActions}
             handleToggleAttune={handleToggleAttune}
             handleSetMode={handleSetMode}
             handleSetItemChoices={handleSetItemChoices}
@@ -436,7 +434,7 @@ export default function CharacterSheetScreen() {
         hpColor={hpColor}
         headerHpCurrent={headerHpCurrent}
         headerHpMax={headerHpMax}
-        wildShaped={wildShaped}
+        wildShaped={ofForm}
         derived={derived}
         resources={resources}
         headerMenuOpen={headerMenuOpen}

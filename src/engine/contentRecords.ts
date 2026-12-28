@@ -21,7 +21,15 @@ export type HomebrewArrays = {
  *  automatically because something requires it ('dependency'). Optional: older registrations and packages
  *  without a manifest simply don't know, and are treated as selected. Stored inside the itemRefs JSON, so it
  *  needs no schema change and never affects content identity. */
-export type PackItemRef = { type: ContentCacheType | GenericRowType; id: string; included?: 'selected' | 'dependency' };
+export type PackItemRef = {
+  type: ContentCacheType | GenericRowType;
+  id: string;
+  included?: 'selected' | 'dependency';
+  /** Another installed pack had this very record when this pack last came in, so both hold it and neither hides the other's.
+   *  'theirs': the other pack brought it, 'ours': this one had brought it before. */
+  shared?: 'ours' | 'theirs';
+};
+export const refKey = (r: { type: string; id: string }): string => `${r.type}:${r.id}`;
 /** A ref to a built-in kind of content, not to a record of the person's own categories ("generic:<category>"). */
 export const isBuiltInRef = <T extends { type: string }>(r: T): r is T & { type: ContentCacheType } => !r.type.startsWith('generic:');
 
@@ -53,16 +61,19 @@ export type InstalledPack = {
  * sites — see homebrewStore.ts's PERF-1 precedent) and is never persisted
  * itself, so it can never itself go stale independently of its source.
  */
-export function buildPackOwnershipIndex(packs: InstalledPack[]): Map<string, { packId: string; packName: string }> {
-  const index = new Map<string, { packId: string; packName: string }>();
-  for (const pack of packs) {
-    for (const ref of pack.itemRefs) {
-      // First pack wins on a (should-be-impossible) double-claim — same
-      // "don't silently overwrite, don't crash" posture as the rest of
-      // this file's diagnostics.
-      const key = `${ref.type}:${ref.id}`;
-      if (!index.has(key)) index.set(key, { packId: pack.id, packName: pack.name });
+export function buildPackOwnershipIndex(packs: InstalledPack[]): PackOwnershipIndex {
+  const index: PackOwnershipIndex = new Map();
+  for (const found of [false, true]) { // those that brought a record first, then those that found it here
+    for (const pack of packs) {
+      for (const ref of pack.itemRefs) {
+        if ((ref.shared === 'theirs') !== found) continue;
+        const owner = index.get(refKey(ref));
+        if (owner) owner.packIds.push(pack.id);
+        else index.set(refKey(ref), { packId: pack.id, packName: pack.name, packIds: [pack.id] });
+      }
     }
   }
   return index;
 }
+/** A record's pack: the one that brought it, whose name is shown, and every pack that lists it. */
+export type PackOwnershipIndex = Map<string, { packId: string; packName: string; packIds: string[] }>;

@@ -35,7 +35,10 @@ function CreatePanel() {
     { label: '📗  New Spell List',   route: '/homebrew/spell-list-builder' },
     { label: '📖  New Feature',      route: '/homebrew/feature-editor' },
     { label: '🌟  New Feat',         route: '/homebrew/feat-builder' },
+    { label: '🔧  New Infusion',     route: '/homebrew/option-builder?kind=infusion' },
+    { label: '🎯  New Class Option', route: '/homebrew/option-builder?kind=option' },
     { label: '🐉  New Monster',      route: '/homebrew/monster-builder' },
+    { label: '📋  Import Monsters', route: '/homebrew/monster-import' },
     { label: '🩹  New Condition',    route: '/homebrew/condition-builder' },
     { label: '⚙️  Custom Rule Profile', route: '/homebrew/rule-profile' },
   ];

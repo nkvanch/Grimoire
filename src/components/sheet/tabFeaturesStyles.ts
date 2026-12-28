@@ -1,9 +1,9 @@
 import { StyleSheet } from 'react-native';
-import { Spacing, Colors, Radius, Fonts, FontSize, FontWeight } from '../../theme';
+import { Spacing, Colors, Radius, Fonts, FontSize, FontWeight, DICE_BUTTON_ROOM } from '../../theme';
 
 export const styles = StyleSheet.create({
   scroll:   { flex: 1 },
-  content:  { padding: Spacing.md, gap: Spacing.lg, paddingBottom: Spacing.xxl },
+  content:  { padding: Spacing.md, gap: Spacing.lg, paddingBottom: DICE_BUTTON_ROOM },
 
   groupHeader: {
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',

@@ -42,15 +42,19 @@ interface Props {
    *  Library" vs "Browse Homebrew" split in an "+ Add Additional Spell"
    *  menu. Defaults to 'all'; the chip stays fully editable afterward. */
   initialOfficialFilter?: 'all' | 'official' | 'homebrew';
-  /** Opens filtered to one class's list (preparing from it); the chip stays editable. */
-  initialClassFilter?: string | null;
+  /** Opens on the lists of these classes: the character's own, or the one prepared from. A class with no list of its own does not
+   *  narrow anything, and the chips stay editable. */
+  initialClasses?: string[];
+  /** Set when preparing: only spells of level 1 up to this one are listed (a cantrip is not prepared). */
+  maxPrepareLevel?: number | null;
   /** The add button's word ("Prepare" when preparing from a class list). */
   addLabel?: string;
 }
 
+const NO_CLASSES: string[] = [];
 const LEVEL_LABELS = ['Cantrip', '1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th', '9th'];
 
-export function AddSpellModal({ visible, entity, onAdd, onClose, initialOfficialFilter = 'all', initialClassFilter = null, addLabel = 'Add' }: Props) {
+export function AddSpellModal({ visible, entity, onAdd, onClose, initialOfficialFilter = 'all', initialClasses = NO_CLASSES, maxPrepareLevel = null, addLabel = 'Add' }: Props) {
   const refusalOf = useCampaignRefusal(entity.id);
   const insets = useSafeAreaInsets();
   const homebrewSpells = useHomebrewStore(s => s.spells);
@@ -90,7 +94,7 @@ export function AddSpellModal({ visible, entity, onAdd, onClose, initialOfficial
   const [search,       setSearch]       = useState('');
   const [levelFilter,  setLevelFilter]  = useState<number | null>(null);
   const [schoolFilter, setSchoolFilter] = useState<string | null>(null);
-  const [classFilter,  setClassFilter]  = useState<string | null>(null);
+  const [classFilter,  setClassFilter]  = useState<ReadonlySet<string>>(new Set());
   const [actionFilter, setActionFilter] = useState<string | null>(null);
   const [concOnly,     setConcOnly]     = useState(false);
   const [ritualOnly,   setRitualOnly]   = useState(false);
@@ -108,7 +112,6 @@ export function AddSpellModal({ visible, entity, onAdd, onClose, initialOfficial
   useEffect(() => {
     setRulesetFilter(null);
   }, [entity.rulesetId]);
-  useEffect(() => { if (visible) setClassFilter(initialClassFilter); }, [visible, initialClassFilter]);
   const sortOptions = spellSortOptions(s => homebrewIds.has(s.id));
   const [sort,         setSort]         = useState('level');
 
@@ -121,6 +124,9 @@ export function AddSpellModal({ visible, entity, onAdd, onClose, initialOfficial
     () => Array.from(new Set(allSpells.flatMap(s => s.classes ?? []))).sort(),
     [allSpells],
   );
+  // where the list opens, each time it is opened; a chip pressed after that stays as it is
+  const openOn = initialClasses.filter(c => classes.includes(c)).join(' ');
+  useEffect(() => { if (visible) setClassFilter(new Set(openOn ? openOn.split(' ') : [])); }, [visible, openOn]);
   const rulesets = useMemo(
     () => Array.from(new Set(allSpells.map(s => s.rulesetId).filter((r): r is NonNullable<typeof r> => !!r))).map(String).sort(),
     [allSpells],
@@ -133,9 +139,10 @@ export function AddSpellModal({ visible, entity, onAdd, onClose, initialOfficial
   const q = search.trim().toLowerCase();
   const filtered = allSpells.filter(s => {
     if (q && !s.name.toLowerCase().includes(q) && !s.school.toLowerCase().includes(q)) return false;
+    if (maxPrepareLevel !== null && (s.level < 1 || s.level > maxPrepareLevel)) return false;
     if (levelFilter !== null && s.level !== levelFilter) return false;
     if (schoolFilter && s.school !== schoolFilter) return false;
-    if (classFilter && !(s.classes ?? []).includes(classFilter)) return false;
+    if (classFilter.size > 0 && !(s.classes ?? []).some(c => classFilter.has(c))) return false;
     if (actionFilter && actionType(s) !== actionFilter) return false;
     if (concOnly && !s.concentration) return false;
     if (ritualOnly && !s.ritual) return false;
@@ -163,12 +170,12 @@ export function AddSpellModal({ visible, entity, onAdd, onClose, initialOfficial
   }, [filtered, sort, sortOptions]);
 
   const activeFilterCount =
-    (levelFilter !== null ? 1 : 0) + (schoolFilter ? 1 : 0) + (classFilter ? 1 : 0) +
+    (levelFilter !== null ? 1 : 0) + (schoolFilter ? 1 : 0) + classFilter.size +
     (actionFilter ? 1 : 0) + (concOnly ? 1 : 0) + (ritualOnly ? 1 : 0) +
     (officialFilter !== 'all' ? 1 : 0) + (rulesetFilter ? 1 : 0) + componentFilter.size;
 
   function clearFilters() {
-    setLevelFilter(null); setSchoolFilter(null); setClassFilter(null);
+    setLevelFilter(null); setSchoolFilter(null); setClassFilter(new Set());
     setActionFilter(null); setConcOnly(false); setRitualOnly(false);
     setOfficialFilter('all'); setRulesetFilter(null); setComponentFilter(new Set());
   }
@@ -252,10 +259,14 @@ export function AddSpellModal({ visible, entity, onAdd, onClose, initialOfficial
               {classes.length > 1 && (
                 <ScrollView horizontal showsHorizontalScrollIndicator={false}
                   style={s.chipRow} contentContainerStyle={s.chipRowContent}>
-                  <FilterChip label="All classes" active={!classFilter} onPress={() => setClassFilter(null)} />
+                  <FilterChip label="All classes" active={classFilter.size === 0} onPress={() => setClassFilter(new Set())} />
                   {classes.map(c => (
-                    <FilterChip key={c} label={classDisplayName(c, allClasses)} active={classFilter === c}
-                      onPress={() => setClassFilter(p => p === c ? null : c)} />
+                    <FilterChip key={c} label={classDisplayName(c, allClasses)} active={classFilter.has(c)}
+                      onPress={() => setClassFilter(prev => {
+                        const next = new Set(prev);
+                        if (!next.delete(c)) next.add(c);
+                        return next;
+                      })} />
                   ))}
                 </ScrollView>
               )}
@@ -450,7 +461,7 @@ const s = StyleSheet.create({
   spellRowOwned: { opacity: 0.5 },
   spellMain: { flex: 1 },
   spellInfo: { flex: 1 },
-  spellNameRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.xs },
+  spellNameRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: Spacing.xs },
   spellName:     { fontSize: FontSize.md, fontWeight: FontWeight.bold, color: Colors.textPrimary },
   spellNameOwned:{ color: Colors.textDim },
   spellMeta:     { fontSize: FontSize.xs, color: Colors.textDim, marginTop: 1 },

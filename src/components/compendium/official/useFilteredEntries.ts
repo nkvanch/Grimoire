@@ -1,11 +1,11 @@
 import { useMemo } from 'react';
 import { backgroundSkillGrants } from '../../../content/backgrounds/backgroundBrowse';
-import { CASTER_TYPE } from '../../../content/classes/classBrowse';
+import { casterTypeOf } from '../../../content/classes/classBrowse';
 import { SubraceWithParent, SubclassEntryWithParent, raceToBrowsable, subraceToBrowsable, classToBrowsable, subclassToBrowsable, backgroundToBrowsable, featToBrowsable, spellToBrowsable, itemToBrowsable, monsterToBrowsable, conditionToBrowsable } from '../../../content/compendiumBrowse';
 import { ContentTypeId, SortOption, BrowsableEntry, sortByOption, matchesSearchText } from '../../../content/contentQuery';
 import { primaryPrereqCategory, featGrantsAsi, featGrantsProficiency, featGrantsActivation } from '../../../content/feats/featBrowse';
 import { ItemIndexEntry } from '../../../content/itemRepo.types';
-import { ItemCategoryId, itemCategory, isMagic, isMartialWeapon, isRangedWeapon, armorWeight, rarityOf } from '../../../content/items/itemBrowse';
+import { ItemCategoryId, itemCategory, isMagic, weaponClassIs, weaponRangeIs, armorWeight, rarityOf } from '../../../content/items/itemBrowse';
 import { monsterHasDarkvision, monsterIsSpellcaster, monsterMovementTypes, monsterResistances, monsterImmunities, monsterConditionImmunities } from '../../../content/monsters/monsterBrowse';
 import { MonsterTemplate } from '../../../content/monsters/types';
 import { hasDarkvision, raceMovementTypes, hasSubraces } from '../../../content/races/raceBrowse';
@@ -148,7 +148,7 @@ export function useFilteredEntries({
     if (!matchesGlobal(c.rulesetId, false, c.srd, 'class') || !matchesFav('class', c.id)) return false;
     if (!matchesSearchText(c.name, [], q)) return false;
     if (single && contentType === 'class') {
-      if (classCaster && (CASTER_TYPE[c.id] ?? 'Martial') !== classCaster) return false;
+      if (classCaster && casterTypeOf(c) !== classCaster) return false;
       if (classHitDie && c.hitDie !== classHitDie) return false;
       if (classSave.size > 0 && !Array.from(classSave).some(a => c.savingThrows?.includes(a))) return false;
       if (classArmor.size > 0 && !Array.from(classArmor).some(a => c.armorProfs?.includes(a))) return false;
@@ -234,8 +234,8 @@ export function useFilteredEntries({
     if (single && contentType === 'item') {
       if (itemCat && itemCategory(i) !== itemCat) return false;
       if (itemMagical !== 'all' && (itemMagical === 'magical') !== isMagic(i)) return false;
-      if (itemWeaponClass && (itemCategory(i) !== 'weapon' || (itemWeaponClass === 'martial' ? !isMartialWeapon(i) : isMartialWeapon(i)))) return false;
-      if (itemWeaponRange && (itemCategory(i) !== 'weapon' || (itemWeaponRange === 'ranged' ? !isRangedWeapon(i) : isRangedWeapon(i)))) return false;
+      if (itemWeaponClass && !weaponClassIs(i, itemWeaponClass)) return false;
+      if (itemWeaponRange && !weaponRangeIs(i, itemWeaponRange)) return false;
       if (itemArmorWeightF && armorWeight(i) !== itemArmorWeightF) return false;
       if (itemRarity.size > 0 && (rarityOf(i) === null || !itemRarity.has(rarityOf(i)!))) return false;
     }

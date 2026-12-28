@@ -2,6 +2,7 @@ import { Dispatch, SetStateAction } from 'react';
 import { View, Text } from 'react-native';
 import { toggleActionEconomy } from '../../../engine/combat';
 import { actionSpent } from '../../../engine/combatState';
+import { conditionName } from '../../../content/conditions/lookup';
 import { exhaustionEffectText } from '../../../engine/exhaustion';
 import { Entity, ResourceBlock, ActiveCondition, DerivedStats } from '../../../engine/types';
 import { Pressable } from '../../AccessibleControls';
@@ -53,11 +54,11 @@ export function ConditionsSection({ setCondModal, exhaustion, entity, resources,
             {conditions.map(c => (
               <View key={c.id} style={styles.condChip}>
                 <Text style={styles.condChipTxt}>
-                  {c.id}
+                  {conditionName(c.id, entity.rulesetId)}
                   {c.duration?.unit === 'rounds' && ` · ${c.duration.remaining}r`}
                   {c.duration?.unit === 'until_rest' && ' · until rest'}
                 </Text>
-                <Pressable onPress={() => onRemoveCondition(c.id)} hitSlop={8}>
+                <Pressable accessibilityLabel={`Remove ${conditionName(c.id, entity.rulesetId)}`} onPress={() => onRemoveCondition(c.id)} hitSlop={8}>
                   <Text style={styles.condX}>✕</Text>
                 </Pressable>
               </View>
@@ -113,7 +114,7 @@ export function ConditionsSection({ setCondModal, exhaustion, entity, resources,
           if (automated.length === 0 && reminder.length === 0) return null;
           return (
             <View key={`warn-${c.id}`} style={styles.condMechanicsBlock}>
-              <Text style={styles.condWarningName}>{c.id}</Text>
+              <Text style={styles.condWarningName}>{conditionName(c.id, entity.rulesetId)}</Text>
               {automated.map((line, i) => (
                 <Text key={`a-${i}`} style={[styles.condWarning, styles.condAutomated]}>✓ {line}</Text>
               ))}

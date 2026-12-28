@@ -1,7 +1,7 @@
 // Import Homebrew screen: a first-time import is an IMPORT (no "Updating installed pack" line, an "Import" button);
 // an already-installed pack goes through the update prompt and then names the real installed pack.
 // Regression for the creator stress test, where every first import read `Updating installed pack ""` + "Update".
-const mockInstalled: { current: { id: string; name: string; importedAt: number; itemRefs: unknown[]; packageVersion?: string }[] } = { current: [] };
+const mockInstalled: { current: { id: string; name: string; importedAt: number; itemRefs: unknown[]; packageVersion?: string; author?: string }[] } = { current: [] };
 const mockPick = jest.fn();
 jest.mock('../db/packRegistryRepo', () => ({
   loadInstalledPacks: () => Promise.resolve(mockInstalled.current),
@@ -69,6 +69,16 @@ describe('first import (nothing installed matches)', () => {
     expect(texts(r)).not.toContain('Update');
   });
 
+  // A pack of 1,656 items put the Import button under 1,656 names (2026-12-26).
+  it('names the first entries of a long pack, and the rest when asked', async () => {
+    const feats = Array.from({ length: 100 }, (_, i) => ({ id: `feat_${i}`, name: `Feat number ${i}`, description: '', features: [] }));
+    const r = await openPreview({ ...buildUnderstudyPack(), packageId: 'pkg_long', homebrew: { feats }, contents: feats.map(f => ({ type: 'feat', id: f.id, name: f.name, included: 'selected' })) } as never);
+    expect(joined(r)).toContain('Feat number 0');
+    expect(joined(r)).not.toContain('Feat number 99');
+    await pressText(r, 'Show all 100');
+    expect(joined(r)).toContain('Feat number 99');
+  });
+
   it('passes the official-content check to the validator (so bundled Bard/Fighter are not reported missing)', async () => {
     await openPreview({ ...buildUnderstudyPack(), packageId: 'pkg_understudy' });
     const [, , isOfficial] = mockPick.mock.calls[0];
@@ -102,16 +112,16 @@ describe('the same pack is already installed', () => {
     mockInstalled.current = [{ id: 'pkg_understudy', name: 'Understudy Test Pack', importedAt: 1, itemRefs }];
     const real = useHomebrewStore.getState();
     const saveItems = jest.fn(async () => {});
-    const deleteItem = jest.fn(async () => {});
-    useHomebrewStore.setState({ saveItems, deleteItem } as never);
+    const deleteItems = jest.fn(async () => {});
+    useHomebrewStore.setState({ saveItems, deleteItems } as never);
     try {
       const r = await openPreview(pack);
       await pressText(r, 'Update Pack');
       await pressText(r, 'Update');
       expect(saveItems).toHaveBeenCalledTimes(1);
-      expect(deleteItem).not.toHaveBeenCalled();
+      expect(deleteItems).toHaveBeenCalledWith([]);
     } finally {
-      useHomebrewStore.setState({ saveItems: real.saveItems, deleteItem: real.deleteItem } as never);
+      useHomebrewStore.setState({ saveItems: real.saveItems, deleteItems: real.deleteItems } as never);
     }
   });
 
@@ -122,7 +132,7 @@ describe('the same pack is already installed', () => {
     expect(itemRefs.length).toBeGreaterThan(1);
     mockInstalled.current = [{ id: 'pkg_understudy', name: 'Understudy Test Pack', importedAt: 1, itemRefs }];
     const real = useHomebrewStore.getState();
-    useHomebrewStore.setState({ saveItems: jest.fn(async () => {}), deleteItem: jest.fn(async () => {}) } as never);
+    useHomebrewStore.setState({ saveItems: jest.fn(async () => {}), deleteItems: jest.fn(async () => {}) } as never);
     (recordInstalledPack as jest.Mock).mockClear();
     try {
       mockPick.mockResolvedValueOnce({
@@ -138,7 +148,62 @@ describe('the same pack is already installed', () => {
       const keys = (refs: { type: string; id: string }[]) => refs.map(x => `${x.type}:${x.id}`).sort();
       expect(keys(recorded)).toEqual(keys(itemRefs));
     } finally {
-      useHomebrewStore.setState({ saveItems: real.saveItems, deleteItem: real.deleteItem } as never);
+      useHomebrewStore.setState({ saveItems: real.saveItems, deleteItems: real.deleteItems } as never);
+    }
+  });
+
+  // Found 2026-12-26: a pack with every monster and feat, installed after a feats pack, listed the monsters only, so removing the
+  // feats pack took the feats out of both.
+  it('lists a record another pack already holds unchanged as this pack\'s too, and leaves one of the person\'s own alone', async () => {
+    const pack = { ...buildUnderstudyPack(), packageId: 'pkg_understudy' };
+    const [theirs, mine] = flattenPackageContents(pack.homebrew).map(c => ({ type: c.type, id: c.item.id }));
+    mockInstalled.current = [{ id: 'pkg_other', name: 'Another Pack', importedAt: 1, itemRefs: [theirs] }];
+    const real = useHomebrewStore.getState();
+    useHomebrewStore.setState({ saveItems: jest.fn(async () => {}) } as never);
+    (recordInstalledPack as jest.Mock).mockClear();
+    try {
+      mockPick.mockResolvedValueOnce({
+        pack, validation: { blocking: [], blockingIssues: [], issues: [] }, conflicts: [], identical: [theirs, mine],
+        generic: sortGenericImport([], []), suggestedName: 'Pack',
+      });
+      let r!: TestRenderer.ReactTestRenderer;
+      await act(async () => { r = TestRenderer.create(<ImportPackageScreen />); await Promise.resolve(); });
+      await pressText(r, 'Choose Package File…');
+      await pressText(r, 'Import All');
+      expect((recordInstalledPack as jest.Mock).mock.calls[0][2]).toEqual([{ ...theirs, shared: 'theirs' }]);
+    } finally {
+      useHomebrewStore.setState({ saveItems: real.saveItems } as never);
+    }
+  });
+
+  // Security review of 2026-12-27: listing what two packs share made an update of the one replace the other's records unasked.
+  it('an update leaves alone what the pack only shares with another author\'s, and says so in the choice', async () => {
+    const pack = { ...buildUnderstudyPack(), packageId: 'pkg_understudy', author: 'Bob' };
+    const [theirs, ours] = flattenPackageContents(pack.homebrew);
+    const ref = (c: typeof theirs) => ({ type: c.type, id: c.item.id });
+    mockInstalled.current = [
+      { id: 'pkg_other', name: 'Another Pack', author: 'Alice', importedAt: 1, itemRefs: [ref(theirs)] },
+      { id: 'pkg_understudy', name: 'Understudy Test Pack', author: 'Bob', importedAt: 2, itemRefs: [{ ...ref(theirs), shared: 'theirs' }, ref(ours)] },
+    ];
+    const real = useHomebrewStore.getState();
+    const saveItems = jest.fn(async () => {});
+    useHomebrewStore.setState({ saveItems, deleteItems: jest.fn(async () => {}) } as never);
+    try {
+      const conflict = (c: typeof theirs) => ({ ...ref(c), localName: 'Here', incomingName: 'New' });
+      mockPick.mockResolvedValueOnce({
+        pack, validation: { blocking: [], blockingIssues: [], issues: [] }, conflicts: [conflict(theirs), conflict(ours)], identical: [],
+        generic: sortGenericImport([], []), suggestedName: 'Pack',
+      });
+      let r!: TestRenderer.ReactTestRenderer;
+      await act(async () => { r = TestRenderer.create(<ImportPackageScreen />); await Promise.resolve(); });
+      await pressText(r, 'Choose Package File…');
+      await pressText(r, 'Update Pack');
+      await pressText(r, 'Update');
+      const saved = (saveItems.mock.calls as unknown as [{ type: string; item: { id: string } }[]][])[0][0].map(e => e.item.id);
+      expect(saved).toContain(ours.item.id);
+      expect(saved).not.toContain(theirs.item.id);
+    } finally {
+      useHomebrewStore.setState({ saveItems: real.saveItems, deleteItems: real.deleteItems } as never);
     }
   });
 

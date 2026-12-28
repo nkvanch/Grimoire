@@ -14,11 +14,13 @@ import { Alert } from '../src/utils/alert';
 import { useHomebrewStore } from '../src/store/homebrewStore';
 import { useDeviceStore } from '../src/store/deviceStore';
 import { exportBackup, pickAndValidateBackup, ImportPreview, findStaleCharacterOverwrites, findHomebrewIdCollisions, HomebrewIdCollision, planCharacterRestore, RestoreChoice } from '../src/io/backupIO';
-import { recordInstalledPack, loadAllEntityMeta, getMeta, setMeta } from '../src/store/savedData';
-import type { PackItemRef } from '../src/engine/contentRecords';
+import { recordInstalledPack, loadInstalledPacks, loadAllEntityMeta, getMeta, setMeta } from '../src/store/savedData';
+import { refKey, type PackItemRef } from '../src/engine/contentRecords';
+import { sharedPackRefs } from '../src/engine/packDiagnostics';
+import { makeHomebrewLookup } from '../src/store/homebrewLookup';
 import { categoryLabel, genericKey, genericRowType, sortGenericImport } from '../src/engine/genericDefinitions';
 import { desktopPartCounts } from '../src/engine/desktopBackup';
-import { flattenPackageContents } from '../src/engine/packageConflicts';
+import { detectConflictsDetailed, flattenPackageContents } from '../src/engine/packageConflicts';
 import { desktopPartsForBackup, restoreDesktopParts } from '../src/store/desktopRestore';
 import { useSafeGoBack } from '../src/hooks/useSafeGoBack';
 import { Fonts, Colors, Spacing, Radius, FontSize, FontWeight } from '../src/theme';
@@ -33,7 +35,6 @@ export default function BackupScreen() {
   const applyIncomingEntity = useCharacterStore(s => s.applyIncomingEntity);
   const deleteCharacter = useCharacterStore(s => s.deleteCharacter);
   const homebrew = useHomebrewStore(s => s);
-  const saveHomebrewItem = useHomebrewStore(s => s.saveItem);
   const saveHomebrewItems = useHomebrewStore(s => s.saveItems);
   const deviceId = useDeviceStore(s => s.session?.deviceId ?? null);
 
@@ -142,37 +143,20 @@ export default function BackupScreen() {
     if (!preview) return;
     setCommitting(true);
     try {
-      // Homebrew: saveItem is an upsert per category. itemRefs collects what
-      // was actually imported so a content-pack (not a personal backup —
-      // see below) can be registered as one removable group (A-36).
-      //
-      // Tracked INCREMENTALLY (recordInstalledPack after every item, not
-      // just once at the very end) rather than wrapped in a true SQLite
-      // transaction — the store layer (saveHomebrewItem) doesn't expose the
-      // raw db connection this screen would need for db.withTransactionAsync,
-      // and recordInstalledPack is a plain INSERT OR REPLACE, safe to call
-      // repeatedly with a growing list. If a failure happens partway
-      // through, everything saved before it is still registered and
-      // removable as a group instead of becoming untracked, orphaned
-      // content only discoverable via the Library (audit finding BACKUP-2).
-      // Only what this file adds belongs to the pack: removing the pack must not delete a record that was here before.
-      const itemRefs: PackItemRef[] = [];
-      const isContentPack = preview.pack.packType === 'content-pack';
-      const packId = `pack_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-      const hereBefore = new Set(flattenPackageContents(homebrew).map(c => `${c.type}:${c.item.id}`));
-      for (const { type, item } of flattenPackageContents(preview.pack.homebrew)) {
-        await saveHomebrewItem(type, item);
-        if (hereBefore.has(`${type}:${item.id}`)) continue;
-        itemRefs.push({ type, id: item.id });
-        if (isContentPack) await recordInstalledPack(packId, preview.suggestedName, itemRefs);
-      }
-      // The person's own categories: one batch, tracked with the rest when this is a content pack.
+      // Homebrew: everything in one write, which either happens or does not. A content pack (not a personal backup) is then
+      // registered, so what it brought can be removed as one group (A-36). Only what this file adds belongs to the pack, and what
+      // it shares with another one: removing the pack must not delete a record of the person's own that was here before.
+      const contents = flattenPackageContents(preview.pack.homebrew);
       const generic = preview.pack.genericDefinitions ?? [];
-      if (generic.length > 0) {
-        const already = new Set(homebrew.generic.map(genericKey));
-        await saveHomebrewItems([], generic);
-        itemRefs.push(...generic.filter(d => !already.has(genericKey(d))).map(d => ({ type: genericRowType(d.type), id: d.id })));
-        if (isContentPack && itemRefs.length > 0) await recordInstalledPack(packId, preview.suggestedName, itemRefs);
+      await saveHomebrewItems(contents, generic);
+      if (preview.pack.packType === 'content-pack') {
+        const packId = `pack_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+        const hereBefore = new Set([...flattenPackageContents(homebrew).map(c => refKey({ type: c.type, id: c.item.id })), ...homebrew.generic.map(genericKey)]);
+        const refs: PackItemRef[] = [...contents.map(c => ({ type: c.type, id: c.item.id })), ...generic.map(d => ({ type: genericRowType(d.type), id: d.id }))];
+        const localItem = makeHomebrewLookup(homebrew);
+        const { identical } = detectConflictsDetailed(preview.pack.homebrew, (type, id) => localItem({ type, id }));
+        const itemRefs = [...refs.filter(r => !hereBefore.has(refKey(r))), ...sharedPackRefs(packId, identical, await loadInstalledPacks())];
+        if (itemRefs.length > 0) await recordInstalledPack(packId, preview.suggestedName, itemRefs);
       }
       // Characters come after the homebrew they may use (audit 2026-12-08, 14): a homebrew record that cannot be written stops
       // the restore before any character on this device has been replaced.
@@ -185,7 +169,7 @@ export default function BackupScreen() {
       }
       setAdded(plan.added);
       // Campaigns with their prepared fights, and house rule profiles; nothing already here is replaced
-      const desk = isContentPack ? null : await restoreDesktopParts(preview.pack);
+      const desk = preview.pack.packType === 'content-pack' ? null : await restoreDesktopParts(preview.pack);
       const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
       setResultMsg(
         `Imported ${preview.characterCount} character${preview.characterCount !== 1 ? 's' : ''}` +

@@ -4,9 +4,11 @@ import { Pressable } from '../AccessibleControls';
 import { evaluatePrerequisite } from '../../engine/featPrereq';
 import { Entity, Ability, SkillName, Feat } from '../../engine/types';
 import { NonSrdBadge, isNonSrd } from '../NonSrdBadge';
+import { skillAbilityTag } from '../../content/vocabulary';
 import { ABILITIES, skillList } from './asiFeatPickerModel';
 import { styles } from './asiFeatPickerStyles';
 import { CampaignRefusalNote } from '../CampaignRefusalNote';
+import { SourceLine } from '../SourceLine';
 import { useCampaignRefusal } from '../../store/campaignPackPolicy';
 
 /** One feat in the list; when selected it opens its ability/skill choices and the inline "Take" button. */
@@ -126,7 +128,9 @@ export function FeatRow({
                           })
                         }
                       >
-                        <Text style={[styles.featChoiceTxt, picked && styles.featChoiceTxtActive]}>{s.label}</Text>
+                        <Text style={[styles.featChoiceTxt, picked && styles.featChoiceTxtActive]}>
+                          {s.label} ({skillAbilityTag(s.key)})
+                        </Text>
                       </Pressable>
                     );
                   })}
@@ -136,6 +140,7 @@ export function FeatRow({
           );
         })}
       <Text style={[styles.featSource, f.source === 'Homebrew' && styles.featSourceHomebrew]}>{f.source}</Text>
+      {selected && <SourceLine item={f} />}
       {/* Inline confirm — commit right here so there's no need to
           scroll to a button at the bottom of a long feat list. */}
       {selected && (

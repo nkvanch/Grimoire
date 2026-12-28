@@ -73,10 +73,9 @@ describe('the engine names no class or feature outside the ruleset module (ARCH-
   const classIds = ['barbarian', 'bard', 'cleric', 'druid', 'fighter', 'monk', 'paladin', 'ranger', 'rogue', 'sorcerer', 'warlock', 'wizard']
     .flatMap(id => [id, `${id}_2024`]);
   const declared = [
-    ...dnd5e.WILD_SHAPE_CLASS_IDS, dnd5e.WILD_SHAPE_2014_CLASS_ID, dnd5e.KI_SAVE_FEATURE_ID, ...dnd5e.INFUSION_CLASS_IDS,
+    ...dnd5e.WILD_SHAPE_CLASS_IDS, dnd5e.WILD_SHAPE_2014_CLASS_ID, dnd5e.KI_SAVE_FEATURE_ID,
     ...Object.values(dnd5e.MARTIAL_ARTS).flatMap(m => [m.featureId, m.classId]),
-    ...dnd5e.CONCENTRATION_ADVANTAGE_FEATURE_IDS, ...dnd5e.COUNTS_AS_LARGE_FEATURE_IDS,
-    ...dnd5e.ATTUNEMENT.setBy.map(([id]) => id), ...dnd5e.ATTUNEMENT.addBy.map(([id]) => id),
+    ...dnd5e.COUNTS_AS_LARGE_FEATURE_IDS, ...dnd5e.ATTUNEMENT.addBy.map(([id]) => id),
   ];
   const names = [...new Set([...classIds, ...declared])];
   // the file without its comment lines, so a name in a comment is not counted

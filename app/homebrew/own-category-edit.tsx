@@ -9,6 +9,8 @@ import { Stack, useLocalSearchParams } from 'expo-router';
 import { ScrollView } from '../../src/components/Lists';
 import { Pressable, TextInput } from '../../src/components/AccessibleControls';
 import { useHomebrewStore } from '../../src/store/homebrewStore';
+import { useEdited } from '../../src/hooks/useDiscardGuard';
+import { useLeaveGuard } from '../../src/hooks/useLeaveGuard';
 import { useSafeGoBack } from '../../src/hooks/useSafeGoBack';
 import { Alert } from '../../src/utils/alert';
 import { BUILT_IN_SHAPES, GenericDefinition, SCHEMA_RECORD_TYPE, displayName } from '../../src/engine/genericDefinitions';
@@ -53,6 +55,7 @@ export default function OwnCategoryEditScreen() {
   const [typedId, setTypedId] = useState<string | null>(null);
   const [problems, setProblems] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
+  const leave = useLeaveGuard(useEdited(() => [record, typedId], params.id));
 
   const taken = new Set(generic.filter(d => d.type === SCHEMA_RECORD_TYPE).map(d => d.id));
   const id = existing ? existing.id : (typedId ?? newCategoryId(text(record.label) || 'category', taken));
@@ -75,6 +78,7 @@ export default function OwnCategoryEditScreen() {
     setSaving(true);
     try {
       await saveItems([], [definition]);
+      leave();
       goBack();
     } catch (e: unknown) {
       Alert.alert('Not saved', (e as Error)?.message ?? 'Something went wrong. Nothing was changed.');

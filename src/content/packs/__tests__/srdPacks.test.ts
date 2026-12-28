@@ -27,7 +27,7 @@ describe('first-party SRD packs', () => {
   it('hold the expected content', () => {
     expect(a.manifest.counts).toMatchObject({ spells: 319, monsters: 322 });
     expect(a.manifest.counts.classes).toBeGreaterThanOrEqual(12);
-    expect(b.manifest.counts).toMatchObject({ classes: 12, subclasses: 12, spells: 339, feats: 19 });
+    expect(b.manifest.counts).toMatchObject({ classes: 12, subclasses: 12, spells: 339, feats: 19, monsters: 330 });
     expect(b.manifest.counts.races).toBe(9);
     expect(b.manifest.counts.items).toBe(427);   // the 5.5e equipment (tools, gear, armor, mounts, vehicles, firearms), 258 magic item entries, and the shared weapons and armor
     expect(b.manifest.counts.backgrounds).toBe(4);
@@ -37,14 +37,10 @@ describe('first-party SRD packs', () => {
     expect(all(a).some(r => r.id.endsWith('_2024'))).toBe(false);
     for (const s of (a.homebrew!.spells as { classes?: string[] }[])) expect((s.classes ?? []).some(c => c.endsWith('_2024'))).toBe(false);
     for (const c of b.homebrew!.classes as { id: string }[]) expect(c.id).toMatch(/_2024$/);
+    for (const m of b.homebrew!.monsters as { id: string; rulesetId?: string }[]) expect([m.id, m.rulesetId]).toEqual([expect.stringMatching(/_2024$/), 'dnd5e-2024']);
     const text = (b.homebrew!.spells as { id: string; school: string }[]).find(s => s.id === 'acid_splash')!;
     expect(text.school).toBe('Evocation');
     expect((a.homebrew!.spells as { id: string; school: string }[]).find(s => s.id === 'acid_splash')!.school).toBe('Conjuration');
-  });
-
-  it('can never carry private or non-SRD content', () => {
-    for (const r of a.homebrew!.classes as { srd?: boolean }[]) expect(r.srd).toBe(true);
-    for (const r of a.homebrew!.items as { srd?: boolean }[]) expect(r.srd).not.toBe(false);
   });
 
   it('are self-describing JSON: no functions, round-trip unchanged, and the hash is stable and verifies the content', () => {

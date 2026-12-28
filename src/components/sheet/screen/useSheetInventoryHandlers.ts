@@ -1,17 +1,19 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useMemo } from 'react';
 import { itemRepo } from '../../../content/itemRepo';
 import { getInfusion } from '../../../content/runtimeRules';
 import type { TimelineCategory } from '../../../store/savedData';
 import { setFeatureMode } from '../../../engine/featureModes';
-import { infusionCapacity } from '../../../engine/infusionCapacity';
-import { asksForDamageType, CHOOSE_DAMAGE_TYPE } from '../../../engine/infusionRules';
-import { equipItem, unequipItem, toggleAttunement, applyItemInfusion, removeItemInfusion, setItemChoices, ItemChoices } from '../../../engine/inventory';
+import { equipItem, unequipItem, toggleAttunement, removeItemInfusion, setItemChoices, ItemChoices } from '../../../engine/inventory';
 import { isStatefulItem, generateItemInstanceId } from '../../../engine/itemMechanics';
+import { forgetInfusion, infuseItem, learnInfusion, swapInfusion } from '../../../engine/knownInfusions';
 import { captureLoadout, applyLoadout, deleteLoadout } from '../../../engine/loadout';
 import { simulate } from '../../../engine/simulate';
 import { Entity, Item, CampaignRules, ItemInstance } from '../../../engine/types';
 import { STEP_OPERATIONS } from '../../../store/pinningService';
 import { Alert } from '../../../utils/alert';
+import type { InfusionActions } from '../InfusionsSection';
+
+const infusionName = (id: string) => getInfusion(id)?.name ?? id;
 
 export function useSheetInventoryHandlers({ entity, homebrewItems, rules, mutate }: {
   entity: Entity | undefined;
@@ -229,38 +231,24 @@ export function useSheetInventoryHandlers({ entity, homebrewItems, rules, mutate
   // `instanceId` is genuinely absent (defensive — shouldn't happen once an
   // instance has gone through boot/import hydration).
   const handleApplyInfusion = useCallback((itemId: string, infusionId: string, damageType: string | undefined, instanceId?: string) => {
-    mutate(e => {
-      const infusion = getInfusion(infusionId);
-      if (!infusion) return e;
-      const cap = infusionCapacity(e);
-      const infusedCount = [...e.inventory.equipped, ...e.inventory.carried].filter(i => i.infusedWith).length;
-      if (infusedCount >= cap) return e;
-
-      // player's chosen damage type before the feature is appended.
-      let feature = infusion.feature;
-      if (feature && asksForDamageType(feature) && damageType) {
-        feature = {
-          ...feature,
-          effects: feature.effects.map(eff =>
-            eff.target === CHOOSE_DAMAGE_TYPE ? { ...eff, target: damageType } : eff
-          ),
-        };
-      }
-
-      return applyItemInfusion(e, itemId, infusionId, feature ?? null, instanceId);
-    }, `Infused ${itemName(itemId)}: ${getInfusion(infusionId)?.name ?? infusionId}`, 'inventory');
+    mutate(e => infuseItem(e, itemId, infusionId, damageType, instanceId), `Infused ${itemName(itemId)}: ${infusionName(infusionId)}`, 'inventory');
   }, [mutate, itemName]);
 
-  const handleRemoveInfusion = useCallback((itemId: string, instanceId?: string) => {
-    mutate(e => removeItemInfusion(e, itemId, instanceId), `Removed infusion from ${itemName(itemId)}`, 'inventory');
-  }, [mutate, itemName]);
+  // one object, kept between renders: the inventory tab is memoized
+  const infusionActions = useMemo((): InfusionActions => ({
+    apply: handleApplyInfusion,
+    remove: (itemId, instanceId) => mutate(e => removeItemInfusion(e, itemId, instanceId), `Removed infusion from ${itemName(itemId)}`, 'inventory'),
+    swap: (oldId, newId) => mutate(e => swapInfusion(e, oldId, newId, rules), `Swapped ${infusionName(oldId)} for ${infusionName(newId)}`, 'inventory'),
+    forget: id => mutate(e => forgetInfusion(e, id, rules), `Forgot ${infusionName(id)}`, 'inventory'),
+    learn: id => mutate(e => learnInfusion(e, id, rules), `Learned ${infusionName(id)}`, 'inventory'),
+  }), [handleApplyInfusion, itemName, mutate, rules]);
 
   const handleUpdateCurrency = useCallback((currency: import('../../../engine/types').Currency) => {
     mutate(e => ({ ...e, inventory: { ...e.inventory, currency } }), 'Updated currency', 'inventory');
   }, [mutate]);
   return {
     equipPreview, setEquipPreview, handleEquip, handleUnequip, confirmEquipPreview, handleSetMode, handleToggleAttune, handleSaveLoadout,
-    handleApplyLoadout, handleDeleteLoadout, handleAddItem, handleRemoveItem, handleUpdateQuantity, handleSetQuantity, handleApplyInfusion,
-    handleRemoveInfusion, handleUpdateCurrency, handleSetItemChoices,
+    handleApplyLoadout, handleDeleteLoadout, handleAddItem, handleRemoveItem, handleUpdateQuantity, handleSetQuantity, infusionActions,
+    handleUpdateCurrency, handleSetItemChoices,
   };
 }

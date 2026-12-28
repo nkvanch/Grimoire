@@ -1,5 +1,5 @@
 // src/engine/__tests__/packDiagnostics.test.ts
-import { diagnosePack, HomebrewContentSlice, bannedContentIds, contentUsedBy, removedPackItemRefs, stillReferencedRefs, refsNoOtherPackLists } from '../packDiagnostics';
+import { diagnosePack, HomebrewContentSlice, bannedContentIds, contentUsedBy, removedPackItemRefs, stillReferencedRefs, refsNoOtherPackLists, refsAnUpdateReplaces, sharedPackRefs } from '../packDiagnostics';
 import { InstalledPack } from '../../db/packRegistryRepo';
 import { makeEmptyEntity } from '../defaults';
 import { Entity } from '../types';
@@ -36,6 +36,32 @@ describe('diagnosePack', () => {
     const packB = makePack({ id: 'b', name: 'Pack B', itemRefs: [{ type: 'item', id: 'shared_id' }] });
     const issuesA = diagnosePack(packA, [packA, packB], homebrew, []);
     expect(issuesA).toContainEqual(expect.objectContaining({ code: 'pack_content_shadowed', affectedId: 'shared_id', message: expect.stringContaining('Pack B') }));
+  });
+
+  // Found 2026-12-26 with a combined pack installed beside the single ones: a record that was already there unchanged is both packs'.
+  it('does not flag a record the later pack found already there, unchanged', () => {
+    const homebrew = emptyHomebrew();
+    homebrew.races.push({ id: 'emberkin' });
+    const first = makePack({ id: 'a', name: 'Pack A', importedAt: 1, itemRefs: [{ type: 'race', id: 'emberkin' }] });
+    const later = makePack({ id: 'b', name: 'Pack B', importedAt: 2, itemRefs: [{ type: 'race', id: 'emberkin', shared: 'theirs' }] });
+    for (const p of [first, later]) expect(diagnosePack(p, [first, later], homebrew, [])).toEqual([]);
+    // the first pack came in again and brought nothing new: it hides nothing either
+    const unchanged = { ...first, importedAt: 3, itemRefs: sharedPackRefs('a', first.itemRefs, [first, later]) };
+    for (const p of [unchanged, later]) expect(diagnosePack(p, [unchanged, later], homebrew, [])).toEqual([]);
+    // the first pack then came in again with another version of it: now the later one's is hidden
+    const again = { ...first, importedAt: 3 };
+    for (const p of [again, later]) expect(diagnosePack(p, [again, later], homebrew, []).map(i => i.code)).toEqual(['pack_content_shadowed']);
+  });
+
+  it('does not say a character loses content that another installed pack holds too', () => {
+    const homebrew = emptyHomebrew();
+    homebrew.races.push({ id: 'emberkin' });
+    const empty = makeEmptyEntity('char1');
+    const character: Entity = { ...empty, identity: { ...empty.identity, raceId: 'emberkin' } };
+    const a = makePack({ id: 'a', itemRefs: [{ type: 'race', id: 'emberkin' }] });
+    const b = makePack({ id: 'b', importedAt: 1, itemRefs: [{ type: 'race', id: 'emberkin', shared: 'theirs' }] });
+    expect(diagnosePack(a, [a, b], homebrew, [character])).toEqual([]);
+    expect(diagnosePack(a, [a], homebrew, [character]).map(i => i.code)).toEqual(['pack_content_in_use']);
   });
 
   it('does not flag shadowing when only one pack claims an id', () => {
@@ -261,14 +287,14 @@ describe('stillReferencedRefs', () => {
     homebrew.races.push({ id: 'old_race' });
     const character: Entity = { ...makeEmptyEntity('char1'), identity: { ...makeEmptyEntity('char1').identity, name: 'Thren', raceId: 'old_race' } };
     const removed = [{ type: 'race' as const, id: 'old_race' }];
-    expect(stillReferencedRefs(removed, [], homebrew, [character])).toEqual(removed);
+    expect(stillReferencedRefs(removed, homebrew, [character])).toEqual(removed);
   });
 
   it('drops a removed ref nothing references', () => {
     const homebrew = emptyHomebrew();
     homebrew.races.push({ id: 'old_race' });
     const removed = [{ type: 'race' as const, id: 'old_race' }];
-    expect(stillReferencedRefs(removed, [], homebrew, [])).toEqual([]);
+    expect(stillReferencedRefs(removed, homebrew, [])).toEqual([]);
   });
 
   it('keeps a removed ref still depended on by another homebrew definition', () => {
@@ -276,7 +302,7 @@ describe('stillReferencedRefs', () => {
     homebrew.races.push({ id: 'old_race' });
     homebrew.subraces.push({ id: 'sub1', parentId: 'old_race' } as HomebrewContentSlice['subraces'][number]);
     const removed = [{ type: 'race' as const, id: 'old_race' }];
-    expect(stillReferencedRefs(removed, [], homebrew, [])).toEqual(removed);
+    expect(stillReferencedRefs(removed, homebrew, [])).toEqual(removed);
   });
 
   it('partitions a mixed batch correctly — some kept, some not', () => {
@@ -284,7 +310,7 @@ describe('stillReferencedRefs', () => {
     homebrew.races.push({ id: 'used_race' }, { id: 'unused_race' });
     const character: Entity = { ...makeEmptyEntity('char1'), identity: { ...makeEmptyEntity('char1').identity, raceId: 'used_race' } };
     const removed = [{ type: 'race' as const, id: 'used_race' }, { type: 'race' as const, id: 'unused_race' }];
-    expect(stillReferencedRefs(removed, [], homebrew, [character])).toEqual([{ type: 'race', id: 'used_race' }]);
+    expect(stillReferencedRefs(removed, homebrew, [character])).toEqual([{ type: 'race', id: 'used_race' }]);
   });
 });
 
@@ -298,7 +324,7 @@ describe('a pack that installed records of the person\'s own categories', () => 
   });
   it('a pack update that drops one only removes it when nothing uses it (characters never do)', () => {
     expect(removedPackItemRefs(pack.itemRefs, [])).toEqual(pack.itemRefs);
-    expect(stillReferencedRefs(pack.itemRefs, [pack], emptyHomebrew(), [makeEmptyEntity('c1')])).toEqual([]);
+    expect(stillReferencedRefs(pack.itemRefs, emptyHomebrew(), [makeEmptyEntity('c1')])).toEqual([]);
   });
 });
 
@@ -311,5 +337,27 @@ describe('a record two installed packs list (audit 2026-12-08, finding 14)', () 
   });
   it('is deleted with the last pack that lists it', () => {
     expect(refsNoOtherPackLists(b.id, b.itemRefs, [b])).toEqual(b.itemRefs);
+  });
+});
+
+// Security review of 2026-12-27: a pack that lists what another one brought must not change it for both when it is updated.
+describe('refsAnUpdateReplaces', () => {
+  const race = { type: 'race' as const, id: 'emberkin' };
+  const brought = makePack({ id: 'a', author: 'Alice', itemRefs: [race] });
+  const bundled = makePack({ id: 'b', author: 'Bob', itemRefs: sharedPackRefs('b', [race], [brought]) });
+
+  it('leaves out what a pack only shares with another author\'s, and keeps it for the one that brought it', () => {
+    expect(refsAnUpdateReplaces(bundled, 'Bob', [brought, bundled])).toEqual([]);
+    expect(refsAnUpdateReplaces(brought, 'Alice', [brought, bundled])).toEqual([race]);
+    // coming again unchanged, it is still the one that brought it
+    const again = { ...brought, itemRefs: sharedPackRefs('a', [race], [brought, bundled]) };
+    expect(refsAnUpdateReplaces(again, 'Alice', [again, bundled]).map(r => r.id)).toEqual(['emberkin']);
+  });
+
+  it('includes what the packs of one author share, but not when nobody says who the author is', () => {
+    const more = { ...bundled, author: 'Alice' };
+    expect(refsAnUpdateReplaces(more, 'Alice', [brought, more]).map(r => r.id)).toEqual(['emberkin']);
+    const unnamed = [{ ...brought, author: undefined }, { ...bundled, author: undefined }];
+    expect(refsAnUpdateReplaces(unnamed[1], undefined, unnamed)).toEqual([]);
   });
 });

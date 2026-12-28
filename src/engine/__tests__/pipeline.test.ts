@@ -272,14 +272,14 @@ describe('recomputeDerived — grant_proficiency effects', () => {
   it('adds a tool proficiency via an "add" grant_proficiency effect', () => {
     const e = withFeatures([feature('tool_grant', [{ type: 'grant_proficiency', target: 'tool:thieves_tools', operation: 'add', value: null }])]);
     const updated = recomputeDerived(e, DEFAULT_RULES);
-    expect(updated.proficiencies.tools).toContain('thieves tools');
+    expect(updated.proficiencies.tools).toContain('thieves_tools');
   });
 
   it('does not add a duplicate tool proficiency it already has (case-insensitive)', () => {
     const e = withFeatures([feature('tool_grant', [{ type: 'grant_proficiency', target: 'tool:thieves_tools', operation: 'add', value: null }])],
       { proficiencies: { ...makeEmptyEntity('e1').proficiencies, tools: ['Thieves Tools'] } });
     const updated = recomputeDerived(e, DEFAULT_RULES);
-    expect(updated.proficiencies.tools.filter(t => t.toLowerCase() === 'thieves tools').length).toBe(1);
+    expect(updated.proficiencies.tools.filter(t => t === 'thieves_tools').length).toBe(1);
   });
 
   it('adds a weapon proficiency via an "add" grant_proficiency effect', () => {

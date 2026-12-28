@@ -435,6 +435,15 @@ function dnd5eV2Shapes(): GenericDefinition[] {
   ];
 }
 
+const OWN_OPTION_FIELDS = [
+  { id: 'id', kind: 'text' },
+  { id: 'name', kind: 'text' },
+  { id: 'description', kind: 'text', constraints: OPTIONAL },
+  { id: 'minLevel', kind: 'number', constraints: { integer: true, min: 1, max: 20, optional: true } },
+  { id: 'feature', kind: 'opaque', constraints: OPTIONAL },
+  { id: 'homebrewDraft', kind: 'opaque', constraints: OPTIONAL },
+];
+
 /** The categories the desktop ships for the game's vocabulary (Dnd5eSchemasV2.cpp kSkill, kTool, kLanguage, kWeaponType): a pack adds
  *  skills, tools, languages and weapon types as records of these (decision 5; content/vocabulary.ts merges them). Known here so such
  *  records are checked, shown under their names and edited; they are not records themselves. */
@@ -476,6 +485,15 @@ export const BUILT_IN_CATEGORIES: readonly GenericDefinition[] = [
     ],
     { rulesetId: 'dnd5e', label: 'Weapon type' },
   ),
+  // an infusion, and an option added to lists a class picks from (content/homebrewOptions.ts reads them)
+  shape('dnd5e.infusion', [...OWN_OPTION_FIELDS, { id: 'itemType', kind: 'text', constraints: OPTIONAL }], {
+    rulesetId: 'dnd5e',
+    label: 'Infusion',
+  }),
+  shape('dnd5e.option', [...OWN_OPTION_FIELDS, { id: 'lists', kind: 'list', constraints: { itemKind: 'text' } }], {
+    rulesetId: 'dnd5e',
+    label: 'Class option',
+  }),
 ];
 
 export type CategoryField = { id: string; label: string; kind: string; optional: boolean; constraints: Record<string, unknown> };

@@ -13,6 +13,7 @@ import { useState, useMemo } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { ScrollView } from '../Lists';
 import { Pressable } from '../AccessibleControls';
+import { FirstFew } from '../FirstFew';
 import { Modal } from '../AppModal';
 import { Entity, CampaignRules, ClassProgression, CharClass } from '../../engine/types';
 import { getClassLevels } from '../../engine/multiclass';
@@ -98,16 +99,15 @@ export function MulticlassProgressionPlannerModal({
                 <Text style={styles.pickBtnTxt}>+1 {classLabel(c.classId)} (→ {c.level + 1})</Text>
               </Pressable>
             ))}
-            {stillAddable.map(c => (
+            <FirstFew items={stillAddable}>{c => (
               <Pressable
-                key={c.id}
                 style={[styles.pickBtn, atCap && styles.pickBtnDisabled]}
                 disabled={atCap}
                 onPress={() => addStep(c.id, c.name, c)}
               >
                 <Text style={styles.pickBtnTxt}>+ Add {c.name}</Text>
               </Pressable>
-            ))}
+            )}</FirstFew>
           </View>
 
           {sequence.length > 0 && (

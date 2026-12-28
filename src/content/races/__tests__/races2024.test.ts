@@ -109,7 +109,7 @@ describe('Origin feats are granted by the background, for real', () => {
     const e = swapBackground(char(), bgCriminal2024, DEFAULT_RULES, undefined, undefined, originOf(bgCriminal2024));
     expect(e.skills.skills.sleight_of_hand.trained).toBe(true);
     expect(e.skills.skills.stealth.trained).toBe(true);
-    expect(e.proficiencies.tools.map(t => t.toLowerCase())).toContain('thieves tools');
+    expect(e.proficiencies.tools).toContain('thieves_tools');
   });
 
   it('Skilled asks for three skill picks', () => {

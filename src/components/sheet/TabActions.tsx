@@ -9,6 +9,7 @@ import { ridersForCard, applyRider } from '../../engine/riders';
 import { outcomeOffersForCard, confirmOutcome, dismissOutcomes } from '../../engine/outcomes';
 import { endAttackSequence } from '../../engine/combat';
 import { endWildShape } from '../../engine/combatWildShape';
+import { formHasHitPoints } from '../../engine/formHitPoints';
 import { collectAllEffects } from '../../engine/pipeline';
 import { getTriggeredFeatures } from '../../engine/actionCardAvailability';
 import { applyActionCardUse, type CardOverrule, PAST_LIMITS_OVERRULE } from '../../engine/actionUse';
@@ -22,6 +23,7 @@ import { styles } from './tabActionsStyles';
 import { isFavoriteCard, CardLike, actionCardIdentity, useCardContent } from './actionCardUi';
 import { PendingActionUse, UseModal } from './UseModal';
 import { ActivationOptionModal } from './ActivationOptionModal';
+import { ChoiceListModal } from './ChoiceListModal';
 import { ActionCardRow } from './ActionCardRow';
 
 export { applyActionCardUse } from '../../engine/actionUse';
@@ -220,6 +222,7 @@ function TabActionsInner({ entity, rules, onEntityUpdate, onEndTurn }: Props) {
   // Null whenever no sequence is in progress (the overwhelmingly common case
   // for a character without Extra Attack).
   const [attackSequence, setAttackSequence] = useState<{ sequenceId: string; totalAttacks: number; attackNumber: number } | null>(null);
+  const [askedAttack, setAskedAttack] = useState<typeof attackSequence>(null); // the attack the chooser is open for
 
   const { requestPayment, paymentChooser } = useSpellPayment(entity);
   const cardContent = useCardContent(entity);
@@ -245,8 +248,8 @@ function TabActionsInner({ entity, rules, onEntityUpdate, onEndTurn }: Props) {
   const showAttackAction = attackActionCount > 1 && eligibleAttacks.length > 0;
   const canStartAttackAction = eligibleAttacks.some(c => c.available || c.incapacitatedOverridable);
 
-  // Part C5/C9: one Alert-style chooser per attack, mirroring this file's
-  // existing "Cast as..." context-chooser convention exactly — no target
+  // Part C5/C9: one chooser per attack (ChoiceListModal, below), like the
+  // "Cast as..." context chooser — no target
   // binding (this app never models targets on any card, so C9's "each
   // attack may pick its own target" is already true by construction: the
   // player just says who out loud at the table), no forced same-weapon
@@ -262,22 +265,12 @@ function TabActionsInner({ entity, rules, onEntityUpdate, onEndTurn }: Props) {
   // otherwise (Done after 1+ successful attacks) so a stale sequenceId can
   // never be resumed later in the same turn.
   function openAttackChooser(attackNumber: number, totalAttacks: number, sequenceId: string) {
-    const eligible = actions.filter(c => c.isWeaponAttack);
-    if (eligible.length === 0) { closeSequence(); return; }
-    Alert.alert(
-      `Attack ${attackNumber} of ${totalAttacks}`,
-      undefined,
-      [
-        ...eligible.map(card => ({
-          text: card.name,
-          onPress: () => handleAttackChoice(card, attackNumber, totalAttacks, sequenceId),
-        })),
-        { text: attackNumber > 1 ? 'Done' : 'Cancel', style: 'cancel' as const, onPress: () => closeSequence() },
-      ],
-    );
+    if (eligibleAttacks.length === 0) { closeSequence(); return; }
+    setAskedAttack({ attackNumber, totalAttacks, sequenceId });
   }
 
   function closeSequence() {
+    setAskedAttack(null);
     setAttackSequence(null);
     if (!onEntityUpdate) return;
     const closed = endAttackSequence(entity);
@@ -470,7 +463,7 @@ function TabActionsInner({ entity, rules, onEntityUpdate, onEndTurn }: Props) {
           <View style={{ flex: 1 }}>
             <Text style={styles.wildShapeBannerTitle}>🐾 Wild Shape Active</Text>
             <Text style={styles.wildShapeBannerSub}>
-              Beast HP: {entity.wildShapeState.beastHp}/{entity.wildShapeState.beastHpMax}
+              {formHasHitPoints(entity) ? `Beast HP: ${entity.wildShapeState.beastHp}/${entity.wildShapeState.beastHpMax}` : 'You keep your own hit points'}
             </Text>
           </View>
           <Pressable style={styles.revertBtn} onPress={handleRevert}>
@@ -504,6 +497,19 @@ function TabActionsInner({ entity, rules, onEntityUpdate, onEndTurn }: Props) {
       <UniversalActionsSection entity={entity} />
       <TriggeredFeaturesSection entity={entity} />
 
+      <ChoiceListModal
+        title={askedAttack && `Attack ${askedAttack.attackNumber} of ${askedAttack.totalAttacks}`}
+        options={eligibleAttacks.map(card => ({
+          key: actionCardIdentity(card), label: card.name,
+          onPress: () => {
+            if (!askedAttack) return;
+            setAskedAttack(null);
+            handleAttackChoice(card, askedAttack.attackNumber, askedAttack.totalAttacks, askedAttack.sequenceId);
+          },
+        }))}
+        cancelLabel={askedAttack && askedAttack.attackNumber > 1 ? 'Done' : 'Cancel'}
+        onCancel={closeSequence}
+      />
       {paymentChooser}
       <UseModal
         card={activeCard}

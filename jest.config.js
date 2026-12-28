@@ -11,7 +11,8 @@ const shared = {
   // release/ is git-ignored local build output; tests left in it are not part of the suite
   // .claude/ holds agent working copies of this repo; their files are not part of this suite either
   // the parity scenario modules sit beside the tests that use them; they hold data and executors, not tests
-  testPathIgnorePatterns: ['/node_modules/', '<rootDir>/release/', '<rootDir>/.claude/', '/src/engine/__tests__/parity[A-Za-z]*Scenarios\\.ts$'],
+  // .prune-fixture-* is a folder pruneUnused.test.ts makes for itself: a run beside it, or one after it was stopped, found it
+  testPathIgnorePatterns: ['/node_modules/', '<rootDir>/release/', '<rootDir>/.claude/', '/[.]prune-fixture-', '/src/engine/__tests__/parity[A-Za-z]*Scenarios\\.ts$'],
   modulePathIgnorePatterns: ['<rootDir>/.claude/'],
 };
 

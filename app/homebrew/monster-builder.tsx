@@ -4,14 +4,8 @@
 // turns it into a real live Entity reusing 100% of the same Feature/Effect/
 // recomputeDerived machinery player characters use.
 //
-// Scope cut, explicit: mechanically-rollable attacks (to-hit/damage) aren't
-// authorable here — traitCompiler.ts has no effect kind for that shape yet
-// (official monster attacks are hand-authored Features with a `damage`
-// abilityEffect). Author attacks as "Flavor only" traits with the full stat
-// block text in the description; they'll display correctly, just not roll
-// automatically — same disclosed gap as several official feats already ship
-// with. Lair actions and per-skill bonuses are also deferred — see the
-// commit/plan notes for why.
+// A trait's text is read as a stat block prints it (content/monsters/importMonsters.ts): "Melee Weapon Attack: +4 to hit, ..." rolls, whether
+// it was typed here, came with the record or was changed. Lair actions and per-skill bonuses are deferred.
 import { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, KeyboardAvoidingView, Platform } from 'react-native';
 import { ScrollView } from '../../src/components/Lists';
@@ -33,6 +27,8 @@ import { SafeBottomView } from '../../src/components/SafeBottomView';
 import { TraitListEditor } from '../../src/components/homebrew/TraitEditor';
 import { AbilityScoreGrid } from '../../src/components/homebrew/TraitFieldEditors';
 import { toId, disambiguateId } from '../../src/content/traitCompiler';
+import { mechanicsLabel } from '../../src/content/featureMechanics';
+import { traitFromText } from '../../src/content/monsters/importMonsters';
 import { compileMonsterFields } from '../../src/content/homebrewCompile';
 import { officialMonsters } from '../../src/content/runtimeRules';
 import { PickOrCustom } from '../../src/components/homebrew/PickOrCustom';
@@ -195,6 +191,7 @@ export default function MonsterBuilderScreen() {
       spellGrantCantripId: '', spellGrantAbility: 'cha', spellGrants: [],
       actionType: 'bonus_action', actionTypeOther: '', recharge: 'short_rest', rechargeOther: '', uses: '1', healDice: '1d8',
       limitedUse: false,
+      ...(mechanicsLabel([f]) === 'Flavor only' ? {} : { mechanicsSummary: mechanicsLabel([f]) }),
     })));
     setTouchedTraitIds(new Set());
     // eslint-disable-next-line react-hooks/exhaustive-deps -- fills the form once per record: a store refresh must not wipe unsaved edits
@@ -229,15 +226,23 @@ export default function MonsterBuilderScreen() {
       ...monsters.filter(m => m.id !== editing?.id).map(m => m.id),
     ]);
     const id = editing?.id ?? disambiguateId(toId(name) || 'homebrew_monster', takenMonsterIds);
-    // Re-audit A05: an untouched trait hydrated from an existing compiled Feature (localId 't_<original id>', set at hydration above)
-    // passes through verbatim rather than being recompiled from its still-"effectKind: none" placeholder.
+    // A trait that came with the record (localId 't_<its id>', set at hydration above) keeps what it does while the builder's own effect
+    // is not chosen for it; a changed or new text is read for its attack or save.
+    const originalOf = (t: DraftTrait) => editing?.features.find(f => `t_${f.id}` === t.localId) ?? null;
+    const takenFeatureIds = new Set(editing?.features.map(f => f.id));
+    const isRemoved = (id: string) => takenFeatureIds.has(id) && !traits.some(t => t.localId === `t_${id}`);
     const compiled = compileMonsterFields({
       name, origin, cr, size, type, alignment, stats, hpDice, hpAverage, acValue, acSource, speed, savingThrows, senses, languages,
       legendaryActions, traits, rulesetId,
     }, id, {
-      featureFor: t => touchedTraitIds.has(t.localId) ? undefined : editing?.features.find(f => `t_${f.id}` === t.localId),
+      featureFor: t => {
+        const original = originalOf(t);
+        if (original && !touchedTraitIds.has(t.localId)) return original;
+        if (t.effectKind !== 'none' || t.limitedUse || t.atWill || t.spendsResourceId) return undefined;
+        return traitFromText(t, original, disambiguateId(`${id}_${toId(t.name)}`, takenFeatureIds), id) ?? undefined;
+      },
       skills: editing?.skills,
-      resources: editing?.resources,
+      resources: editing?.resources?.filter(r => !isRemoved(r.resourceId)), // the uses of a removed trait go with it
     });
     return withPictures(pictures, mergeHomebrewDefinition(editing, compiled));
   }
@@ -400,9 +405,8 @@ export default function MonsterBuilderScreen() {
 
         <Field label="Traits & Abilities">
           <Text style={styles.helperNote}>
-            Passive traits and limited-use abilities. Attacks aren't mechanically rollable here —
-            describe them as "Flavor only" with the full stat block text (e.g. "Bite. Melee Weapon
-            Attack: +4 to hit, reach 5 ft. Hit: 5 (1d6+2) piercing.").
+            Passive traits, attacks and limited-use abilities. Write an attack the way a stat block does and it can be rolled in a fight:
+            “Melee Weapon Attack: +4 to hit, reach 5 ft., one target. Hit: 5 (1d6 + 2) piercing damage.”
           </Text>
           <TraitListEditor traits={traits} onChange={handleTraitsChange} />
         </Field>

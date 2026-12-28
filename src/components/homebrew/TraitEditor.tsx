@@ -46,7 +46,7 @@ export {
 };
 export type { MoveType, DraftSubrace };
 
-export function TraitEditorModal({ trait, visible, onChange, onDone, onDelete, excludeKinds, resourceChoices, allowRaise }: {
+export function TraitEditorModal({ trait, visible, onChange, onDone, onDelete, excludeKinds, resourceChoices, allowRaise, onItem }: {
   trait: DraftTrait | null;
   visible: boolean;
   onChange: (t: DraftTrait) => void;
@@ -62,6 +62,8 @@ export function TraitEditorModal({ trait, visible, onChange, onDone, onDelete, e
   excludeKinds?: TraitEffectKind[];
   /** Resources this feature may spend from or raise: the class's own pools and pools other features in this build create. */
   resourceChoices?: ResourceChoice[];
+  /** The effect goes on an item (an infusion), so it can change that item. */
+  onItem?: boolean;
   /** Offer "raises a resource at this level" (class and subclass features, where the trait has a level). */
   allowRaise?: boolean;
 }) {
@@ -96,7 +98,7 @@ export function TraitEditorModal({ trait, visible, onChange, onDone, onDelete, e
             />
 
             <EffectKindPicker trait={trait} set={set} excludeKinds={excludeKinds} />
-            <StatEffectPanel trait={trait} set={set} />
+            <StatEffectPanel trait={trait} set={set} onItem={onItem} />
             <ProficiencyEffectPanel trait={trait} set={set} />
             <DamageResponsePanel trait={trait} set={set} />
             <AdvantagePanel trait={trait} set={set} />

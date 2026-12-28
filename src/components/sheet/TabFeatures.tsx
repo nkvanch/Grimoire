@@ -16,7 +16,9 @@ import { WeaponMasteryPanel } from './WeaponMasteryPanel';
 import { ReplaceChoicePanel } from './ReplaceChoicePanel';
 import { ReplaceSpellPanel } from './ReplaceSpellPanel';
 import { ChangeBackgroundModal } from './ChangeBackgroundModal';
-import { resolveSpellById } from '../../content/contentResolution';
+import { resolveItemById, resolveSpellById } from '../../content/contentResolution';
+import { knownInfusions } from '../../engine/knownInfusions';
+import { InfusionText } from '../InfusionText';
 import { useHomebrewStore } from '../../store/homebrewStore';
 import { groupPendingSpellChoices } from '../../content/creationProgress';
 import { DEFAULT_RULES } from '../../engine/defaults';
@@ -24,6 +26,7 @@ import { ModeSwitch } from './ModeSwitch';
 import { setFeatureMode } from '../../engine/featureModes';
 import { styles } from './tabFeaturesStyles';
 import { CollapsibleGroup } from './features/CollapsibleGroup';
+import { BackgroundMisses } from './features/BackgroundMisses';
 import { PendingChoicesSection } from './features/PendingChoicesSection';
 import { ChoiceResolutionModals } from './features/ChoiceResolutionModals';
 import { useChoicePickers } from './features/useChoicePickers';
@@ -166,6 +169,8 @@ function TabFeaturesInner({ entity, rules, onEntityUpdate }: {
 
   // Spell cards (prepared + known + cantrips)
   const homebrewSpells = useHomebrewStore(s => s.spells);
+  const homebrewItems = useHomebrewStore(s => s.items);
+  const infusionsKnown = knownInfusions(entity);
   const spellCards = spellcasting
     ? (entity.actionCards ?? []).filter(c => c.tabs.includes('spellcasting'))
     : [];
@@ -225,6 +230,8 @@ function TabFeaturesInner({ entity, rules, onEntityUpdate }: {
         </View>
       )}
 
+      {rules && onEntityUpdate && <BackgroundMisses entity={entity} rules={rules} onEntityUpdate={onEntityUpdate} />}
+
       {/* Pending level-up / creation choices */}
       <PendingChoicesSection entity={entity} rules={rules} onEntityUpdate={onEntityUpdate} pendingChoices={pendingChoices}
         canResolve={canResolve} spellGroups={spellGroups} pickers={pickers} />
@@ -281,6 +288,16 @@ function TabFeaturesInner({ entity, rules, onEntityUpdate }: {
           ))}
         </CollapsibleGroup>
       ))}
+
+      {infusionsKnown.length > 0 && (
+        <CollapsibleGroup title={`Infusions Known (${infusionsKnown.length})`}>
+          {infusionsKnown.map(k => (
+            <View key={k.id} style={styles.featureRow}>
+              <InfusionText infusion={k} place={k.on ? `on ${resolveItemById(k.on.itemId, homebrewItems)?.name ?? k.on.itemId}` : undefined} />
+            </View>
+          ))}
+        </CollapsibleGroup>
+      )}
 
       {/* Spellcasting section */}
       {spellcasting && (

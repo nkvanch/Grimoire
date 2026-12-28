@@ -11,6 +11,7 @@
 //    starred-only. Spells show all known, with level + tap-for-description.
 //  • Fly/swim/climb come from derived.movement (grant_movement effects). Empty
 //    until a race/item/spell grants them.
+import { conditionName } from '../../content/conditions/lookup';
 import { findBeastForm } from '../../content/runtimeRules';
 import { useState, useMemo, memo } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
@@ -20,6 +21,7 @@ import { Modal } from '../AppModal';
 import { PopupCard } from '../PopupCard';
 import { Entity, Ability, SkillName, CampaignRules, ItemInstance, Spell, DurationTracker } from '../../engine/types';
 import { recomputeDerived } from '../../engine/pipeline';
+import { hitPointsAtRisk } from '../../engine/formHitPoints';
 import { skillCheck } from '../../engine/skillCheck';
 import { AsiFeatPicker } from '../AsiFeatPicker';
 import { HpModal } from './HpModal';
@@ -40,11 +42,6 @@ import { allSkills } from '../../content/vocabulary';
 /** Every skill the vocabulary knows, the books' and the packs' (decision 5), read each time the tab draws. */
 const sheetSkills = (): { name: SkillName; label: string; ability: Ability }[] =>
   allSkills().map(s => ({ name: s.id as SkillName, label: s.name, ability: s.ability }));
-
-const COMMON_CONDITIONS = [
-  'blinded','charmed','deafened','frightened','grappled','invisible',
-  'paralyzed','poisoned','prone','restrained','stunned','unconscious',
-];
 
 // Structured notes are serialized as pure JSON into entity.explorationNotes
 // — its own field, not shared with the Notes tab's entity.notes (see that
@@ -137,6 +134,7 @@ function TabExplorationInner({
   // Rules-engine blocker RE-AUDIT closure (3A): same visibility rule as
   // TabCharacter.tsx's HpModal — shown only while transformed into a form
   // that actually declares nonmagicalPhysicalResistance.
+  const hp = hitPointsAtRisk(entity);
   const activeBeastForm = entity.wildShapeState?.active
     ? findBeastForm(entity.wildShapeState.formId)
     : undefined;
@@ -151,10 +149,11 @@ function TabExplorationInner({
   const [featuresExpanded, setFeaturesExpanded] = useState(false);
   const rollAndLog = useDiceLogStore(s => s.rollAndLog);
 
-  const { resources, derived, skills, proficiencies, inventory, conditions, conditionMonitor, features } = entity;
+  const { derived, skills, proficiencies, inventory, conditions, conditionMonitor, features } = entity;
 
   // The bonus, the advantage state and the dice are the engine's (engine/skillCheck.ts); this screen shows and rolls them. One
   // answer per skill per character state, so the list does not recompute all of an entity's effects for every row.
+  const allConditions = useHomebrewStore(s => s.getMergedContentDB)(entity.rulesetId).conditions;
   const checkFor = useMemo(() => {
     const cache = new Map<SkillName, ReturnType<typeof skillCheck>>();
     return (name: SkillName, ability: Ability) => {
@@ -200,8 +199,8 @@ function TabExplorationInner({
       {/* Vitals — HP tappable to edit */}
       <View style={styles.vitalsRow}>
         <Pressable style={styles.vitalBox} onPress={() => setHpOpen(true)}>
-          <Text style={styles.vitalValue}>{resources.hp.current}/{resources.hp.maximum}</Text>
-          <Text style={styles.vitalLabel}>HP  ✎</Text>
+          <Text style={styles.vitalValue}>{hp.current}/{hp.maximum}</Text>
+          <Text style={styles.vitalLabel}>{hp.ofForm ? 'Beast HP  ✎' : 'HP  ✎'}</Text>
         </Pressable>
         <View style={styles.vitalBox}>
           <Text style={styles.vitalValue}>{derived.ac}</Text>
@@ -284,7 +283,7 @@ function TabExplorationInner({
           : <View style={styles.chipWrap}>
               {conditions.map(c => (
                 <Pressable key={c.id} style={styles.condChip} onPress={() => onRemoveCondition(c.id)}>
-                  <Text style={styles.condChipTxt}>{c.id}  ✕</Text>
+                  <Text style={styles.condChipTxt}>{conditionName(c.id, entity.rulesetId)}  ✕</Text>
                 </Pressable>
               ))}
               {conditionMonitor.exhaustion > 0 && (
@@ -364,8 +363,8 @@ function TabExplorationInner({
       {/* ── Modals ── */}
       <HpModal
         visible={hpOpen}
-        currentHp={resources.hp.current}
-        maxHp={resources.hp.maximum}
+        currentHp={hp.current}
+        maxHp={hp.maximum}
         onDamage={handleDamage}
         onHeal={(n) => { onHeal(n); }}
         onClose={() => setHpOpen(false)}
@@ -392,16 +391,16 @@ function TabExplorationInner({
         <PopupCard backdrop={styles.backdrop} card={styles.sheet} onClose={() => setCondOpen(false)}>
           <Text style={styles.sheetTitle}>Add Condition</Text>
           <View style={styles.chipWrap}>
-            {COMMON_CONDITIONS.map(c => (
-              <Pressable key={c} style={styles.typeChip} onPress={() => { onAddCondition(c, null); setCondOpen(false); }}>
-                <Text style={styles.typeChipTxt}>{c}</Text>
+            {allConditions.filter(c => !conditions.some(ac => ac.id === c.id)).map(c => (
+              <Pressable key={c.id} style={styles.typeChip} onPress={() => { onAddCondition(c.id, null); setCondOpen(false); }}>
+                <Text style={styles.typeChipTxt}>{c.name}</Text>
               </Pressable>
             ))}
           </View>
           <Text style={styles.emptyNote}>
             Or track a spell effect / status that isn't a standard condition
             (Silence, magical Darkness, a curse, etc.) — reminder only, no
-            mechanical enforcement, same as the 12 above beyond what's listed.
+            mechanical enforcement, same as the ones above beyond what's listed.
           </Text>
           <View style={styles.senseInputRow}>
             <TextInput style={[styles.input, { flex: 1 }]} value={customCond} onChangeText={setCustomCond}

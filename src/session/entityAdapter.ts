@@ -10,6 +10,8 @@
 import { Entity } from '../engine/types';
 import { recomputeDerived } from '../engine/pipeline';
 import { applyCondition, removeCondition } from '../engine/conditions';
+import { applyHealing } from '../engine/combatDamage';
+import { dmDamageMutation } from '../engine/dmCharacterDamage';
 import { gainHeroicInspiration } from '../engine/heroicInspiration';
 import { CharacterChange } from './types';
 import type { Feature } from '../engine/types';
@@ -36,8 +38,9 @@ export function applyChangesToEntity(entity: Entity, changes: CharacterChange[],
       const maximum = Math.max(1, next.resources.hp.maximum + c.delta);
       next = { ...next, resources: { ...next.resources, hp: { ...next.resources.hp, maximum, current: Math.min(next.resources.hp.current, maximum) } } };
     } else if (c.kind === 'hp') {
-      const current = Math.max(0, Math.min(next.resources.hp.maximum, next.resources.hp.current + c.delta));
-      next = { ...next, resources: { ...next.resources, hp: { ...next.resources.hp, current } } };
+      // a hit or a heal as anywhere else: temporary hit points and a beast form go first, healing ends the death saves. No damage type: what
+      // the defenses take off is already off, the DM saw it in the preview.
+      next = c.delta < 0 ? dmDamageMutation(next, rules, -c.delta) : applyHealing(next, c.delta, rules);
     } else if (c.kind === 'temp_hp') {
       // 5e temp HP doesn't stack — take the higher of what's already there, never add.
       const temp = Math.max(next.resources.hp.temp, c.amount);

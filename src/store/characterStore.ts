@@ -22,6 +22,7 @@ import { itemRepo } from '../content/itemRepo';
 import { withPinned } from '../content/pinnedOverlay';
 import { itemIdsOnEntity } from '../content/itemRepo.types';
 import { recomputeDerived } from '../engine/pipeline';
+import { repairSpellSlots } from '../engine/classCasting';
 import { useHomebrewStore } from './homebrewStore';
 import { hydrateItemInstanceDefinitionFacts, resolveItemDefinition, hydrateLegacyItemInstanceIds } from '../engine/itemMechanics';
 import { stripTransientRuntimeState } from '../engine/combat';
@@ -463,7 +464,7 @@ export const useCharacterStore = create<CharacterStore>((set, get) => ({
       // set, so this is cheap even across many characters on one ruleset).
       const recomputed = eachLoadable(characters, c => {
         const contentDB = useHomebrewStore.getState().getMergedContentDB(c.rulesetId);
-        return recomputeDerived(c, rules, { classDefs: contentDB.classes, homebrewSpells: contentDB.spells, races: contentDB.races, items: contentDB.items });
+        return recomputeDerived(repairSpellSlots(c, contentDB.classes), rules, { classDefs: contentDB.classes, homebrewSpells: contentDB.spells, races: contentDB.races, items: contentDB.items });
       });
 
       set({ characters: recomputed, isLoading: false, unreadableCharacters: unreadable });

@@ -22,6 +22,8 @@ import {
   groupByCategory,
 } from '../../src/engine/genericDefinitions';
 import { RULESET_RECORD_TYPE, dmSideOf } from '../../src/engine/dmSide';
+import { opensInBuilder } from '../../src/content/homebrewOptionCompile';
+import { INFUSION_RECORD } from '../../src/content/homebrewOptions';
 import { Colors, Spacing, Radius, FontSize, FontWeight } from '../../src/theme';
 
 export default function OwnCategoriesScreen() {
@@ -164,7 +166,12 @@ function RecordCard({
                     ? { pathname: '/homebrew/own-category-edit', params: { id: record.id } }
                     : isGame
                       ? { pathname: '/homebrew/game-edit', params: { id: record.id } }
-                      : { pathname: '/homebrew/own-record-edit', params: { key } },
+                      : opensInBuilder(record)
+                        ? {
+                            pathname: '/homebrew/option-builder',
+                            params: { kind: record.type === INFUSION_RECORD ? 'infusion' : 'option', editId: record.id },
+                          }
+                        : { pathname: '/homebrew/own-record-edit', params: { key } },
                 )
               }
             >

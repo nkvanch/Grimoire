@@ -3,6 +3,7 @@ import { applyDamage, damageAfterDefenses } from './combatDamage';
 import { logDamage } from './damageLog';
 import { DEFAULT_RULES } from './defaults';
 import { collectAllEffects } from './collectEffects';
+import { formHasHitPoints } from './formHitPoints';
 import { recomputeDerived } from './pipeline';
 import { ruleApplies } from './ruleset/operationRevision';
 import { DAMAGE_REDUCTION_FIRST_REVISION } from './ruleset/dnd5eOperations';
@@ -13,9 +14,11 @@ import { Entity, CampaignRules } from './types';
  * Starts Wild Shape: sets wildShapeState, which recomputeDerived (pipeline.ts)
  * reads to swap AC/speed/senses/movement/physical stats to the beast form's
  * while keeping the player's own mental scores and class features — same
- * non-mutating "apply on top" philosophy as DmOverride. The beast's own HP
- * pool is tracked separately in wildShapeState.beastHp; the player's real HP
- * is untouched and resumes exactly where it was on revert.
+ * non-mutating "apply on top" philosophy as DmOverride. By the 2014 rules the
+ * beast's own HP pool is tracked separately in wildShapeState.beastHp; the
+ * player's real HP is untouched and resumes exactly where it was on revert.
+ * By the 2024 rules the player keeps their own HP and gains temporary HP equal
+ * to the Druid level; the form then has no pool (formHitPoints.ts).
  * No-op if already transformed or the formId doesn't exist.
  */
 export function startWildShape(
@@ -30,15 +33,20 @@ export function startWildShape(
   // Duration: half druid level in hours, minimum 1 (book rule). Falls back to
   // character level if this isn't (yet) tracked as a separate class level.
   const druidLevel = (entity.identity.classes ?? []).find(c => WILD_SHAPE_CLASS_IDS.includes(String(c.classId)))?.level;
-  const hours = Math.max(1, Math.floor((druidLevel ?? entity.identity.level) / 2));
+  const level = druidLevel ?? entity.identity.level;
+  const hours = Math.max(1, Math.floor(level / 2));
+  const keepsOwnHp = entity.rulesetId === 'dnd5e-2024';
+  const formHp = keepsOwnHp ? 0 : form.hp;
+  const { hp } = entity.resources;
 
   const updated: Entity = {
     ...entity,
+    ...(keepsOwnHp && { resources: { ...entity.resources, hp: { ...hp, temp: Math.max(hp.temp, level) } } }),
     wildShapeState: {
       active:     true,
       formId:     form.id,
-      beastHp:    form.hp,
-      beastHpMax: form.hp,
+      beastHp:    formHp,
+      beastHpMax: formHp,
       expiresAt:  { unit: 'hours', remaining: hours },
     },
   };
@@ -125,6 +133,10 @@ export function applyWildShapeDamage(
   isNonmagicalAttack: boolean = false,
 ): Entity {
   if (!entity.wildShapeState?.active || damage <= 0) return entity;
+  if (!formHasHitPoints(entity)) {
+    const hit = applyDamage(entity, damage, rules, damageType);
+    return hit.resources.hp.current === 0 ? endWildShape(hit, rules) : hit;   // nobody holds a form while unconscious
+  }
 
   const activeForm = findBeastForm(entity.wildShapeState.formId);
   const nonmagicalBPSApplies = isNonmagicalAttack && !!activeForm?.nonmagicalPhysicalResistance

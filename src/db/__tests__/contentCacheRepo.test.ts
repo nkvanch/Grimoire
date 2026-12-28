@@ -115,4 +115,20 @@ describe('contentCacheRepo', () => {
       expect(runAsync.mock.calls.some((c: unknown[]) => String(c[0]).includes('UPDATE content_cache SET'))).toBe(true);
     });
   });
+
+  it('deletes a whole list of records with one statement, and nothing else (tried on a real SQLite)', async () => {
+    const { DatabaseSync } = require('node:sqlite');
+    const { CREATE_CONTENT_CACHE_TABLE } = require('../schema');
+    const db = new DatabaseSync(':memory:');
+    db.exec(CREATE_CONTENT_CACHE_TABLE);
+    for (const key of ['monster:goblin', 'monster:wolf', 'item:goblin', 'generic:coc.occupation:nurse']) {
+      db.prepare('INSERT INTO content_cache (id, type, data) VALUES (?, ?, ?)').run(key, key.split(':')[0], '{}');
+    }
+    runAsync.mockImplementation(async (sql: string, params: unknown[]) => db.prepare(sql).run(...params));
+
+    await repo.deleteHomebrewContent([{ type: 'monster', id: 'goblin' }, { type: 'generic:coc.occupation', id: 'nurse' }]);
+
+    expect(runAsync).toHaveBeenCalledTimes(1);
+    expect(db.prepare('SELECT id FROM content_cache ORDER BY id').all().map((r: { id: string }) => r.id)).toEqual(['item:goblin', 'monster:wolf']);
+  });
 });

@@ -21,6 +21,14 @@ export function NonSrdBadge() {
   );
 }
 
+export function HomebrewBadge() {
+  return (
+    <View style={[styles.badge, styles.homebrew]}>
+      <Text style={[styles.txt, styles.homebrewTxt]}>Homebrew</Text>
+    </View>
+  );
+}
+
 /** True when official content (never homebrew) should show the badge —
  *  `srd !== true` covers both explicitly-false and not-yet-audited
  *  (undefined) content, matching the same "unsafe by default" rule the
@@ -39,4 +47,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.sm, paddingVertical: 2,
   },
   txt: { fontSize: FontSize.xs, color: Colors.red, fontWeight: FontWeight.bold },
+  homebrew: { backgroundColor: Colors.gold + '22', borderColor: Colors.gold + '66' },
+  homebrewTxt: { color: Colors.gold },
 });

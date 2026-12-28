@@ -13,6 +13,7 @@ import { useEncounterStore } from '../../store/encounterStore';
 import { View, Text, StyleSheet, ActivityIndicator, BackHandler } from 'react-native';
 import { ScrollView, FlatList } from '../Lists';
 import { Pressable, TextInput } from '../AccessibleControls';
+import { FirstFew } from '../FirstFew';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { useHomebrewStore } from '../../store/homebrewStore';
 import { useCharacterStore } from '../../store/characterStore';
@@ -49,7 +50,7 @@ function formatDate(ts: number): string {
 
 export function InstalledPackagesView() {
   const router = useRouter();
-  const deleteHomebrewItem = useHomebrewStore(s => s.deleteItem);
+  const deleteItems = useHomebrewStore(s => s.deleteItems);
   const races       = useHomebrewStore(s => s.races);
   const subraces    = useHomebrewStore(s => s.subraces);
   const classes     = useHomebrewStore(s => s.classes);
@@ -143,17 +144,20 @@ export function InstalledPackagesView() {
     // a record another installed pack also lists stays with that pack
     const own = refsNoOtherPackLists(pack.id, pack.itemRefs, packs);
     const shared = pack.itemRefs.length - own.length;
-    const sharedNote = shared > 0 ? ` ${shared} more ${shared === 1 ? 'is' : 'are'} also in another installed pack and will stay.` : '';
+    const alsoElsewhere = `${shared === 1 ? 'is' : 'are'} also in another installed pack and will stay.`;
+    const what = own.length === 0 && shared > 0
+      ? `? All ${shared} of its items ${alsoElsewhere}`
+      : ` and all ${own.length} item${own.length !== 1 ? 's' : ''} it installed?${shared > 0 ? ` ${shared} more ${alsoElsewhere}` : ''}`;
     Alert.alert(
       'Remove Pack',
-      `Remove "${pack.name}" and all ${own.length} item${own.length !== 1 ? 's' : ''} it installed?${sharedNote} This can't be undone.${dependentWarning}`,
+      `Remove "${pack.name}"${what} This can't be undone.${dependentWarning}`,
       [
         { text: 'Cancel', style: 'cancel' },
         {
           text: 'Remove', style: 'destructive', onPress: () => { void (async () => {
             setRemovingId(pack.id);
             try {
-              for (const ref of own) await deleteHomebrewItem(ref.type, ref.id);
+              await deleteItems(own);
               await deleteInstalledPack(pack.id);
               if (useCompendiumModeStore.getState().selectedPackId === pack.id) closePack();
               refresh();
@@ -227,11 +231,10 @@ export function InstalledPackagesView() {
           {d?.groups.map(g => (
             <View key={g.type} style={styles.card}>
               <Text style={styles.groupTitle}>{CONTENT_TYPE_PLURALS[g.type][1]} ({g.entries.length})</Text>
-              {g.entries.map(e => {
+              <FirstFew items={g.entries}>{e => {
                 const href = e.missing ? null : editHrefFor(e.type, e.id);
                 return (
                   <Pressable
-                    key={`${e.type}:${e.id}`}
                     style={styles.entryRow}
                     disabled={!href}
                     onPress={() => href && router.push(href)}
@@ -241,16 +244,15 @@ export function InstalledPackagesView() {
                     {href && <Text style={styles.entryChevron}>✏️</Text>}
                   </Pressable>
                 );
-              })}
+              }}</FirstFew>
             </View>
           ))}
 
           {d?.own.map(g => (
             <View key={`own:${g.label}`} style={styles.card}>
               <Text style={styles.groupTitle}>{g.label} ({g.entries.length})</Text>
-              {g.entries.map(e => (
+              <FirstFew items={g.entries}>{e => (
                 <Pressable
-                  key={e.key}
                   style={styles.entryRow}
                   disabled={e.missing}
                   onPress={() => router.push({ pathname: '/homebrew/own-categories', params: { focus: e.key } })}
@@ -258,7 +260,7 @@ export function InstalledPackagesView() {
                   <Text style={[styles.entryName, e.missing && styles.entryMissing]}>{e.missing ? `(missing: ${e.id})` : e.name}</Text>
                   {!e.missing && <Text style={styles.entryChevron}>›</Text>}
                 </Pressable>
-              ))}
+              )}</FirstFew>
             </View>
           ))}
 

@@ -13,6 +13,7 @@ import {
   selectableLanguageGroups,
   skillAbility,
   skillName,
+  skillPickLabel,
   toolGroupLabel,
   toolGroups,
   vocabulary,
@@ -87,6 +88,10 @@ describe('a pack adds to it', () => {
     });
     expect(skillName('seamanship')).toBe('Seamanship');
     expect(skillAbility('seamanship')).toBe('wis');
+    // where a skill is picked, the ability it is based on stands beside it; a skill nobody described has none
+    expect(skillPickLabel('seamanship')).toBe('Seamanship (WIS)');
+    expect(skillPickLabel('sleight_of_hand')).toBe('Sleight of Hand (DEX)');
+    expect(skillPickLabel('unheard_of')).toBe('Unheard Of');
     expect(allTools().some(t => t.id === 'astrolabe')).toBe(true);
     expect(toolGroups()).toContain('navigation');
     expect(toolGroupLabel('navigation')).toBe('Navigation');

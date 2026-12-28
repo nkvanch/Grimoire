@@ -5,7 +5,7 @@ import { sortByOption } from '../../content/contentQuery';
 import { mergeItemIndex } from '../../content/contentResolution';
 import { itemsForRuleset } from '../../content/itemEditions';
 import type { ItemIndexEntry } from '../../content/itemRepo.types';
-import { armorWeight, isMagic, isWeapon, isRangedWeapon, isMartialWeapon, isArmorItem, isShield, isAmmo, isToolOrKit, isFocus, type ItemCategoryId, itemSortOptions, buildSimpleCustomItem, itemCategory, rarityOf, RARITY_TIERS, ITEM_CATEGORY_LABELS } from '../../content/items/itemBrowse';
+import { armorWeight, isMagic, isWeapon, weaponClassIs, weaponRangeIs, isArmorItem, isShield, isAmmo, isToolOrKit, isFocus, type ItemCategoryId, itemSortOptions, buildSimpleCustomItem, itemCategory, rarityOf, RARITY_TIERS, ITEM_CATEGORY_LABELS } from '../../content/items/itemBrowse';
 import { itemRequiresAttunement } from '../../engine/itemMechanics';
 import { Entity, RulesetId, matchesRuleset } from '../../engine/types';
 import { useBrowseStateStore } from '../../store/browseStateStore';
@@ -15,7 +15,7 @@ import { Pressable, TextInput } from '../AccessibleControls';
 import { Modal } from '../AppModal';
 import { FilterPanel, FilterSection, FilterChipRow, MultiSelectChipRow, OfficialHomebrewChipRow, ActiveFilterChips } from '../FilterChipRow';
 import { NAME_INPUT } from '../nameInput';
-import { isNonSrd, NonSrdBadge } from '../NonSrdBadge';
+import { HomebrewBadge, isNonSrd, NonSrdBadge } from '../NonSrdBadge';
 import { SortControl } from '../SortControl';
 import { addStyles } from './inventoryStyles';
 import { reportFailure } from '../../utils/alert';
@@ -50,22 +50,22 @@ const ITEM_CATEGORIES: ItemCategory[] = [
   {
     label: 'Magic Weapons — Martial Melee',
     emoji: '⚔️',
-    test: i => isMagic(i) && isWeapon(i) && !isRangedWeapon(i) && isMartialWeapon(i),
+    test: i => isMagic(i) && weaponClassIs(i, 'martial') && weaponRangeIs(i, 'melee'),
   },
   {
     label: 'Magic Weapons — Simple Melee',
     emoji: '🗡️',
-    test: i => isMagic(i) && isWeapon(i) && !isRangedWeapon(i) && !isMartialWeapon(i),
+    test: i => isMagic(i) && weaponClassIs(i, 'simple') && weaponRangeIs(i, 'melee'),
   },
   {
     label: 'Magic Weapons — Martial Ranged',
     emoji: '🏹',
-    test: i => isMagic(i) && isWeapon(i) && isRangedWeapon(i) && isMartialWeapon(i),
+    test: i => isMagic(i) && weaponClassIs(i, 'martial') && weaponRangeIs(i, 'ranged'),
   },
   {
     label: 'Magic Weapons — Simple Ranged',
     emoji: '🎟️',
-    test: i => isMagic(i) && isWeapon(i) && isRangedWeapon(i) && !isMartialWeapon(i),
+    test: i => isMagic(i) && weaponClassIs(i, 'simple') && weaponRangeIs(i, 'ranged'),
   },
   {
     label: 'Magic Weapons — Other',
@@ -83,10 +83,11 @@ const ITEM_CATEGORIES: ItemCategory[] = [
   { label: 'Wondrous & Other Magic', emoji: '✨', test: i => isMagic(i) }, // remaining magic
 
   // ── Mundane weapons by category ──
-  { label: 'Weapons — Martial Melee',  emoji: '⚔️', test: i => isWeapon(i) && !isRangedWeapon(i) && isMartialWeapon(i) },
-  { label: 'Weapons — Simple Melee',   emoji: '🗡️', test: i => isWeapon(i) && !isRangedWeapon(i) && !isMartialWeapon(i) },
-  { label: 'Weapons — Martial Ranged', emoji: '🏹', test: i => isWeapon(i) && isRangedWeapon(i) && isMartialWeapon(i) },
-  { label: 'Weapons — Simple Ranged',  emoji: '🎟️', test: i => isWeapon(i) && isRangedWeapon(i) && !isMartialWeapon(i) },
+  { label: 'Weapons — Martial Melee',  emoji: '⚔️', test: i => weaponClassIs(i, 'martial') && weaponRangeIs(i, 'melee') },
+  { label: 'Weapons — Simple Melee',   emoji: '🗡️', test: i => weaponClassIs(i, 'simple') && weaponRangeIs(i, 'melee') },
+  { label: 'Weapons — Martial Ranged', emoji: '🏹', test: i => weaponClassIs(i, 'martial') && weaponRangeIs(i, 'ranged') },
+  { label: 'Weapons — Simple Ranged',  emoji: '🎟️', test: i => weaponClassIs(i, 'simple') && weaponRangeIs(i, 'ranged') },
+  { label: 'Weapons — Other',          emoji: '☄️', test: i => isWeapon(i) },
 
   // ── Mundane armor by weight ──
   { label: 'Heavy Armor',  emoji: '🛡️', test: i => isArmor(i, 'heavy') },
@@ -239,8 +240,8 @@ export function AddItemModal({
     .filter(i => matchesRuleset(i.rulesetId, effectiveRulesetFilter))
     .filter(i => !categoryFilter || itemCategory(i) === categoryFilter)
     .filter(i => magicalFilter === 'all' || (magicalFilter === 'magical') === isMagic(i))
-    .filter(i => !weaponClassFilter || (itemCategory(i) === 'weapon' && (weaponClassFilter === 'martial' ? isMartialWeapon(i) : !isMartialWeapon(i))))
-    .filter(i => !weaponRangeFilter || (itemCategory(i) === 'weapon' && (weaponRangeFilter === 'ranged' ? isRangedWeapon(i) : !isRangedWeapon(i))))
+    .filter(i => !weaponClassFilter || weaponClassIs(i, weaponClassFilter))
+    .filter(i => !weaponRangeFilter || weaponRangeIs(i, weaponRangeFilter))
     .filter(i => !armorWeightFilter || armorWeight(i) === armorWeightFilter)
     .filter(i => rarityFilter.size === 0 || (rarityOf(i) !== null && rarityFilter.has(rarityOf(i)!)));
   const availableItemRulesets = Array.from(new Set(allItems.map(i => i.rulesetId).filter((r): r is NonNullable<typeof r> => !!r))).map(String);
@@ -472,7 +473,7 @@ export function AddItemModal({
                         <Text style={[addStyles.itemName, owned && addStyles.itemNameOwned]}>
                           {item.name}
                         </Text>
-                        {!homebrewItemIds.has(item.id) && isNonSrd(item.srd, item.rulesetId) && <NonSrdBadge />}
+                        {homebrewItemIds.has(item.id) ? <HomebrewBadge /> : isNonSrd(item.srd, item.rulesetId) && <NonSrdBadge />}
                       </View>
                       {item.properties.length > 0 && (
                         <Text style={addStyles.itemProps} numberOfLines={1}>

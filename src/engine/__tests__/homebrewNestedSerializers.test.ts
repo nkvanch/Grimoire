@@ -1,6 +1,6 @@
-import type { Background, ChoiceDefinition, Feature, Item } from '../types';
+import type { Background, ChoiceDefinition, Feature } from '../types';
 import { newDraftTrait } from '../../content/traitCompiler';
-import { hydrateItemBuilder, hydrateLosslessChoices, serializeBackgroundFeatures, serializeDraftTraits, serializeItemBuilder, serializeLosslessChoices } from '../homebrewNestedSerializers';
+import { hydrateLosslessChoices, serializeBackgroundFeatures, serializeDraftTraits, serializeLosslessChoices } from '../homebrewNestedSerializers';
 
 const hiddenFeature = (id: string, sourceKind: Feature['source']['kind'] = 'race'): Feature => ({
   id, name: 'Old name', description: 'Old text', source: { kind: sourceKind, refId: 'owner' }, level: null, passive: false,
@@ -43,27 +43,5 @@ describe('production nested builder serializers', () => {
     expect(result.features[0]).toMatchObject({ name: 'New name', effects: originalFeature.effects, actions: originalFeature.actions, activation: originalFeature.activation, extension: { keep: true } });
     const c = choice('bg_choice'); const drafts = hydrateLosslessChoices([c], 'bg_').map(d => ({ ...d, prompt: 'New' }));
     expect(serializeLosslessChoices([c], drafts, 'bg_')![0]).toEqual({ ...c, prompt: 'New' });
-  });
-
-  it('Item complete hydrate/serialize lifecycle creates and reuses a safe owned feature', () => {
-    const imported = { id: 'item', name: 'Imported', weight: 0, cost: '-', properties: [], features: [hiddenFeature('A', 'item'), hiddenFeature('B', 'item'), hiddenFeature('C', 'item')] } as Item;
-    const trait = newDraftTrait('Effect'); const draft: any = { description: 'new', category: 'gear', rarity: null, armorCategory: '', weaponProps: [], extraProps: '', weaponDamage: [], weaponClass: null, weaponRangeSel: null, acValue: '', acAddsDex: false, trait };
-    const candidate = { ...imported, features: [hiddenFeature('item_feat', 'item')], homebrewDraft: draft };
-    const first = serializeItemBuilder(imported, candidate, draft, true);
-    expect(first.features.slice(0, 3)).toEqual(imported.features);
-    expect(hydrateItemBuilder(first).editorFeature?.id).toBe('item_feat');
-    const secondCandidate = { ...first, features: [{ ...hiddenFeature('item_feat', 'item'), description: 'second' }] };
-    const second = serializeItemBuilder(first, secondCandidate, { ...draft, description: 'second' }, true);
-    expect(second.features).toHaveLength(4); expect(hydrateItemBuilder(JSON.parse(JSON.stringify(second))).editorFeature?.description).toBe('second');
-    const rename = serializeItemBuilder(imported, { ...candidate, name: 'Renamed' }, draft, false);
-    expect(rename.features).toEqual(imported.features); expect((rename.homebrewDraft as any).editorFeatureId).toBeUndefined();
-  });
-
-  it('legacy builder item reuses its deterministic feature and preserves siblings', () => {
-    const owned = hiddenFeature('legacy_feat', 'item'); const sibling = hiddenFeature('other', 'item');
-    const item = { id: 'legacy', name: 'Legacy', weight: 0, cost: '-', properties: [], features: [owned, sibling] } as Item;
-    const trait = newDraftTrait('Effect'); const draft: any = { description: 'edit', category: 'gear', rarity: null, armorCategory: '', weaponProps: [], extraProps: '', weaponDamage: [], weaponClass: null, weaponRangeSel: null, acValue: '', acAddsDex: false, trait };
-    const result = serializeItemBuilder(item, { ...item, features: [{ ...owned, description: 'edit' }], homebrewDraft: draft }, draft, true);
-    expect(result.features).toHaveLength(2); expect(result.features.find(f => f.id === 'legacy_feat')?.description).toBe('edit'); expect(result.features).toContainEqual(sibling);
   });
 });

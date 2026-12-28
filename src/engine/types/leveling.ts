@@ -37,6 +37,8 @@ export type ClassProgression = {
    * See docs/ROADMAP_1.0.md Phase 1 Step 1.4.
    */
   srd?: boolean;
+  /** A subclass that casts by itself: a third caster, or with pact magic. A class says its own on its CharClass. */
+  spellcastingStyle?: 'third' | 'pact';
   /** Which ruleset this progression (class or subclass) belongs to. Undefined = available under every ruleset. See the ContentHeader comment in primitives.ts. */
   rulesetId?: RulesetId;
   /** Where this homebrew came from (a book, a creator, a post). Optional; set by the builders and kept with the content. */

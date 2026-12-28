@@ -5,9 +5,11 @@ import { Pressable } from '../../AccessibleControls';
 import { HitDie } from '../../Pieces';
 import { styles } from '../tabCharacterStyles';
 
-export function HpSection({ setHpOpen, isDying, resources, setManualHpOpen, setMaxHpOpen, handleClearTempHp, setTempHpOpen }: {
+export function HpSection({ setHpOpen, isDying, hp, resources, setManualHpOpen, setMaxHpOpen, handleClearTempHp, setTempHpOpen }: {
   setHpOpen: Dispatch<SetStateAction<boolean>>;
   isDying: boolean;
+  /** what damage reaches now: the character's hit points, or a beast form's own (hitPointsAtRisk) */
+  hp: { current: number; maximum: number; ofForm: boolean };
   resources: ResourceBlock;
   setManualHpOpen: Dispatch<SetStateAction<boolean>>;
   setMaxHpOpen: Dispatch<SetStateAction<boolean>>;
@@ -17,15 +19,15 @@ export function HpSection({ setHpOpen, isDying, resources, setManualHpOpen, setM
   return (
     <>
       {/* HP Block */}
-      <Pressable style={styles.hpBlock} onPress={() => setHpOpen(true)} accessibilityLabel={`Hit points: ${resources.hp.current} of ${resources.hp.maximum}`} accessibilityHint="Damage or heal">
-        <HitDie value={resources.hp.current} maximum={resources.hp.maximum} size={148} />
+      <Pressable style={styles.hpBlock} onPress={() => setHpOpen(true)} accessibilityLabel={`${hp.ofForm ? 'Hit points of the form' : 'Hit points'}: ${hp.current} of ${hp.maximum}`} accessibilityHint="Damage or heal">
+        <HitDie value={hp.current} maximum={hp.maximum} size={148} />
         <Text style={styles.hpMax}>
-          of {resources.hp.maximum} hit points
+          of {hp.maximum} hit points{hp.ofForm ? ' of the form' : ''}
           {resources.hp.temp > 0 && <Text style={styles.hpTemp}>  +{resources.hp.temp} temp</Text>}
         </Text>
         {isDying
           ? <Text style={styles.dyingTxt}>💀 Dying — Roll Death Saves below</Text>
-          : <Text style={styles.hpTapHint}>Tap to damage / heal</Text>
+          : <Text style={styles.hpTapHint}>{hp.ofForm ? `Your own: ${resources.hp.current} of ${resources.hp.maximum}. ` : ''}Tap to damage / heal</Text>
         }
       </Pressable>
 

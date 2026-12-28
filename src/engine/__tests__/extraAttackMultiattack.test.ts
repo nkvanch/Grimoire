@@ -25,9 +25,11 @@ import { generateAllActionCards } from '../actionCards';
 import { applyActionCardUse } from '../actionUse';
 import { makeEmptyEntity, DEFAULT_RULES } from '../defaults';
 import { startTurn, endAttackSequence, stripTransientRuntimeState } from '../combat';
-import { monsterOwlbear } from '../../content/monsters/srd';
+import { FULL_MONSTER_LIBRARY } from '../../content/monsters/srd';
 import { spawnMonster } from '../monsterFactory';
 import { serializePortableCharacter, parsePortableCharacter } from '../../io/characterPortable';
+
+const monsterOwlbear = FULL_MONSTER_LIBRARY.find(m => m.id === 'owlbear')!;
 
 function extraAttackFeature(id: string, value: number, level = 5): FeatureInstance {
   return {

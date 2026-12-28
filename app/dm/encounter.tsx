@@ -15,8 +15,8 @@ import { useCampaignStore } from '../../src/store/campaignStore';
 import { useCharacterStore } from '../../src/store/characterStore';
 import { useEncounterStore } from '../../src/store/encounterStore';
 import { useHomebrewStore } from '../../src/store/homebrewStore';
-import { applyWildShapeDamage, endWildShape } from '../../src/engine/combatWildShape';
-import { applyDamage, applyHealing } from '../../src/engine/combatDamage';
+import { applyHealing } from '../../src/engine/combatDamage';
+import { dmDamageMutation, dropToZero } from '../../src/engine/dmCharacterDamage';
 import { recordDamageOnTarget } from '../../src/engine/trackedEffects';
 import { applyCondition, removeCondition } from '../../src/engine/conditions';
 import { expireOverrides } from '../../src/engine/dmOverride';
@@ -29,6 +29,7 @@ import { DEFAULT_RULES } from '../../src/engine/defaults';
 import { DmRulingModal } from '../../src/components/sheet/DmRulingModal';
 import { instantiatePreparedEncounter, instantiateWave, startingCombatantCount, hasInvalidManualHp, invalidManualHpCombatants, combatantsWithInvalidManualHp } from '../../src/engine/preparedEncounter';
 import { mergeMonsterIndex } from '../../src/content/contentResolution';
+import { conditionName } from '../../src/content/conditions/lookup';
 import { styles } from '../../src/components/dm/encounterStyles';
 import { entityGroupName } from '../../src/components/dm/encounterEntity';
 import { QuickPanel } from '../../src/components/dm/QuickPanel';
@@ -232,23 +233,19 @@ export default function EncounterScreen() {
   function bulkDamage(amount: number, damageType?: string, nonmagicalAttack?: boolean) {
     const dt = damageType?.trim() || undefined;
     handleBulkUpdate(
-      e => e.wildShapeState?.active ? applyWildShapeDamage(e, amount, rules, dt, nonmagicalAttack) : applyDamage(e, amount, rules, dt),
+      e => dmDamageMutation(e, rules, amount, dt, nonmagicalAttack),
       e => `${e.identity.name}: took ${amount}${dt ? ` ${dt}` : ''} damage`,
     );
   }
   function bulkHeal(amount: number) {
     handleBulkUpdate(
-      e => e.wildShapeState?.active ? e : applyHealing(e, amount, rules),
+      e => applyHealing(e, amount, rules),
       e => `${e.identity.name}: healed ${amount}`,
     );
   }
   function bulkKill() {
-    // Rules-engine blocker fix (closure 3I) — same beastHpMax-as-damage bug
-    // as the single-target Kill above, fixed the same way.
     handleBulkUpdate(
-      e => e.wildShapeState?.active
-        ? endWildShape(e, rules)
-        : recomputeDerived({ ...e, resources: { ...e.resources, hp: { ...e.resources.hp, current: 0 } } }, rules),
+      e => dropToZero(e, rules),
       e => `${e.identity.name}: set HP to 0 (Kill)`,
     );
   }
@@ -256,13 +253,13 @@ export default function EncounterScreen() {
     const features = getMergedContentDB(campaignRuleset).conditions.find(c => c.id === conditionId)?.features;
     handleBulkUpdate(
       e => applyCondition(e, conditionId, 'dm', rules, features),
-      e => `${e.identity.name}: added condition: ${conditionId}`,
+      e => `${e.identity.name}: added condition: ${conditionName(conditionId, e.rulesetId)}`,
     );
   }
   function bulkRemoveCondition(conditionId: string) {
     handleBulkUpdate(
       e => removeCondition(e, conditionId, rules),
-      e => `${e.identity.name}: removed condition: ${conditionId}`,
+      e => `${e.identity.name}: removed condition: ${conditionName(conditionId, e.rulesetId)}`,
     );
   }
 

@@ -30,12 +30,13 @@ import { doubleDiceCount } from '../../engine/dice';
 import { useDiceLogStore } from '../../store/diceLogStore';
 import { applyActionCardUse } from './TabActions';
 import { ActivationOptionModal } from './ActivationOptionModal';
+import { ChoiceListModal } from './ChoiceListModal';
 import { UseModal } from './UseModal';
 import { AddSpellModal } from './AddSpellModal';
 import { CardGenOptions } from '../../engine/actionCardLayers';
 import { isPreparedCasterClass, formatCastingContextLabel, isContextLegalForCastMode, needsPreparationOverride } from '../../engine/spellCastingContext';
 import { Alert, reportFailure } from '../../utils/alert';
-import { forgetSpell, preparedSpellCount } from '../../engine/levelingSpells';
+import { forgetSpell, highestPreparableLevel, preparedSpellCount } from '../../engine/levelingSpells';
 import { styles } from './tabSpellsStyles';
 
 // ── Constants ─────────────────────────────────────────────────────────────────
@@ -102,6 +103,7 @@ function TabSpellsInner({ entity, rules, onEntityUpdate, onEndTurn, onRestoreSlo
   // TabActions.tsx's PendingActionUse for the identical fix and its own doc
   // comment on why the old bare-card version was a real bug (a chosen
   // source/Cast-Anyway decision was silently discarded by the option picker).
+  const [castAs, setCastAs] = useState<{ card: ActionCard; castMode?: 'ritual' } | null>(null); // which way the spell is cast is being asked
   const [pendingUse, setPendingUse] = useState<{
     card: ActionCard;
     bypassSpellPreparation?: boolean;
@@ -241,7 +243,9 @@ function TabSpellsInner({ entity, rules, onEntityUpdate, onEndTurn, onRestoreSlo
     return groups;
   }, [spellCards]);
 
-  const sortedLevels = Array.from(grouped.keys()).sort((a, b) => a - b);
+  // a level with slots is listed before any spell of it is there, or its slots could not be seen
+  const slotLevels = [spellcasting.slots, spellcasting.pactSlots].flatMap(pool => Object.entries(pool ?? {}).filter(([, s]) => s.total > 0).map(([tier]) => Number(tier)));
+  const sortedLevels = [...new Set([...grouped.keys(), ...slotLevels])].sort((a, b) => a - b);
 
   // ── Cast handler (mirrors TabActions.handleUse exactly) ──────────────────
 
@@ -355,17 +359,7 @@ function TabSpellsInner({ entity, rules, onEntityUpdate, onEndTurn, onRestoreSlo
   // flag — the exact mismatch this closure fixes.
   const proceedCast = useCallback((card: ActionCard, castMode?: 'ritual') => {
     if (card.spellCastingContexts && card.spellCastingContexts.length > 1) {
-      Alert.alert(
-        `Cast ${card.name} as...`,
-        undefined,
-        [
-          ...card.spellCastingContexts.map(ctx => ({
-            text: formatCastingContextLabel(entity, ctx, cardContent.classDefs),
-            onPress: () => castViaContext(card, ctx, castMode),
-          })),
-          { text: 'Cancel', style: 'cancel' as const },
-        ],
-      );
+      setCastAs({ card, castMode });
       return;
     }
 
@@ -389,7 +383,7 @@ function TabSpellsInner({ entity, rules, onEntityUpdate, onEndTurn, onRestoreSlo
       return;
     }
     finalizeCast(card, false, undefined, castMode);
-  }, [entity, castViaContext, cardContent, finalizeCast]);
+  }, [castViaContext, finalizeCast]);
 
   // Rules-completeness batch (ritual casting), A3: an explicit peer choice
   // — never a silent default to either mode — offered only when the spell
@@ -537,7 +531,7 @@ function TabSpellsInner({ entity, rules, onEntityUpdate, onEndTurn, onRestoreSlo
 
       {/* Level sections */}
       {sortedLevels.map(level => {
-        const cards    = grouped.get(level)!;
+        const cards    = grouped.get(level) ?? [];
         const slotKey  = String(level) as keyof typeof spellcasting.slots;
         // Every slot pool at this tier — ordinary slots AND a Warlock's pact
         // slots (they live in a separate pool, and a pure Warlock has none of
@@ -583,6 +577,8 @@ function TabSpellsInner({ entity, rules, onEntityUpdate, onEndTurn, onRestoreSlo
                 })}
               </View>
             </View>
+
+            {cards.length === 0 && <Text style={styles.emptySubTxt}>No spells of this level yet.</Text>}
 
             {/* Spell rows */}
             {cards.map(card => {
@@ -733,6 +729,14 @@ function TabSpellsInner({ entity, rules, onEntityUpdate, onEndTurn, onRestoreSlo
       })}
 
       {/* Shared cast result modal */}
+      <ChoiceListModal
+        title={castAs && `Cast ${castAs.card.name} as...`}
+        options={(castAs?.card.spellCastingContexts ?? []).map(ctx => ({
+          key: ctx.contextKey, label: formatCastingContextLabel(entity, ctx, cardContent.classDefs),
+          onPress: () => { if (castAs) castViaContext(castAs.card, ctx, castAs.castMode); setCastAs(null); },
+        }))}
+        onCancel={() => setCastAs(null)}
+      />
       {paymentChooser}
       <UseModal
         card={activeCard}
@@ -752,7 +756,8 @@ function TabSpellsInner({ entity, rules, onEntityUpdate, onEndTurn, onRestoreSlo
       <AddSpellModal
         visible={addSpellOpen || prepareClass !== null}
         entity={entity}
-        initialClassFilter={prepareClass}
+        initialClasses={prepareClass ? [prepareClass] : getClassLevels(entity).map(c => c.classId)}
+        maxPrepareLevel={prepareClass ? highestPreparableLevel(entity, prepareClass) : null}
         addLabel={prepareClass ? 'Prepare' : 'Add'}
         onAdd={(spellId, isCantrip) => {
           if (prepareClass === null || isCantrip) { void addSpell(spellId, isCantrip ? 0 : 1, prepareClass !== null).catch(reportFailure('add the spell')); return; }

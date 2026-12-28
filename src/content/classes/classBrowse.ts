@@ -12,23 +12,24 @@ import { CharClass, Feature, Ability } from '../../engine/types';
 import { getProgressionForClass } from './progressions';
 import { SortOption, nameSortOptions, sourceSortOption } from '../contentQuery';
 import { getContentProvenance } from '../provenance';
-import { NON_SRD } from '../../engine/ruleset/dnd5eNonSrd';
 
 // SHARED-QUERY-1: hand-authored per-class caster-type map, moved here from
 // app/creation/class.tsx so the Compendium's Class browser can reuse the
-// exact same Caster Type filter/labels. Not derivable from a real field —
-// CharClass.spellcastingStyle exists but is confirmed unpopulated on every
-// official class (see FILTER-METADATA-1's own investigation) — so this
-// stays a disclosed, hand-authored lookup, same as CLASS_META below.
-export const CASTER_TYPE: Record<string, string> = {
+// exact same Caster Type filter/labels. The 2014 classes state no style of
+// their own, so this stays a hand-authored lookup, same as CLASS_META below;
+// any other class goes by the spellcastingStyle in its record.
+const CASTER_TYPE: Record<string, string> = {
   barbarian: 'Martial', bard: 'Full Caster', cleric: 'Full Caster', druid: 'Full Caster',
   fighter: 'Martial', monk: 'Martial', paladin: 'Half Caster', ranger: 'Half Caster',
   rogue: 'Martial', sorcerer: 'Full Caster', warlock: 'Half Caster', wizard: 'Full Caster',
-  ...NON_SRD.casterTypeLabels,
 };
 // The 2024 (5.5e) classes share their base class's caster type (the 2024 Paladin and Ranger cast from level 1 but stay half casters).
 for (const id of Object.keys(CASTER_TYPE)) CASTER_TYPE[`${id}_2024`] = CASTER_TYPE[id];
+const STYLE_TYPE = { full: 'Full Caster', half: 'Half Caster', pact: 'Half Caster' } as const;   // pact as the Warlock's row above
 export const CASTER_TYPES = ['Full Caster', 'Half Caster', 'Martial'] as const;
+/** The caster type a class is listed and filtered by. */
+export const casterTypeOf = (c: Pick<CharClass, 'id' | 'spellcastingStyle'>): string =>
+  CASTER_TYPE[c.id] ?? (c.spellcastingStyle ? STYLE_TYPE[c.spellcastingStyle] : 'Martial');
 
 // ── Layer 1: Class Summary metadata ─────────────────────────────────────────────
 
@@ -318,7 +319,7 @@ export function classSortOptions(isHomebrewOf: (cls: CharClass) => boolean): Sor
   return [
     ...nameSortOptions<CharClass>(),
     { id: 'hit_die', label: 'Hit Die', compare: (a, b) => a.hitDie - b.hitDie || a.name.localeCompare(b.name) },
-    { id: 'caster_type', label: 'Caster Type', compare: (a, b) => (CASTER_TYPE[a.id] ?? 'Martial').localeCompare(CASTER_TYPE[b.id] ?? 'Martial') || a.name.localeCompare(b.name) },
+    { id: 'caster_type', label: 'Caster Type', compare: (a, b) => casterTypeOf(a).localeCompare(casterTypeOf(b)) || a.name.localeCompare(b.name) },
     sourceSortOption<CharClass>(c => classSourceLabel(c, isHomebrewOf(c))),
   ];
 }

@@ -22,10 +22,10 @@ import { installOfficialPack, OfficialPackPreview } from '../../src/packs/offici
 import { sqlitePackStore } from '../../src/packs/officialPackStore';
 import { isOfficialRef } from '../../src/content/officialRefs';
 import { planPackageImport, ConflictResolution, PackageConflict, flattenPackageContents } from '../../src/engine/packageConflicts';
-import { removedPackItemRefs, stillReferencedRefs, refsNoOtherPackLists } from '../../src/engine/packDiagnostics';
+import { removedPackItemRefs, stillReferencedRefs, refsAnUpdateReplaces, refsNoOtherPackLists, sharedPackRefs } from '../../src/engine/packDiagnostics';
 import { groupPackContents, PACKAGE_TYPE_LABELS } from '../../src/engine/packageBuilder';
 import { recordInstalledPack, loadInstalledPacks } from '../../src/store/savedData';
-import type { InstalledPack, PackItemRef } from '../../src/engine/contentRecords';
+import { refKey, type InstalledPack, type PackItemRef } from '../../src/engine/contentRecords';
 import { RULESETS } from '../../src/content/rulesets';
 import { Alert } from '../../src/utils/alert';
 import { useSafeGoBack } from '../../src/hooks/useSafeGoBack';
@@ -33,6 +33,7 @@ import { ImportMode, initialImportMode, isUpdatingInstalledPack, updatingBannerT
 import { Fonts, Colors, Spacing, Radius, FontSize, FontWeight } from '../../src/theme';
 import { copiedCategoryIds, genericKey, genericRowType, planGenericImport } from '../../src/engine/genericDefinitions';
 import { GenericImportSection } from '../../src/components/GenericImportSection';
+import { FirstFew } from '../../src/components/FirstFew';
 
 const KNOWN_RULESET_IDS = new Set(Object.keys(RULESETS));
 
@@ -40,7 +41,7 @@ export default function ImportPackageScreen() {
   const safeGoBack = useSafeGoBack('/(tabs)/homebrew');
   const homebrew = useHomebrewStore();
   const saveItems = useHomebrewStore(s => s.saveItems);
-  const deleteHomebrewItem = useHomebrewStore(s => s.deleteItem);
+  const deleteItems = useHomebrewStore(s => s.deleteItems);
   const characters = useCharacterStore(s => s.characters);
 
   const [picking, setPicking] = useState(false);
@@ -124,9 +125,10 @@ export default function ImportPackageScreen() {
       // Item 33/34: an intentional update should default to overwriting
       // THIS pack's own previously-installed content at the same id — the
       // per-item Keep/Replace/Copy dance is for genuinely unrelated
-      // packages colliding, not for re-importing a newer version of a pack
+      // packages colliding (another author's pack that lists the record
+      // too is one), not for re-importing a newer version of a pack
       // you already have. Still fully overridable below, per item.
-      const ownedKeys = new Set(updateTarget.itemRefs.map(r => `${r.type}:${r.id}`));
+      const ownedKeys = new Set(refsAnUpdateReplaces(updateTarget, preview.pack.author, installedPacks).map(refKey));
       setResolutions(prev => {
         const next = new Map(prev);
         for (const key of [...preview.conflicts.map(c => `${c.type}:${c.id}`), ...preview.generic.conflicts.map(genericKey)]) {
@@ -168,14 +170,8 @@ export default function ImportPackageScreen() {
       // HOMEBREW-PACKAGE-1 item 14: genuinely ATOMIC — saveItems() wraps
       // every item in ONE SQLite transaction (contentCacheRepo.
       // saveHomebrewContentBatch), so this either fully commits or fully
-      // rolls back with nothing partially written. Because of that, the
-      // pack is registered ONCE, after every item has actually succeeded —
-      // no more need for the previous "register incrementally in case of
-      // partial failure" workaround, since partial failure inside the
-      // batch can no longer happen (contrast: the plain personal-backup
-      // flow in app/backup.tsx still uses the older sequential pattern,
-      // since restoring characters+homebrew together isn't in this
-      // feature's scope to change).
+      // rolls back with nothing partially written, and the pack is
+      // registered ONCE, after every item has actually succeeded.
       const genericToSave = planGenericImport(preview.generic, key => resolutions.get(key));
       await saveItems(toSave.map(entry => ({ type: entry.type, item: entry.item })), genericToSave);
 
@@ -187,7 +183,6 @@ export default function ImportPackageScreen() {
       // file's own contents list: an empty or wrong list there deleted the
       // items that had just been saved (audit 2026-12-08, 14).
       let removalNote = '';
-      const refKey = (r: Pick<PackItemRef, 'type' | 'id'>) => `${r.type}:${r.id}`;
       let stillInPack: PackItemRef[] = [];   // what the installed version listed and the new one still holds
       if (isUpdatingInstalledPack(updateChoice, updateTarget) && updateTarget) {
         const newRefs: Pick<PackItemRef, 'type' | 'id'>[] = [
@@ -197,11 +192,10 @@ export default function ImportPackageScreen() {
         const removed = removedPackItemRefs(updateTarget.itemRefs, newRefs);
         const inNewVersion = new Set(newRefs.map(refKey));
         stillInPack = updateTarget.itemRefs.filter(r => inNewVersion.has(refKey(r)));
-        const kept = stillReferencedRefs(removed, installedPacks, homebrew, characters, encounters);
+        const kept = stillReferencedRefs(removed, homebrew, characters, encounters);
         const keptKeys = new Set(kept.map(refKey));
         // and a record another installed pack lists stays with that pack
-        const toDelete = refsNoOtherPackLists(updateTarget.id, removed.filter(r => !keptKeys.has(refKey(r))), installedPacks);
-        for (const ref of toDelete) await deleteHomebrewItem(ref.type, ref.id);
+        await deleteItems(refsNoOtherPackLists(updateTarget.id, removed.filter(r => !keptKeys.has(refKey(r))), installedPacks));
         if (kept.length > 0) {
           removalNote = ` ${kept.length} item${kept.length === 1 ? '' : 's'} dropped from this pack's new version ${kept.length === 1 ? 'was' : 'were'} kept because still in use.`;
         }
@@ -215,9 +209,15 @@ export default function ImportPackageScreen() {
         return included ? { type: entry.type, id: entry.finalId, included } : { type: entry.type, id: entry.finalId };
       });
       itemRefs.push(...genericToSave.map(d => ({ type: genericRowType(d.type), id: d.id })));
-      // a record that did not change, or whose local edit was kept, was not saved again, and is still the pack's
+      // Not saved again, but the pack's: what the installed version listed (unchanged, or the local edit was kept), and what it
+      // shares with another pack.
+      const identical = [...preview.identical, ...preview.generic.identical.map(d => ({ type: genericRowType(d.type), id: d.id }))];
       const listed = new Set(itemRefs.map(refKey));
-      itemRefs.push(...stillInPack.filter(r => !listed.has(refKey(r))));
+      for (const r of [...sharedPackRefs(packId, identical, installedPacks), ...stillInPack]) {
+        if (listed.has(refKey(r))) continue;
+        listed.add(refKey(r));
+        itemRefs.push(r);
+      }
       await recordInstalledPack(packId, packName, itemRefs, packMeta);
       const copiedCount = toSave.filter(e => e.resolution === 'copy').length;
       const replacedCount = toSave.filter(e => e.resolution === 'replace').length;
@@ -365,7 +365,7 @@ export default function ImportPackageScreen() {
               previewGroups.content.map(g => (
                 <View key={g.type}>
                   <Text style={styles.groupTitle}>{PACKAGE_TYPE_LABELS[g.type][g.entries.length === 1 ? 0 : 1]}</Text>
-                  {g.entries.map(e => <Text key={`${e.type}:${e.id}`} style={styles.body}>• {e.name}</Text>)}
+                  <FirstFew items={g.entries}>{e => <Text style={styles.body}>• {e.name}</Text>}</FirstFew>
                 </View>
               ))
             )}
@@ -375,7 +375,7 @@ export default function ImportPackageScreen() {
                 {previewGroups.dependencies.map(g => (
                   <View key={g.type}>
                     <Text style={styles.groupTitle}>{PACKAGE_TYPE_LABELS[g.type][g.entries.length === 1 ? 0 : 1]}</Text>
-                    {g.entries.map(e => <Text key={`${e.type}:${e.id}`} style={styles.body}>🔗 {e.name}</Text>)}
+                    <FirstFew items={g.entries}>{e => <Text style={styles.body}>🔗 {e.name}</Text>}</FirstFew>
                   </View>
                 ))}
               </>
@@ -409,9 +409,7 @@ export default function ImportPackageScreen() {
               <Text style={styles.body}>
                 These are already on this device with no differences — they'll be skipped automatically, no choice needed.
               </Text>
-              {preview.identical.map(c => (
-                <Text key={`${c.type}:${c.id}`} style={styles.body}>• {c.id} <Text style={styles.conflictType}>({c.type})</Text></Text>
-              ))}
+              <FirstFew items={preview.identical}>{c => <Text style={styles.body}>• {c.id} <Text style={styles.conflictType}>({c.type})</Text></Text>}</FirstFew>
             </View>
           )}
 

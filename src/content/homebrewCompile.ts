@@ -3,11 +3,11 @@
 // state stays in the screens), and the native desktop app is held to the same results by the parity fixtures
 // (src/engine/__tests__/parityHomebrewScenarios.ts). No React, no stores: plain data in, plain data out.
 import type {
-  Ability, AbilityEffect, Condition, MulticlassPrerequisites, ContentOrigin, ResourceGrant, SpellList, DraftTrait, Effect, Feat, Feature, Grant, Item, RulesetId, SkillName, Spell, Subrace,
+  Ability, AbilityEffect, Background, Condition, MulticlassPrerequisites, ContentOrigin, ResourceGrant, SpellList, DraftTrait, Effect, Feat, Feature, Grant, Item, Race, RulesetId, SkillName, Spell, Subrace,
 } from '../engine/types';
 import {
   mergeSubclassEntries, serializeDraftTraits, serializeBackgroundFeatures, serializeLosslessChoices, serializeLeveledChoices,
-  type SubclassFeatureEdit, type LosslessDraftChoice, type LeveledLosslessDraftChoice,
+  type SubclassFeatureEdit, type LosslessDraftChoice, type LeveledLosslessDraftChoice, type TraitOwner,
 } from '../engine/homebrewNestedSerializers';
 import { FEAT_CHOICE_PREFIX, RACE_CHOICE_PREFIX, BACKGROUND_CHOICE_PREFIX } from '../engine/types';
 import type { CantripTierDraft } from '../engine/cantripScaling';
@@ -15,6 +15,7 @@ import { tiersFromDraft } from '../engine/cantripScaling';
 import type { MonsterTemplate } from './monsters/types';
 import { buildTraitFeature, buildSubrace, SENSE_TYPES, MOVE_TYPES, type DraftSubrace } from './traitCompiler';
 import { skillName } from './vocabulary';
+import { abilityBonusSentence } from './abilityBonuses';
 
 /** The origin to save: trimmed, or undefined when there is nothing to record (components/homebrew/OriginFields.tsx's cleanOrigin). */
 export function cleanOriginOf(origin: ContentOrigin | undefined): ContentOrigin | undefined {
@@ -352,7 +353,8 @@ export type RaceDraft = {
   name: string;
   origin?: ContentOrigin;
   age: string;
-  size: 'Tiny' | 'Small' | 'Medium' | 'Large';
+  /** Empty when the record does not say. */
+  size: 'Tiny' | 'Small' | 'Medium' | 'Large' | '';
   speed: string;
   languages: string;
   description: string;
@@ -367,6 +369,14 @@ export type RaceDraft = {
 };
 
 const ABILITY_KEYS: Ability[] = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
+const NO_BONUSES: Record<Ability, string> = { str: '', dex: '', con: '', int: '', wis: '', cha: '' };
+export const BLANK_RACE: RaceDraft = {
+  name: '', age: '', size: '', speed: '30', languages: '', description: '', abiBonuses: NO_BONUSES, senses: [], movement: {}, traits: [], subraces: [],
+};
+
+/** The draft a builder saved with a record; the desktop app and older versions leave some of its members out. */
+const savedDraft = <T>(record: { homebrewDraft?: Record<string, unknown> } | null | undefined) =>
+  record?.homebrewDraft as (Partial<T> & { traitOwners?: TraitOwner[] }) | undefined;
 
 /** The features a race builder makes itself (ability bonuses, speed, senses, movement) before the authored traits. */
 export function raceGeneratedFeatures(draft: Pick<RaceDraft, 'abiBonuses' | 'speed' | 'senses' | 'movement'>, id: string): Feature[] {
@@ -376,7 +386,7 @@ export function raceGeneratedFeatures(draft: Pick<RaceDraft, 'abiBonuses' | 'spe
     .map(a => ({ type: 'stat_modifier' as const, target: a, operation: 'add' as const, value: parseInt(draft.abiBonuses[a], 10), condition: null }));
   if (asiEffects.length > 0) {
     features.push({
-      id: `${id}_asi`, name: 'Ability Score Increase', description: 'Your ability scores increase as shown.',
+      id: `${id}_asi`, name: 'Ability Score Increase', description: abilityBonusSentence(Object.fromEntries(asiEffects.map(e => [e.target, e.value]))),
       source: { kind: 'race', refId: id }, level: null, actions: [], choices: [], passive: true, effects: asiEffects,
     });
   }
@@ -414,14 +424,21 @@ export function raceGeneratedFeatures(draft: Pick<RaceDraft, 'abiBonuses' | 'spe
   return features;
 }
 
-/** A new race for a draft (no earlier version to merge with). Choices a race asks of the player are not authored here. */
-export function compileRaceFields(draft: RaceDraft, id: string) {
+/**
+ * A race for a draft. An edit (`editing`) replaces what the draft saved with it had made and keeps the rest of the record's features,
+ * resources, subraces and choices: they came from elsewhere, a pack for one.
+ */
+export function compileRaceFields(draft: RaceDraft, id: string, editing?: Race | null) {
+  const saved = savedDraft<RaceDraft>(editing);
   const generated = raceGeneratedFeatures(draft, id);
+  const before = saved ? raceGeneratedFeatures({ ...BLANK_RACE, ...saved }, id) : [];
   const serialized = serializeDraftTraits({
-    originalFeatures: [], originalDrafts: [], editedDrafts: draft.traits,
-    idPrefix: id, sourceKind: 'race', sourceRefId: id, generatedFeatures: generated, generatedResources: [], generatedIds: generated.map(f => f.id),
+    originalFeatures: editing?.features ?? [], originalResources: editing?.resources, originalDrafts: saved?.traits ?? [], editedDrafts: draft.traits,
+    idPrefix: id, sourceKind: 'race', sourceRefId: id, generatedFeatures: generated, generatedBefore: before.map(f => f.id), owners: saved?.traitOwners,
   });
-  const subraces: Subrace[] = draft.subraces.map(sr => buildSubrace(sr, id));
+  const made = draft.subraces.map(sr => buildSubrace(sr, id));
+  const ours = [...(saved?.subraces ?? []).map(sr => buildSubrace(sr, id)), ...made].map(sr => sr.id);
+  const subraces: Subrace[] = [...(editing?.subraces ?? []).filter(sr => !ours.includes(sr.id)), ...made];
   const languages = draft.languages.trim() ? draft.languages.split(',').map(l => l.trim()).filter(Boolean) : undefined;
   return {
     id,
@@ -431,9 +448,9 @@ export function compileRaceFields(draft: RaceDraft, id: string) {
     resources: serialized.resources.length > 0 ? serialized.resources : undefined,
     subraces: subraces.length > 0 ? subraces : undefined,
     age: draft.age.trim() || undefined,
-    size: draft.size,
+    size: draft.size || undefined,
     languages,
-    pendingChoices: serializeLosslessChoices(undefined, draft.pendingChoices ?? [], RACE_CHOICE_PREFIX),
+    pendingChoices: serializeLosslessChoices(editing?.pendingChoices, draft.pendingChoices ?? [], RACE_CHOICE_PREFIX),
     rulesetId: draft.rulesetId,
     homebrewDraft: {
       speed: draft.speed, description: draft.description, abiBonuses: draft.abiBonuses, senses: draft.senses, movement: draft.movement,
@@ -454,6 +471,8 @@ export type BackgroundDraft = {
   pendingChoices?: LosslessDraftChoice[];
   rulesetId?: RulesetId;
 };
+
+const BLANK_BACKGROUND: BackgroundDraft = { name: '', skills: [], toolProfs: [], languages: '', equipmentNote: '', features: [] };
 
 /** The features a background builder makes itself: skills, tools, languages and equipment. */
 export function backgroundGeneratedFeatures(draft: Pick<BackgroundDraft, 'skills' | 'toolProfs' | 'languages' | 'equipmentNote'>, id: string): Feature[] {
@@ -482,15 +501,19 @@ export function backgroundGeneratedFeatures(draft: Pick<BackgroundDraft, 'skills
   return out;
 }
 
-export function compileBackgroundFields(draft: BackgroundDraft, id: string) {
+/** A background for a draft; an edit keeps what the saved draft had not made (see compileRaceFields). */
+export function compileBackgroundFields(draft: BackgroundDraft, id: string, editing?: Background | null) {
+  const saved = savedDraft<BackgroundDraft>(editing);
   const generated = backgroundGeneratedFeatures(draft, id);
-  const serialized = serializeBackgroundFeatures(undefined, [], draft.features, id, generated, generated.map(f => f.id));
+  const before = saved ? backgroundGeneratedFeatures({ ...BLANK_BACKGROUND, ...saved }, id) : [];
+  const serialized = serializeBackgroundFeatures(editing, saved?.features ?? [], draft.features, id, generated, before.map(f => f.id));
   return {
     id,
     name: draft.name.trim(),
     origin: cleanOriginOf(draft.origin),
     features: serialized.features,
-    pendingChoices: serializeLosslessChoices(undefined, draft.pendingChoices ?? [], BACKGROUND_CHOICE_PREFIX),
+    languages: draft.languages.trim() ? splitList(draft.languages) : undefined,
+    pendingChoices: serializeLosslessChoices(editing?.pendingChoices, draft.pendingChoices ?? [], BACKGROUND_CHOICE_PREFIX),
     rulesetId: draft.rulesetId,
     homebrewDraft: {
       skills: draft.skills, toolProfs: draft.toolProfs, languages: draft.languages, equipmentNote: draft.equipmentNote,
@@ -608,6 +631,8 @@ export function compileMonsterFields(draft: MonsterDraft, id: string, kept: Mons
     if (resource) resources.push(resource);
     resources.push(...(extraResources ?? []));
   }
+  // a new pool joins those the record had (its Legendary Actions), or replaces the one of the same id
+  const pools = [...(kept.resources ?? []).filter(r => !resources.some(n => n.resourceId === r.resourceId)), ...resources];
   return {
     id,
     name: draft.name.trim(),
@@ -629,7 +654,7 @@ export function compileMonsterFields(draft: MonsterDraft, id: string, kept: Mons
     senses: splitList(draft.senses),
     languages: splitList(draft.languages),
     legendaryActions: draft.legendaryActions.trim() ? parseInt(draft.legendaryActions, 10) : undefined,
-    resources: resources.length > 0 ? resources : kept.resources,
+    resources: pools.length > 0 ? pools : kept.resources,
     rulesetId: draft.rulesetId,
   };
 }
@@ -647,16 +672,15 @@ export type SubraceDraft = {
 
 /** The first of a species' own traits is a generated Ability Score Increase; a standalone subrace's id is the species' id and its name. */
 export function compileSubraceFields(draft: SubraceDraft, parentId: string, editing?: Subrace | null): Subrace {
-  const named = { localId: 'draft', name: draft.name.trim(), abiBonuses: draft.abiBonuses, traits: draft.traits };
-  const compiled = buildSubrace(named, parentId);
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- the cast types traitOwners; without it the line below does not compile
-  const originalDraft = editing?.homebrewDraft as (Record<string, unknown> & { traitOwners?: never[] }) | undefined;
-  const generatedIds = compiled.features.filter(f => f.id.endsWith('_asi')).map(f => f.id);
-  const generated = compiled.features.filter(f => generatedIds.includes(f.id));
+  const withoutTraits = (name: string, abiBonuses: Record<Ability, string>, parent: string) => buildSubrace({ localId: 'draft', name, abiBonuses, traits: [] }, parent);
+  const saved = savedDraft<SubraceDraft>(editing);
+  const compiled = withoutTraits(draft.name.trim(), draft.abiBonuses, parentId);
+  // the ids of what the last save made carry the name and the species it had then
+  const before = editing && saved ? withoutTraits(editing.name, saved.abiBonuses ?? NO_BONUSES, editing.parentId) : undefined;
   const serialized = serializeDraftTraits({
-    originalFeatures: editing?.features ?? [], originalResources: editing?.resources,
-    originalDrafts: (originalDraft?.traits as DraftTrait[] | undefined) ?? [], editedDrafts: draft.traits, idPrefix: compiled.id,
-    sourceKind: 'race', sourceRefId: compiled.id, generatedFeatures: generated, generatedIds, owners: originalDraft?.traitOwners,
+    originalFeatures: editing?.features ?? [], originalResources: editing?.resources, originalDrafts: saved?.traits ?? [], editedDrafts: draft.traits,
+    idPrefix: compiled.id, originalIdPrefix: before?.id, sourceKind: 'race', sourceRefId: compiled.id,
+    generatedFeatures: compiled.features, generatedBefore: before?.features.map(f => f.id), owners: saved?.traitOwners,
   });
   return {
     ...compiled,
@@ -668,3 +692,12 @@ export function compileSubraceFields(draft: SubraceDraft, parentId: string, edit
     homebrewDraft: { abiBonuses: draft.abiBonuses, traits: draft.traits, pendingChoices: draft.pendingChoices ?? [], traitOwners: serialized.owners },
   };
 }
+
+// What an edit keeps because the builder did not make it is what a form with nothing in it leaves of the record.
+const names = (left: { name: string }[] | undefined) => (left ?? []).map(x => x.name);
+export function keptInRace(race: Race) {
+  const left = compileRaceFields(BLANK_RACE, race.id, race);
+  return { traits: names(left.features), subraces: names(left.subraces) };
+}
+export const keptInSubrace = (subrace: Subrace) => names(compileSubraceFields({ name: '', abiBonuses: NO_BONUSES, traits: [] }, subrace.parentId, subrace).features);
+export const keptInBackground = (background: Background) => names(compileBackgroundFields(BLANK_BACKGROUND, background.id, background).features);

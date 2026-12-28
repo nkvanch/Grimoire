@@ -4,24 +4,23 @@ import { rulesetLabel } from '../../src/content/rulesets';
 import { suggestFirst } from '../../src/content/rulesetSuggestion';
 import { useCharacterStore as useCreationDraftStore } from '../../src/store/characterStore';
 import { View, Text, StyleSheet } from 'react-native';
-import { FlatList } from '../../src/components/Lists';
+import { CreationList } from '../../src/components/creation/CreationList';
 import { Pressable, TextInput } from '../../src/components/AccessibleControls';
 import { useState, useEffect, useCallback } from 'react';
 import { useRouter, useFocusEffect } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { globalContentDB } from '../../src/content/classes/library';
 import { useHomebrewStore } from '../../src/store/homebrewStore';
 import { usePendingSelectionStore } from '../../src/store/pendingSelectionStore';
-import { NonSrdBadge, isNonSrd } from '../../src/components/NonSrdBadge';
+import { HomebrewBadge, NonSrdBadge, isNonSrd } from '../../src/components/NonSrdBadge';
 import { MissingRulesetContentBanner } from '../../src/components/MissingRulesetContentBanner';
 import { useOfficialContentVersion } from '../../src/hooks/useOfficialContentVersion';
 import { useEditionFilter, EditionFilterSections } from '../../src/components/EditionFilter';
 import { EditionBadge } from '../../src/components/EditionBadge';
-import { FilterChipRow, MultiSelectChipRow, FilterSection, OfficialHomebrewChipRow, ActiveFilterChips } from '../../src/components/FilterChipRow';
+import { FilterChipRow, MultiSelectChipRow, FilterSection, OfficialHomebrewChipRow, ActiveFilterChips, chipsOf, hasAnyOf } from '../../src/components/FilterChipRow';
 import { SortControl } from '../../src/components/SortControl';
-import { CASTER_TYPE, CASTER_TYPES, classSortOptions } from '../../src/content/classes/classBrowse';
+import { casterTypeOf, CASTER_TYPES, classSortOptions } from '../../src/content/classes/classBrowse';
 import { sortByOption } from '../../src/content/contentQuery';
-import { Ability } from '../../src/engine/types';
+import { Ability, CharClass } from '../../src/engine/types';
 import { useBrowseStateStore } from '../../src/store/browseStateStore';
 
 const SCREEN_KEY = 'class_picker';
@@ -29,7 +28,7 @@ const SCREEN_KEY = 'class_picker';
 const ABILITY_LABELS: Record<Ability, string> = { str: 'STR', dex: 'DEX', con: 'CON', int: 'INT', wis: 'WIS', cha: 'CHA' };
 const ARMOR_LABELS: Record<string, string> = { light: 'Light', medium: 'Medium', heavy: 'Heavy', shield: 'Shield' };
 const WEAPON_LABELS: Record<string, string> = { simple: 'Simple', martial: 'Martial' };
-import { Colors, Spacing, Radius, FontSize, FontWeight, scrollBottomPadding } from '../../src/theme';
+import { Colors, Spacing, Radius, FontSize, FontWeight } from '../../src/theme';
 
 const CLASS_DESCRIPTIONS: Record<string, string> = {
   barbarian: 'A fierce warrior who can enter a battle rage to deal devastating damage and shrug off attacks. STR-based martial combatant. Hit Die: d12.',
@@ -48,20 +47,12 @@ const CLASS_DESCRIPTIONS: Record<string, string> = {
 
 export default function ClassScreen() {
   const router  = useRouter();
-  const insets  = useSafeAreaInsets();
   const saved = useBrowseStateStore.getState().getBrowseState(SCREEN_KEY);
   const setBrowseState = useBrowseStateStore(s => s.setBrowseState);
   const savedFilters = saved.filters ?? {};
   const [search,   setSearch]   = useState(saved.search ?? '');
   const [expanded, setExpanded] = useState<string | null>(null);
-  // CREATION-FILTERS-1: Caster Type — real, already-computed data (the
-  // CASTER_TYPE map above already backs the subtitle text on every row),
-  // just not previously filterable. Homebrew classes have no reliable way
-  // to derive caster type (no CASTER_TYPE entry, and unlike official
-  // classes there's no guaranteed spellcastingStyle), so the filter only
-  // applies to the official list — homebrew stays unfiltered below,
-  // consistent with not fabricating a caster-type guess for content that
-  // doesn't declare one.
+  // CREATION-FILTERS-1: Caster Type, the same as the subtitle of every row, for homebrew classes too.
   const [casterFilter, setCasterFilter] = useState<typeof CASTER_TYPES[number] | null>((savedFilters.casterFilter as typeof CASTER_TYPES[number]) ?? null);
   // CREATION-FILTERS-3: Hit Die — real, populated field on every official
   // CharClass (confirmed d6/d8/d10/d12 across all 13 entries).
@@ -120,27 +111,23 @@ export default function ClassScreen() {
 
   useOfficialContentVersion();   // follow pack installs and removals while this list is open
   const suggestedRuleset = useCreationDraftStore.getState().draft?.rulesetId;
-  const classes = officialFilter === 'homebrew' ? [] : suggestFirst(sortByOption(globalContentDB.classes.filter(c =>
+  // the same filters for the person's own classes as for the books'
+  const passes = (c: CharClass) =>
     c.name.toLowerCase().includes(search.toLowerCase()) &&
-    (!casterFilter || (CASTER_TYPE[c.id] ?? 'Martial') === casterFilter) &&
+    (!casterFilter || casterTypeOf(c) === casterFilter) &&
     (!hitDieFilter || c.hitDie === hitDieFilter) &&
-    edition.matches(c, true) &&
-    (saveFilter.size === 0 || Array.from(saveFilter).some(a => c.savingThrows?.includes(a))) &&
-    (armorFilter.size === 0 || Array.from(armorFilter).some(a => c.armorProfs?.includes(a))) &&
-    (weaponFilter.size === 0 || Array.from(weaponFilter).some(w => c.weaponProfs?.includes(w)))
-  ), sortOptions, sort), suggestedRuleset);
-  const filteredHomebrewClasses = officialFilter === 'official' ? [] : homebrewClasses.filter(c =>
-    edition.matches(c, false) &&
-    c.name.toLowerCase().includes(search.toLowerCase())
-  );
+    hasAnyOf(saveFilter, c.savingThrows) && hasAnyOf(armorFilter, c.armorProfs) && hasAnyOf(weaponFilter, c.weaponProfs);
+  const classes = officialFilter === 'homebrew' ? [] : suggestFirst(
+    sortByOption(globalContentDB.classes.filter(c => edition.matches(c, true) && passes(c)), sortOptions, sort), suggestedRuleset);
+  const filteredHomebrewClasses = officialFilter === 'official' ? [] : homebrewClasses.filter(c => edition.matches(c, false) && passes(c));
   const activeFilterChips = [
     ...(casterFilter ? [{ key: 'caster', label: casterFilter, onClear: () => setCasterFilter(null) }] : []),
     ...(hitDieFilter ? [{ key: 'hd', label: `d${hitDieFilter}`, onClear: () => setHitDieFilter(null) }] : []),
     ...edition.chips,
     ...(officialFilter !== 'all' ? [{ key: 'official', label: officialFilter === 'official' ? 'Official' : 'Homebrew', onClear: () => setOfficialFilter('all') }] : []),
-    ...Array.from(saveFilter).map(a => ({ key: `save_${a}`, label: `${ABILITY_LABELS[a]} save`, onClear: () => setSaveFilter(prev => { const n = new Set(prev); n.delete(a); return n; }) })),
-    ...Array.from(armorFilter).map(a => ({ key: `armor_${a}`, label: `${ARMOR_LABELS[a] ?? a} armor`, onClear: () => setArmorFilter(prev => { const n = new Set(prev); n.delete(a); return n; }) })),
-    ...Array.from(weaponFilter).map(w => ({ key: `weapon_${w}`, label: `${WEAPON_LABELS[w] ?? w} weapons`, onClear: () => setWeaponFilter(prev => { const n = new Set(prev); n.delete(w); return n; }) })),
+    ...chipsOf(saveFilter, setSaveFilter, 'save', a => `${ABILITY_LABELS[a]} save`),
+    ...chipsOf(armorFilter, setArmorFilter, 'armor', a => `${ARMOR_LABELS[a] ?? a} armor`),
+    ...chipsOf(weaponFilter, setWeaponFilter, 'weapon', w => `${WEAPON_LABELS[w] ?? w} weapons`),
   ];
   function clearAllFilters() {
     setCasterFilter(null); setHitDieFilter(null); edition.clear(); setOfficialFilter('all');
@@ -207,100 +194,48 @@ export default function ClassScreen() {
     </>
   );
 
+  const classRow = (item: CharClass, homebrew: boolean) => {
+    const isOpen = expanded === item.id;
+    const desc   = item.description || (homebrew ? undefined : CLASS_DESCRIPTIONS[item.id]);   // a pack's own text first: the 2024 ids are not in the list
+    return (
+      <View style={styles.itemWrap}>
+        {/* Primary tap → navigate to detail. Chevron tap → expand description. */}
+        <Pressable
+          style={styles.row}
+          onPress={() => router.push(`/creation/class-detail?id=${item.id}`)}
+        >
+          <View style={styles.rowInfo}>
+            <View style={styles.rowNameLine}>
+              <Text style={styles.rowName}>{item.name}</Text>
+              {!homebrew && <EditionBadge item={item} official />}
+              {!homebrew && isNonSrd(item.srd, item.rulesetId) && <NonSrdBadge />}
+            </View>
+            <Text style={styles.rowSub}>{homebrew ? 'Homebrew' : casterTypeOf(item)} · d{item.hitDie}</Text>
+          </View>
+          {homebrew && <HomebrewBadge />}
+          {desc && (
+            <Pressable
+              hitSlop={12}
+              onPress={e => { e.stopPropagation(); setExpanded(isOpen ? null : item.id); }}
+            >
+              <Text style={styles.rowCaret}>{isOpen ? '▲' : '▼'}</Text>
+            </Pressable>
+          )}
+          <Text style={styles.rowArrow}>›</Text>
+        </Pressable>
+
+        {isOpen && desc && (
+          <View style={styles.dropdown}>
+            <Text style={styles.dropdownDesc}>{desc}</Text>
+          </View>
+        )}
+      </View>
+    );
+  };
+
   return (
     <View style={styles.container}>
-      <FlatList
-        data={classes}
-        keyExtractor={c => c.id}
-        ListHeaderComponent={listHeader}
-        contentContainerStyle={[styles.list, { paddingBottom: scrollBottomPadding(insets.bottom) }]}
-        renderItem={({ item }) => {
-          const isOpen    = expanded === item.id;
-          const desc      = item.description || CLASS_DESCRIPTIONS[item.id];   // a pack's own text first: the 2024 ids are not in the list
-          const casterType = CASTER_TYPE[item.id] ?? 'Martial';
-          return (
-            <View style={styles.itemWrap}>
-              {/* Primary tap → navigate to detail. Chevron tap → expand description. */}
-              <Pressable
-                style={styles.row}
-                onPress={() => router.push(`/creation/class-detail?id=${item.id}`)}
-              >
-                <View style={styles.rowInfo}>
-                  <View style={styles.rowNameLine}>
-                    <Text style={styles.rowName}>{item.name}</Text>
-                    <EditionBadge item={item} official />
-                    {isNonSrd(item.srd, item.rulesetId) && <NonSrdBadge />}
-                  </View>
-                  <Text style={styles.rowSub}>{casterType} · d{item.hitDie}</Text>
-                </View>
-                <Pressable
-                  hitSlop={12}
-                  onPress={e => { e.stopPropagation(); setExpanded(isOpen ? null : item.id); }}
-                >
-                  <Text style={styles.rowCaret}>{isOpen ? '▲' : '▼'}</Text>
-                </Pressable>
-                <Text style={styles.rowArrow}>›</Text>
-              </Pressable>
-
-              {isOpen && (
-                <View style={styles.dropdown}>
-                  {desc && <Text style={styles.dropdownDesc}>{desc}</Text>}
-                </View>
-              )}
-            </View>
-          );
-        }}
-        ListFooterComponent={
-          <View style={styles.homebrewSection}>
-            <View style={styles.homebrewHeader}>
-              <Text style={styles.homebrewHeading}>Homebrew classes</Text>
-              <Pressable
-                style={styles.createNewBtn}
-                onPress={() => router.push('/homebrew/class-builder')}
-              >
-                <Text style={styles.createNewTxt}>+ Create new</Text>
-              </Pressable>
-            </View>
-            {filteredHomebrewClasses.length === 0 ? (
-              <Text style={styles.homebrewEmptyText}>No homebrew classes yet.</Text>
-            ) : (
-              filteredHomebrewClasses.map(item => {
-                const isOpen = expanded === item.id;
-                return (
-                  <View key={item.id} style={styles.itemWrap}>
-                    <Pressable
-                      style={styles.row}
-                      onPress={() => router.push(`/creation/class-detail?id=${item.id}`)}
-                    >
-                      <View style={styles.rowInfo}>
-                        <Text style={styles.rowName}>{item.name}</Text>
-                        <Text style={styles.rowSub}>Homebrew · d{item.hitDie}</Text>
-                      </View>
-                      <View style={styles.homebrewTag}>
-                        <Text style={styles.homebrewTagTxt}>Homebrew</Text>
-                      </View>
-                      {item.description && (
-                        <Pressable
-                          hitSlop={12}
-                          onPress={e => { e.stopPropagation(); setExpanded(isOpen ? null : item.id); }}
-                        >
-                          <Text style={styles.rowCaret}>{isOpen ? '▲' : '▼'}</Text>
-                        </Pressable>
-                      )}
-                      <Text style={styles.rowArrow}>›</Text>
-                    </Pressable>
-                    {isOpen && item.description && (
-                      <View style={styles.dropdown}>
-                        <Text style={styles.dropdownDesc}>{item.description}</Text>
-                      </View>
-                    )}
-                  </View>
-                );
-              })
-            )}
-          </View>
-        }
-      />
+      <CreationList header={listHeader} noun="classes" official={classes} homebrew={filteredHomebrewClasses} builder="/homebrew/class-builder" renderRow={classRow} />
     </View>
   );
 }
@@ -321,8 +256,6 @@ const styles = StyleSheet.create({
     fontSize: FontSize.md, color: Colors.textPrimary,
     marginHorizontal: Spacing.lg, marginBottom: Spacing.sm,
   },
-  list: { paddingHorizontal: Spacing.lg },
-
   searchRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.xs, marginHorizontal: Spacing.lg, marginBottom: Spacing.sm },
   controlsRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: Spacing.xs, marginHorizontal: Spacing.lg, marginBottom: Spacing.sm },
   searchFlex: { flex: 1, marginHorizontal: 0, marginBottom: 0 },
@@ -341,8 +274,8 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.md, gap: Spacing.sm,
   },
   rowInfo:  { flex: 1 },
-  rowNameLine: { flexDirection: 'row', alignItems: 'center', gap: Spacing.xs },
-  rowName:  { fontSize: FontSize.md, color: Colors.textPrimary },
+  rowNameLine: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: Spacing.xs },
+  rowName:  { fontSize: FontSize.md, color: Colors.textPrimary, flexShrink: 1 },
   rowSub:   { fontSize: FontSize.sm, color: Colors.textSecondary, marginTop: 2 },
   rowCaret: { fontSize: FontSize.sm, color: Colors.textDim, paddingHorizontal: 4 },
   rowArrow: { fontSize: FontSize.xl, color: Colors.textDim },
@@ -352,32 +285,4 @@ const styles = StyleSheet.create({
     padding: Spacing.md, marginBottom: Spacing.sm,
   },
   dropdownDesc: { fontSize: FontSize.sm, color: Colors.textSecondary, lineHeight: 20 },
-
-  homebrewSection: {
-    marginTop: Spacing.lg,
-    paddingTop: Spacing.md,
-    borderTopWidth: 1,
-    borderTopColor: Colors.border,
-  },
-  homebrewHeader: {
-    flexDirection: 'row', alignItems: 'center',
-    justifyContent: 'space-between', marginBottom: Spacing.sm,
-  },
-  homebrewHeading: {
-    fontSize: FontSize.xs, fontWeight: FontWeight.bold, color: Colors.textDim,
-    letterSpacing: 2,
-  },
-  createNewBtn: {
-    backgroundColor: Colors.gold + '22', borderRadius: Radius.md,
-    borderWidth: 1, borderColor: Colors.gold + '66',
-    paddingHorizontal: Spacing.sm, paddingVertical: 2,
-  },
-  createNewTxt: { fontSize: FontSize.xs, color: Colors.gold, fontWeight: FontWeight.bold },
-  homebrewEmptyText: { fontSize: FontSize.sm, color: Colors.textDim, fontStyle: 'italic', paddingVertical: Spacing.sm },
-  homebrewTag: {
-    backgroundColor: Colors.gold + '22', borderRadius: Radius.md,
-    borderWidth: 1, borderColor: Colors.gold + '66',
-    paddingHorizontal: Spacing.sm, paddingVertical: 2,
-  },
-  homebrewTagTxt: { fontSize: FontSize.xs, color: Colors.gold, fontWeight: FontWeight.bold },
 });

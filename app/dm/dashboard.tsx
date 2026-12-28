@@ -14,6 +14,9 @@ import { Alert } from '../../src/utils/alert';
 import { useCharacterStore } from '../../src/store/characterStore';
 import { useHomebrewStore } from '../../src/store/homebrewStore';
 import { spellName } from '../../src/content/contentResolution';
+import { findBeastForm } from '../../src/content/runtimeRules';
+import { conditionName } from '../../src/content/conditions/lookup';
+import { hitPointsAtRisk } from '../../src/engine/formHitPoints';
 import { Entity } from '../../src/engine/types';
 import { dmFullStatVisibility } from '../../src/engine/houseRules';
 import { defenseSummary } from '../../src/engine/defenses';
@@ -35,8 +38,7 @@ function PartyCard({ entity, onPress, onPlay, lockIssue, notAllowed }: { entity:
   // pool (what's actually at risk right now), not the player's real HP
   // underneath — same "beast HP is the live pool" rule QuickPanel/handleDamage
   // already apply everywhere else damage is dealt to a transformed character.
-  const hpCurrent = wildShapeState?.active ? wildShapeState.beastHp    : resources.hp.current;
-  const hpMax     = wildShapeState?.active ? wildShapeState.beastHpMax : resources.hp.maximum;
+  const { current: hpCurrent, maximum: hpMax } = hitPointsAtRisk(entity);
   const hpPct   = hpMax > 0 ? hpCurrent / hpMax : 0;
   const hpColor = hpPct > 0.5 ? Colors.green : hpPct > 0.25 ? Colors.gold : Colors.red;
 
@@ -106,7 +108,7 @@ function PartyCard({ entity, onPress, onPlay, lockIssue, notAllowed }: { entity:
           </View>
           <View style={styles.badge}>
             <Text style={styles.badgeLbl}>Spd</Text>
-            <Text style={styles.badgeVal}>{resources.speed}</Text>
+            <Text style={styles.badgeVal}>{derived.speed}</Text>
           </View>
           <View style={styles.badge}>
             <Text style={styles.badgeLbl}>PP</Text>
@@ -126,7 +128,7 @@ function PartyCard({ entity, onPress, onPlay, lockIssue, notAllowed }: { entity:
           )}
           {wildShapeState?.active && (
             <View style={[styles.badge, styles.wildShapeBadge]}>
-              <Text style={styles.wildShapeBadgeTxt}>🐾 {wildShapeState.formId}</Text>
+              <Text style={styles.wildShapeBadgeTxt}>🐾 {findBeastForm(wildShapeState.formId)?.name ?? 'Another form'}</Text>
             </View>
           )}
         </View>
@@ -157,7 +159,7 @@ function PartyCard({ entity, onPress, onPlay, lockIssue, notAllowed }: { entity:
             )}
             {conditions.map(c => (
               <View key={c.id} style={styles.condPill}>
-                <Text style={styles.condTxt}>{c.id}</Text>
+                <Text style={styles.condTxt}>{conditionName(c.id, entity.rulesetId)}</Text>
               </View>
             ))}
             {concentrating && (

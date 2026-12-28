@@ -23,9 +23,11 @@ import {
 } from '../db/contentCacheRepo';
 import { getMeta, setMeta } from '../db/appMetaRepo';
 import { BUILTIN_HOMEBREW, BUILTIN_HOMEBREW_IDS } from '../content/builtinHomebrew';
+import { TYPE_TO_KEY, homebrewArrayFor } from './homebrewLookup';
 import { globalContentDB } from '../content/classes/library';
 import { registerHomebrewConditions } from '../content/conditions/index';
 import { registerPackVocabulary, allWeaponTypes } from '../content/vocabulary';
+import { registerHomebrewOptions } from '../content/homebrewOptions';
 import { registerPackWeapons } from '../content/items/packWeapons';
 import { GenericDefinition, GenericRowType, genericKey, genericRowType, isGenericRowType } from '../engine/genericDefinitions';
 
@@ -102,6 +104,9 @@ type HomebrewStore = {
   saveItems: (items: { type: ContentCacheType; item: HomebrewContent }[], generic?: GenericDefinition[]) => Promise<void>;
 
   deleteItem: (type: ContentCacheType | GenericRowType, id: string) => Promise<void>;
+
+  /** Delete several (a pack being removed): one write and one change of the library, all of them or none. */
+  deleteItems: (refs: { type: ContentCacheType | GenericRowType; id: string }[]) => Promise<void>;
 
   /** Fetch version history for one item (on-demand, not cached in the store). */
   loadVersionHistory: (type: ContentCacheType, id: string) => Promise<ContentVersionEntry[]>;
@@ -315,40 +320,19 @@ export const useHomebrewStore = create<HomebrewStore>((set, get) => ({
     }));
   },
 
-  deleteItem: async (type, id) => {
-    if (isGenericRowType(type)) {
-      await deleteHomebrewContent(type, id);
-      const key = `${type}:${id}`;
-      set(state => ({ generic: state.generic.filter(d => genericKey(d) !== key) }));
-      return;
-    }
-    if (BUILTIN_IDS.has(id)) {
-      // Built-in: record deletion in app_meta so it stays gone across launches
-      const deletedIds = await loadDeletedBuiltins();
-      deletedIds.add(id);
-      await persistDeletedBuiltins(deletedIds);
-    } else {
-      // User-created: remove from SQLite
-      await deleteHomebrewContent(type, id);
-    }
-    // Remove from in-memory store regardless
-    set(state => {
-      switch (type) {
-        case 'race':       return { races:       state.races.filter(r => r.id !== id) };
-        case 'subrace':    return { subraces:    state.subraces.filter(sr => sr.id !== id) };
-        case 'class':      return { classes:     state.classes.filter(c => c.id !== id) };
-        case 'subclass':   return { subclasses:  state.subclasses.filter(sc => sc.id !== id) };
-        case 'spell':      return { spells:      state.spells.filter(s => s.id !== id) };
-        case 'background': return { backgrounds: state.backgrounds.filter(b => b.id !== id) };
-        case 'feature':    return { features:    state.features.filter(f => f.id !== id) };
-        case 'item':       return { items:       state.items.filter(it => it.id !== id) };
-        case 'feat':       return { feats:       state.feats.filter(f => f.id !== id) };
-        case 'monster':    return { monsters:    state.monsters.filter(m => m.id !== id) };
-        case 'condition':  return { conditions:  state.conditions.filter(c => c.id !== id) };
-        case 'spellList':  return { spellLists:  state.spellLists.filter(sl => sl.id !== id) };
-        default:           return state;
-      }
-    });
+  deleteItem: (type, id) => get().deleteItems([{ type, id }]),
+
+  deleteItems: async refs => {
+    if (refs.length === 0) return;
+    await deleteHomebrewContent(refs);
+    // a built-in comes from the code at every start: its deletion is kept in app_meta, so it stays gone
+    const builtins = refs.filter(r => !isGenericRowType(r.type) && BUILTIN_IDS.has(r.id)).map(r => r.id);
+    if (builtins.length > 0) await persistDeletedBuiltins(new Set([...(await loadDeletedBuiltins()), ...builtins]));
+    const gone = new Set(refs.map(r => `${r.type}:${r.id}`));
+    const types = [...new Set(refs.map(r => r.type))];
+    set(state => Object.fromEntries(types.map(type => isGenericRowType(type)
+      ? ['generic', state.generic.filter(d => !gone.has(genericKey(d)))]
+      : [TYPE_TO_KEY[type], homebrewArrayFor(state, type).filter(x => !gone.has(`${type}:${x.id}`))])));
   },
 
   loadVersionHistory: async (type, id) => {
@@ -395,6 +379,7 @@ useHomebrewStore.subscribe(state => {
   if (genericChanged) {
     lastGeneric = state.generic;
     registerPackVocabulary(state.generic);
+    registerHomebrewOptions(state.generic); // the infusions and extra options people add
   }
   if (genericChanged || state.items !== lastItems) {
     lastItems = state.items;

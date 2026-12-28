@@ -1,4 +1,4 @@
-import type { Background, ChoiceDefinition, DraftTrait, Feature, Grant, Item, LevelEntry, ResourceGrant } from './types';
+import type { Background, ChoiceDefinition, DraftTrait, Feature, Grant, LevelEntry, ResourceGrant } from './types';
 import { buildTraitFeature } from '../content/traitCompiler';
 import type { DraftChoice } from '../content/choiceDefinitionCompiler';
 import type { FeaturePoolOwner } from '../content/featurePoolChoice';
@@ -107,7 +107,7 @@ export function mergeSubclassEntries(
 
 
 
-type TraitOwner = { localId: string; featureIds: string[]; resourceIds: string[] };
+export type TraitOwner = { localId: string; featureIds: string[]; resourceIds: string[] };
 export type NestedBuilderDraft = { traitOwners?: TraitOwner[] };
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
@@ -146,42 +146,63 @@ function compileTrait(trait: DraftTrait, idPrefix: string, sourceKind: Feature['
   return { features: [built.feature, ...(built.extraFeatures ?? [])], resources: [built.resource, ...(built.extraResources ?? [])].filter(Boolean) as ResourceGrant[] };
 }
 
+/**
+ * The saved entries each draft had made (by localId, in the order of its ids), and the rest.
+ * Two traits of one name share an id, so an id takes one entry at a time, in the order they were saved.
+ */
+function claimEntries<T>(entries: T[], idOf: (entry: T) => string, generatedBefore: string[], owners: [localId: string, ids: string[]][]) {
+  const rest = [...entries];
+  const take = (id: string) => {
+    const i = rest.findIndex(entry => idOf(entry) === id);
+    return i < 0 ? undefined : rest.splice(i, 1)[0];
+  };
+  generatedBefore.forEach(take);
+  const own = new Map(owners.map(([localId, ids]) => [localId, ids.map(take)]));
+  /** What came from elsewhere stays, unless something made now has its id. */
+  const kept = (made: T[]) => rest.filter(entry => !made.some(m => idOf(m) === idOf(entry)));
+  return { own, kept };
+}
+
 export function serializeDraftTraits(args: {
   originalFeatures: Feature[]; originalResources?: ResourceGrant[]; originalDrafts: DraftTrait[];
   editedDrafts: DraftTrait[]; idPrefix: string; sourceKind: Feature['source']['kind']; sourceRefId: string;
-  generatedFeatures?: Feature[]; generatedResources?: ResourceGrant[]; generatedIds?: string[]; owners?: TraitOwner[];
+  /** What the form's own fields (not its traits) make now, and the ids of what they had made at the last save. */
+  generatedFeatures?: Feature[]; generatedBefore?: string[]; owners?: TraitOwner[];
+  /** What the original's ids begin with, when an edit changes it (a subrace is called after its name). */
+  originalIdPrefix?: string;
 }): { features: Feature[]; resources: ResourceGrant[]; owners: TraitOwner[] } {
   const originalByLocal = new Map(args.originalDrafts.map(d => [d.localId, d]));
   const ownerByLocal = new Map((args.owners ?? []).map(o => [o.localId, o]));
   const inferred = args.originalDrafts.map(draft => {
-    const compiled = compileTrait(draft, args.idPrefix, args.sourceKind, args.sourceRefId);
+    const compiled = compileTrait(draft, args.originalIdPrefix ?? args.idPrefix, args.sourceKind, args.sourceRefId);
     return ownerByLocal.get(draft.localId) ?? { localId: draft.localId, featureIds: compiled.features.map(f => f.id), resourceIds: compiled.resources.map(r => r.resourceId) };
   });
-  const ownedFeatureIds = new Set(inferred.flatMap(o => o.featureIds));
-  const ownedResourceIds = new Set(inferred.flatMap(o => o.resourceIds));
-  const generatedIds = new Set(args.generatedIds ?? []);
-  const features = [...(args.generatedFeatures ?? []), ...args.originalFeatures.filter(f => !ownedFeatureIds.has(f.id) && !generatedIds.has(f.id))];
-  const resources = [...(args.generatedResources ?? []), ...(args.originalResources ?? []).filter(r => !ownedResourceIds.has(r.resourceId))];
+  const savedFeatures = claimEntries(args.originalFeatures, f => f.id, args.generatedBefore ?? [], inferred.map(o => [o.localId, o.featureIds]));
+  const savedResources = claimEntries(args.originalResources ?? [], r => r.resourceId, [], inferred.map(o => [o.localId, o.resourceIds]));
+  const generated = args.generatedFeatures ?? [];
+  const features: Feature[] = [];
+  const resources: ResourceGrant[] = [];
   const owners: TraitOwner[] = [];
   for (const edited of args.editedDrafts) {
     const previous = originalByLocal.get(edited.localId);
     const oldCompiled = previous ? compileTrait(previous, args.idPrefix, args.sourceKind, args.sourceRefId) : null;
     const newCompiled = compileTrait(edited, args.idPrefix, args.sourceKind, args.sourceRefId);
-    const owner = inferred.find(o => o.localId === edited.localId);
     const mergedFeatures = newCompiled.features.map((next, i) => {
-      const oldId = owner?.featureIds[i];
-      const actual = oldId ? args.originalFeatures.find(f => f.id === oldId) : undefined;
+      const actual = savedFeatures.own.get(edited.localId)?.[i];
       return actual && oldCompiled?.features[i] ? mergeRepresented(actual, oldCompiled.features[i], next) : next;
     });
     const mergedResources = newCompiled.resources.map((next, i) => {
-      const oldId = owner?.resourceIds[i];
-      const actual = oldId ? args.originalResources?.find(r => r.resourceId === oldId) : undefined;
+      const actual = savedResources.own.get(edited.localId)?.[i];
       return actual && oldCompiled?.resources[i] ? mergeRepresented(actual, oldCompiled.resources[i], next) : next;
     });
     features.push(...mergedFeatures); resources.push(...mergedResources);
     owners.push({ localId: edited.localId, featureIds: mergedFeatures.map(f => f.id), resourceIds: mergedResources.map(r => r.resourceId) });
   }
-  return { features, resources, owners };
+  return {
+    features: [...generated, ...savedFeatures.kept([...generated, ...features]), ...features],
+    resources: [...savedResources.kept(resources), ...resources],
+    owners,
+  };
 }
 
 export type BackgroundFeatureDraft = { localId: string; name: string; description: string };
@@ -190,38 +211,19 @@ function compileBackgroundFeature(draft: BackgroundFeatureDraft, id: string): Fe
   return { id: id + '_' + slug, name: draft.name, description: draft.description.trim() || draft.name,
     source: { kind: 'background', refId: id }, level: null, actions: [], choices: [], passive: true, effects: [] };
 }
-export function serializeBackgroundFeatures(original: Background | null | undefined, originalDrafts: BackgroundFeatureDraft[], editedDrafts: BackgroundFeatureDraft[], id: string, generated: Feature[], generatedIds: string[]): { features: Feature[]; owners: TraitOwner[] } {
+export function serializeBackgroundFeatures(original: Background | null | undefined, originalDrafts: BackgroundFeatureDraft[], editedDrafts: BackgroundFeatureDraft[], id: string, generated: Feature[], generatedBefore: string[]): { features: Feature[]; owners: TraitOwner[] } {
   const originalByLocal = new Map(originalDrafts.map(d => [d.localId, d]));
   const storedOwners = ((original?.homebrewDraft as NestedBuilderDraft | undefined)?.traitOwners ?? []);
   const ownerByLocal = new Map(storedOwners.map(o => [o.localId, o]));
   const inferred = originalDrafts.map(d => ownerByLocal.get(d.localId) ?? { localId: d.localId, featureIds: [compileBackgroundFeature(d, id).id], resourceIds: [] });
-  const owned = new Set(inferred.flatMap(o => o.featureIds)); const structural = new Set(generatedIds);
-  const features = [...generated, ...(original?.features ?? []).filter(f => !owned.has(f.id) && !structural.has(f.id))];
+  const saved = claimEntries(original?.features ?? [], f => f.id, generatedBefore, inferred.map(o => [o.localId, o.featureIds]));
+  const features: Feature[] = [];
   const owners: TraitOwner[] = [];
   for (const draft of editedDrafts) {
     const next = compileBackgroundFeature(draft, id); const previous = originalByLocal.get(draft.localId);
-    const oldId = inferred.find(o => o.localId === draft.localId)?.featureIds[0];
-    const actual = oldId ? original?.features.find(f => f.id === oldId) : undefined;
+    const actual = saved.own.get(draft.localId)?.[0];
     const merged = actual && previous ? mergeRepresented(actual, compileBackgroundFeature(previous, id), next) : next;
     features.push(merged); owners.push({ localId: draft.localId, featureIds: [merged.id], resourceIds: [] });
   }
-  return { features, owners };
-}
-
-export type ItemBuilderDraft = { description: string; category: string; rarity: string | null; armorCategory: string; weaponProps: string[]; extraProps: string; weaponDamage: unknown[]; weaponClass: string | null; weaponRangeSel: string | null; acValue: string; acAddsDex: boolean; trait: DraftTrait; editorFeatureId?: string };
-export function hydrateItemBuilder(item: Item): { draft: ItemBuilderDraft | null; editorFeature: Feature | null } {
-  const draft = item.homebrewDraft as ItemBuilderDraft | undefined;
-  const marker = draft?.editorFeatureId;
-  return { draft: draft ?? null, editorFeature: marker ? item.features.find(f => f.id === marker) ?? null : null };
-}
-export function serializeItemBuilder(original: Item | null | undefined, built: Item, draft: ItemBuilderDraft, mechanicsChanged: boolean): Item {
-  const hydrated = original ? hydrateItemBuilder(original) : { draft: null, editorFeature: null };
-  const legacyId = original?.features.some(f => f.id === original.id + '_feat') ? original.id + '_feat' : undefined;
-  const ownedId = hydrated.editorFeature?.id ?? legacyId;
-  if (!mechanicsChanged && original) return { ...built, features: original.features, homebrewDraft: { ...draft, editorFeatureId: hydrated.editorFeature?.id ?? legacyId } };
-  const candidate = built.features[0];
-  const editorFeatureId = ownedId ?? candidate.id;
-  const prior = ownedId ? original?.features.find(f => f.id === ownedId) : undefined;
-  const owned = prior ? mergeRepresented(prior, prior, { ...candidate, id: editorFeatureId }) : { ...candidate, id: editorFeatureId };
-  return { ...built, features: [...(original?.features ?? []).filter(f => f.id !== ownedId), owned], homebrewDraft: { ...draft, editorFeatureId } };
+  return { features: [...generated, ...saved.kept([...generated, ...features]), ...features], owners };
 }

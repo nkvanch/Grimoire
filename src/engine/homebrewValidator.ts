@@ -298,7 +298,7 @@ export function validateSpellList(data: unknown): ValidationResult {
   if (!Array.isArray(list.spellIds)) {
     errors.push('spellIds: must be an array');
   } else if (list.spellIds.length === 0) {
-    warnings.push('spellIds: empty — this list grants no spells yet');
+    warnings.push('This list has no spells yet');
   } else if (!list.spellIds.every(id => typeof id === 'string')) {
     errors.push('spellIds: every entry must be a string id');
   }

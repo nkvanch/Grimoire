@@ -11,6 +11,7 @@ import { getOfficialContentProvider } from './officialSource';
 import { withPinnedList } from './pinnedOverlay';
 import { ALL_BEAST_FORMS } from './beastforms';
 import { ALL_INFUSIONS, Infusion } from './infusions';
+import { homebrewInfusions } from './homebrewOptions';
 import { COMPANION_TEMPLATES_BY_GRANT_FEATURE } from './companions';
 import { ALL_MONSTER_TEMPLATES } from './monsters/srd';
 import { ALL_CHAR_CLASSES } from './classes';
@@ -23,9 +24,12 @@ export function beastForms(): readonly BeastForm[] {
 }
 export const findBeastForm = (id: string): BeastForm | undefined => beastForms().find(f => f.id === id);
 
+/** The official infusions and the homebrew ones (content/homebrewOptions.ts). */
 export function infusions(): readonly Infusion[] {
   const p = getOfficialContentProvider();
-  return p ? (p.ruleRecords('infusions') as Infusion[]) : ALL_INFUSIONS;
+  const own = homebrewInfusions();
+  const books = p ? (p.ruleRecords('infusions') as Infusion[]) : ALL_INFUSIONS;
+  return own.length === 0 ? books : [...books.filter(b => !own.some(o => o.id === b.id)), ...own];
 }
 export const getInfusion = (id: string): Infusion | null => infusions().find(i => i.id === id) ?? null;
 
@@ -50,8 +54,19 @@ export function originFeats(): readonly Feat[] {
 
 /** The official classes and species (the installed packs', else the built-in fallback): the default content the engine reads when a caller passes none. */
 export function officialClasses(): readonly CharClass[] {
+  return withPinnedList('class', installedClasses());
+}
+/** The same as installed, without the versions a pinned character keeps. */
+export function installedClasses(): readonly CharClass[] {
   const p = getOfficialContentProvider();
-  return withPinnedList('class', p ? p.classes() : ALL_CHAR_CLASSES);
+  return p ? p.classes() : ALL_CHAR_CLASSES;
+}
+/** A number of a class's own table at its level. The installed record answers where a kept version, from before the table was in the record, has none. */
+export function classTableNumber(
+  field: 'infusedItemsByLevel' | 'attunedItemsByLevel', c: { classId: string; level: number }, classDefinitions: readonly CharClass[] = officialClasses(),
+): number | undefined {
+  const table = [classDefinitions, installedClasses()].map(list => list.find(d => d.id === c.classId)?.[field]).find(t => t);
+  return table?.[c.level - 1];
 }
 export function officialRaces(): readonly Race[] {
   const p = getOfficialContentProvider();

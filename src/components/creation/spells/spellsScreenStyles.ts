@@ -58,7 +58,7 @@ export const styles = StyleSheet.create({
   checkboxSelected: { backgroundColor: Colors.blue, borderColor: Colors.blue },
   checkmark:        { fontSize: 12, color: Colors.onAccent, fontWeight: FontWeight.bold },
   spellCardLeft:    { flex: 1 },
-  spellNameRow:     { flexDirection: 'row', alignItems: 'center', gap: Spacing.xs },
+  spellNameRow:     { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: Spacing.xs },
   spellName:        { fontSize: FontSize.md, fontWeight: FontWeight.bold, color: Colors.textPrimary },
   homebrewTag: {
     backgroundColor: Colors.gold + '22', borderRadius: Radius.md,

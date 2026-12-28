@@ -1,14 +1,15 @@
 import { useState, useMemo } from 'react';
 import { View, Text } from 'react-native';
 import { generateActionCard } from '../../engine/actionCards';
-import { applyDamage, applyHealing } from '../../engine/combatDamage';
+import { applyHealing } from '../../engine/combatDamage';
+import { dmDamageMutation, dropToZero } from '../../engine/dmCharacterDamage';
+import { hitPointsAtRisk } from '../../engine/formHitPoints';
 import { findRechargeableFeatures, rollRecharge } from '../../engine/combatRecharge';
-import { applyWildShapeDamage, endWildShape } from '../../engine/combatWildShape';
 import { removeCondition, applyCondition } from '../../engine/conditions';
 import { damagePreview } from '../../engine/defenses';
-import { recomputeDerived } from '../../engine/pipeline';
 import { LEGENDARY_ACTIONS_RESOURCE_ID } from '../../engine/ruleset/dnd5e';
 import { Entity, CampaignRules, ActionCard, ActivationOption } from '../../engine/types';
+import { LEGACY_RULESET_ID } from '../../engine/defaults';
 import { useHomebrewStore } from '../../store/homebrewStore';
 import { Colors } from '../../theme';
 import { Alert } from '../../utils/alert';
@@ -20,6 +21,7 @@ import { useSpellPayment } from '../sheet/SpellPaymentChooser';
 import { applyActionCardUse } from '../sheet/TabActions';
 import { type CardOverrule, PAST_LIMITS_OVERRULE } from '../../engine/actionUse';
 import { styles } from './encounterStyles';
+import { conditionName } from '../../content/conditions/lookup';
 
 // ── Inline Quick Panel ────────────────────────────────────────────────────────
 
@@ -32,6 +34,7 @@ interface QuickPanelProps {
 }
 
 export function QuickPanel({ entity, rules, onUpdate, onRuling, onClose }: QuickPanelProps) {
+  const hp = hitPointsAtRisk(entity);
   const [mode,     setMode]     = useState<'damage'|'heal'|'condition'|null>(null);
   const [valueStr, setValueStr] = useState('');
   const [damageType, setDamageType] = useState('');
@@ -50,7 +53,7 @@ export function QuickPanel({ entity, rules, onUpdate, onRuling, onClose }: Quick
   // audit findings KNOWN_CONDITIONS-1 and CONTENT-8, which are the same
   // underlying gap seen from two angles and fixed together here.
   const getMergedContentDB = useHomebrewStore(s => s.getMergedContentDB);
-  const allConditions = getMergedContentDB(entity.rulesetId).conditions;
+  const allConditions = getMergedContentDB(entity.rulesetId ?? LEGACY_RULESET_ID).conditions;
 
   const amount = parseInt(valueStr, 10);
   const validNum = !isNaN(amount) && amount > 0;
@@ -65,28 +68,18 @@ export function QuickPanel({ entity, rules, onUpdate, onRuling, onClose }: Quick
     if (!validNum) return;
     const dt = damageType.trim() || undefined;
     const label = `${entity.identity.name}: took ${amount}${dt ? ` ${dt}` : ''} damage`;
-    if (entity.wildShapeState?.active) {
-      // Rules-engine blocker fix: damage type now threads through so
-      // overflow damage that carries into the player's real HP (see
-      // applyWildShapeDamage's own doc comment) still resolves the
-      // player's own resistance/vulnerability correctly — the beast-pool
-      // absorption step itself still never resolves type at all.
-      onUpdate(applyWildShapeDamage(entity, amount, rules, dt, nonmagicalAttack), label);
-    } else {
-      const updated = applyDamage(entity, amount, rules, dt);
-      onUpdate(updated, label);
-      if (updated.spellcasting?.concentrating) {
-        setConcEntity(updated);
-        setConcDamage(amount);
-        setConcOpen(true);
-      }
+    const updated = dmDamageMutation(entity, rules, amount, dt, nonmagicalAttack);
+    onUpdate(updated, label);
+    if (updated.spellcasting?.concentrating) {   // in a beast form too: a druid keeps concentrating there
+      setConcEntity(updated);
+      setConcDamage(amount);
+      setConcOpen(true);
     }
     setMode(null); setValueStr(''); setDamageType(''); setNonmagicalAttack(false);
   }
 
   function submitHeal() {
     if (!validNum) return;
-    if (entity.wildShapeState?.active) { setMode(null); setValueStr(''); return; }
     onUpdate(applyHealing(entity, amount, rules), `${entity.identity.name}: healed ${amount}`);
     setMode(null); setValueStr('');
   }
@@ -95,24 +88,7 @@ export function QuickPanel({ entity, rules, onUpdate, onRuling, onClose }: Quick
     Alert.alert('Kill', `Set ${entity.identity.name}'s HP to 0?`, [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Kill', style: 'destructive', onPress: () => {
-        const label = `${entity.identity.name}: set HP to 0 (Kill)`;
-        if (entity.wildShapeState?.active) {
-          // Rules-engine blocker fix (closure 3I): this used to send
-          // beastHpMax as "damage" through applyWildShapeDamage — harmless
-          // before the overflow fix above (excess damage was discarded),
-          // but a REAL bug now that overflow correctly carries into real
-          // HP: an already-damaged form (e.g. beastHp 4 of beastHpMax 20)
-          // would compute 16 points of fake overflow into the player's real
-          // HP. "Kill" means exactly what the non-transformed branch below
-          // does — zero out the CURRENTLY ACTIVE HP pool, nothing else — so
-          // for a transformed entity that's ending the transformation
-          // (beast HP effectively hits 0), never a damage roll against real
-          // HP.
-          onUpdate(endWildShape(entity, rules), label);
-          return;
-        }
-        const updated = { ...entity, resources: { ...entity.resources, hp: { ...entity.resources.hp, current: 0 } } };
-        onUpdate(recomputeDerived(updated, rules), label);
+        onUpdate(dropToZero(entity, rules), `${entity.identity.name}: set HP to 0 (Kill)`);
       }},
     ]);
   }
@@ -120,8 +96,7 @@ export function QuickPanel({ entity, rules, onUpdate, onRuling, onClose }: Quick
   // ENCOUNTER-PERF-2: was recomputed on every render/keystroke — same
   // pattern already fixed in TabCharacter.tsx (TABCHAR-PERF-1).
   const filteredConds = useMemo(() => allConditions
-    .map(c => c.id)
-    .filter(c => c.includes(condSearch.toLowerCase()) && !entity.conditions.some(ac => ac.id === c)),
+    .filter(c => c.name.toLowerCase().includes(condSearch.toLowerCase()) && !entity.conditions.some(ac => ac.id === c.id)),
     [allConditions, condSearch, entity.conditions]);
 
   // Legendary Actions — only shown when the entity actually has the pool
@@ -216,7 +191,7 @@ export function QuickPanel({ entity, rules, onUpdate, onRuling, onClose }: Quick
       <View style={styles.quickHeader}>
         <Text style={styles.quickName}>{entity.identity.name}</Text>
         <Text style={styles.quickHp}>
-          {entity.resources.hp.current}/{entity.resources.hp.maximum} HP
+          {hp.current}/{hp.maximum} HP{hp.ofForm ? ' (form)' : ''}
         </Text>
         <Pressable onPress={onClose}><Text style={styles.closeTxt}>✕</Text></Pressable>
       </View>
@@ -378,19 +353,18 @@ export function QuickPanel({ entity, rules, onUpdate, onRuling, onClose }: Quick
           {/* Active conditions with remove */}
           {entity.conditions.map(c => (
             <Pressable key={c.id} style={styles.condRowItem} onPress={() => {
-              onUpdate(removeCondition(entity, c.id, rules), `${entity.identity.name}: removed condition: ${c.id}`);
+              onUpdate(removeCondition(entity, c.id, rules), `${entity.identity.name}: removed condition: ${conditionName(c.id, entity.rulesetId)}`);
             }}>
-              <Text style={styles.condItemTxt}>{c.id} (tap to remove)</Text>
+              <Text style={styles.condItemTxt}>{conditionName(c.id, entity.rulesetId)} (tap to remove)</Text>
             </Pressable>
           ))}
           {/* Add new condition */}
           {filteredConds.map(c => (
-            <Pressable key={c} style={[styles.condRowItem, styles.condRowAdd]} onPress={() => {
-              const features = allConditions.find(cond => cond.id === c)?.features;
-              onUpdate(applyCondition(entity, c, 'dm', rules, features), `${entity.identity.name}: added condition: ${c}`);
+            <Pressable key={c.id} style={[styles.condRowItem, styles.condRowAdd]} onPress={() => {
+              onUpdate(applyCondition(entity, c.id, 'dm', rules, c.features), `${entity.identity.name}: added condition: ${c.name}`);
               setCondSearch('');
             }}>
-              <Text style={styles.condItemTxt}>+ {c}</Text>
+              <Text style={styles.condItemTxt}>+ {c.name}</Text>
             </Pressable>
           ))}
         </View>

@@ -1124,7 +1124,7 @@ describe('levelUpClass — multiclass', () => {
   // spellcastingStyle, for the class actively being leveled this call.
   it('a homebrew caster class contributes via its own spellcastingStyle when not in the hardcoded caster-type map', () => {
     const homebrewCasterProg: ClassProgression = { classId: 'starweaver', entries: [{ level: 1, hpDie: 8, grants: [], choices: [] }] };
-    const homebrewCasterClass = { spellcastingStyle: 'full' } as unknown as CharClass;
+    const homebrewCasterClass = { id: 'starweaver', name: 'Starweaver', hitDie: 8, features: [], spellcastingStyle: 'full' } as CharClass;
     const e = entity({
       identity: { ...makeEmptyEntity('e1').identity, classes: [{ classId: asClassId('wizard'), subclassId: null, level: 1 }], level: 1 },
       spellcasting: { ability: 'int', slots: {} as any, cantrips: [], known: [], prepared: [], concentrating: null },

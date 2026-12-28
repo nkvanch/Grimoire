@@ -1,5 +1,5 @@
 import { StyleSheet } from 'react-native';
-import { Colors, Radius, Spacing, FontWeight, Fonts, FontSize } from '../../theme';
+import { Colors, Radius, Spacing, FontWeight, Fonts, FontSize, DICE_BUTTON_ROOM } from '../../theme';
 
 // ── Styles ────────────────────────────────────────────────────────────────────
 
@@ -47,7 +47,7 @@ export const styles = StyleSheet.create({
   modalCloseTxt:{ color: Colors.textSecondary, fontSize: FontSize.md, fontWeight: FontWeight.bold },
 
   scroll:  { flex: 1 },
-  content: { padding: Spacing.md, gap: Spacing.lg, paddingBottom: Spacing.xxl },
+  content: { padding: Spacing.md, gap: Spacing.lg, paddingBottom: DICE_BUTTON_ROOM },
 
   // Concentration
   concBanner: {

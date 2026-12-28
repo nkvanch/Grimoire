@@ -12,7 +12,7 @@ export const styles = StyleSheet.create({
     textAlign: 'center',
     marginBottom: Spacing.md,
   },
-  headingRow: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: Spacing.sm },
+  headingRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: Spacing.sm },
   homebrewTag: {
     backgroundColor: Colors.gold + '22',
     borderRadius: Radius.md,
@@ -193,7 +193,7 @@ export const styles = StyleSheet.create({
     borderColor: Colors.surface,
     padding: Spacing.md,
   },
-  subclassNameRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.sm },
+  subclassNameRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.sm },
   subclassName: { flex: 1, flexShrink: 1, fontSize: FontSize.md, color: Colors.textPrimary, fontWeight: FontWeight.bold },
   subclassLvlBadge: {
     backgroundColor: Colors.surfaceHigh,

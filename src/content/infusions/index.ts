@@ -5,13 +5,11 @@
 // shapes traitCompiler.ts's buildTraitFeature already produces — no new
 // engine plumbing needed for the ones that have a real mechanical hook.
 //
-// Several official infusions have NO engine hook to attach to (confirmed:
-// no attack/damage-roll bonus mechanism exists anywhere —
-// DerivedStats.attackBonuses is hardcoded empty; no generic saving-throw
-// effect path exists; no attack-roll automation exists at all) — those ship
-// as feature: null (flavor/description only), same honest-disclosure
-// pattern used everywhere else in this app rather than pretending to work.
-import { Feature } from '../../engine/types';
+// A weapon infusion's +1 is an effect on THIS_WEAPON, which only the weapon
+// carrying it reads (engine/weaponAttackBonuses.ts). Infusions with no engine
+// hook at all ship as feature: null (description only) rather than
+// pretending to work.
+import type { Feature } from '../../engine/types';
 
 export type Infusion = {
   id:          string;
@@ -22,6 +20,8 @@ export type Infusion = {
   itemType:    string;
   /** Additively appended to the item's features when applied; null = flavor-only. */
   feature:     Feature | null;
+  /** Made by a person or brought by a pack (content/homebrewOptions.ts). */
+  homebrew?:   true;
 };
 
 export const ALL_INFUSIONS: Infusion[] = [];

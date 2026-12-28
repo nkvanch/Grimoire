@@ -12,8 +12,9 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Alert, reportFailure } from '../../src/utils/alert';
 import { useEncounterStore, trySavePreparedEncounter } from '../../src/store/encounterStore';
 import { useHomebrewStore } from '../../src/store/homebrewStore';
+import { LEGACY_RULESET_ID } from '../../src/engine/defaults';
+import { useCampaignStore } from '../../src/store/campaignStore';
 import { mergeMonsterIndex } from '../../src/content/contentResolution';
-import { ALL_CONDITIONS } from '../../src/content/conditions/index';
 import {
   PreparedEncounter, PreparedCombatant, EncounterStatus,
   EncounterWaveTriggerKind, EncounterRewardKind,
@@ -21,6 +22,8 @@ import {
 import {
   newPreparedCombatant, newEncounterGroup, newEncounterWave, newEnvironmentEntry, newReward,
 } from '../../src/engine/preparedEncounter';
+import { useEdited } from '../../src/hooks/useDiscardGuard';
+import { useLeaveGuard } from '../../src/hooks/useLeaveGuard';
 import { useSafeGoBack } from '../../src/hooks/useSafeGoBack';
 import { Colors, scrollBottomPadding } from '../../src/theme';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -55,10 +58,14 @@ export default function EncounterBuilderScreen() {
   const allTemplates = useMemo(() => mergeMonsterIndex(homebrewMonsters), [homebrewMonsters]);
 
   const source = encounters.find(e => e.id === id);
+  const campaign = useCampaignStore(s => s.campaigns.find(c => c.id === source?.campaignId) ?? s.activeCampaign);
   const [draft, setDraft] = useState<PreparedEncounter | null>(source ?? null);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [tagInput, setTagInput] = useState('');
   const [saving, setSaving] = useState(false);
+  const [saves, setSaves] = useState(0);   // each save is a new start to compare with
+  useLeaveGuard(useEdited(() => draft, saves));
+  const conditions = useHomebrewStore(s => s.getMergedContentDB)(campaign?.rulesetId ?? LEGACY_RULESET_ID).conditions;
 
   if (!draft) {
     return (
@@ -105,6 +112,7 @@ export default function EncounterBuilderScreen() {
         }
         return false;
       }
+      setSaves(n => n + 1);
       return true;
     } finally {
       setSaving(false);
@@ -273,6 +281,7 @@ export default function EncounterBuilderScreen() {
                 monsterCr={template?.cr ?? null}
                 groups={draft.groups}
                 waves={draft.waves}
+                conditions={conditions}
                 onChange={p => patchCombatant(c.id, p)}
                 onRemove={() => removeCombatant(c.id)}
                 onDuplicate={() => duplicateCombatant(c.id)}
@@ -338,7 +347,7 @@ export default function EncounterBuilderScreen() {
                 <Pressable style={[styles.chip, !e.conditionId && styles.chipActive]} onPress={() => patchEnvironment(e.id, { conditionId: undefined })}>
                   <Text style={[styles.chipTxt, !e.conditionId && styles.chipTxtActive]}>None (descriptive only)</Text>
                 </Pressable>
-                {ALL_CONDITIONS.slice(0, 10).map(c => (
+                {conditions.map(c => (
                   <Pressable key={c.id} style={[styles.chip, e.conditionId === c.id && styles.chipActive]} onPress={() => patchEnvironment(e.id, { conditionId: c.id })}>
                     <Text style={[styles.chipTxt, e.conditionId === c.id && styles.chipTxtActive]}>{c.name}</Text>
                   </Pressable>
@@ -382,7 +391,7 @@ export default function EncounterBuilderScreen() {
         </Pressable>
       </ScrollView>
 
-      <AddMonsterModal visible={pickerOpen} onClose={() => setPickerOpen(false)} onPick={addMonster} />
+      <AddMonsterModal visible={pickerOpen} campaign={campaign} onClose={() => setPickerOpen(false)} onPick={addMonster} />
     </View>
   );
 }

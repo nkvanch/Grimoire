@@ -1,7 +1,7 @@
 // src/components/EditionFilter.tsx
-// The Game / Version filter on the character-creation pickers. It starts on the character's own rules, so a 2024 character sees 2024
-// content and a 2014 one sees 2014 content; clearing it shows every edition. Remembered per draft while the app is open (a new draft
-// starts on its own rules again). The rules themselves are in content/editionFilter.ts.
+// The Game / Version filter on the character-creation pickers and the DM's monster lists. It starts on the character's (or campaign's)
+// own rules, so a 2024 character sees 2024 content and a 2014 one sees 2014 content; clearing it shows every edition. Remembered per
+// draft while the app is open (a new draft starts on its own rules again). The rules themselves are in content/editionFilter.ts.
 import { useCallback, useMemo, useState } from 'react';
 import { Text, StyleSheet } from 'react-native';
 import type { GameId, RulesetId } from '../engine/types';
@@ -13,8 +13,10 @@ import { Colors, FontSize } from '../theme';
 
 type Tagged = { rulesetId?: RulesetId | null };
 
-export function useEditionFilter(savedFilters: Record<string, unknown>) {
-  const draft = useCharacterStore(s => s.draft);
+/** `owner`: whose rules it starts on, the character being made when left out. */
+export function useEditionFilter(savedFilters: Record<string, unknown>, owner?: { id: string; rulesetId?: RulesetId } | null) {
+  const character = useCharacterStore(s => s.draft);
+  const draft = owner === undefined ? character : owner;
   const start = (): EditionChoice => (savedFilters.editionFor === draft?.id
     ? { game: (savedFilters.gameFilter as GameId) ?? null, version: (savedFilters.rulesetFilter as RulesetId) ?? null }
     : editionChoiceFor(draft?.rulesetId));

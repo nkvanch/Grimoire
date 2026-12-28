@@ -1,9 +1,9 @@
 import { StyleSheet } from 'react-native';
-import { Colors, Spacing, Radius, Fonts, FontSize, FontWeight } from '../../../theme';
+import { Colors, Spacing, Radius, Fonts, FontSize, FontWeight, DICE_BUTTON_ROOM } from '../../../theme';
 
 export const styles = StyleSheet.create({
   scroll: { flex: 1 },
-  content: { padding: Spacing.md, gap: Spacing.md, paddingBottom: Spacing.xxl },
+  content: { padding: Spacing.md, gap: Spacing.md, paddingBottom: DICE_BUTTON_ROOM },
 
   vitalsRow: { flexDirection: 'row', gap: Spacing.sm },
   vitalBox: {
@@ -200,7 +200,7 @@ export const styles = StyleSheet.create({
   emptyNote: { fontSize: FontSize.sm, color: Colors.textDim, fontStyle: 'italic' },
 
   // Modals
-  modalRoot: { flex: 1, backgroundColor: Colors.bg },
+  modalRoot: { flex: 1, backgroundColor: Colors.bg, paddingTop: Spacing.xl + 8 },
   backdrop: { flex: 1, backgroundColor: '#000000aa', justifyContent: 'flex-end' },
   sheet: {
     backgroundColor: Colors.surfaceHigh,

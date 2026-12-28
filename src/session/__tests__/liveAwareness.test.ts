@@ -1,5 +1,5 @@
 // The DM's awareness helpers over reported vitals: a damage preview and a hidden check against passives.
-import { vitalsPreview, hiddenCheckFromVitals, hiddenCheckLine } from '../liveAwareness';
+import { dropToZeroChange, vitalsPreview, hiddenCheckFromVitals, hiddenCheckLine } from '../liveAwareness';
 import type { CharacterVitals, ReportedCharacter } from '../types';
 
 const vitals = (over: Partial<CharacterVitals> = {}): CharacterVitals => ({
@@ -47,4 +47,10 @@ describe('hidden check from reported passives', () => {
     expect(hiddenCheckLine(hiddenCheckFromVitals([rc('z', 'Zed', 10)], 'perception', 10), 'perception', 10)).toBe('No passive scores reported yet.');
     expect(hiddenCheckLine([], 'perception', 10)).toBe('No characters reported yet.');
   });
+});
+
+it('"Set to 0 HP" takes the temporary hit points too, they go first', () => {
+  const summary = { name: 'Ash', hp: 14, maxHp: 20, ac: 12 };
+  expect(dropToZeroChange(summary, { tempHp: 5 } as CharacterVitals)).toEqual({ kind: 'hp', delta: -19 });
+  expect(dropToZeroChange(summary, undefined)).toEqual({ kind: 'hp', delta: -14 });
 });

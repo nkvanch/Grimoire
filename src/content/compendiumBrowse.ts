@@ -15,12 +15,13 @@ import type { ItemIndexEntry } from './itemRepo.types';
 import type { MonsterTemplate } from './monsters/types';
 import type { SubclassEntry } from './subclasses/subclassBrowse';
 import { BrowsableEntry, ContentTypeId } from './contentQuery';
-import { CASTER_TYPE } from './classes/classBrowse';
+import { casterTypeOf } from './classes/classBrowse';
 import { getProgressionForClass } from './classes/progressions';
 import { itemCategory, ITEM_CATEGORY_LABELS } from './items/itemBrowse';
 import { crLabel } from './monsters/monsterBrowse';
 import { primaryPrereqCategory } from './feats/featBrowse';
 import { actionType } from './spellFilterUtils';
+import { featureLines } from './abilityBonuses';
 import { raceSourceLabel } from './races/raceBrowse';
 import { subraceSourceLabel } from './races/subraceBrowse';
 import { classSourceLabel } from './classes/classBrowse';
@@ -131,6 +132,7 @@ export function entryDetail(entry: BrowsableEntry): { description: string | null
     case 'class': return { description, features: byLevel(getProgressionForClass(entry.raw as CharClass).entries) };
     case 'subclass': return { description, features: byLevel((entry.raw as SubclassEntryWithParent).progression.entries) };
     case 'feat': return { description, features: raw.feature?.name ? [raw.feature.name] : [] };
+    case 'race': case 'subrace': case 'background': return { description, features: featureLines(entry.raw as Race | Subrace | Background) };
     default: return { description, features: Array.isArray(raw.features) ? raw.features.map(f => f.name) : [] };
   }
 }
@@ -148,7 +150,7 @@ export function summaryLine(entry: BrowsableEntry): string {
     }
     case 'class': {
       const c = entry.raw as CharClass;
-      return [`d${c.hitDie}`, CASTER_TYPE[c.id], c.spellcastingAbility?.toUpperCase()].filter(Boolean).join(' · ');
+      return [`d${c.hitDie}`, casterTypeOf(c), c.spellcastingAbility?.toUpperCase()].filter(Boolean).join(' · ');
     }
     case 'subclass': {
       const s = entry.raw as SubclassEntryWithParent;

@@ -6,23 +6,60 @@
 // effects (grant_sense/grant_movement), the same "derive, don't fabricate"
 // approach already used for monsters (monsterBrowse.ts) and backgrounds
 // (backgroundBrowse.ts).
-import { Race } from '../../engine/types';
+import type { ChoiceDefinition, Effect, Feature, Race, Subrace } from '../../engine/types';
+import { currentContentExposure, exposedSubraces } from '../contentExposure';
 import { SortOption, nameSortOptions, sourceSortOption } from '../contentQuery';
 import { getContentProvenance } from '../provenance';
 
 export const RACE_SIZE_ORDER = ['Tiny', 'Small', 'Medium', 'Large'] as const;
 export const RACE_MOVEMENT_TYPES = ['fly', 'swim', 'climb', 'burrow'] as const;
 
-export function hasDarkvision(race: { features: { effects: { type: string; senseType?: string }[] }[] }): boolean {
-  return race.features.some(f => f.effects.some(e => e.type === 'grant_sense' && e.senseType === 'darkvision'));
+/** Every effect of a record's features; a homebrew feature may have none written. */
+const effectsOf = (record: { features: { effects?: Effect[] }[] }): Effect[] => record.features.flatMap(f => f.effects ?? []);
+
+export function hasDarkvision(race: Pick<Race, 'features'>): boolean {
+  return effectsOf(race).some(e => e.type === 'grant_sense' && e.senseType === 'darkvision');
 }
 
-export function raceMovementTypes(race: { features: { effects: { type: string; movementType?: string }[] }[] }): string[] {
-  const set = new Set<string>();
-  for (const f of race.features) for (const e of f.effects) {
-    if (e.type === 'grant_movement' && e.movementType) set.add(e.movementType);
+export function raceMovementTypes(race: Pick<Race, 'features'>): string[] {
+  return Array.from(new Set(effectsOf(race).flatMap(e => (e.type === 'grant_movement' && e.movementType ? [e.movementType] : []))));
+}
+
+export const RACE_GIFTS = ['resistances', 'proficiencies', 'spells'] as const;
+export type RaceGift = (typeof RACE_GIFTS)[number];
+
+/** A race with every subrace the lists show for it: its own, and the homebrew ones made for it. */
+export function raceWithSubraces(race: Race, homebrewSubraces: Subrace[]): [Race, ...Subrace[]] {
+  const own = homebrewSubraces.filter(s => s.parentId === race.id);
+  return [race, ...exposedSubraces(race.subraces, currentContentExposure()), ...own];
+}
+
+/** What these (a race with its subraces) can give a character, by effect or by a pick. The desktop app counts the same
+ *  (core/ruleset/dnd5e/rules/BrowseFacts.h, speciesGives). */
+export function raceGives(parts: Pick<Race, 'features' | 'pendingChoices' | 'ancestryChoice'>[]): RaceGift[] {
+  const found = new Set<RaceGift>();
+  const effects = (list: Effect[]) => {
+    for (const { type } of list) {
+      if (type === 'grant_resistance' || type === 'grant_immunity') found.add('resistances');
+      if (type === 'grant_proficiency') found.add('proficiencies');
+      if (type === 'grant_spell') found.add('spells');
+    }
+  };
+  const pick = (choice: ChoiceDefinition | undefined) => {
+    if (choice?.kind === 'skill' || choice?.kind === 'tool') found.add('proficiencies');
+    if (choice?.kind === 'spell') found.add('spells');
+    // a cantrip picked from a list: each option is a feature of its own
+    if (Array.isArray(choice?.pool)) for (const option of choice.pool) effects((option.value as Feature | null)?.effects ?? []);
+  };
+  for (const part of parts) {
+    effects(effectsOf(part));
+    part.pendingChoices?.forEach(pick);
+    for (const option of part.ancestryChoice?.options ?? []) {
+      effects(option.feature?.effects ?? []);
+      pick(option.pendingChoice);
+    }
   }
-  return Array.from(set);
+  return RACE_GIFTS.filter(g => found.has(g));
 }
 
 /** Real, structured field — Race.subraces?.length > 0. */

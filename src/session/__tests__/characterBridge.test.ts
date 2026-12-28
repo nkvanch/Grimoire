@@ -37,6 +37,32 @@ describe('applying accepted change requests to a real character', () => {
     expect(applyChangesToEntity(hurt, [{ kind: 'hp', delta: 999 }], DEFAULT_RULES).resources.hp).toMatchObject({ current: 20, maximum: 20 });
   });
 
+  it('damage takes temporary hit points first, as the preview the DM saw said', () => {
+    const e = base();
+    const guarded = { ...e, resources: { ...e.resources, hp: { ...e.resources.hp, temp: 5 } } };
+    expect(applyChangesToEntity(guarded, [{ kind: 'hp', delta: -8 }], DEFAULT_RULES).resources.hp).toMatchObject({ current: 17, temp: 0 });
+  });
+
+  it('damage at 0 hit points is a failed death save, and healing from 0 ends the saves', () => {
+    const e = base();
+    const dying = { ...e, resources: { ...e.resources, hp: { ...e.resources.hp, current: 0 }, deathSaves: { successes: 1, failures: 1, stable: false } } };
+    expect(applyChangesToEntity(dying, [{ kind: 'hp', delta: -3 }], DEFAULT_RULES).resources.deathSaves.failures).toBe(2);
+    const healed = applyChangesToEntity(dying, [{ kind: 'hp', delta: 4 }], DEFAULT_RULES).resources;
+    expect(healed.hp.current).toBe(4);
+    expect(healed.deathSaves).toMatchObject({ successes: 0, failures: 0 });
+  });
+
+  it('a beast form with hit points of its own takes the damage and the healing', () => {
+    const e = base();
+    const shaped: Entity = { ...e, wildShapeState: { active: true, formId: 'brown_bear', beastHp: 34, beastHpMax: 34 } as Entity['wildShapeState'] };
+    const hurt = applyChangesToEntity(shaped, [{ kind: 'hp', delta: -10 }], DEFAULT_RULES);
+    expect([hurt.wildShapeState?.beastHp, hurt.resources.hp.current]).toEqual([24, 20]);
+    expect(applyChangesToEntity(hurt, [{ kind: 'hp', delta: 4 }], DEFAULT_RULES).wildShapeState?.beastHp).toBe(28);
+    // what is over carries to the character, who is back in their own shape
+    const down = applyChangesToEntity(shaped, [{ kind: 'hp', delta: -40 }], DEFAULT_RULES);
+    expect([down.wildShapeState?.active ?? false, down.resources.hp.current]).toEqual([false, 14]);
+  });
+
   it('temp HP takes the higher of what\'s already there instead of stacking (5e rule)', () => {
     const e = base();
     const granted = applyChangesToEntity(e, [{ kind: 'temp_hp', amount: 5 }], DEFAULT_RULES);

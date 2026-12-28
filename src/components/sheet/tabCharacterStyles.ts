@@ -1,11 +1,11 @@
 import { StyleSheet } from 'react-native';
-import { Spacing, Colors, Radius, Fonts, FontSize, FontWeight } from '../../theme';
+import { Spacing, Colors, Radius, Fonts, FontSize, FontWeight, DICE_BUTTON_ROOM } from '../../theme';
 
 // ── Styles ────────────────────────────────────────────────────────────────────
 
 export const styles = StyleSheet.create({
   scroll:   { flex: 1 },
-  content:  { padding: Spacing.md, gap: Spacing.lg, paddingBottom: Spacing.xxl },
+  content:  { padding: Spacing.md, gap: Spacing.lg, paddingBottom: DICE_BUTTON_ROOM },
 
   hpBlock:   { alignItems: 'center', gap: Spacing.sm },
   hpMax:     { fontSize: FontSize.md, color: Colors.textSecondary },
@@ -191,7 +191,7 @@ export const styles = StyleSheet.create({
     padding: Spacing.sm, alignItems: 'center',
   },
   addClassBtnTxt: { color: Colors.textSecondary, fontWeight: FontWeight.bold, fontSize: FontSize.md },
-  addClassModalRoot: { flex: 1, backgroundColor: Colors.bg, padding: Spacing.lg },
+  addClassModalRoot: { flex: 1, backgroundColor: Colors.bg, padding: Spacing.lg, paddingTop: Spacing.xl + 8 },
   addClassHeaderRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   addClassHeading: { fontSize: FontSize.xxl, fontWeight: FontWeight.black, color: Colors.textPrimary },
   addClassClose: { fontSize: FontSize.xl, color: Colors.textSecondary },

@@ -1,5 +1,6 @@
 // A homebrew spell is called by its name wherever the sheet and the DM's pages name a spell, not by its id (audit of 2026-12-24, 15).
 jest.mock('../content/spellRepo', () => jest.requireActual('../content/spellRepo.ts'));
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn() }) }));
 import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
 import { SafeAreaProvider } from 'react-native-safe-area-context';

@@ -7,6 +7,7 @@ import { ActionCard, Entity, SpellCastingContext } from '../../engine/types';
 import { Alert } from '../../utils/alert';
 import { Pressable } from '../AccessibleControls';
 import { useCardContent } from './actionCardUi';
+import { ChoiceListModal } from './ChoiceListModal';
 import { styles } from './tabActionsStyles';
 
 // ── Action Card Row ───────────────────────────────────────────────────────────
@@ -72,6 +73,7 @@ interface CardRowProps {
  * override can apply to one cast without one masking the other.
  */
 export function ActionCardRow({ card, entity, onUse, isFavorite, onToggleFavorite, onOverrule }: CardRowProps) {
+  const [castAs, setCastAs] = useState<{ castMode?: 'ritual' } | null>(null); // which way the spell is cast is being asked
   const [showText, setShowText] = useState(false);   // tapping the card shows what it does
   const blockedOnlyByPreparation = card.preparationOverridable === true;
   const blockedByIncapacitation = card.incapacitatedOverridable === true;
@@ -158,18 +160,7 @@ export function ActionCardRow({ card, entity, onUse, isFavorite, onToggleFavorit
   // `blockedOnlyByPreparation` flag — the exact mismatch this closure fixes.
   function proceed(castMode?: 'ritual') {
     if (card.spellCastingContexts && card.spellCastingContexts.length > 1) {
-      const classDefs = cardContent.classDefs;
-      Alert.alert(
-        `Cast ${card.name} as...`,
-        undefined,
-        [
-          ...card.spellCastingContexts.map(ctx => ({
-            text: formatCastingContextLabel(entity, ctx, classDefs),
-            onPress: () => castViaContext(ctx, castMode),
-          })),
-          { text: 'Cancel', style: 'cancel' as const },
-        ],
-      );
+      setCastAs({ castMode });
       return;
     }
     const context = card.spellCastingContext;
@@ -250,6 +241,16 @@ export function ActionCardRow({ card, entity, onUse, isFavorite, onToggleFavorit
           {card.available || overridable || card.ritualEligible ? 'Use' : 'N/A'}
         </Text>
       </Pressable>
+      )}
+      {castAs && (
+        <ChoiceListModal
+          title={`Cast ${card.name} as...`}
+          options={(card.spellCastingContexts ?? []).map(ctx => ({
+            key: ctx.contextKey, label: formatCastingContextLabel(entity, ctx, cardContent.classDefs),
+            onPress: () => { setCastAs(null); castViaContext(ctx, castAs.castMode); },
+          }))}
+          onCancel={() => setCastAs(null)}
+        />
       )}
     </View>
   );

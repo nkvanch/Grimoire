@@ -17,8 +17,9 @@
 // without either route needing to import the other.
 import { ChoiceOption, ChoiceState, Entity, CampaignRules, SkillName } from '../engine/types';
 import { skillOverlapMode } from '../engine/houseRules';
+import { learnableInfusions } from '../engine/knownInfusions';
+import { optionsOf } from './homebrewOptions';
 import { allSkills } from './vocabulary';
-import { NON_SRD } from '../engine/ruleset/dnd5eNonSrd';
 
 // ── Skills ───────────────────────────────────────────────────────────────
 
@@ -74,7 +75,6 @@ export const SPELLS_AT_L1: Record<string, { cantrips: number; spells: number }> 
   druid:      { cantrips: 2, spells: 0 },
   ranger:     { cantrips: 0, spells: 0 },
   paladin:    { cantrips: 0, spells: 0 },
-  ...NON_SRD.spellsAtFirstLevel,
 };
 
 export type CreationSpellPicks = { cantrips: string[]; spells: string[] };
@@ -162,25 +162,28 @@ export function groupPendingSpellChoices(pendingChoices: ChoiceState[]): {
   };
 }
 
+/** The kinds of pick the "Feature Picks" step asks for. */
+export const isFeaturePick = (c: ChoiceState): boolean => c.definition.kind === 'feature_pool' || c.definition.kind === 'infusion';
+
 /** How many options of a feature pick the character can still take: FeaturePoolPicker hides an option whose feature it already has. */
 function pickableOptions(entity: Entity, choice: ChoiceState): number {
+  if (choice.definition.kind === 'infusion') return learnableInfusions(entity).length;
   const known = new Set(entity.features.map(f => f.id));
-  const pool = Array.isArray(choice.definition.pool) ? choice.definition.pool : [];
-  return pool.filter(o => o.repeatable || !known.has((o.value as { id?: string } | undefined)?.id ?? '')).length;
+  return optionsOf(choice.definition).filter(o => o.repeatable || !known.has((o.value as { id?: string } | undefined)?.id ?? '')).length;
 }
 
-/** The feature picks (kind 'feature_pool') still waiting that can be made: one with fewer options left than it asks for is left for the sheet. */
+/** The feature picks still waiting that can be made: one with fewer options left than it asks for is left for the sheet. */
 export function pickableFeatureChoices(entity: Entity): ChoiceState[] {
-  return entity.choices.filter(c => c.definition.kind === 'feature_pool' && !c.resolved && pickableOptions(entity, c) >= Math.max(1, c.definition.count));
+  return entity.choices.filter(c => isFeaturePick(c) && !c.resolved && pickableOptions(entity, c) >= Math.max(1, c.definition.count));
 }
 
 /**
  * The creation hub's "Feature Picks" step: the picks a class, subclass, species or feat asks for (kind 'feature_pool': Fighting
- * Style, Hunter's Prey, Metamagic...), counted in picks (two Metamagic options are two). A pick that cannot be made because too few
+ * Style, Hunter's Prey, Metamagic...) and the infusions a class learns, counted in picks (two Metamagic options are two). A pick that cannot be made because too few
  * options are left counts as done, so it never holds up creation. Null when the character has none.
  */
 export function featureChoiceProgress(entity: Entity): { done: number; total: number } | null {
-  const all = entity.choices.filter(c => c.definition.kind === 'feature_pool');
+  const all = entity.choices.filter(isFeaturePick);
   if (all.length === 0) return null;
   const open = new Set(pickableFeatureChoices(entity).map(c => c.id));
   const picks = (c: ChoiceState) => Math.max(1, c.definition.count);

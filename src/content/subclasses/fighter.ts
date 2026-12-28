@@ -1,7 +1,7 @@
 // ============================================================================
 // FILE: src/content/subclasses/fighter.ts
 // ============================================================================
-import { ClassProgression, } from '../../engine/types';
+import { ClassProgression } from '../../engine/types';
 import { fightingStyleChoice, FIGHTER_STYLES } from '../classes/srd51Options';
 
 export type SubclassProgression = ClassProgression & { name: string };

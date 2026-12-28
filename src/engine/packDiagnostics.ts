@@ -29,7 +29,7 @@
 //                            taps "Remove Pack" — which saved characters
 //                            reference this pack's content right now.
 import { Entity, Issue, PreparedEncounter } from './types';
-import { InstalledPack, PackItemRef, isBuiltInRef } from './contentRecords';
+import { InstalledPack, PackItemRef, isBuiltInRef, refKey } from './contentRecords';
 import { genericKey } from './genericDefinitions';
 import { ContentCacheType, HomebrewContent } from './contentRecords';
 import { getClassLevels } from './multiclass';
@@ -119,10 +119,14 @@ export function diagnosePack(
   preparedEncounters: PreparedEncounter[] = [],
 ): Issue[] {
   const issues: Issue[] = [];
+  // Read once per record, not per pair: a pack can hold thousands, and the Packages page runs this for every pack.
+  const records = new Map<string, { rulesetId?: string }>((homebrew.generic ?? []).map(d => [genericKey(d), d]));
+  for (const [type, key] of Object.entries(CONTENT_TYPE_TO_STORE_KEY)) for (const r of homebrew[key]) records.set(`${type}:${r.id}`, r);
+  const others = allPacks.filter(p => p.id !== pack.id).map(p => ({ pack: p, refs: new Map(p.itemRefs.map(r => [refKey(r), r])) }));
 
   // ── Broken references ──────────────────────────────────────────────────
   for (const ref of pack.itemRefs) {
-    if (!resolveRef(ref, homebrew)) {
+    if (!records.has(refKey(ref))) {
       issues.push({
         severity: 'warning', code: 'pack_broken_reference',
         message: `"${ref.id}" (${ref.type}) was installed by this pack but no longer exists — it was likely deleted individually from the Library.`,
@@ -134,8 +138,11 @@ export function diagnosePack(
 
   // ── Shadowed by another installed pack ──────────────────────────────────
   for (const ref of pack.itemRefs) {
-    const collidingPacks = allPacks.filter(p =>
-      p.id !== pack.id && p.itemRefs.some(r => r.type === ref.type && r.id === ref.id));
+    // the one that came later says whether it found the same record already there
+    const collidingPacks = others.flatMap(({ pack: other, refs }) => {
+      const theirs = refs.get(refKey(ref));
+      return theirs && !(other.importedAt > pack.importedAt ? theirs : ref).shared ? [other] : [];
+    });
     if (collidingPacks.length > 0) {
       issues.push({
         severity: 'warning', code: 'pack_content_shadowed',
@@ -149,8 +156,8 @@ export function diagnosePack(
   // ── Mixed rulesets within one pack ───────────────────────────────────────
   const rulesetIds = new Set<string>();
   for (const ref of pack.itemRefs) {
-    const item = resolveRef(ref, homebrew);
-    if (item?.rulesetId) rulesetIds.add(item.rulesetId);
+    const rulesetId = records.get(refKey(ref))?.rulesetId;
+    if (rulesetId) rulesetIds.add(rulesetId);
   }
   if (rulesetIds.size > 1) {
     issues.push({
@@ -170,9 +177,11 @@ export function diagnosePack(
   // "iron_will") would produce a false "still in use" warning even though
   // the character's content and the pack's content were actually
   // unrelated pieces of content that just happened to share an id.
-  const packIds = new Set(pack.itemRefs.map(r => r.id)); // untyped fallback, choice selections only — see collectTypedContentRefs's own comment
+  // Only what leaves with this pack: a record another installed pack lists stays (refsNoOtherPackLists).
+  const leaving = pack.itemRefs.filter(r => !others.some(o => o.refs.has(refKey(r))));
+  const packIds = new Set(leaving.map(r => r.id)); // untyped fallback, choice selections only — see collectTypedContentRefs's own comment
   const packRefsByType = new Map<ContentCacheType, Set<string>>();
-  for (const ref of pack.itemRefs.filter(isBuiltInRef)) {
+  for (const ref of leaving.filter(isBuiltInRef)) {
     if (!packRefsByType.has(ref.type)) packRefsByType.set(ref.type, new Set());
     packRefsByType.get(ref.type)!.add(ref.id);
   }
@@ -228,7 +237,7 @@ export function diagnosePack(
   // Subclass→Feature, Feat→Spell, ...). Reuses collectContentDependencies
   // (the same dependency-closure walker export/import already builds on)
   // rather than a second bespoke reference-walker.
-  const packRefKeys = new Set(pack.itemRefs.map(r => `${r.type}:${r.id}`));
+  const packRefKeys = new Set(leaving.map(refKey));
   for (const [type, key] of Object.entries(CONTENT_TYPE_TO_STORE_KEY) as [ContentCacheType, BuiltInSliceKey][]) {
     for (const item of homebrew[key]) {
       // Skip content this SAME pack owns — a pack's own internal references
@@ -318,9 +327,30 @@ export function removedPackItemRefs(oldRefs: PackItemRef[], newRefs: { type: Pac
 /** Of `refs` (what a pack lists), those no other installed pack lists. Only these may be deleted with the pack: a record two
  *  packs share would otherwise vanish from the pack that stays (audit 2026-12-08, 14). */
 export function refsNoOtherPackLists<T extends { type: PackItemRef['type']; id: string }>(packId: string, refs: readonly T[], allPacks: readonly InstalledPack[]): T[] {
-  const others = new Set(allPacks.filter(p => p.id !== packId).flatMap(p => p.itemRefs.map(r => `${r.type}:${r.id}`)));
-  return refs.filter(r => !others.has(`${r.type}:${r.id}`));
+  const others = refsOfOtherPacks(packId, allPacks);
+  return refs.filter(r => !others.has(refKey(r)));
 }
+
+/** Of the records an incoming pack found here unchanged, the ones another installed pack lists: they are this pack's too. One that
+ *  no pack lists is the person's own, and must not go when the pack is removed. */
+export function sharedPackRefs(packId: string, identical: readonly Pick<PackItemRef, 'type' | 'id'>[], allPacks: readonly InstalledPack[]): PackItemRef[] {
+  const others = refsOfOtherPacks(packId, allPacks);
+  const before = new Map(allPacks.find(p => p.id === packId)?.itemRefs.map(r => [refKey(r), r]));
+  return identical.filter(r => others.has(refKey(r))).map(({ type, id }) => {
+    const mine = before.get(refKey({ type, id }));
+    return { ...mine, type, id, shared: mine && mine.shared !== 'theirs' ? 'ours' : 'theirs' };
+  });
+}
+
+/** Of what an installed pack lists, the records its update by `author` replaces unless the person says otherwise: those it brought
+ *  itself, and those it shares only with packs by the same author. What somebody else's pack lists too stays as it is. */
+export function refsAnUpdateReplaces(pack: InstalledPack, author: string | undefined, allPacks: readonly InstalledPack[]): PackItemRef[] {
+  const elsewhere = refsOfOtherPacks(pack.id, allPacks.filter(p => !author || p.author !== author));
+  return pack.itemRefs.filter(r => r.shared !== 'theirs' || !elsewhere.has(refKey(r)));
+}
+
+const refsOfOtherPacks = (packId: string, allPacks: readonly InstalledPack[]) =>
+  new Set(allPacks.filter(p => p.id !== packId).flatMap(p => p.itemRefs.map(refKey)));
 
 /** Of a candidate set of (about-to-be-removed) itemRefs, which ones are
  *  still referenced by a saved character, a prepared encounter, or another
@@ -329,14 +359,13 @@ export function refsNoOtherPackLists<T extends { type: PackItemRef['type']; id: 
  *  package version. */
 export function stillReferencedRefs(
   refs: PackItemRef[],
-  allPacks: InstalledPack[],
   homebrew: HomebrewContentSlice,
   characters: Entity[],
   preparedEncounters: PreparedEncounter[] = [],
 ): PackItemRef[] {
   return refs.filter(ref => {
     const synthetic: InstalledPack = { id: '__pack_update_removal_check__', name: '', importedAt: 0, itemRefs: [ref] };
-    return diagnosePack(synthetic, allPacks, homebrew, characters, preparedEncounters)
+    return diagnosePack(synthetic, [], homebrew, characters, preparedEncounters) // no other packs: the caller keeps what they list
       .some(i => i.code === 'pack_content_in_use');
   });
 }

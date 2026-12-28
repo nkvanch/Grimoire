@@ -7,6 +7,8 @@ import { RULESETS, gameIdForRuleset, gameLabel, rulesetLabel } from '../../src/c
 import { asRulesetId, AbilityGenerationMode, CampaignRules } from '../../src/engine/types';
 import { makeCustomRuleProfile } from '../../src/engine/customRuleProfiles';
 import { STANDARD_POINT_BUY } from '../../src/engine/pointBuy';
+import { useEdited } from '../../src/hooks/useDiscardGuard';
+import { useLeaveGuard } from '../../src/hooks/useLeaveGuard';
 import { useCustomRuleProfileStore } from '../../src/store/customRuleProfileStore';
 import { useCharacterStore } from '../../src/store/characterStore';
 import { Alert, reportFailure } from '../../src/utils/alert';
@@ -41,8 +43,32 @@ export default function RuleProfileScreen() {
   const [pbBudget, setPbBudget] = useState(String(initial.pointBuy?.budget ?? STANDARD_POINT_BUY.budget)),
     [pbMin, setPbMin] = useState(String(initial.pointBuy?.minimum ?? STANDARD_POINT_BUY.minimum)),
     [pbMax, setPbMax] = useState(String(initial.pointBuy?.maximum ?? STANDARD_POINT_BUY.maximum));
+  const leave = useLeaveGuard(
+    useEdited(
+      () => [name, base, hpMode, multiclass, mcAbilities, useXP, maxLevel, maxAbility, customRules, abilityMode, pbBudget, pbMin, pbMax],
+      editId,
+    ),
+  );
+  /** Why this cannot be saved: no name, or a number that is not one. */
+  function problem(): string | undefined {
+    if (!name.trim()) return 'Give the profile a name.';
+    const numbers: [label: string, text: string, optional?: boolean][] = [
+      ['Maximum level', maxLevel, true],
+      ['Maximum ability score', maxAbility, true],
+      ...(abilityMode === 'pointbuy'
+        ? ([
+            ['Budget', pbBudget],
+            ['Minimum score', pbMin],
+            ['Maximum score', pbMax],
+          ] as [string, string][])
+        : []),
+    ];
+    const wrong = numbers.find(([, text, optional]) => (text.trim() ? !/^[1-9]\d*$/.test(text.trim()) : !optional));
+    return wrong && `${wrong[0]} has to be a whole number above 0${wrong[2] ? ', or blank' : ''}.`;
+  }
   async function commit() {
-    if (!name.trim()) return;
+    const why = problem();
+    if (why) return Alert.alert('Not saved', why);
     const rules: CustomRules = {
       hpMode,
       allowMulticlass: multiclass,
@@ -61,7 +87,14 @@ export default function RuleProfileScreen() {
       ? { ...existing, name: name.trim(), baseRulesetId: base, gameId: gameIdForRuleset(base)!, rules, updatedAt: now }
       : makeCustomRuleProfile({ name, baseRulesetId: base, rules });
     await save(profile);
+    leave();
     router.back();
+  }
+  function askDelete() {
+    Alert.alert('Delete this profile?', `"${existing?.name}" is removed from this device. This cannot be undone.`, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Delete', style: 'destructive', onPress: () => void del().catch(reportFailure('delete the rule profile')) },
+    ]);
   }
   async function del() {
     if (!existing) return;
@@ -72,8 +105,9 @@ export default function RuleProfileScreen() {
         .filter((id): id is string => !!id),
     );
     const result = await remove(existing.id, refs);
-    if (!result.ok) Alert.alert('Cannot delete profile', result.reason);
-    else router.back();
+    if (!result.ok) return Alert.alert('Cannot delete profile', result.reason);
+    leave();
+    router.back();
   }
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
@@ -156,7 +190,7 @@ export default function RuleProfileScreen() {
         <Text style={styles.saveText}>Save Profile</Text>
       </Pressable>
       {existing && (
-        <Pressable style={styles.delete} onPress={() => void del().catch(reportFailure('delete the rule profile'))}>
+        <Pressable style={styles.delete} onPress={askDelete}>
           <Text style={styles.deleteText}>Delete Profile</Text>
         </Pressable>
       )}

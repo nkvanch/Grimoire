@@ -9,6 +9,7 @@ import { TabActions } from '../TabActions';
 import { TabCharacter } from '../TabCharacter';
 import { TabExploration } from '../TabExploration';
 import { TabFeatures } from '../TabFeatures';
+import type { InfusionActions } from '../InfusionsSection';
 import { TabInventory } from '../TabInventory';
 import { TabNotes } from '../TabNotes';
 import { TabSpells } from '../TabSpells';
@@ -20,7 +21,7 @@ export function SheetTabContent({
   handleRemoveCondition, handleResourceChange, handleSpendSlot, handleRestoreSlot, handleEndConcentration, onCombatEntityUpdate,
   handleEndTurn, onExplorationEntityUpdate, handleSaveExplorationNotes, onActionsEntityUpdate, onSpellsEntityUpdate,
   onAbilitiesEntityUpdate, freeEditAllowed, onFeaturesEntityUpdate, handleEquip, handleUnequip, handleAddItem, handleRemoveItem,
-  handleUpdateQuantity, handleSetQuantity, handleUpdateCurrency, handleApplyInfusion, handleRemoveInfusion, handleToggleAttune,
+  handleUpdateQuantity, handleSetQuantity, handleUpdateCurrency, infusionActions, handleToggleAttune,
   handleSetMode, handleSetItemChoices, handleSaveLoadout, handleApplyLoadout, handleDeleteLoadout, handleCustomizeItem, handleSaveNotes,
 }: {
   tabId: TabId;
@@ -55,8 +56,7 @@ export function SheetTabContent({
   handleUpdateQuantity: (itemId: string, delta: number, instanceId?: string) => void;
   handleSetQuantity: (itemId: string, quantity: number, instanceId?: string) => void;
   handleUpdateCurrency: (currency: Currency) => void;
-  handleApplyInfusion: (itemId: string, infusionId: string, damageType: string | undefined, instanceId?: string) => void;
-  handleRemoveInfusion: (itemId: string, instanceId?: string) => void;
+  infusionActions: InfusionActions;
   handleToggleAttune: (itemId: string, instanceId?: string, overrule?: boolean) => void;
   handleSetMode: (key: string, modeId: string, label: string) => void;
   handleSetItemChoices: (itemId: string, instanceId: string, choices: import('../../../engine/inventory').ItemChoices) => void;
@@ -164,8 +164,7 @@ export function SheetTabContent({
           onUpdateQuantity={handleUpdateQuantity}
           onSetQuantity={handleSetQuantity}
           onUpdateCurrency={handleUpdateCurrency}
-          onApplyInfusion={handleApplyInfusion}
-          onRemoveInfusion={handleRemoveInfusion}
+          infusionActions={infusionActions}
           onToggleAttune={handleToggleAttune}
           onSetMode={handleSetMode}
           onSetItemChoices={handleSetItemChoices}

@@ -57,6 +57,9 @@ describe('checkCampaignCompatibility', () => {
     const policy: CampaignPolicy = { ...NO_POLICY, bannedPackIds: ['pack_forbidden'] };
     const issues = checkCampaignCompatibility(entity, policy, packs);
     expect(issues).toEqual([{ kind: 'banned_pack', message: 'Uses content from "Forbidden Expansion", which this campaign doesn\'t allow.' }]);
+    // another pack holding the same record does not let it in: the pickers leave out every record a banned pack lists
+    const other: InstalledPack = { id: 'pack_all', name: 'Everything', importedAt: 1, itemRefs: packs[0].itemRefs.map(r => ({ ...r, shared: 'theirs' as const })) };
+    expect(checkCampaignCompatibility(entity, policy, [other, ...packs])).toEqual(issues);
   });
 
   it('does not flag content from a pack that is installed but not banned', () => {

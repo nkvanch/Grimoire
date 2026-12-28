@@ -324,7 +324,9 @@ export default function RootLayout() {
             derived title, styled via screenOptions above) stacked ON TOP OF
             each screen's own in-JSX header — the "duplicate header" bug. */}
         <Stack.Screen name="homebrew/feat-builder"       options={{ headerShown: false }} />
+        <Stack.Screen name="homebrew/option-builder"     options={{ headerShown: false }} />
         <Stack.Screen name="homebrew/monster-builder"    options={{ headerShown: false }} />
+        <Stack.Screen name="homebrew/monster-import"     options={{ headerShown: false }} />
         <Stack.Screen name="homebrew/condition-builder"  options={{ headerShown: false }} />
         <Stack.Screen name="homebrew/import-package"     options={{ headerShown: false }} />
         {/* Same DUPLICATE-HEADER-1 fix: this screen draws its own header, so the native one must be off. */}

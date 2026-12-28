@@ -1,12 +1,15 @@
 import { useState, useMemo } from 'react';
 import { View, Text } from 'react-native';
 import { Entity } from '../../engine/types';
+import { LEGACY_RULESET_ID } from '../../engine/defaults';
+import { useCampaignStore } from '../../store/campaignStore';
 import { useHomebrewStore } from '../../store/homebrewStore';
 import { Colors } from '../../theme';
 import { Alert } from '../../utils/alert';
 import { Pressable, TextInput } from '../AccessibleControls';
 import { COMMON_DAMAGE_TYPES } from '../homebrew/TraitEditor';
 import { styles } from './encounterStyles';
+import { conditionName } from '../../content/conditions/lookup';
 
 // ── Multi-Target Panel ────────────────────────────────────────────────────────
 // DM multi-target tools: apply the same damage/heal/condition action to every
@@ -82,11 +85,11 @@ export function MultiTargetPanel({ entities, onDamage, onHeal, onKill, onAddCond
   // Sourced from the merged content DB, matching QuickPanel — see its own
   // comment (audit findings KNOWN_CONDITIONS-1 / CONTENT-8).
   const getMergedContentDB = useHomebrewStore(s => s.getMergedContentDB);
-  const mergedContentDB = getMergedContentDB();
+  const campaignRuleset = useCampaignStore(s => s.activeCampaign?.rulesetId);
+  const mergedContentDB = getMergedContentDB(campaignRuleset ?? LEGACY_RULESET_ID);
   // Memoized — same pattern as QuickPanel's filteredConds (ENCOUNTER-PERF-2).
   const filteredConds = useMemo(() => mergedContentDB.conditions
-    .map(c => c.id)
-    .filter(c => c.includes(condSearch.toLowerCase())),
+    .filter(c => c.name.toLowerCase().includes(condSearch.toLowerCase())),
     [mergedContentDB, condSearch]);
 
   return (
@@ -177,15 +180,15 @@ export function MultiTargetPanel({ entities, onDamage, onHeal, onKill, onAddCond
           />
           {sharedActive.map(c => (
             <Pressable key={c} style={styles.condRowItem} onPress={() => onRemoveCondition(c)}>
-              <Text style={styles.condItemTxt}>{c} — on all selected (tap to remove from all)</Text>
+              <Text style={styles.condItemTxt}>{conditionName(c, entities[0]?.rulesetId)} — on all selected (tap to remove from all)</Text>
             </Pressable>
           ))}
           {filteredConds.map(c => (
-            <Pressable key={c} style={[styles.condRowItem, styles.condRowAdd]} onPress={() => {
-              onAddCondition(c);
+            <Pressable key={c.id} style={[styles.condRowItem, styles.condRowAdd]} onPress={() => {
+              onAddCondition(c.id);
               setCondSearch('');
             }}>
-              <Text style={styles.condItemTxt}>+ {c} (to all selected)</Text>
+              <Text style={styles.condItemTxt}>+ {c.name} (to all selected)</Text>
             </Pressable>
           ))}
         </View>

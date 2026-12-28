@@ -4,27 +4,28 @@ import { rulesetLabel } from '../../src/content/rulesets';
 import { suggestFirst } from '../../src/content/rulesetSuggestion';
 import { useCharacterStore as useCreationDraftStore } from '../../src/store/characterStore';
 import { View, Text } from 'react-native';
-import { FlatList, ScrollView } from '../../src/components/Lists';
+import { CreationList } from '../../src/components/creation/CreationList';
 import { Pressable, TextInput } from '../../src/components/AccessibleControls';
 import { useState, useEffect, useCallback } from 'react';
 import { useRouter, useLocalSearchParams, useFocusEffect } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useHomebrewStore } from '../../src/store/homebrewStore';
 import { globalContentDB } from '../../src/content/classes/library';
-import { SkillName } from '../../src/engine/types';
+import type { Ability, Background, SkillName } from '../../src/engine/types';
+import { ABILITY_OPTIONS, abilitiesRaised } from '../../src/content/abilityBonuses';
+import { skillName, skillPickLabel } from '../../src/content/vocabulary';
 import { backgroundSkillGrants, backgroundSortOptions } from '../../src/content/backgrounds/backgroundBrowse';
 import { sortByOption } from '../../src/content/contentQuery';
 import { SortControl } from '../../src/components/SortControl';
-import { NonSrdBadge, isNonSrd } from '../../src/components/NonSrdBadge';
+import { HomebrewBadge, NonSrdBadge, isNonSrd } from '../../src/components/NonSrdBadge';
 import { MissingRulesetContentBanner } from '../../src/components/MissingRulesetContentBanner';
 import { useOfficialContentVersion } from '../../src/hooks/useOfficialContentVersion';
 import { useEditionFilter, EditionFilterSections } from '../../src/components/EditionFilter';
 import { EditionBadge } from '../../src/components/EditionBadge';
 import {
   MultiSelectChipRow, FilterSection, OfficialHomebrewChipRow,
-  ActiveFilterChips, ZeroResultsState
+  ActiveFilterChips, ZeroResultsState, chipsOf, hasAnyOf,
 } from '../../src/components/FilterChipRow';
-import { Colors, Spacing, FontSize, scrollBottomPadding } from '../../src/theme';
+import { Colors, Spacing, FontSize } from '../../src/theme';
 import { useBrowseStateStore } from '../../src/store/browseStateStore';
 import { usePendingSelectionStore } from '../../src/store/pendingSelectionStore';
 import { BackgroundDetail } from '../../src/components/creation/background/BackgroundDetail';
@@ -36,7 +37,6 @@ const SCREEN_KEY = 'background_picker';
 
 export default function BackgroundScreen() {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
   const { detail } = useLocalSearchParams<{ detail?: string }>();
   const homebrewBackgrounds = useHomebrewStore(s => s.backgrounds);
   // SAVE-AND-ADD-1: returning from "+ Create new homebrew background" —
@@ -71,16 +71,17 @@ export default function BackgroundScreen() {
   // field (Background.toolProficiencies) rather than trapped in BG_DETAIL.
   const [skillFilter, setSkillFilter] = useState<Set<SkillName>>(new Set((savedFilters.skillFilter as SkillName[]) ?? []));
   const [toolFilter, setToolFilter] = useState<Set<string>>(new Set((savedFilters.toolFilter as string[]) ?? []));
+  const [abilityFilter, setAbilityFilter] = useState<Set<Ability>>(new Set((savedFilters.abilityFilter as Ability[]) ?? []));
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [sort, setSort] = useState(saved.sort ?? 'name_asc');
   const sortOptions = backgroundSortOptions(b => homebrewBackgrounds.some(hb => hb.id === b.id));
   useEffect(() => {
     setBrowseState(SCREEN_KEY, {
       search, sort,
-      filters: { ...edition.toSave, officialFilter, skillFilter: Array.from(skillFilter), toolFilter: Array.from(toolFilter) },
+      filters: { ...edition.toSave, officialFilter, skillFilter: Array.from(skillFilter), toolFilter: Array.from(toolFilter), abilityFilter: Array.from(abilityFilter) },
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [search, sort, edition.choice, officialFilter, skillFilter, toolFilter]);
+  }, [search, sort, edition.choice, officialFilter, skillFilter, toolFilter, abilityFilter]);
 
   useOfficialContentVersion();   // follow pack installs and removals while this list is open
 
@@ -88,32 +89,30 @@ export default function BackgroundScreen() {
   // AFTER all hooks above so hook order stays identical across renders.
   if (detail) return <BackgroundDetail id={detail} />;
 
-  const availableSkills = (Array.from(new Set(globalContentDB.backgrounds.flatMap(backgroundSkillGrants))))
-    .sort().map(s => ({ id: s, label: s.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()) }));
-  const availableTools = Array.from(new Set(globalContentDB.backgrounds.flatMap(b => b.toolProficiencies ?? [])))
+  const everyBackground = [...globalContentDB.backgrounds, ...homebrewBackgrounds];
+  const availableSkills = (Array.from(new Set(everyBackground.flatMap(backgroundSkillGrants))))
+    .sort().map(s => ({ id: s, label: skillPickLabel(s) }));
+  const availableTools = Array.from(new Set(everyBackground.flatMap(b => b.toolProficiencies ?? [])))
     .sort().map(t => ({ id: t, label: t }));
 
+  const someRaise = everyBackground.some(b => b.flexibleAsi) || abilityFilter.size > 0;   // the 2024 ones
   const suggestedRuleset = useCreationDraftStore.getState().draft?.rulesetId;
-  const backgrounds = officialFilter === 'homebrew' ? [] : suggestFirst(sortByOption(globalContentDB.backgrounds.filter(b =>
+  const passes = (b: Background) =>
     b.name.toLowerCase().includes(search.toLowerCase()) &&
-    edition.matches(b, true) &&
-    (skillFilter.size === 0 || Array.from(skillFilter).some(s => backgroundSkillGrants(b).includes(s))) &&
-    (toolFilter.size === 0 || Array.from(toolFilter).some(t => (b.toolProficiencies ?? []).includes(t)))
-  ), sortOptions, sort), suggestedRuleset);
-  const filteredHomebrewBackgrounds = officialFilter === 'official' ? [] : sortByOption(homebrewBackgrounds.filter(b =>
-    edition.matches(b, false) &&
-    b.name.toLowerCase().includes(search.toLowerCase()) &&
-    (skillFilter.size === 0 || Array.from(skillFilter).some(s => backgroundSkillGrants(b).includes(s))) &&
-    (toolFilter.size === 0 || Array.from(toolFilter).some(t => (b.toolProficiencies ?? []).includes(t)))
-  ), sortOptions, sort);
+    hasAnyOf(skillFilter, backgroundSkillGrants(b)) && hasAnyOf(toolFilter, b.toolProficiencies) && hasAnyOf(abilityFilter, abilitiesRaised([b]));
+  const backgrounds = officialFilter === 'homebrew' ? [] : suggestFirst(
+    sortByOption(globalContentDB.backgrounds.filter(b => edition.matches(b, true) && passes(b)), sortOptions, sort), suggestedRuleset);
+  const filteredHomebrewBackgrounds = officialFilter === 'official' ? []
+    : sortByOption(homebrewBackgrounds.filter(b => edition.matches(b, false) && passes(b)), sortOptions, sort);
   const activeFilterChips = [
     ...edition.chips,
     ...(officialFilter !== 'all' ? [{ key: 'official', label: officialFilter === 'official' ? 'Official' : 'Homebrew', onClear: () => setOfficialFilter('all') }] : []),
-    ...Array.from(skillFilter).map(s => ({ key: `skill_${s}`, label: s, onClear: () => setSkillFilter(prev => { const n = new Set(prev); n.delete(s); return n; }) })),
-    ...Array.from(toolFilter).map(t => ({ key: `tool_${t}`, label: t, onClear: () => setToolFilter(prev => { const n = new Set(prev); n.delete(t); return n; }) })),
+    ...chipsOf(skillFilter, setSkillFilter, 'skill', s => skillName(s)),
+    ...chipsOf(toolFilter, setToolFilter, 'tool', t => t),
+    ...chipsOf(abilityFilter, setAbilityFilter, 'raises', a => `+${a.toUpperCase()}`),
   ];
   function clearAllFilters() {
-    edition.clear(); setOfficialFilter('all'); setSkillFilter(new Set()); setToolFilter(new Set());
+    edition.clear(); setOfficialFilter('all'); setSkillFilter(new Set()); setToolFilter(new Set()); setAbilityFilter(new Set());
   }
   const noResults = backgrounds.length === 0 && filteredHomebrewBackgrounds.length === 0;
 
@@ -155,6 +154,11 @@ export default function BackgroundScreen() {
           <FilterSection label="Tool Proficiency">
             <MultiSelectChipRow options={availableTools} values={toolFilter} onChange={setToolFilter} scrollable />
           </FilterSection>
+          {someRaise && (
+            <FilterSection label="Raises">
+              <MultiSelectChipRow options={ABILITY_OPTIONS} values={abilityFilter} onChange={setAbilityFilter} />
+            </FilterSection>
+          )}
           <FilterSection label="Official / Homebrew">
             <OfficialHomebrewChipRow value={officialFilter} onChange={setOfficialFilter} />
           </FilterSection>
@@ -166,67 +170,36 @@ export default function BackgroundScreen() {
 
   return (
     <View style={styles.container}>
-      {noResults ? (
-        <ScrollView contentContainerStyle={[styles.list, { paddingBottom: scrollBottomPadding(insets.bottom) }]}>
-          {listHeader}
-          <ZeroResultsState
-            hasActiveFilters={activeFilterChips.length > 0}
-            emptyMessage="No backgrounds match your search."
-            onClearFilters={clearAllFilters}
-          />
-        </ScrollView>
-      ) : (
-        <FlatList
-          data={backgrounds}
-          keyExtractor={b => b.id}
-          ListHeaderComponent={listHeader}
-          contentContainerStyle={[styles.list, { paddingBottom: scrollBottomPadding(insets.bottom) }]}
-          renderItem={({ item }) => (
-            <Pressable
-              style={styles.row}
-              onPress={() => router.push(`/creation/background?detail=${item.id}`)}
-            >
-              <Text style={styles.rowName}>{item.name}</Text>
-              {/* Distinguishes same-named ruleset variants (e.g. the paused
-                  5.5e proof-slice's "Acolyte" alongside the classic one) —
-                  audit finding RULESET-DUP-1. */}
-              <EditionBadge item={item} official />
-              {isNonSrd(item.srd, item.rulesetId) && <NonSrdBadge />}
-              <Text style={styles.rowArrow}>›</Text>
-            </Pressable>
-          )}
-          ListFooterComponent={
-            <View style={styles.homebrewSection}>
-              <View style={styles.homebrewHeader}>
-                <Text style={styles.homebrewHeading}>Homebrew backgrounds</Text>
-                <Pressable
-                  style={styles.createNewBtn}
-                  onPress={() => router.push('/homebrew/background-builder')}
-                >
-                  <Text style={styles.createNewTxt}>+ Create new</Text>
-                </Pressable>
-              </View>
-              {filteredHomebrewBackgrounds.length === 0 ? (
-                <Text style={styles.homebrewEmptyText}>No homebrew backgrounds yet.</Text>
-              ) : (
-                filteredHomebrewBackgrounds.map(item => (
-                  <Pressable
-                    key={item.id}
-                    style={styles.row}
-                    onPress={() => router.push(`/creation/background?detail=${item.id}`)}
-                  >
-                    <Text style={styles.rowName}>{item.name}</Text>
-                    <View style={styles.homebrewTag}>
-                      <Text style={styles.homebrewTagTxt}>Homebrew</Text>
-                    </View>
-                    <Text style={styles.rowArrow}>›</Text>
-                  </Pressable>
-                ))
-              )}
-            </View>
-          }
-        />
-      )}
+      <CreationList
+        header={
+          <>
+            {listHeader}
+            {noResults && (
+              <ZeroResultsState
+                hasActiveFilters={activeFilterChips.length > 0}
+                emptyMessage="No backgrounds match your search."
+                onClearFilters={clearAllFilters}
+              />
+            )}
+          </>
+        }
+        noun="backgrounds"
+        official={backgrounds}
+        homebrew={filteredHomebrewBackgrounds}
+        builder="/homebrew/background-builder"
+        renderRow={(item, homebrew) => (
+          <Pressable
+            style={styles.row}
+            onPress={() => router.push(`/creation/background?detail=${item.id}`)}
+          >
+            <Text style={styles.rowName}>{item.name}</Text>
+            {/* The edition tells same-named variants apart (the 2014 and the 2024 Acolyte, audit finding RULESET-DUP-1). */}
+            {homebrew ? <HomebrewBadge /> : <EditionBadge item={item} official />}
+            {!homebrew && isNonSrd(item.srd, item.rulesetId) && <NonSrdBadge />}
+            <Text style={styles.rowArrow}>›</Text>
+          </Pressable>
+        )}
+      />
     </View>
   );
 }

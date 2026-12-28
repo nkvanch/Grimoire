@@ -2,12 +2,16 @@
 // reaches the library (saveItems wraps the whole set in one transaction and only
 // updates in-memory state after it succeeds).
 import * as repo from '../../db/contentCacheRepo';
+import { setMeta } from '../../db/appMetaRepo';
 import { useHomebrewStore } from '../homebrewStore';
 
 jest.mock('../../db/contentCacheRepo', () => {
   const actual = jest.requireActual('../../db/contentCacheRepo');
   return { ...actual, saveHomebrewContentBatch: jest.fn(), deleteHomebrewContent: jest.fn() };
 });
+
+jest.mock('../../db/appMetaRepo', () => ({ getMeta: jest.fn(async () => null), setMeta: jest.fn(async () => {}) }));
+jest.mock('../../content/builtinHomebrew', () => ({ ...jest.requireActual('../../content/builtinHomebrew'), BUILTIN_HOMEBREW_IDS: new Set(['a_builtin']) }));
 
 const spell = (id: string) => ({ id, name: id, level: 1, school: 'Evocation', castingTime: '1 action', range: '30 feet', duration: 'Instant', description: '', ritual: false, concentration: false, classes: [] }) as never;
 const race = () => ({ id: 'r', name: 'R', features: [] }) as never;
@@ -65,7 +69,40 @@ describe('records of the person\'s own categories in the same batch', () => {
   it('one is deleted by its "generic:<category>" type, never as a built-in', async () => {
     useHomebrewStore.setState({ generic: [occupation, dilettante] } as never);
     await useHomebrewStore.getState().deleteItem('generic:coc.occupation', 'dilettante');
-    expect(repo.deleteHomebrewContent).toHaveBeenCalledWith('generic:coc.occupation', 'dilettante');
+    expect(repo.deleteHomebrewContent).toHaveBeenCalledWith([{ type: 'generic:coc.occupation', id: 'dilettante' }]);
     expect(useHomebrewStore.getState().generic).toEqual([occupation]);
+  });
+});
+
+describe('deleting many records at once (removing a pack)', () => {
+  const refs = [{ type: 'spell' as const, id: 'a' }, { type: 'spell' as const, id: 'c' }, { type: 'race' as const, id: 'r' }];
+  beforeEach(() => {
+    (repo.deleteHomebrewContent as jest.Mock).mockReset().mockResolvedValue(undefined);
+    useHomebrewStore.setState({ spells: [spell('a'), spell('b'), spell('c')], races: [race()] } as never);
+  });
+
+  it('is one write and one change of the library, however many there are', async () => {
+    let changes = 0;
+    const stop = useHomebrewStore.subscribe(() => { changes++; });
+    await useHomebrewStore.getState().deleteItems(refs);
+    stop();
+    expect(repo.deleteHomebrewContent).toHaveBeenCalledTimes(1);
+    expect(repo.deleteHomebrewContent).toHaveBeenCalledWith(refs);
+    expect(changes).toBe(1);
+    expect(useHomebrewStore.getState().spells.map(s => s.id)).toEqual(['b']);
+    expect(useHomebrewStore.getState().races).toEqual([]);
+  });
+
+  it('a failing write leaves the library exactly as it was', async () => {
+    (repo.deleteHomebrewContent as jest.Mock).mockRejectedValue(new Error('disk full'));
+    await expect(useHomebrewStore.getState().deleteItems(refs)).rejects.toThrow('disk full');
+    expect(useHomebrewStore.getState().spells).toHaveLength(3);
+    expect(useHomebrewStore.getState().races).toHaveLength(1);
+  });
+
+  it('a built-in is noted as deleted, and the copy the person edited goes too, so neither is back after a restart', async () => {
+    await useHomebrewStore.getState().deleteItems([{ type: 'class', id: 'a_builtin' }]);
+    expect(setMeta).toHaveBeenCalledWith('deleted_builtin_ids', '["a_builtin"]');
+    expect(repo.deleteHomebrewContent).toHaveBeenCalledWith([{ type: 'class', id: 'a_builtin' }]);
   });
 });

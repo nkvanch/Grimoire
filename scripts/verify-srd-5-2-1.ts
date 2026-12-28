@@ -67,7 +67,7 @@ for (const s of spells) {
   if (norm(b.duration) !== norm(s.duration)) bad.push(`duration "${s.duration}" vs "${b.duration}"`);
   const letters = (b.components.match(/\b[VSM]\b/g) ?? []).sort().join('');
   if (letters !== [...(s.components ?? [])].sort().join('')) bad.push(`components ${JSON.stringify(s.components)} vs "${b.components}"`);
-  const want = norm(b.body), have = norm([s.description, s.upcast].filter(Boolean).join(' '));
+  const want = norm(b.body.replace(/Using a Higher-Level Spell Slot\./, '').replace(/([a-z])- ([a-z])/g, '$1$2')), have = norm([s.description, s.upcast].filter(Boolean).join(' '));
   // the pack's description may be split differently from the PDF's paragraphs; compare the words they share
   const a = new Set(want.split(' ')), c = new Set(have.split(' '));
   const shared = [...a].filter(w => c.has(w)).length / Math.max(a.size, c.size, 1);

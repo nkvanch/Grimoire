@@ -14,7 +14,10 @@ import { startTurn } from '../combat';
 import { parseRechargeThreshold, rollRecharge, findRechargeableFeatures } from '../combatRecharge';
 import { generateActionCard } from '../actionCards';
 import { applyActionCardUse } from '../actionUse';
-import { monsterChimera, monsterGhost } from '../../content/monsters/srd';
+import { FULL_MONSTER_LIBRARY } from '../../content/monsters/srd';
+
+const monsterChimera = FULL_MONSTER_LIBRARY.find(m => m.id === 'chimera')!;
+const monsterGhost = FULL_MONSTER_LIBRARY.find(m => m.id === 'ghost')!;
 
 function template(overrides: Partial<MonsterTemplate> = {}): MonsterTemplate {
   return {

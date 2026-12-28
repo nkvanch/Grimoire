@@ -19,7 +19,7 @@ import { identityLabelsFor } from '../../src/store/identityLabelsFor';
 import { ChoiceOption, SkillName } from '../../src/engine/types';
 import { Colors, Spacing, Radius, FontSize, FontWeight } from '../../src/theme';
 import { SafeBottomView } from '../../src/components/SafeBottomView';
-import { allSkills } from '../../src/content/vocabulary';
+import { allSkills, skillAbilityTag } from '../../src/content/vocabulary';
 
 export default function SkillsScreen() {
   // every skill the vocabulary knows: the books' and the packs' (decision 5)
@@ -124,6 +124,11 @@ export default function SkillsScreen() {
       if (cur.length >= max) return prev;
       return { ...prev, [choiceId]: [...cur, optId] };
     });
+  }
+
+  // A skill picked in one choice is not offered by the others: picked twice, one of the two picks would be lost.
+  function pickedElsewhere(choiceId: string, skill: unknown): boolean {
+    return pendingSkillChoices.some(c => c.id !== choiceId && poolFor(c).some(o => o.value === skill && (selections[c.id] ?? []).includes(o.id)));
   }
 
   // All pending choices have reached their achievable count.
@@ -323,7 +328,8 @@ export default function SkillsScreen() {
             {pool.map(opt => {
               const isAlreadyTrained = !!draft.skills.skills[opt.value as SkillName]?.trained;
               const isSelected       = chosen.includes(opt.id);
-              const isDisabled       = isAlreadyTrained || (!isSelected && chosen.length >= need);
+              const isElsewhere      = !isSelected && !isAlreadyTrained && pickedElsewhere(choice.id, opt.value);
+              const isDisabled       = isAlreadyTrained || isElsewhere || (!isSelected && chosen.length >= need);
               return (
                 <Pressable
                   key={opt.id}
@@ -341,8 +347,10 @@ export default function SkillsScreen() {
                   ]}>
                     {SKILL_LABELS[opt.label.toLowerCase().replace(/ /g, '_')] ?? opt.label}
                   </Text>
+                  <Text style={styles.abilityTag}>{skillAbilityTag(String(opt.value))}</Text>
                   {isAlreadyTrained && <Text style={styles.alreadyTag}>{trainedFrom(opt.value as SkillName)}</Text>}
-                  {opt.isReplacement && !isAlreadyTrained && (
+                  {isElsewhere && <Text style={styles.alreadyTag}>Picked in the other choice</Text>}
+                  {opt.isReplacement && !isAlreadyTrained && !isElsewhere && (
                     <Text style={styles.replacementTag}>Replacement</Text>
                   )}
                 </Pressable>
@@ -439,6 +447,7 @@ const styles = StyleSheet.create({
   optionText:         { fontSize: FontSize.md, color: Colors.textPrimary, flex: 1 },
   optionTextSelected: { fontWeight: FontWeight.bold },
   optionTextMuted:    { color: Colors.textDim },
+  abilityTag:         { fontSize: FontSize.xs, color: Colors.textDim, fontWeight: FontWeight.bold },
   alreadyTag:         { fontSize: FontSize.xs, color: Colors.green, fontWeight: FontWeight.bold },
   replacementTag:     { fontSize: FontSize.xs, color: Colors.blue, fontWeight: FontWeight.bold },
 

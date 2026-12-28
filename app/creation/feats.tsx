@@ -15,6 +15,8 @@ import { AsiFeatPicker } from '../../src/components/AsiFeatPicker';
 import { FEATS_BY_ID } from '../../src/content/feats/index';
 import { globalContentDB } from '../../src/content/classes/library';
 import { Entity, ChoiceState } from '../../src/engine/types';
+import { removeFeature } from '../../src/engine/levelingAsiFeats';
+import { recomputeDerived } from '../../src/engine/pipeline';
 import { usePendingSelectionStore } from '../../src/store/pendingSelectionStore';
 import { Fonts, Colors, Spacing, Radius, FontSize, FontWeight } from '../../src/theme';
 import { SafeBottomView } from '../../src/components/SafeBottomView';
@@ -73,15 +75,19 @@ export default function CreationFeatsScreen() {
 
   function removeFeat(featRefId: string) {
     if (!draft) return;
-    // Drop the feat feature and any creation feat-choice that recorded it, then
-    // let the engine's recompute run on next mutation. Feat effects live only in
-    // the feature, so removing the feature removes the bonus.
-    const updated: Entity = {
-      ...draft,
-      features: draft.features.filter(f => !(f.source.kind === 'feat' && f.source.refId === featRefId)),
-      choices:  draft.choices.filter(c => !(c.id.startsWith('creation_feat_') && c.selections.includes(`feat:${featRefId}`))),
+    let updated = draft;
+    for (const f of takenFeats.filter(x => x.source.refId === featRefId)) {
+      updated = removeFeature(updated, f.id);
+      updated = { ...updated, choices: updated.choices.filter(c => !c.id.startsWith(`${f.id}:`)) };
+    }
+    // The choice this page made for the feat goes with it; one the species or the class asked for is open again.
+    const recorded = (c: ChoiceState) => c.selections.includes(`feat:${featRefId}`);
+    updated = {
+      ...updated,
+      choices: updated.choices.filter(c => !(c.id.startsWith('creation_feat_') && recorded(c)))
+        .map(c => recorded(c) ? { ...c, resolved: false, selections: [] } : c),
     };
-    setDraft(markVisited(updated));
+    setDraft(markVisited(recomputeDerived(updated, rules)));
   }
 
   return (

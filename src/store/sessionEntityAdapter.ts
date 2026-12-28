@@ -6,6 +6,7 @@
 // ============================================================================
 import { Entity } from '../engine/types';
 import { defenseSummary } from '../engine/defenses';
+import { hitPointsAtRisk } from '../engine/formHitPoints';
 import { applyChangesToEntity, materialFingerprint, type ConditionFeatures } from '../session/entityAdapter';
 import { CharacterAdapter, CharacterChange, CharacterSummary, CharacterVitals } from '../session/types';
 import { KeyValueStore } from '../session/kv';
@@ -67,7 +68,8 @@ export class EntityAdapter implements CharacterAdapter {
   summary(): CharacterSummary {
     const e = this.entity();
     if (!e) return { name: 'Unknown', hp: 0, maxHp: 0, ac: 0 };
-    return { name: e.identity.name || 'Unnamed', hp: e.resources.hp.current, maxHp: e.resources.hp.maximum, ac: e.derived.ac };
+    const hp = hitPointsAtRisk(e); // in a beast form the form's, which a hit reaches
+    return { name: e.identity.name || 'Unnamed', hp: hp.current, maxHp: hp.maximum, ac: e.derived.ac };
   }
 
   rulesetId(): string | undefined {
@@ -100,7 +102,7 @@ export class EntityAdapter implements CharacterAdapter {
     }
     return {
       tempHp: e.resources.hp.temp,
-      speed: e.resources.speed,
+      speed: e.derived.speed,
       exhaustion: e.conditionMonitor.exhaustion,
       conditions: e.conditionMonitor.active.map(c => c.id),
       concentration: e.spellcasting?.concentrating ?? null,
@@ -142,4 +144,27 @@ export class EntityAdapter implements CharacterAdapter {
     );
     return this.getRevision();
   }
+}
+
+/** Calls `cb` when something the DM reads of this character changed: everything the report carries, not only hit points and AC. A burst counts once. */
+export function watchCharacterReport(characterId: string, cb: () => void): () => void {
+  const adapter = new EntityAdapter(characterId);
+  const report = () => JSON.stringify([adapter.summary(), adapter.vitals()]);
+  let last = report();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const unsubscribe = useCharacterStore.subscribe((state, prev) => {
+    const own = (characters: Entity[]) => characters.find(c => c.id === characterId);
+    if (own(state.characters) === own(prev.characters)) return;
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      const now = report();
+      if (now === last) return;
+      last = now;
+      cb();
+    }, 600);
+  });
+  return () => {
+    clearTimeout(timer);
+    unsubscribe();
+  };
 }

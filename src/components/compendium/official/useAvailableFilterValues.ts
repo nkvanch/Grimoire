@@ -8,7 +8,8 @@ import { MonsterTemplate } from '../../../content/monsters/types';
 import { RACE_SIZE_ORDER, RACE_MOVEMENT_TYPES, raceMovementTypes } from '../../../content/races/raceBrowse';
 import { SpellIndexEntry } from '../../../content/spellRepo.types';
 import { Background, CharClass, Race } from '../../../engine/types';
-import { EMPTY_RESULTS, skillLabel } from './compendiumModel';
+import { EMPTY_RESULTS } from './compendiumModel';
+import { skillPickLabel } from '../../../content/vocabulary';
 
 export function useAvailableFilterValues({ single, contentType, itemIndex, spellIndex, backgrounds, classes, races, monsterTemplates }: {
   single: boolean;
@@ -40,7 +41,7 @@ export function useAvailableFilterValues({ single, contentType, itemIndex, spell
     [single, contentType, spellIndex],
   );
   const availableBgSkills = useMemo(
-    () => (single && contentType === 'background') ? Array.from(new Set(backgrounds.flatMap(backgroundSkillGrants))).sort().map(s => ({ id: s, label: skillLabel(s) })) : EMPTY_RESULTS,
+    () => (single && contentType === 'background') ? Array.from(new Set(backgrounds.flatMap(backgroundSkillGrants))).sort().map(s => ({ id: s, label: skillPickLabel(s) })) : EMPTY_RESULTS,
     [single, contentType, backgrounds],
   );
   const availableBgTools = useMemo(

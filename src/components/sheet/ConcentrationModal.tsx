@@ -66,7 +66,7 @@ export function ConcentrationModal({ visible, damageTaken, entity, rules, onReso
       <PopupCard backdrop={styles.backdrop} card={styles.concSheet} onClose={handleClose}>
         <Text style={styles.concTitle}>🧠 Concentration Check</Text>
         <Text style={styles.concSpell}>Concentrating on: {held}</Text>
-        <Text style={styles.concDc}>DC {dc} Constitution save (+{conBonus})</Text>
+        <Text style={styles.concDc}>DC {dc} Constitution save ({conBonus >= 0 ? '+' : ''}{conBonus})</Text>
 
         {passed === null ? (
           <>

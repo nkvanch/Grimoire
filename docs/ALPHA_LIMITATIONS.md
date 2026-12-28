@@ -17,7 +17,7 @@ The app tracks the number, the rest is yours to apply. These are marked "flavor-
 
 - **Live play was tested with one phone and a computer playing the other roles.** Two real phones have not been tried together yet.
 - **A live session has no password beyond its room code.** Anyone on the same Wi-Fi who has the code can ask to join. Use it on a network you trust.
-- **SRD 5.2.1 (5.5e) content gaps.** There are no 5.2.1 monsters (a 5.5e table uses the 5e SRD 5.1 stat blocks), and five spells lack their embedded stat-block or option tables in the app text: Animate Objects, Find Steed, Giant Insect, Summon Dragon, Elementalism.
+- **SRD 5.2.1 (5.5e) content gaps.** Some 5.5e features and spells are text that you read and apply yourself.
 - **Quick "Start Encounter" needs at least one character in the campaign.** The prepared-encounter route (Encounter Library, then Start) works with monsters only.
 - **Hosting needs the same Wi-Fi.** There is no internet relay.
 - **Backups and moving characters between phones** use the Import/Export buttons; they were not part of this device pass.

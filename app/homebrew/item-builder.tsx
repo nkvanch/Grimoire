@@ -8,10 +8,10 @@ import { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, KeyboardAvoidingView, Platform } from 'react-native';
 import { ScrollView } from '../../src/components/Lists';
 import { Pressable, TextInput } from '../../src/components/AccessibleControls';
-import { OriginFields, cleanOrigin } from '../../src/components/homebrew/OriginFields';
+import { OriginFields } from '../../src/components/homebrew/OriginFields';
 import type { ContentOrigin } from '../../src/engine/types';
 import { useLocalSearchParams } from 'expo-router';
-import { Item, Feature, DraftTrait, Entity, RulesetId } from '../../src/engine/types';
+import { Item, DraftTrait, Entity, RulesetId } from '../../src/engine/types';
 import { useHomebrewStore } from '../../src/store/homebrewStore';
 import { usePendingSelectionStore } from '../../src/store/pendingSelectionStore';
 import { GameRulesetPicker } from '../../src/components/homebrew/GameRulesetPicker';
@@ -26,17 +26,15 @@ import { useEdited } from '../../src/hooks/useDiscardGuard';
 import { useLeaveGuard } from '../../src/hooks/useLeaveGuard';
 import { SafeBottomView } from '../../src/components/SafeBottomView';
 import { newDraftTrait, TraitEditorModal, EFFECT_KIND_LABELS as TRAIT_KIND_LABELS } from '../../src/components/homebrew/TraitEditor';
-import { mechanicsLabel } from '../../src/content/featureMechanics';
 import { simulate } from '../../src/engine/simulate';
 import { equipItem } from '../../src/engine/inventory';
 import { buildEquipmentSummaryRows } from '../../src/components/sheet/EquipmentPreviewModal';
 import { HomebrewTestModal, Row } from '../../src/components/homebrew/HomebrewTestModal';
 import { useCharacterStore } from '../../src/store/characterStore';
 import { makeEmptyEntity, DEFAULT_RULES } from '../../src/engine/defaults';
-import { mergeHomebrewDefinition } from '../../src/engine/homebrewRoundTrip';
-import { compileItemFeature, compileItemProperties, type ItemDraft } from '../../src/content/homebrewCompile';
+import { compileItemFields, type ItemDraft } from '../../src/content/homebrewCompile';
+import { ARMOR_CATEGORIES, editItemFields, ITEM_RARITIES, itemDraftOf, WEAPON_PROPERTY_TAGS } from '../../src/content/itemEdit';
 import { MASTERY_RULES, masteryInPropertiesText, setMasteryInPropertiesText, type MasteryProperty } from '../../src/content/weaponMastery';
-import { hydrateItemBuilder, serializeItemBuilder } from '../../src/engine/homebrewNestedSerializers';
 import { Colors, Spacing, Radius, FontSize, FontWeight } from '../../src/theme';
 import { PictureField } from '../../src/components/homebrew/PictureField';
 import { picturesOf, withPictures, type RecordPictures } from '../../src/content/recordPictures';
@@ -54,9 +52,6 @@ const CATEGORIES: { key: ItemCategory; label: string }[] = [
   { key: 'wand', label: 'Wand' }, { key: 'staff', label: 'Staff' }, { key: 'rod', label: 'Rod' },
   { key: 'tool', label: 'Tool' }, { key: 'gear', label: 'Adventuring Gear' }, { key: 'other', label: 'Other' },
 ];
-const RARITIES = ['common', 'uncommon', 'rare', 'very rare', 'legendary', 'artifact'];
-const WEAPON_PROPERTY_TAGS = ['finesse', 'light', 'heavy', 'two-handed', 'versatile', 'thrown', 'reach', 'ammunition', 'loading', 'special'];
-const ARMOR_CATEGORIES = ['light armor', 'medium armor', 'heavy armor', 'shield'];
 const DAMAGE_TYPES = ['slashing','piercing','bludgeoning','fire','cold','lightning','acid','poison','necrotic','radiant','psychic','thunder','force'];
 
 // Same map feat-builder.tsx uses for its "Edit Effect" card preview — kept
@@ -135,43 +130,28 @@ export default function ItemBuilderScreen() {
   // TraitEditor's kinds and every armor item needs it, not just some.
   const [trait, setTrait]     = useState<DraftTrait>(() => newDraftTrait('Effect'));
   const [traitOpen, setTraitOpen] = useState(false);
-  const [mechanicsTouched, setMechanicsTouched] = useState(false);
 
   useEffect(() => {
     if (!editing) return;
-    setName(editing.name);
-    setOrigin(editing.origin);
-    setRulesetId(editing.rulesetId);
-    setCost(editing.cost === '-' ? '' : editing.cost);
-    setWeight(editing.weight ? String(editing.weight) : '');
+    const d = itemDraftOf(editing);
+    setName(d.name);
+    setOrigin(d.origin);
+    setRulesetId(d.rulesetId);
+    setCost(d.cost);
+    setWeight(d.weight);
     setPictures(picturesOf(editing));
-    const draft = hydrateItemBuilder(editing).draft as Record<string, unknown> | null;
-    if (draft) {
-      setDescription(String(draft.description ?? ''));
-      setCategory((draft.category as ItemCategory) ?? 'gear');
-      setRarity((draft.rarity as string) ?? null);
-      setArmorCategory(String(draft.armorCategory ?? 'light armor'));
-      setWeaponProps((draft.weaponProps as string[]) ?? []);
-      setExtraProps(String(draft.extraProps ?? ''));
-      setWeaponClass((draft.weaponClass as 'simple' | 'martial') ?? null);
-      setWeaponRangeSel((draft.weaponRangeSel as 'melee' | 'ranged') ?? null);
-      setWeaponDamage(
-        (draft.weaponDamage as DamageEntry[])
-        ?? (draft.dmgDice ? [{ dice: String(draft.dmgDice), damageType: String(draft.dmgType ?? 'slashing') }] : [{ dice: '1d8', damageType: 'slashing' }])
-      );
-      setAcValue(String(draft.acValue ?? ''));
-      setAcAddsDex(!!draft.acAddsDex);
-      // The compiled Feature can't be losslessly reversed back into a
-      // DraftTrait (effects are already-compiled Effect objects) — edit mode
-      // falls back to "Flavor only" with a generic description, same
-      // accepted limitation feat-builder.tsx's edit-mode recovery has,
-      // unless a DraftTrait was itself persisted (any item saved after this
-      // migration).
-      const legacySummary = mechanicsLabel(editing.features);
-      setTrait((draft.trait as DraftTrait) ?? { ...newDraftTrait('Effect'), ...(legacySummary !== 'Flavor only' ? { mechanicsSummary: legacySummary } : {}) });
-    } else {
-      setDescription(editing.features[0]?.description ?? '');
-    }
+    setDescription(d.description);
+    setCategory(d.category as ItemCategory);
+    setRarity(d.rarity);
+    setArmorCategory(d.armorCategory);
+    setWeaponProps(d.weaponProps);
+    setExtraProps(d.extraProps);
+    setWeaponClass(d.weaponClass);
+    setWeaponRangeSel(d.weaponRangeSel);
+    setWeaponDamage(d.weaponDamage);
+    setAcValue(d.acValue);
+    setAcAddsDex(d.acAddsDex);
+    setTrait(d.trait);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- fills the form once per record: a store refresh must not wipe unsaved edits
   }, [editing?.id]);
 
@@ -204,46 +184,25 @@ export default function ItemBuilderScreen() {
   }, []);
 
   function toggleWeaponProp(p: string) {
-    setMechanicsTouched(true);
     setWeaponProps(prev => prev.includes(p) ? prev.filter(x => x !== p) : [...prev, p]);
   }
   function addDamageEntry() {
-    setMechanicsTouched(true);
     setWeaponDamage(prev => [...prev, { dice: '1d6', damageType: 'slashing' }]);
   }
   function updateDamageEntry(i: number, patch: Partial<DamageEntry>) {
-    setMechanicsTouched(true);
     setWeaponDamage(prev => prev.map((d, idx) => idx === i ? { ...d, ...patch } : d));
   }
   function removeDamageEntry(i: number) {
-    setMechanicsTouched(true);
     setWeaponDamage(prev => prev.length > 1 ? prev.filter((_, idx) => idx !== i) : prev);
   }
 
-  // What the builder's inputs compile to is in content/homebrewCompile.ts (shared with the desktop app).
-  function currentDraft(): ItemDraft {
-    return {
+  // What the builder's inputs compile to is in content/homebrewCompile.ts and content/itemEdit.ts (shared with the desktop app).
+  function buildItem(id: string): Item {
+    const draft: ItemDraft = {
       name, origin, cost, weight, description, category, rarity, armorCategory, weaponProps, extraProps, weaponClass, weaponRangeSel,
       weaponDamage, acValue, acAddsDex, trait, imageUri, rulesetId,
     };
-  }
-
-  function buildFeature(id: string): Feature | null {
-    return compileItemFeature(currentDraft(), id);
-  }
-
-  function buildProperties(): string[] {
-    return compileItemProperties(currentDraft());
-  }
-
-  function buildItem(id: string): Item {
-    const feature = buildFeature(id)!;
-    const originalDraft = editing ? hydrateItemBuilder(editing).draft : null;
-    const draft = { description, category, rarity, armorCategory, weaponProps, extraProps, weaponDamage, weaponClass, weaponRangeSel, acValue, acAddsDex, trait };
-    const mechanicsChanged = !editing || mechanicsTouched || (originalDraft !== null && JSON.stringify(draft) !== JSON.stringify({ ...originalDraft, editorFeatureId: undefined }));
-    const built = mergeHomebrewDefinition(editing, { id, name: name.trim(), origin: cleanOrigin(origin), weight: parseFloat(weight) || 0, cost: cost.trim() || '-',
-      properties: buildProperties(), features: [feature], imageUri, rulesetId, homebrewDraft: draft });
-    return withPictures(pictures, serializeItemBuilder(editing, built, draft, mechanicsChanged));
+    return withPictures(pictures, editing ? editItemFields(editing, draft) : compileItemFields(draft, id));
   }
 
   // Read-only test: equip the draft item onto a disposable level-1 scratch
@@ -369,7 +328,7 @@ export default function ItemBuilderScreen() {
         </View>
 
         <Text style={styles.fieldLabel}>Description</Text>
-        <TextInput style={[styles.input, styles.textArea]} value={description} onChangeText={value => { setMechanicsTouched(true); setDescription(value); }}
+        <TextInput style={[styles.input, styles.textArea]} value={description} onChangeText={setDescription}
           placeholder="What does this item do?" placeholderTextColor={Colors.textDim}
           multiline textAlignVertical="top" />
 
@@ -378,7 +337,7 @@ export default function ItemBuilderScreen() {
         <Text style={styles.fieldLabel}>Category</Text>
         <View style={styles.chipWrap}>
           {CATEGORIES.map(c => (
-            <Pressable key={c.key} style={[styles.chip, category === c.key && styles.chipActive]} onPress={() => { setMechanicsTouched(true); setCategory(c.key); }}>
+            <Pressable key={c.key} style={[styles.chip, category === c.key && styles.chipActive]} onPress={() => setCategory(c.key)}>
               <Text style={[styles.chipTxt, category === c.key && styles.chipTxtActive]}>{c.label}</Text>
             </Pressable>
           ))}
@@ -398,26 +357,26 @@ export default function ItemBuilderScreen() {
             <Text style={[styles.fieldLabel, { marginTop: Spacing.sm }]}>Weapon Class</Text>
             <Text style={styles.hint}>Used to match "Choose a Martial/Simple Weapon"-style equipment requirements. Leave unset for a weapon that doesn't need to satisfy one of those.</Text>
             <View style={styles.chipWrap}>
-              <Pressable style={[styles.chip, weaponClass === null && styles.chipActive]} onPress={() => { setMechanicsTouched(true); setWeaponClass(null); }}>
+              <Pressable style={[styles.chip, weaponClass === null && styles.chipActive]} onPress={() => setWeaponClass(null)}>
                 <Text style={[styles.chipTxt, weaponClass === null && styles.chipTxtActive]}>Unset</Text>
               </Pressable>
-              <Pressable style={[styles.chip, weaponClass === 'simple' && styles.chipActive]} onPress={() => { setMechanicsTouched(true); setWeaponClass('simple'); }}>
+              <Pressable style={[styles.chip, weaponClass === 'simple' && styles.chipActive]} onPress={() => setWeaponClass('simple')}>
                 <Text style={[styles.chipTxt, weaponClass === 'simple' && styles.chipTxtActive]}>Simple</Text>
               </Pressable>
-              <Pressable style={[styles.chip, weaponClass === 'martial' && styles.chipActive]} onPress={() => { setMechanicsTouched(true); setWeaponClass('martial'); }}>
+              <Pressable style={[styles.chip, weaponClass === 'martial' && styles.chipActive]} onPress={() => setWeaponClass('martial')}>
                 <Text style={[styles.chipTxt, weaponClass === 'martial' && styles.chipTxtActive]}>Martial</Text>
               </Pressable>
             </View>
 
             <Text style={[styles.fieldLabel, { marginTop: Spacing.sm }]}>Weapon Range</Text>
             <View style={styles.chipWrap}>
-              <Pressable style={[styles.chip, weaponRangeSel === null && styles.chipActive]} onPress={() => { setMechanicsTouched(true); setWeaponRangeSel(null); }}>
+              <Pressable style={[styles.chip, weaponRangeSel === null && styles.chipActive]} onPress={() => setWeaponRangeSel(null)}>
                 <Text style={[styles.chipTxt, weaponRangeSel === null && styles.chipTxtActive]}>Unset</Text>
               </Pressable>
-              <Pressable style={[styles.chip, weaponRangeSel === 'melee' && styles.chipActive]} onPress={() => { setMechanicsTouched(true); setWeaponRangeSel('melee'); }}>
+              <Pressable style={[styles.chip, weaponRangeSel === 'melee' && styles.chipActive]} onPress={() => setWeaponRangeSel('melee')}>
                 <Text style={[styles.chipTxt, weaponRangeSel === 'melee' && styles.chipTxtActive]}>Melee</Text>
               </Pressable>
-              <Pressable style={[styles.chip, weaponRangeSel === 'ranged' && styles.chipActive]} onPress={() => { setMechanicsTouched(true); setWeaponRangeSel('ranged'); }}>
+              <Pressable style={[styles.chip, weaponRangeSel === 'ranged' && styles.chipActive]} onPress={() => setWeaponRangeSel('ranged')}>
                 <Text style={[styles.chipTxt, weaponRangeSel === 'ranged' && styles.chipTxtActive]}>Ranged</Text>
               </Pressable>
             </View>
@@ -429,7 +388,7 @@ export default function ItemBuilderScreen() {
                 const on = masteryInPropertiesText(extraProps) === m;
                 return (
                   <Pressable key={m ?? 'unset'} testID={`item-mastery-${m ?? 'unset'}`} style={[styles.chip, on && styles.chipActive]}
-                    onPress={() => { setMechanicsTouched(true); setExtraProps(setMasteryInPropertiesText(extraProps, m)); }}>
+                    onPress={() => setExtraProps(setMasteryInPropertiesText(extraProps, m))}>
                     <Text style={[styles.chipTxt, on && styles.chipTxtActive]}>{m ? m[0].toUpperCase() + m.slice(1) : 'Unset'}</Text>
                   </Pressable>
                 );
@@ -469,15 +428,15 @@ export default function ItemBuilderScreen() {
             <Text style={styles.fieldLabel}>Armor Category</Text>
             <View style={styles.chipWrap}>
               {ARMOR_CATEGORIES.map(a => (
-                <Pressable key={a} style={[styles.chip, armorCategory === a && styles.chipActive]} onPress={() => { setMechanicsTouched(true); setArmorCategory(a); }}>
+                <Pressable key={a} style={[styles.chip, armorCategory === a && styles.chipActive]} onPress={() => setArmorCategory(a)}>
                   <Text style={[styles.chipTxt, armorCategory === a && styles.chipTxtActive]}>{a}</Text>
                 </Pressable>
               ))}
             </View>
             <Text style={[styles.fieldLabel, { marginTop: Spacing.sm }]}>Base AC</Text>
-            <TextInput style={styles.input} value={acValue} onChangeText={value => { setMechanicsTouched(true); setAcValue(value); }}
+            <TextInput style={styles.input} value={acValue} onChangeText={setAcValue}
               placeholder="e.g. 14" placeholderTextColor={Colors.textDim} keyboardType="numeric" />
-            <Pressable style={[styles.toggle, acAddsDex && styles.toggleActive]} onPress={() => { setMechanicsTouched(true); setAcAddsDex(v => !v); }}>
+            <Pressable style={[styles.toggle, acAddsDex && styles.toggleActive]} onPress={() => setAcAddsDex(v => !v)}>
               <Text style={[styles.toggleTxt, acAddsDex && styles.toggleTxtActive]}>
                 {acAddsDex ? 'Adds DEX modifier (light/medium)' : 'Flat AC (heavy)'}
               </Text>
@@ -494,11 +453,11 @@ export default function ItemBuilderScreen() {
             <Text style={styles.fieldLabel}>Rarity</Text>
             <Text style={styles.hint}>Leave on "None" for mundane gear that just happens to be in this category.</Text>
             <View style={styles.chipWrap}>
-              <Pressable style={[styles.chip, rarity === null && styles.chipActive]} onPress={() => { setMechanicsTouched(true); setRarity(null); }}>
+              <Pressable style={[styles.chip, rarity === null && styles.chipActive]} onPress={() => setRarity(null)}>
                 <Text style={[styles.chipTxt, rarity === null && styles.chipTxtActive]}>None</Text>
               </Pressable>
-              {RARITIES.map(r => (
-                <Pressable key={r} style={[styles.chip, rarity === r && styles.chipActive]} onPress={() => { setMechanicsTouched(true); setRarity(r); }}>
+              {ITEM_RARITIES.map(r => (
+                <Pressable key={r} style={[styles.chip, rarity === r && styles.chipActive]} onPress={() => setRarity(r)}>
                   <Text style={[styles.chipTxt, rarity === r && styles.chipTxtActive]}>{r}</Text>
                 </Pressable>
               ))}
@@ -507,7 +466,7 @@ export default function ItemBuilderScreen() {
         )}
 
         <Text style={styles.fieldLabel}>Additional Properties (optional, comma-separated)</Text>
-        <TextInput style={styles.input} value={extraProps} onChangeText={value => { setMechanicsTouched(true); setExtraProps(value); }}
+        <TextInput style={styles.input} value={extraProps} onChangeText={setExtraProps}
           placeholder="Anything not covered above" placeholderTextColor={Colors.textDim} />
 
         <Text style={styles.fieldLabel}>Additional Mechanical Effect (optional)</Text>
@@ -532,9 +491,9 @@ export default function ItemBuilderScreen() {
       <TraitEditorModal
         trait={traitOpen ? trait : null}
         visible={traitOpen}
-        onChange={value => { setMechanicsTouched(true); setTrait(value); }}
+        onChange={setTrait}
         onDone={() => setTraitOpen(false)}
-        onDelete={() => { setMechanicsTouched(true); setTrait(newDraftTrait('Effect')); setTraitOpen(false); }}
+        onDelete={() => { setTrait(newDraftTrait('Effect')); setTraitOpen(false); }}
         excludeKinds={['resource_ability', 'spell_grant']}
       />
 

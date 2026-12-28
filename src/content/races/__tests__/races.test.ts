@@ -181,6 +181,6 @@ describe('Gnome subraces', () => {
     const rockGnome = raceGnome.subraces!.find(s => s.id === 'rock_gnome')!;
     for (const f of rockGnome.features) e = applyGrant(e, { kind: 'feature', value: { ...f, isActive: true } }, 0);
     e = recomputeDerived(e, DEFAULT_RULES);
-    expect(e.proficiencies.tools).toContain('tinkers tools');
+    expect(e.proficiencies.tools).toContain('tinkers_tools');
   });
 });

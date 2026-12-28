@@ -152,6 +152,7 @@ export function ChoiceResolutionModals({
                 choice={ch}
                 rules={rules}
                 onClose={() => setInfusionChoiceOpen(null)}
+                beforeCreate={() => setInfusionChoiceOpen(null)}
                 onResolved={updated => {
                   onEntityUpdate(updated);
                   setInfusionChoiceOpen(null);
@@ -182,6 +183,7 @@ export function ChoiceResolutionModals({
                 choice={ch}
                 rules={rules}
                 onClose={() => setPoolChoiceOpen(null)}
+                beforeCreate={() => setPoolChoiceOpen(null)}
                 onResolved={updated => {
                   onEntityUpdate(updated);
                   setPoolChoiceOpen(null);

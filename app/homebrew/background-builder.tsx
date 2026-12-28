@@ -6,15 +6,15 @@
 // check already runs before the hardcoded official-13-backgrounds fallback,
 // so a homebrew background's skills correctly survive a class change with
 // zero extra engine wiring needed.
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { View, Text, StyleSheet, KeyboardAvoidingView, Platform } from 'react-native';
 import { ScrollView } from '../../src/components/Lists';
 import { Pressable, TextInput } from '../../src/components/AccessibleControls';
 import { Modal } from '../../src/components/AppModal';
-import { OriginFields, cleanOrigin } from '../../src/components/homebrew/OriginFields';
+import { OriginFields } from '../../src/components/homebrew/OriginFields';
 import type { ContentOrigin } from '../../src/engine/types';
 import { useLocalSearchParams } from 'expo-router';
-import { Background, Feature, SkillName, Entity, RulesetId, BACKGROUND_CHOICE_PREFIX } from '../../src/engine/types';
+import { Background, SkillName, Entity, RulesetId, BACKGROUND_CHOICE_PREFIX } from '../../src/engine/types';
 import { ChoiceDefinitionListEditor, DraftChoice } from '../../src/components/homebrew/ChoiceDefinitionEditor';
 import { definitionToDraftChoice } from '../../src/content/choiceDefinitionCompiler';
 import { useHomebrewStore } from '../../src/store/homebrewStore';
@@ -32,20 +32,19 @@ import { buildFeatSummaryRows } from '../../src/components/FeatPreviewModal';
 import { HomebrewTestModal, Row } from '../../src/components/homebrew/HomebrewTestModal';
 import { useCharacterStore } from '../../src/store/characterStore';
 import { makeEmptyEntity, DEFAULT_RULES } from '../../src/engine/defaults';
-import { disambiguateId } from '../../src/content/traitCompiler';
+import { disambiguateId, traitSkills } from '../../src/content/traitCompiler';
 import { globalContentDB } from '../../src/content/classes/library';
 import { mergeHomebrewDefinition } from '../../src/engine/homebrewRoundTrip';
-import { backgroundGeneratedFeatures } from '../../src/content/homebrewCompile';
-import { hydrateLosslessChoices, serializeBackgroundFeatures, serializeLosslessChoices } from '../../src/engine/homebrewNestedSerializers';
+import { compileBackgroundFields, keptInBackground } from '../../src/content/homebrewCompile';
+import { hydrateLosslessChoices } from '../../src/engine/homebrewNestedSerializers';
 import { Colors, Spacing, Radius, FontSize, FontWeight } from '../../src/theme';
+import { KeptNote } from '../../src/components/homebrew/KeptNote';
 import { PictureField } from '../../src/components/homebrew/PictureField';
 import { picturesOf, withPictures, type RecordPictures } from '../../src/content/recordPictures';
 import { NAME_INPUT } from '../../src/components/nameInput';
 import { newId } from '../../src/engine/ids';
-import { allSkills } from '../../src/content/vocabulary';
 
 // every skill the vocabulary knows, the books' and the packs' (decision 5)
-const skillOptions = (): { id: SkillName; label: string }[] => allSkills().map(s => ({ id: s.id as SkillName, label: s.name }));
 
 function toId(name: string): string {
   return name.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
@@ -161,6 +160,7 @@ export default function BackgroundBuilderScreen() {
   const homebrewBackgrounds = useHomebrewStore(s => s.backgrounds);
   const { editId } = useLocalSearchParams<{ editId?: string }>();
   const editing = editId ? homebrewBackgrounds.find(b => b.id === editId) ?? null : null;
+  const kept = useMemo(() => (editing ? keptInBackground(editing) : []), [editing]);
   const draftRulesetId = useCharacterStore(s => s.draft?.rulesetId);
   const [rulesetId, setRulesetId] = useState<RulesetId | undefined>(() => editing ? editing.rulesetId : draftRulesetId);
 
@@ -228,31 +228,8 @@ export default function BackgroundBuilderScreen() {
       ...homebrewBackgrounds.filter(b => b.id !== editing?.id).map(b => b.id),
     ]);
     const id = editing?.id ?? disambiguateId(toId(name) || 'homebrew_background', takenBgIds);
-    // Skills, tools, languages and equipment are compiled in content/homebrewCompile.ts (shared with the desktop app).
-    const bgFeatures: Feature[] = backgroundGeneratedFeatures({ skills, toolProfs, languages, equipmentNote: equipmentNote }, id);
-    // Bug fix: this used to build each custom feature's id as
-    // `${id}_${toId(f.name)}` with no collision check — two custom features
-    // with the same (or same-once-slugified) name silently produced the
-    // identical Feature.id, with the second silently shadowing lookups for
-    // the first. Seed usedIds with the 4 reserved ids above (only the ones
-    // actually pushed) plus every already-pushed custom feature id, same
-    // "_2/_3 disambiguation" pattern already used by the trait-based
-    // builders (race/monster/subclass/condition-builder) via
-    // traitCompiler's disambiguateId.
-    const generatedIds = bgFeatures.map(f => f.id);
-    const originalDraft = editing?.homebrewDraft;
-    const serializedFeatures = serializeBackgroundFeatures(editing, (originalDraft?.features as DraftFeature[] | undefined) ?? [], features, id, bgFeatures, generatedIds);
-
-    return withPictures(pictures, mergeHomebrewDefinition(editing, {
-      // Imported definitions without an authoring draft cannot be safely
-      // reverse-compiled by this UI; preserve structured mechanics.
-      ...(editing && !editing.homebrewDraft ? {
-        features: editing.features, pendingChoices: editing.pendingChoices,
-      } : {}),
-      id, name: name.trim(), origin: cleanOrigin(origin), features: serializedFeatures.features, rulesetId,
-      pendingChoices: serializeLosslessChoices(editing?.pendingChoices, pendingChoices, BACKGROUND_CHOICE_PREFIX),
-      homebrewDraft: { skills, toolProfs, languages, equipmentNote, features, pendingChoices, traitOwners: serializedFeatures.owners },
-    }));
+    const draft = { name, origin, skills, toolProfs, languages, equipmentNote, features, pendingChoices, rulesetId };
+    return withPictures(pictures, mergeHomebrewDefinition(editing, compileBackgroundFields(draft, id, editing)));
   }
 
   // Read-only test: apply the draft background's features to a disposable
@@ -352,7 +329,7 @@ export default function BackgroundBuilderScreen() {
 
         <Text style={styles.fieldLabel}>Skill Proficiencies (standard: 2)</Text>
         <View style={styles.chipWrap}>
-          {skillOptions().map(s => {
+          {traitSkills().map(s => {
             const active = skills.includes(s.id);
             return (
               <Pressable key={s.id} style={[styles.chip, active && styles.chipActive]} onPress={() => toggleSkill(s.id)}>
@@ -422,6 +399,7 @@ export default function BackgroundBuilderScreen() {
           The flavor/utility feature every background has (e.g. Acolyte's Shelter of
           the Faithful). Add by name, then tap to write its description.
         </Text>
+        <KeptNote names={kept} />
         <FeatureListEditor features={features} onChange={setFeatures} />
 
       </ScrollView>

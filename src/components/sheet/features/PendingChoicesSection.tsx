@@ -4,7 +4,7 @@ import { Pressable } from '../../AccessibleControls';
 import { Entity, CampaignRules, ChoiceState } from '../../../engine/types';
 import { resolveChoice } from '../../../engine/levelingResolveChoice';
 import { spellProgressFor, groupPendingSpellChoices } from '../../../content/creationProgress';
-import { allSkillOptions } from '../../../content/vocabulary';
+import { allSkillOptions, skillAbilityTag } from '../../../content/vocabulary';
 import { Alert } from '../../../utils/alert';
 import { styles } from '../tabFeaturesStyles';
 import { CollapsibleGroup } from './CollapsibleGroup';
@@ -267,6 +267,7 @@ export function PendingChoicesSection({
                       >
                         <Text style={[styles.chipTxt, selected && styles.chipTxtSelected]}>
                           {opt.label}
+                          {skillAbilityTag(skillName) ? ` (${skillAbilityTag(skillName)})` : ''}
                           {alreadyTrained ? ' ✓' : ''}
                         </Text>
                       </Pressable>

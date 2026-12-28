@@ -11,7 +11,7 @@
 // the engine layer.
 import { Entity, ChoiceDefinition } from './types';
 // the books' lists plus the packs' (decision 5): content/vocabulary.ts
-import { allLanguages, allSkillOptions, allTools, selectableLanguageGroups } from '../content/vocabulary';
+import { allLanguages, allSkillOptions, allTools, selectableLanguageGroups, skillAbilityTag } from '../content/vocabulary';
 
 export type EligibleOption = { id: string; label: string; sublabel?: string; group?: string };
 
@@ -31,7 +31,7 @@ export function eligibleExpertiseOptions(entity: Entity, pool: ChoiceDefinition[
       if (restrictTo && !restrictTo.has(opt.value)) return false;
       return true;
     })
-    .map(opt => ({ id: opt.value, label: opt.label }));
+    .map(opt => ({ id: opt.value, label: opt.label, sublabel: skillAbilityTag(opt.value) }));
 }
 
 /** item 27: not already proficient with the same tool (no duplicates). */

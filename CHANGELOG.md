@@ -2,6 +2,46 @@
 
 One entry per build that testers can install. To see which build you have, open Android Settings, Apps, Grimoire.
 
+## 0.2.19 alpha
+
+Released 29 December 2026. [Download it from GitHub Releases](https://github.com/nkvanch/Grimoire/releases/tag/v0.2.19-alpha).
+
+Same signing key as 0.2.18, so it installs over 0.2.0 to 0.2.18 as a normal update and keeps your characters.
+
+### New
+
+- Import monsters. In Homebrew, "Import Monsters" opens a PDF book, a text or Markdown file, a Grimoire pack, or the JSON of Open5e, the 5e SRD API, 5etools, Improved Initiative and Foundry. You can also paste stat blocks. It lists what it found and what looks wrong, and the monsters you tick become your own: change them, put them in a fight, export them.
+- The 330 monsters of the 2024 rules (SRD 5.2.1). Monster lists start on your campaign's rules, and one tap shows both editions.
+- A homebrew entry that names the page it comes from shows the link, and a tap opens it in your browser.
+- Poisons, traps, contagions and hirelings of the 2024 rules have entries of their own in the Rules Reference.
+- Every finished step of character creation shows what you picked in it, and each pick can be changed later without starting again.
+- Races, subraces and backgrounds say which abilities they raise, and you can filter by that and by what else they give. The filters count for homebrew too.
+- You can import a homebrew pack in the middle of creating a character.
+- Every list you pick a skill from says the ability it is based on, like "Stealth (DEX)".
+- Homebrew can make infusions, and one more option for a list a class picks from, such as an invocation.
+- A character of a class that infuses items has one list for it on the sheet: read, put on, take off, swap, learn another.
+
+### Fixed
+
+- The 322 monsters of the 2014 rules are now taken from the SRD 5.1 itself. Before, some had wrong hit points or armor class, and many had missing or merged traits and attacks.
+- Changing an item, a species, a subrace or a background that came from a pack no longer loses parts of it. If you changed one before this version, import its pack again and choose Replace for that entry.
+- Taking a trait off a monster, or adding one, no longer loses its other limited uses, such as legendary actions.
+- Tables in 2024 spells, magic items and rules can be read, and lost dashes are back (a "level 35 spell slot" is 3-5 again).
+- Items are no longer filed by parts of their names: a Signet Ring was a weapon, and a Holy Avenger was not.
+- Packs with thousands of entries open, import and are removed much faster.
+- Removing a pack keeps the entries another installed pack has too, and updating a pack leaves another author's entries alone.
+- The close button of "Add a Class" and "Add feat" was under the clock on some phones.
+- Trained skills showed only the ability bonus on the Abilities tab, on paper and to the DM. They show the real total now.
+- Backgrounds and races give the tools and languages their text names. A character made before is asked once: "Add them" or "No, thanks".
+- Weapons, conditions and monsters past the first few could not be reached in some lists.
+- In creation a chosen subrace could get lost, one of two skill choices too, a starting level changed later did nothing, and a feat taken off left things behind.
+- Changing the background or the class in creation no longer leaves the old gear and picks on the character.
+- Healing in beast form goes to the form, and a 2024 druid keeps its own hit points in it.
+- In a live room, damage accepted from the DM takes temporary hit points and a beast form first and counts for death saves, and the DM hears of a failed save, a condition or concentration at once.
+- Fights, house rules and your own records ask before typed work is thrown away.
+- A homebrew class that says how it casts gets its spell slots, and "Prepare" stops at the highest spell level you can prepare.
+- On small phones and with large text, long rows wrap, and the dice button no longer covers the end of a tab.
+
 ## 0.2.18 alpha
 
 Released 26 December 2026. [Download it from GitHub Releases](https://github.com/nkvanch/Grimoire/releases/tag/v0.2.18-alpha).

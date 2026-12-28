@@ -41,22 +41,11 @@ export type Background = {
    * background takes them all back out.
    */
   originFeat?: string;
-  /**
-   * FILTER-METADATA-2: free-text tool/vehicle proficiency names (e.g.
-   * "Thieves' tools", "Vehicles (land)"), sourced from the same PHB text
-   * app/creation/background.tsx's BG_DETAIL table already displays.
-   * Deliberately NOT mechanically enforced — no grant_proficiency 'tool:'
-   * effect exists for any official background (confirmed: this engine
-   * currently grants zero tool proficiencies from background selection at
-   * all, a real, separate, pre-existing gap, same shape as CharClass's
-   * armor/weapon-proficiency gap — not fixed here). Skill proficiencies
-   * deliberately have NO equivalent field here: they're already real,
-   * structured data via each background's own grant_proficiency 'skill:'
-   * Feature effects — see backgroundSkillGrants() in
-   * src/content/backgrounds/backgroundBrowse.ts, which derives them
-   * without duplicating the same fact in a second field.
-   */
+  /** The tools in words, for the detail screen and the filters. What gives them is a `tool:` effect of a feature, or a pending choice for
+   *  "one gaming set"; a test holds the two together for every background. */
   toolProficiencies?: string[];
+  /** Languages every character of this background speaks, by name; a free pick is a pending choice. */
+  languages?: string[];
   /**
    * CHOICE-AUTHORING-1: choices queued (not auto-resolved) at background-
    * selection time — e.g. "choose one artisan's tool" or "learn two

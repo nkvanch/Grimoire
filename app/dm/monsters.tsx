@@ -7,18 +7,20 @@ import { Pressable, TextInput } from '../../src/components/AccessibleControls';
 import { Modal } from '../../src/components/AppModal';
 import { useCombatStore }   from '../../src/store/combatStore';
 import { useCharacterStore } from '../../src/store/characterStore';
-import { useHomebrewStore } from '../../src/store/homebrewStore';
+import { useCampaignStore } from '../../src/store/campaignStore';
 import { spawnMonster, isValidManualHp } from '../../src/engine/monsterFactory';
 import { MonsterTemplate }  from '../../src/content/monsters/types';
 import { PreparedCombatantHpMode } from '../../src/engine/types';
-import { mergeMonsterIndex } from '../../src/content/contentResolution';
 import { useSafeGoBack } from '../../src/hooks/useSafeGoBack';
-import { NonSrdBadge, isNonSrd } from '../../src/components/NonSrdBadge';
+import { HomebrewBadge, NonSrdBadge, isNonSrd } from '../../src/components/NonSrdBadge';
+import { EditionBadge } from '../../src/components/EditionBadge';
+import { useMonsterList } from '../../src/components/dm/useMonsterList';
+import { SourceLine } from '../../src/components/SourceLine';
 import { FilterPanel, FilterChipRow, MultiSelectChipRow, FilterSection, OfficialHomebrewChipRow } from '../../src/components/FilterChipRow';
 import {
   MONSTER_SIZE_ORDER, MONSTER_MOVEMENT_TYPES, monsterMovementTypes, monsterResistances,
   monsterImmunities, monsterConditionImmunities, monsterHasDarkvision, monsterIsSpellcaster, crLabel,
-  monsterSortOptions,
+  monsterSortOptions, monsterSaves, monsterSkills,
 } from '../../src/content/monsters/monsterBrowse';
 import { sortByOption } from '../../src/content/contentQuery';
 import { SortControl } from '../../src/components/SortControl';
@@ -86,7 +88,8 @@ function MonsterPreview({ template, isHomebrew, onSpawn, onClose }: {
             {/* Header */}
             <View style={styles.rowNameLine}>
               <Text style={styles.monsterName}>{template.name}</Text>
-              {!isHomebrew && isNonSrd(template.srd) && <NonSrdBadge />}
+              {isHomebrew ? <HomebrewBadge /> : isNonSrd(template.srd) && <NonSrdBadge />}
+              <EditionBadge item={template} official={!isHomebrew} />
             </View>
             <Text style={styles.monsterType}>
               {template.size} {template.type}, {template.alignment}
@@ -95,7 +98,7 @@ function MonsterPreview({ template, isHomebrew, onSpawn, onClose }: {
             <View style={styles.divider} />
 
             {/* Core stats */}
-            <Text style={styles.statLine}><Text style={styles.statKey}>AC:</Text> {template.ac.value} ({template.ac.source})</Text>
+            <Text style={styles.statLine}><Text style={styles.statKey}>AC:</Text> {template.ac.value}{template.ac.source ? ` (${template.ac.source})` : ''}</Text>
             <Text style={styles.statLine}><Text style={styles.statKey}>HP:</Text> {template.hp.average} ({template.hp.dice})</Text>
             <View style={styles.hpModeRow}>
               {(['average', 'manual', 'roll'] as const).map(m => (
@@ -143,7 +146,13 @@ function MonsterPreview({ template, isHomebrew, onSpawn, onClose }: {
 
             <View style={styles.divider} />
 
-            {/* Senses / Languages */}
+            {/* Saving throws / Skills / Senses / Languages */}
+            {template.savingThrows.length > 0 && (
+              <Text style={styles.statLine}><Text style={styles.statKey}>Saving throws:</Text> {monsterSaves(template)}</Text>
+            )}
+            {monsterSkills(template) !== '' && (
+              <Text style={styles.statLine}><Text style={styles.statKey}>Skills:</Text> {monsterSkills(template)}</Text>
+            )}
             {template.senses.length > 0 && (
               <Text style={styles.statLine}><Text style={styles.statKey}>Senses:</Text> {template.senses.join(', ')}</Text>
             )}
@@ -164,6 +173,7 @@ function MonsterPreview({ template, isHomebrew, onSpawn, onClose }: {
                 ))}
               </>
             )}
+            <SourceLine item={template} />
           </ScrollView>
 
           <Pressable
@@ -217,20 +227,10 @@ export default function MonstersScreen() {
   const [immunityFilter, setImmunityFilter] = useState<Set<string>>(new Set((savedFilters.immunityFilter as string[]) ?? []));
   const [condImmunityFilter, setCondImmunityFilter] = useState<Set<string>>(new Set((savedFilters.condImmunityFilter as string[]) ?? []));
   const [languageFilter, setLanguageFilter] = useState<Set<string>>(new Set((savedFilters.languageFilter as string[]) ?? []));
-  // Ruleset: real field (MonsterTemplate.rulesetId), but confirmed zero
-  // monsters currently carry a real (non-undefined) value — every official
-  // monster and every homebrew one so far is "available under every
-  // ruleset." The filter logic below is fully wired for when that changes;
-  // FilterChipRow itself only renders once 2+ distinct values actually
-  // exist, so this correctly stays invisible rather than showing a
-  // meaningless single-option control.
-  const [rulesetFilter, setRulesetFilter] = useState<string | null>((savedFilters.rulesetFilter as string) ?? null);
 
-  const homebrewMonsters = useHomebrewStore(s => s.monsters);
-  // mergeMonsterIndex dedups by id, homebrew wins — extracted to
-  // contentResolution.ts once a second consumer needed it (preparedEncounter.ts).
-  const allTemplates = useMemo(() => mergeMonsterIndex(homebrewMonsters), [homebrewMonsters]);
-  const homebrewIds = useMemo(() => new Set(homebrewMonsters.map(m => m.id)), [homebrewMonsters]);
+  // the edition starts on the campaign's rules; every other filter offers what the monsters of that edition have
+  const campaign = useCampaignStore(s => s.activeCampaign);
+  const { monsters: allTemplates, homebrewIds, edition, versions } = useMonsterList(campaign, savedFilters);
   const sortOptions = useMemo(() => monsterSortOptions(t => homebrewIds.has(t.id)), [homebrewIds]);
   const [sort, setSort] = useState(saved.sort ?? 'name_asc');
   useEffect(() => {
@@ -241,14 +241,14 @@ export default function MonstersScreen() {
         legendaryOnly, lairOnly, darkvisionOnly, spellcasterOnly,
         movementFilter: Array.from(movementFilter), resistanceFilter: Array.from(resistanceFilter),
         immunityFilter: Array.from(immunityFilter), condImmunityFilter: Array.from(condImmunityFilter),
-        languageFilter: Array.from(languageFilter), rulesetFilter,
+        languageFilter: Array.from(languageFilter), ...edition.toSave,
       },
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     search, sort, crMin, crMax, typeFilter, sizeFilter, sourceFilter, alignmentFilter,
     legendaryOnly, lairOnly, darkvisionOnly, spellcasterOnly, movementFilter, resistanceFilter,
-    immunityFilter, condImmunityFilter, languageFilter, rulesetFilter,
+    immunityFilter, condImmunityFilter, languageFilter, edition.choice,
   ]);
 
   // Real, present values only — not a fabricated fixed enum. Sizes still
@@ -265,10 +265,6 @@ export default function MonstersScreen() {
   );
   const availableAlignments = useMemo(
     () => Array.from(new Set(allTemplates.map(t => t.alignment))).sort(),
-    [allTemplates],
-  );
-  const availableRulesets = useMemo(
-    () => Array.from(new Set(allTemplates.map(t => t.rulesetId).filter((r): r is NonNullable<typeof r> => !!r).map(String))).sort(),
     [allTemplates],
   );
   const availableResistances = useMemo(
@@ -298,7 +294,6 @@ export default function MonstersScreen() {
       const matchType = !typeFilter || t.type === typeFilter;
       const matchSize = !sizeFilter || t.size === sizeFilter;
       const matchAlignment = !alignmentFilter || t.alignment === alignmentFilter;
-      const matchRuleset = !rulesetFilter || t.rulesetId === rulesetFilter;
       const isHomebrew = homebrewIds.has(t.id);
       const matchSource = sourceFilter === 'all' || (sourceFilter === 'homebrew' ? isHomebrew : !isHomebrew);
       const matchLegendary = !legendaryOnly || (t.legendaryActions ?? 0) > 0;
@@ -317,12 +312,12 @@ export default function MonstersScreen() {
         Array.from(condImmunityFilter).some(c => monsterConditionImmunities(t).has(c));
       const matchLanguage = languageFilter.size === 0 ||
         Array.from(languageFilter).some(l => t.languages.includes(l));
-      return matchName && matchCr && matchType && matchSize && matchAlignment && matchRuleset &&
+      return matchName && matchCr && matchType && matchSize && matchAlignment &&
         matchSource && matchLegendary && matchLair && matchDarkvision && matchSpellcaster &&
         matchMovement && matchResistance && matchImmunity && matchCondImmunity && matchLanguage;
     }), sortOptions, sort);
   }, [
-    allTemplates, search, crMin, crMax, typeFilter, sizeFilter, alignmentFilter, rulesetFilter,
+    allTemplates, search, crMin, crMax, typeFilter, sizeFilter, alignmentFilter,
     sourceFilter, homebrewIds, legendaryOnly, lairOnly, darkvisionOnly, spellcasterOnly,
     movementFilter, resistanceFilter, immunityFilter, condImmunityFilter, languageFilter,
     sortOptions, sort,
@@ -332,7 +327,7 @@ export default function MonstersScreen() {
     ...(typeFilter ? [{ key: 'type', label: typeFilter, onClear: () => setTypeFilter(null) }] : []),
     ...(sizeFilter ? [{ key: 'size', label: sizeFilter, onClear: () => setSizeFilter(null) }] : []),
     ...(alignmentFilter ? [{ key: 'alignment', label: alignmentFilter, onClear: () => setAlignmentFilter(null) }] : []),
-    ...(rulesetFilter ? [{ key: 'ruleset', label: rulesetFilter, onClear: () => setRulesetFilter(null) }] : []),
+    ...edition.chips,
     ...(sourceFilter !== 'all' ? [{ key: 'source', label: sourceFilter === 'official' ? 'Official' : 'Homebrew', onClear: () => setSourceFilter('all') }] : []),
     ...(crMin.trim() || crMax.trim() ? [{ key: 'cr', label: `CR ${crMin || '0'}–${crMax || '30'}`, onClear: () => { setCrMin(''); setCrMax(''); } }] : []),
     ...(legendaryOnly ? [{ key: 'legendary', label: 'Legendary Actions', onClear: () => setLegendaryOnly(false) }] : []),
@@ -347,7 +342,7 @@ export default function MonstersScreen() {
   ];
   function clearAllFilters() {
     setTypeFilter(null); setSizeFilter(null); setSourceFilter('all'); setCrMin(''); setCrMax('');
-    setAlignmentFilter(null); setRulesetFilter(null); setLegendaryOnly(false); setLairOnly(false);
+    setAlignmentFilter(null); edition.clear(); setLegendaryOnly(false); setLairOnly(false);
     setDarkvisionOnly(false); setSpellcasterOnly(false);
     setMovementFilter(new Set()); setResistanceFilter(new Set()); setImmunityFilter(new Set());
     setCondImmunityFilter(new Set()); setLanguageFilter(new Set());
@@ -378,10 +373,11 @@ export default function MonstersScreen() {
 
   const renderMonsterRow = useCallback(({ item: t }: { item: MonsterTemplate }) => (
     <Pressable style={styles.monsterRow} onPress={() => setPreview(t)}>
-      <View>
+      <View style={styles.rowInfo}>
         <View style={styles.rowNameLine}>
           <Text style={styles.rowName}>{t.name}</Text>
-          {!homebrewIds.has(t.id) && isNonSrd(t.srd) && <NonSrdBadge />}
+          {homebrewIds.has(t.id) ? <HomebrewBadge /> : isNonSrd(t.srd) && <NonSrdBadge />}
+          {!edition.choice.version && <EditionBadge item={t} official={!homebrewIds.has(t.id)} />}
         </View>
         <Text style={styles.rowType}>{t.size} {t.type}</Text>
       </View>
@@ -392,7 +388,7 @@ export default function MonstersScreen() {
         <Text style={styles.hpTxt}>{t.hp.average} HP</Text>
       </View>
     </Pressable>
-  ), [homebrewIds]);
+  ), [homebrewIds, edition.choice.version]);
 
   return (
     <View style={styles.screen}>
@@ -453,9 +449,9 @@ export default function MonstersScreen() {
           <FilterSection label="Alignment">
             <FilterChipRow options={availableAlignments.map(a => ({ id: a, label: a }))} value={alignmentFilter} onChange={setAlignmentFilter} scrollable />
           </FilterSection>
-          {availableRulesets.length > 1 && (
-            <FilterSection label="Ruleset">
-              <FilterChipRow options={availableRulesets.map(r => ({ id: r, label: r }))} value={rulesetFilter} onChange={setRulesetFilter} scrollable />
+          {versions.length > 1 && (
+            <FilterSection label="Version">
+              <FilterChipRow options={versions} value={edition.choice.version} onChange={edition.setVersion} />
             </FilterSection>
           )}
           <FilterSection label="Source">
@@ -517,7 +513,7 @@ export default function MonstersScreen() {
         data={filtered}
         keyExtractor={monsterKeyExtractor}
         renderItem={renderMonsterRow}
-        // MONSTER-LIB-PERF-1: was a ScrollView + .map() mounting all ~322
+        // MONSTER-LIB-PERF-1: was a ScrollView + .map() mounting all the
         // rows immediately on every open, regardless of viewport — the
         // dominant cause of felt open-latency. FlatList windows rendering
         // to what's actually visible (+ a small overscan buffer), so
@@ -528,12 +524,12 @@ export default function MonstersScreen() {
         ListEmptyComponent={
           // ZERO-RESULT-UX-1: distinguish "nothing exists" from "your
           // filters excluded everything" — the former basically can't
-          // happen here (322 official monsters always exist), but the
+          // happen here (official monsters always exist), but the
           // homebrew-only view can genuinely be empty, which is a
           // different message than "no matches."
           <View style={styles.emptyState}>
             <Text style={styles.emptyTxt}>
-              {sourceFilter === 'homebrew' && homebrewMonsters.length === 0
+              {sourceFilter === 'homebrew' && homebrewIds.size === 0
                 ? 'No homebrew monsters yet.'
                 : 'No monsters match your filters.'}
             </Text>
@@ -630,7 +626,8 @@ const styles = StyleSheet.create({
     padding: Spacing.sm, flexDirection: 'row',
     alignItems: 'center', justifyContent: 'space-between',
   },
-  rowNameLine: { flexDirection: 'row', alignItems: 'center', gap: Spacing.xs },
+  rowInfo: { flex: 1 },
+  rowNameLine: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: Spacing.xs },
   rowName:   { fontSize: FontSize.md, fontWeight: FontWeight.bold, color: Colors.textPrimary },
   rowType:   { fontSize: FontSize.xs, color: Colors.textSecondary },
   rowRight:  { alignItems: 'flex-end', gap: 4 },

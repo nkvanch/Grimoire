@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
 import type { TimelineCategory } from '../../../store/savedData';
-import { applyDamage, applyHealing } from '../../../engine/combatDamage';
-import { applyWildShapeDamage } from '../../../engine/combatWildShape';
+import { applyHealing } from '../../../engine/combatDamage';
+import { dmDamageMutation } from '../../../engine/dmCharacterDamage';
 import { endConcentration } from '../../../engine/concentration';
 import { applyCondition, removeCondition } from '../../../engine/conditions';
 import { SpellPaymentOption, commitSpellPayment, restoreSpellSlot } from '../../../engine/spellPayment';
@@ -17,28 +17,12 @@ export function useSheetCombatHandlers({ mutate, rules, entity, getMergedContent
   // ── Handlers (all pure engine calls → mutate) ─────────────────────────────
 
   const handleDamage = useCallback((amount: number, damageType?: string, isNonmagicalAttack?: boolean) => {
-    // While Wild Shaped, damage hits the BEAST's hp pool, not the player's
-    // real HP underneath first. See combat.ts's applyWildShapeDamage: the
-    // beast-pool absorption step still has no resistance concept and
-    // ignores damageType, but any OVERFLOW that carries into real HP once
-    // the form reverts (rules-engine blocker fix) DOES resolve the
-    // player's own resistance/vulnerability — so damageType is threaded
-    // through either way, applyWildShapeDamage itself decides when it's
-    // actually consulted. isNonmagicalAttack (rules-engine blocker RE-AUDIT
-    // closure 3B) is the same table-first, per-hit fact the DM's Wild Shape
-    // damage controls already expose, now threaded from the player's own
-    // HpModal (TabCharacter.tsx) — never stored persistently on the entity.
-    mutate(e => e.wildShapeState?.active
-      ? applyWildShapeDamage(e, amount, rules, damageType, isNonmagicalAttack)
-      : applyDamage(e, amount, rules, damageType), `Took ${amount}${damageType ? ` ${damageType}` : ''} damage`, 'combat',
+    mutate(e => dmDamageMutation(e, rules, amount, damageType, isNonmagicalAttack), `Took ${amount}${damageType ? ` ${damageType}` : ''} damage`, 'combat',
       entity?.wildShapeState?.active ? STEP_OPERATIONS.wildShapeDamage : STEP_OPERATIONS.damage);
   }, [mutate, rules, entity?.wildShapeState?.active]);
 
   const handleHeal = useCallback((amount: number) => {
-    // Per the book rule, healing has no effect on a Wild Shape beast form's
-    // hit points — no-op while transformed, rather than incorrectly healing
-    // the player's real HP underneath (which isn't the pool being damaged).
-    mutate(e => e.wildShapeState?.active ? e : applyHealing(e, amount, rules), `Healed ${amount}`, 'combat', STEP_OPERATIONS.heal);
+    mutate(e => applyHealing(e, amount, rules), `Healed ${amount}`, 'combat', STEP_OPERATIONS.heal);
   }, [mutate, rules]);
 
   const handleAddCondition = useCallback((condId: string, duration: DurationTracker | null) => {

@@ -308,7 +308,7 @@ const s = StyleSheet.create({
     borderBottomWidth: 1, borderBottomColor: Colors.border,
   },
   rowInfo: { flex: 1 },
-  rowNameLine: { flexDirection: 'row', alignItems: 'center', gap: Spacing.xs },
+  rowNameLine: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: Spacing.xs },
   rowName: { fontSize: FontSize.md, fontWeight: FontWeight.bold, color: Colors.textPrimary },
   rowMeta: { fontSize: FontSize.xs, color: Colors.textDim, marginTop: 1 },
   addBtn: {

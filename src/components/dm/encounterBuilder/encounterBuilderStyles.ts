@@ -183,6 +183,7 @@ export const styles = StyleSheet.create({
     padding: Spacing.sm,
     color: Colors.textPrimary,
   },
+  pickerChips: { marginHorizontal: -Spacing.lg }, // the row brings its own side padding
   pickerRow: { paddingVertical: Spacing.sm, borderBottomWidth: 1, borderBottomColor: Colors.border },
   pickerRowName: { color: Colors.textPrimary, fontWeight: FontWeight.bold, fontSize: FontSize.sm },
   pickerRowMeta: { color: Colors.textDim, fontSize: FontSize.xs },

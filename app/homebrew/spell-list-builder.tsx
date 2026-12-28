@@ -10,6 +10,7 @@ import { useState, useEffect, useMemo } from 'react';
 import { View, Text, StyleSheet, KeyboardAvoidingView, Platform } from 'react-native';
 import { ScrollView } from '../../src/components/Lists';
 import { Pressable, TextInput } from '../../src/components/AccessibleControls';
+import { FirstFew } from '../../src/components/FirstFew';
 import { useLocalSearchParams } from 'expo-router';
 import { SpellList, RulesetId } from '../../src/engine/types';
 import { validateSpellList } from '../../src/engine/homebrewValidator';
@@ -170,11 +171,11 @@ export default function SpellListBuilderScreen() {
             <Pressable style={[styles.chip, classId === null && styles.chipActive]} onPress={() => setClassId(null)}>
               <Text style={[styles.chipTxt, classId === null && styles.chipTxtActive]}>None</Text>
             </Pressable>
-            {classes.map(c => (
-              <Pressable key={c.id} style={[styles.chip, classId === c.id && styles.chipActive]} onPress={() => setClassId(c.id)}>
+            <FirstFew items={classes} always={c => c.id === classId}>{c => (
+              <Pressable style={[styles.chip, classId === c.id && styles.chipActive]} onPress={() => setClassId(c.id)}>
                 <Text style={[styles.chipTxt, classId === c.id && styles.chipTxtActive]}>{c.name}</Text>
               </Pressable>
-            ))}
+            )}</FirstFew>
           </View>
         </View>
 

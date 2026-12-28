@@ -7,6 +7,7 @@ jest.mock('../store/savedData', () => ({
     Promise.resolve([{ id: 'aria', kind: 'character', name: 'Aria', level: 1, classId: '', hp: 0, updatedAt: 0 }]),
   ),
   recordInstalledPack: jest.fn(() => Promise.resolve()),
+  loadInstalledPacks: jest.fn(() => Promise.resolve(mockInstalled.current)),
   getMeta: jest.fn(() => Promise.resolve(mockKept.current)),
   setMeta: jest.fn((_k: string, v: string) => {
     mockKept.current = v;
@@ -26,6 +27,7 @@ jest.mock('../store/desktopRestore', () => ({
 }));
 const mockAlert = jest.fn();
 const mockKept: { current: string | null } = { current: null };
+const mockInstalled: { current: unknown[] } = { current: [] };
 jest.mock('../utils/alert', () => ({ Alert: { alert: (...a: unknown[]) => mockAlert(...a) } }));
 
 import React from 'react';
@@ -147,9 +149,9 @@ it('a character the device could not write stops the restore: it is named, and n
 it('homebrew is written before characters: when a homebrew record cannot be saved, no character has been replaced (audit 2026-12-08, 14)', async () => {
   const applyIncomingEntity = jest.fn(async () => true);
   useCharacterStore.setState({ characters: [], applyIncomingEntity } as never);
-  const saveItem = useHomebrewStore.getState().saveItem;
+  const saveItems = useHomebrewStore.getState().saveItems;
   useHomebrewStore.setState({
-    saveItem: jest.fn(async () => {
+    saveItems: jest.fn(async () => {
       throw new Error('disk full');
     }),
   } as never);
@@ -179,7 +181,7 @@ it('homebrew is written before characters: when a homebrew record cannot be save
   expect(mockAlert.mock.calls.map(c => c[0])).toContain('Import failed partway through');
   expect(applyIncomingEntity).not.toHaveBeenCalled();
   act(() => r.unmount());
-  useHomebrewStore.setState({ saveItem } as never);
+  useHomebrewStore.setState({ saveItems } as never);
 });
 
 it("a desktop backup's campaigns and house rule profiles are listed before the import and restored with it", async () => {
@@ -220,7 +222,10 @@ it("a desktop backup's campaigns and house rule profiles are listed before the i
 it('a pack imported here owns only the records it added, so removing it leaves what was here before (audit of 2026-12-24, 7)', async () => {
   const real = useHomebrewStore.getState();
   const mine = { id: 'tideborn', name: 'Tideborn', features: [] };
-  useHomebrewStore.setState({ races: [mine], saveItem: jest.fn(async () => {}) } as never);
+  const theirs = { id: 'stoneling', name: 'Stoneling', features: [] }; // another pack brought it, just as it is in this one
+  const saveItems = jest.fn(async () => {});
+  useHomebrewStore.setState({ races: [mine, theirs], saveItems } as never);
+  mockInstalled.current = [{ id: 'other', name: 'Another Pack', importedAt: 1, itemRefs: [{ type: 'race', id: 'stoneling' }] }];
   (recordInstalledPack as jest.Mock).mockClear();
   (pickAndValidateBackup as jest.Mock).mockResolvedValue({
     pack: {
@@ -230,10 +235,10 @@ it('a pack imported here owns only the records it added, so removing it leaves w
       appVersion: '1',
       deviceId: null,
       characters: [],
-      homebrew: { races: [mine, { id: 'emberkin', name: 'Emberkin', features: [] }] },
+      homebrew: { races: [mine, theirs, { id: 'emberkin', name: 'Emberkin', features: [] }] },
     },
     characterCount: 0,
-    homebrewCount: 2,
+    homebrewCount: 3,
     genericCount: 0,
     suggestedName: 'Shore folk',
   });
@@ -243,9 +248,16 @@ it('a pack imported here owns only the records it added, so removing it leaves w
   });
   await pressText(r, 'Choose File…');
   await pressText(r, 'Import');
-  expect((recordInstalledPack as jest.Mock).mock.calls.at(-1)![2]).toEqual([{ type: 'race', id: 'emberkin' }]);
+  expect(saveItems).toHaveBeenCalledTimes(1); // the whole file at once: one record at a time took minutes for a big pack
+  expect((recordInstalledPack as jest.Mock).mock.calls.map(c => c[2])).toEqual([
+    [
+      { type: 'race', id: 'emberkin' },
+      { type: 'race', id: 'stoneling', shared: 'theirs' },
+    ],
+  ]);
   act(() => r.unmount());
-  useHomebrewStore.setState({ races: real.races, saveItem: real.saveItem } as never);
+  mockInstalled.current = [];
+  useHomebrewStore.setState({ races: real.races, saveItems: real.saveItems } as never);
 });
 
 it('Export hands over the campaigns, prepared fights and house rules with the characters (audit of 2026-12-24, 2)', async () => {

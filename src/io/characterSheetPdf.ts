@@ -15,10 +15,13 @@
 import { desktopBridge } from '../platform/desktop';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
-import { Entity } from '../engine/types';
+import { Entity, SkillName } from '../engine/types';
 import { applyStatModifiers, collectAllEffects } from '../engine/pipeline';
+import { skillCheckBonus } from '../engine/skillCheck';
 import { SHEET_FONT_CSS } from './sheetFonts.generated';
 import { allSkills } from '../content/vocabulary';
+import { proficiencyLabel } from '../content/identityLabels';
+import { printedFeatures } from './printedFeatures';
 
 export type SheetTheme = 'illuminated' | 'astrolabe' | 'ledger';
 export const DEFAULT_SHEET_THEME: SheetTheme = 'illuminated';
@@ -90,7 +93,7 @@ export type SheetModel = {
 };
 
 export function buildSheetModel(entity: Entity, resolveName: ResolveName, lookup: SheetLookup = {}): SheetModel {
-  const { identity, derived, resources, skills, proficiencies, inventory, spellcasting, features } = entity;
+  const { identity, derived, resources, skills, proficiencies, inventory, spellcasting } = entity;
   const stats = applyStatModifiers(entity.stats, collectAllEffects(entity)) as unknown as Record<string, number>;
   const profBonus = num(derived.proficiencyBonus, 2);
   const savingThrowIds = new Set<string>((proficiencies?.savingThrows ?? []) as string[]);
@@ -105,7 +108,7 @@ export function buildSheetModel(entity: Entity, resolveName: ResolveName, lookup
     const saveProf = savingThrowIds.has(key);
     return {
       key: key.toUpperCase(), label: ABILITY_LABELS[key], score, mod: signed(modOf(score)),
-      save: signed(modOf(score) + (saveProf ? profBonus : 0)), saveProf, pct: Math.max(0, Math.min(100, Math.round((score / 20) * 100))),
+      save: signed(num(derived.savingThrows?.[key])), saveProf, pct: Math.max(0, Math.min(100, Math.round((score / 20) * 100))),
     };
   });
 
@@ -114,7 +117,7 @@ export function buildSheetModel(entity: Entity, resolveName: ResolveName, lookup
   const skillRows = allSkills().map(({ id, name, ability }) => {
     const prof = !!skillState[id]?.trained;
     const expert = !!skillState[id]?.expertise;
-    return { name, ability: ability.toUpperCase(), mod: signed(modOf(num(stats[ability], 10)) + (prof ? profBonus * (expert ? 2 : 1) : 0)), prof, expert };
+    return { name, ability: ability.toUpperCase(), mod: signed(num(skillCheckBonus(entity, id as SkillName, ability))), prof, expert };
   });
 
   const attacks = (derived.attackBonuses ?? []).map(a => ({
@@ -175,7 +178,7 @@ export function buildSheetModel(entity: Entity, resolveName: ResolveName, lookup
     .map(([label, long, value]) => ({ label: label as string, long: long as string, value: num(value) }));
 
   const p = (proficiencies ?? {}) as Record<string, unknown>;
-  const list = (v: unknown): string => (Array.isArray(v) ? v.map(x => words(String(x))).join(', ') : '');
+  const list = (v: unknown): string => (Array.isArray(v) ? v.map(x => proficiencyLabel(String(x))).join(', ') : '');
   const profs = [['Armor', list(p.armor)], ['Weapons', list(p.weapons)], ['Tools', list(p.tools)], ['Languages', list(p.languages)]]
     .filter(([, text]) => text).map(([label, text]) => ({ label, text }));
 
@@ -189,8 +192,7 @@ export function buildSheetModel(entity: Entity, resolveName: ResolveName, lookup
     ac: num(derived.ac, 10), initiative: signed(num(derived.initiative)), speed: num(derived.speed ?? resources.speed), hpMax: num(resources.hp?.maximum),
     hitDice: hd ? `${num(hd.total)}d${num(hd.die)}` : '',
     attacks, casting,
-    // the passive and reference features; ones with their own activation are played from the app
-    features: (features ?? []).filter(f => f.passive || !f.activation).map(f => ({ name: f.name, text: (f.description ?? '').replace(/\s+/g, ' ').trim() })),
+    features: printedFeatures(entity, id => resolveName('item', id)).map(f => ({ name: f.name, text: f.text.replace(/\s+/g, ' ').trim() })),
     items, carried: anyWeight ? `${Math.round(totalWeight * 10) / 10} lb` : '', coins, profs,
     notes: ((entity as { notes?: string }).notes ?? '').trim(),
   };

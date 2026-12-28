@@ -113,7 +113,7 @@ export const styles = StyleSheet.create({
   },
   featRowSelected: { borderColor: Colors.gold, backgroundColor: Colors.gold + '22' },
   featRowUnmet: { borderColor: Colors.red + '55' },
-  featHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  featHeader: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center' },
   featName: { fontSize: FontSize.md, fontWeight: FontWeight.bold, color: Colors.textPrimary },
   featCheck: { fontSize: FontSize.md, color: Colors.gold, fontWeight: FontWeight.bold },
   featLock: { fontSize: FontSize.md, color: Colors.red },

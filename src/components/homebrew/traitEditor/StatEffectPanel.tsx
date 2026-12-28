@@ -6,7 +6,16 @@ import { Colors } from '../../../theme';
 import { styles } from '../traitEditorStyles';
 
 /** Panels for the "Stats & Combat" effect kinds: ability score, Unarmored Defense, AC bonus, other stats. */
-export function StatEffectPanel({ trait, set }: { trait: DraftTrait; set: (patch: Partial<DraftTrait>) => void }) {
+export function StatEffectPanel({
+  trait,
+  set,
+  onItem = false,
+}: {
+  trait: DraftTrait;
+  set: (patch: Partial<DraftTrait>) => void;
+  /** The effect goes on an item, so what changes that item is offered too. */
+  onItem?: boolean;
+}) {
   return (
     <>
       {trait.effectKind === 'ability_score' && (
@@ -111,7 +120,7 @@ export function StatEffectPanel({ trait, set }: { trait: DraftTrait; set: (patch
             <View style={styles.effectPanel}>
               <Text style={styles.inlineLabel}>Which stat</Text>
               <View style={styles.chipWrap}>
-                {STAT_BONUS_TARGETS.map(s => (
+                {STAT_BONUS_TARGETS.filter(s => onItem || !s.onItem).map(s => (
                   <Pressable
                     key={s.key}
                     style={[styles.chip, spec.key === s.key && styles.chipActive]}

@@ -21,7 +21,7 @@ export type TraitEffectKind =
 /** Stats the 'stat_bonus' kind can modify. Every one is honored by the pipeline (see traitCompiler's STAT_BONUS_TARGETS). */
 export type StatBonusTarget =
   | 'speed' | 'initiative' | 'extra_attack' | 'spell_save_dc' | 'spell_attack_bonus'
-  | 'passive_perception' | 'passive_investigation' | 'passive_insight' | 'saving_throw';
+  | 'passive_perception' | 'passive_investigation' | 'passive_insight' | 'saving_throw' | 'this_weapon';
 
 /** A bonus effect a trait attaches to the character's attacks or spells, as authored in a builder. Compiles to a Rider. */
 export type DraftRider = {

@@ -97,22 +97,7 @@ export function getSessionRuntime(): SessionRuntime {
         const { bytesToHex } = require('@noble/hashes/utils') as typeof import('@noble/hashes/utils');
         return `tok_${bytesToHex((require('expo-crypto') as typeof import('expo-crypto')).getRandomBytes(16))}`;
       },
-      watchCharacter: (characterId, cb) => {
-        const sig = (e: { resources: { hp: { current: number; maximum: number } }; derived: { ac: number } } | undefined): string =>
-          e ? `${e.resources.hp.current}/${e.resources.hp.maximum}/${e.derived.ac}` : '';
-        let timer: ReturnType<typeof setTimeout> | null = null;
-        const unsub = useCharacterStore.subscribe((state, prev) => {
-          const a = state.characters.find(c => c.id === characterId);
-          const b = prev.characters.find(c => c.id === characterId);
-          if (sig(a) === sig(b)) return;
-          if (timer) clearTimeout(timer);
-          timer = setTimeout(cb, 600);
-        });
-        return () => {
-          if (timer) clearTimeout(timer);
-          unsub();
-        };
-      },
+      watchCharacter: (require('./sessionEntityAdapter') as typeof import('./sessionEntityAdapter')).watchCharacterReport,
       effectSink: (characterId, active) => {
         const bridge = require('../session/effectBridge') as typeof import('../session/effectBridge');
         const store = useCharacterStore.getState();

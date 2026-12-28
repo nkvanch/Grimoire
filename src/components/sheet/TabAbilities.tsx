@@ -9,10 +9,11 @@ import { Modal } from '../AppModal';
 import { Entity, Ability, SkillName, SkillEntry, CampaignRules } from '../../engine/types';
 import { allSkills, skillAbility } from '../../content/vocabulary';
 import { modifier, effectiveAbilityScores, recomputeDerived } from '../../engine/pipeline';
+import { skillCheckBonus } from '../../engine/skillCheck';
 import { applyDmOverride, getActiveOverrides, cancelDmOverride } from '../../engine/dmOverride';
 import { AuditModal } from './AuditModal';
 import { proficiencyLabel } from '../../content/identityLabels';
-import { Colors, Spacing, Radius, Fonts, FontSize, FontWeight } from '../../theme';
+import { Colors, Spacing, Radius, Fonts, FontSize, FontWeight, DICE_BUTTON_ROOM } from '../../theme';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 const ABILITIES: { key: Ability; label: string }[] = [
@@ -266,7 +267,7 @@ function ProficienciesModal({ visible, entity, rules, onUpdate, onClose }: {
               <View style={pStyles.chipWrap}>
                 {entity.proficiencies[category].map(item => (
                   <View key={item} style={pStyles.itemChip}>
-                    <Text style={pStyles.itemChipTxt}>{item}</Text>
+                    <Text style={pStyles.itemChipTxt}>{proficiencyLabel(item)}</Text>
                     <Pressable onPress={() => onUpdate(removeProficiencyItem(entity, category, item, rules))} hitSlop={8}>
                       <Text style={pStyles.itemChipX}>✕</Text>
                     </Pressable>
@@ -478,7 +479,7 @@ function TabAbilitiesInner({ entity, rules, isDm, campaignId, deviceId, onEntity
         {sheetSkills().map(({ name, label, ability }) => {
           const entry  = skills.skills[name];
           const val    = entry?.bonus ?? 0;
-          const modVal = modifier(effectiveStats[ability]) + (entry?.expertise ? derived.proficiencyBonus * 2 : entry?.trained ? derived.proficiencyBonus : 0) + (entry?.bonus ?? 0);
+          const modVal = skillCheckBonus(entity, name, ability);
           const valStr = modVal >= 0 ? `+${modVal}` : String(modVal);
           const expertise  = entry?.expertise;
           const trained    = entry?.trained;
@@ -529,7 +530,7 @@ export const TabAbilities = memo(TabAbilitiesInner);
 
 const styles = StyleSheet.create({
   scroll:   { flex: 1 },
-  content:  { padding: Spacing.md, gap: Spacing.lg, paddingBottom: Spacing.xxl },
+  content:  { padding: Spacing.md, gap: Spacing.lg, paddingBottom: DICE_BUTTON_ROOM },
 
   section: { gap: Spacing.sm },
   sectionTitle: { fontSize: FontSize.lg, fontFamily: Fonts.display, color: Colors.textPrimary, },

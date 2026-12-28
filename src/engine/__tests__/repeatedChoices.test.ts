@@ -65,6 +65,11 @@ describe('Expertise — eligibility (item 3)', () => {
     expect(opts).toEqual(['arcana', 'investigation', 'perception']);
   });
 
+  it('each option names the ability its skill is based on', () => {
+    const e = withTrained(makeEmptyEntity('e1'), ['arcana', 'perception']);
+    expect(eligibleExpertiseOptions(e, 'all').map(o => [o.id, o.sublabel])).toEqual([['arcana', 'INT'], ['perception', 'WIS']]);
+  });
+
   it('a skill not trained is never eligible', () => {
     let e = makeEmptyEntity('e1');
     e = withTrained(e, ['arcana']);

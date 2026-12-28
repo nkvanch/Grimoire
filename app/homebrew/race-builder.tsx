@@ -6,19 +6,16 @@
 // mechanical-effect picker per trait instead of one shared free-text field),
 // and full subrace support (each with its own ability bonuses + trait list,
 // consumed by the already-existing subrace picker in creation/race-detail.tsx).
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { View, Text, StyleSheet, KeyboardAvoidingView, Platform } from 'react-native';
 import { ScrollView } from '../../src/components/Lists';
 import { Pressable, TextInput } from '../../src/components/AccessibleControls';
 import { Modal } from '../../src/components/AppModal';
-import { OriginFields, cleanOrigin } from '../../src/components/homebrew/OriginFields';
+import { OriginFields } from '../../src/components/homebrew/OriginFields';
 import type { ContentOrigin } from '../../src/engine/types';
 import { useLocalSearchParams } from 'expo-router';
 import { Alert } from '../../src/utils/alert';
-import {
-  Race, Subrace, Feature, Ability, SenseType, Sense,
-  MovementSpeeds, ResourceGrant, DraftTrait, Entity, RulesetId, RACE_CHOICE_PREFIX,
-} from '../../src/engine/types';
+import { Race, Ability, SenseType, Sense, MovementSpeeds, DraftTrait, Entity, RulesetId, RACE_CHOICE_PREFIX } from '../../src/engine/types';
 import { ChoiceDefinitionListEditor, DraftChoice } from '../../src/components/homebrew/ChoiceDefinitionEditor';
 import { definitionToDraftChoice } from '../../src/content/choiceDefinitionCompiler';
 import { useHomebrewStore } from '../../src/store/homebrewStore';
@@ -29,11 +26,7 @@ import { useSafeGoBack } from '../../src/hooks/useSafeGoBack';
 import { useEdited } from '../../src/hooks/useDiscardGuard';
 import { useLeaveGuard } from '../../src/hooks/useLeaveGuard';
 import { SafeBottomView } from '../../src/components/SafeBottomView';
-import {
-  SENSE_TYPES, MOVE_TYPES, MoveType, toId, disambiguateId,
-  DraftSubrace, newDraftSubrace, buildSubrace,
-  TraitListEditor
-} from '../../src/components/homebrew/TraitEditor';
+import { SENSE_TYPES, MOVE_TYPES, MoveType, toId, disambiguateId, DraftSubrace, newDraftSubrace, TraitListEditor } from '../../src/components/homebrew/TraitEditor';
 import { AbilityScoreGrid } from '../../src/components/homebrew/TraitFieldEditors';
 import { globalContentDB } from '../../src/content/classes/library';
 import { simulate } from '../../src/engine/simulate';
@@ -43,9 +36,10 @@ import { HomebrewTestModal, Row } from '../../src/components/homebrew/HomebrewTe
 import { useCharacterStore } from '../../src/store/characterStore';
 import { makeEmptyEntity, DEFAULT_RULES } from '../../src/engine/defaults';
 import { mergeHomebrewDefinition } from '../../src/engine/homebrewRoundTrip';
-import { raceGeneratedFeatures } from '../../src/content/homebrewCompile';
-import { hydrateLosslessChoices, serializeDraftTraits, serializeLosslessChoices } from '../../src/engine/homebrewNestedSerializers';
+import { compileRaceFields, keptInRace } from '../../src/content/homebrewCompile';
+import { hydrateLosslessChoices } from '../../src/engine/homebrewNestedSerializers';
 import { Colors, Spacing, Radius, FontSize, FontWeight } from '../../src/theme';
+import { KeptNote } from '../../src/components/homebrew/KeptNote';
 import { PictureField } from '../../src/components/homebrew/PictureField';
 import { picturesOf, withPictures, type RecordPictures } from '../../src/content/recordPictures';
 import { NAME_INPUT } from '../../src/components/nameInput';
@@ -155,6 +149,7 @@ export default function RaceBuilderScreen() {
   const homebrewRaces = useHomebrewStore(s => s.races);
   const { editId } = useLocalSearchParams<{ editId?: string }>();
   const editing = editId ? homebrewRaces.find(r => r.id === editId) ?? null : null;
+  const kept = useMemo(() => (editing ? keptInRace(editing) : null), [editing]);
   // HOMEBREW-RULESET-1 (item 2): default to the character/campaign in
   // progress's own ruleset when this builder was launched mid-creation —
   // read once, on mount, via the global draft store (no caller changes
@@ -167,7 +162,7 @@ export default function RaceBuilderScreen() {
   const [pictures, setPictures] = useState<RecordPictures>({});
   const [origin, setOrigin] = useState<ContentOrigin | undefined>(undefined);
   const [age,          setAge]         = useState('');
-  const [size,         setSize]        = useState<typeof SIZES[number]>('Medium');
+  const [size,         setSize]        = useState<typeof SIZES[number] | ''>('Medium');
   const [speed,        setSpeed]       = useState('30');
   const [languages,    setLanguages]   = useState('Common');
   const [description,  setDescription] = useState('');
@@ -198,8 +193,8 @@ export default function RaceBuilderScreen() {
     setPictures(picturesOf(editing));
     setOrigin(editing.origin);
     setAge(editing.age ?? '');
-    setSize(editing.size ?? 'Medium');
-    setLanguages((editing.languages ?? ['Common']).join(', '));
+    setSize(editing.size ?? '');   // a record that says no size or language is not given one
+    setLanguages((editing.languages ?? []).join(', '));
     setRulesetId(editing.rulesetId);
     const draft = editing.homebrewDraft;
     if (draft) {
@@ -268,42 +263,8 @@ export default function RaceBuilderScreen() {
       ...homebrewRaces.filter(r => r.id !== editing?.id).map(r => r.id),
     ]);
     const id = editing?.id ?? disambiguateId(toId(name) || 'homebrew_race', takenIds);
-    // The ability bonuses, speed, senses and movement features are compiled in content/homebrewCompile.ts (shared with the desktop app).
-    const features: Feature[] = raceGeneratedFeatures({ abiBonuses, speed, senses, movement }, id);
-    const resources: ResourceGrant[] = [];
-
-    // Seeded with the hand-authored ASI/Speed/Senses/Movement feature ids
-    // above so a trait named e.g. "Speed" can't silently collide with one.
-    const generatedIds = features.map(f => f.id);
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- the cast types traitOwners; without it the line below does not compile
-    const originalDraft = editing?.homebrewDraft as (Record<string, unknown> & { traitOwners?: any[] }) | undefined;
-    const serializedTraits = serializeDraftTraits({
-      originalFeatures: editing?.features ?? [], originalResources: editing?.resources,
-      originalDrafts: (originalDraft?.traits as DraftTrait[] | undefined) ?? [], editedDrafts: traits,
-      idPrefix: id, sourceKind: 'race', sourceRefId: id, generatedFeatures: features, generatedResources: resources,
-      generatedIds, owners: originalDraft?.traitOwners,
-    });
-    features.splice(0, features.length, ...serializedTraits.features);
-    resources.splice(0, resources.length, ...serializedTraits.resources);
-
-    const compiledSubraces: Subrace[] = subraces.map(sr => buildSubrace(sr, id));
-
-    return withPictures(pictures, mergeHomebrewDefinition(editing, {
-      // Imported definitions without an authoring draft cannot be safely
-      // reverse-compiled by this UI; preserve structured mechanics.
-      ...(editing && !editing.homebrewDraft ? {
-        features: editing.features, resources: editing.resources, pendingChoices: editing.pendingChoices,
-      } : {}),
-      id, name: name.trim(), origin: cleanOrigin(origin), features,
-      resources: resources.length > 0 ? resources : undefined,
-      subraces: compiledSubraces.length > 0 ? compiledSubraces : undefined,
-      age: age.trim() || undefined,
-      size,
-      languages: languages.trim() ? languages.split(',').map(l => l.trim()).filter(Boolean) : undefined,
-      rulesetId,
-      pendingChoices: serializeLosslessChoices(editing?.pendingChoices, pendingChoices, RACE_CHOICE_PREFIX),
-      homebrewDraft: { speed, description, abiBonuses, senses, movement, traits, subraces, pendingChoices, traitOwners: serializedTraits.owners },
-    }));
+    const draft = { name, origin, age, size, speed, languages, description, abiBonuses, senses, movement, traits, subraces, pendingChoices, rulesetId };
+    return withPictures(pictures, mergeHomebrewDefinition(editing, compileRaceFields(draft, id, editing)));
   }
 
   // Read-only test: apply the draft race's OWN features/resources to a
@@ -504,6 +465,7 @@ export default function RaceBuilderScreen() {
           what it actually does -- an ability score bonus, a skill proficiency, a sense,
           extra movement, or a limited-use ability like a bonus-action self-heal.
         </Text>
+        <KeptNote names={kept?.traits} />
         <TraitListEditor traits={traits} onChange={setTraits} />
 
         <Text style={[styles.fieldLabel, { marginTop: Spacing.md }]}>Player Choices (optional)</Text>
@@ -520,6 +482,7 @@ export default function RaceBuilderScreen() {
           If added, players choosing this race will be required to pick one --
           each subrace gets its own ability score bonuses and its own trait list.
         </Text>
+        <KeptNote names={kept?.subraces} />
         <SubraceEditor subraces={subraces} onChange={setSubraces} />
 
         <Text style={[styles.fieldLabel, { marginTop: Spacing.md }]}>Overview Description</Text>

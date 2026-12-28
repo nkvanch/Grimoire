@@ -21,6 +21,7 @@ import { useMemo, useState, useEffect, useCallback } from 'react';
 import { View, Text, StyleSheet, ActivityIndicator, BackHandler } from 'react-native';
 import { FlatList, ScrollView } from '../../src/components/Lists';
 import { Pressable, TextInput } from '../../src/components/AccessibleControls';
+import { FirstFew } from '../../src/components/FirstFew';
 import { useHomebrewStore } from '../../src/store/homebrewStore';
 import { makeHomebrewLookup } from '../../src/store/homebrewLookup';
 import { usePackageBuilderStore } from '../../src/store/packageBuilderStore';
@@ -28,7 +29,7 @@ import {
   computePackagePlan, buildPackagePayload, reviewWarnings, externalizedReferences, groupByType, isSelected, refKey,
   PACKAGE_TYPE_LABELS,
 } from '../../src/engine/packageBuilder';
-import { LibraryEntry, LIBRARY_CATEGORIES, buildLibraryEntries, filterLibraryEntries } from '../../src/content/homebrewLibrary';
+import { LibraryEntry, LIBRARY_CATEGORIES, PackOwnershipIndex, buildLibraryEntries, filterLibraryEntries } from '../../src/content/homebrewLibrary';
 import { isOfficialRef } from '../../src/content/officialRefs';
 import { exportPackage } from '../../src/io/packageIO';
 import type { ExportAction } from '../../src/io/exportShare';
@@ -39,7 +40,7 @@ import { Colors, Spacing, Radius, FontSize, FontWeight } from '../../src/theme';
 import { NAME_INPUT } from '../../src/components/nameInput';
 import { categoryLabel, displayName, genericKey, planGenericExport, type GenericDefinition } from '../../src/engine/genericDefinitions';
 
-const NO_OWNERSHIP = new Map<string, { packId: string; packName: string }>();
+const NO_OWNERSHIP: PackOwnershipIndex = new Map();
 
 export default function PackageBuilderScreen() {
   const goBack = useSafeGoBack('/(tabs)/compendium');
@@ -280,14 +281,14 @@ export default function PackageBuilderScreen() {
         {selectedGroups.map(g => (
           <View key={g.type} style={s.group}>
             <Text style={s.groupTitle}>{PACKAGE_TYPE_LABELS[g.type][g.entries.length === 1 ? 0 : 1]}</Text>
-            {g.entries.map(e => (
-              <View key={refKey(e)} style={s.entryRow}>
+            <FirstFew items={g.entries}>{e => (
+              <View style={s.entryRow}>
                 <Text style={s.entryName}>✓ {e.name}</Text>
                 <Pressable hitSlop={8} testID={`package-remove-${refKey(e)}`} accessibilityLabel={`Remove ${e.name}`} onPress={() => remove({ type: e.type, id: e.id })}>
                   <Text style={s.removeTxt}>✕</Text>
                 </Pressable>
               </View>
-            ))}
+            )}</FirstFew>
           </View>
         ))}
         {genericPlan.selected.length > 0 && (
@@ -314,12 +315,12 @@ export default function PackageBuilderScreen() {
             {dependencyGroups.map(g => (
               <View key={g.type} style={s.group}>
                 <Text style={s.groupTitle}>{PACKAGE_TYPE_LABELS[g.type][g.entries.length === 1 ? 0 : 1]}</Text>
-                {g.entries.map(e => (
-                  <View key={refKey(e)} style={s.entryCol}>
+                <FirstFew items={g.entries}>{e => (
+                  <View style={s.entryCol}>
                     <Text style={s.entryName}>🔗 {e.name}</Text>
                     {e.requiredBy.length > 0 && <Text style={s.requiredBy}>required by {e.requiredBy.join(', ')}</Text>}
                   </View>
-                ))}
+                )}</FirstFew>
               </View>
             ))}
             {genericPlan.dependencies.length > 0 && (

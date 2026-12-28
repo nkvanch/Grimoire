@@ -3,7 +3,7 @@
 // The DM's awareness helpers over what players' devices report (CharacterVitals): a preview of what a hit would do before the
 // request is sent, and a hidden check against passive scores that never has to be asked for out loud.
 // ============================================================================
-import type { CharacterSummary, CharacterVitals, ReportedCharacter } from './types';
+import type { CharacterChange, CharacterSummary, CharacterVitals, ReportedCharacter } from './types';
 import { previewFor, DamagePreview } from '../engine/defenses';
 
 /** What this much damage of this type would do to the character, from the summary and vitals it reported. */
@@ -17,6 +17,10 @@ export function vitalsPreview(summary: CharacterSummary, vitals: CharacterVitals
     },
   }, amount, damageType);
 }
+
+/** The hit that leaves the character at 0: temporary hit points take damage first, so they count too. */
+export const dropToZeroChange = (summary: CharacterSummary, vitals: CharacterVitals | undefined): CharacterChange =>
+  ({ kind: 'hp', delta: -(summary.hp + (vitals?.tempHp ?? 0)) });
 
 export type PassiveKind = 'perception' | 'investigation' | 'insight';
 

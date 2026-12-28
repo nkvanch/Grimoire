@@ -6,7 +6,7 @@
 // Each pack is one `.grimoire-pack` envelope (engine/backup.ts GrimoirePack) with a manifest, every record it
 // holds, and per-record provenance. Only content verified as SRD goes in: the 5.1 pack takes records the library
 // marks `srd: true` (items through the public-provenance gate), the 5.2.1 pack takes the 2024 classes, species,
-// backgrounds, Origin feats, spells (with the SRD 5.2.1 text applied) and starting gear. Nothing private
+// backgrounds, Origin feats, spells (with the SRD 5.2.1 text applied), equipment, magic items and monsters. Nothing private
 //
 // This is a build-time module: the app never imports it. It exists so the pack files can be generated, verified
 // and, in a later step, installed in place of the hardcoded catalog.
@@ -31,6 +31,7 @@ import { FULL_BACKGROUND_LIBRARY } from '../backgrounds/index';
 import { FULL_FEAT_LIBRARY } from '../feats/index';
 import { FULL_SPELL_LIBRARY } from '../spells/index';
 import { FULL_MONSTER_LIBRARY } from '../monsters/srd';
+import { MONSTERS_2024 } from '../monsters/monsters2024Data';
 import { GENERATED_SRD_ITEMS } from '../items/generatedSrdItems';
 import { hasVerifiedPublicItemProvenance } from '../items/srdProvenance';
 import { ALL_CONDITIONS } from '../conditions/index';
@@ -185,7 +186,7 @@ export function buildSrd51Pack(): SrdPack {
     spells: (FULL_SPELL_LIBRARY).filter(s => s.srd === true && s.rulesetId !== ('dnd5e-2024' as never))
       .map(s => stamp(plain({ ...s, classes: (s.classes ?? []).filter(c => srdClassIds.has(c)) }), prov) as AnyRecord),
     items: [...GENERATED_SRD_ITEMS.filter(i => hasVerifiedPublicItemProvenance(i.id)).map(i => stamp(plain(i), prov) as AnyRecord), ...startingGear51(classes)],
-    monsters: FULL_MONSTER_LIBRARY.filter(m => m.srd === true).map(m => stamp(plain(m), prov) as AnyRecord),
+    monsters: FULL_MONSTER_LIBRARY.filter(m => m.srd === true && m.rulesetId !== ('dnd5e-2024' as never)).map(m => stamp(plain(m), prov) as AnyRecord),
     conditions: ALL_CONDITIONS.map(c => stamp(plain(c), prov) as AnyRecord),
   };
   return assemble({
@@ -257,7 +258,7 @@ export function buildSrd521Pack(): SrdPack {
     feats: [...ORIGIN_FEATS_2024, ...MORE_FEATS_2024].map(f => stamp(plain(f), prov) as AnyRecord),
     spells,
     items: equipment521(),
-    monsters: [],
+    monsters: MONSTERS_2024.map(m => stamp(plain(m), srdProvenance('5.2.1', { sourceLocation: 'Monsters' })) as AnyRecord),
     // The 2024 conditions: same ids as the 5.1 pack's, tagged 5.5e, so each edition resolves its own (conditions/resolve.ts).
     conditions: CONDITIONS_2024.map(c => stamp(plain(c), srdProvenance('5.2.1', { sourceLocation: 'Rules Glossary' })) as AnyRecord),
   };
@@ -270,7 +271,7 @@ export function buildSrd521Pack(): SrdPack {
     beastForms: { provenance: srdProvenance('5.2.1', { sourceLocation: 'Animals', derivedBy: 'grimoire-normalization' }), records: BEAST_FORMS_2024 },
     reference: { provenance: srdProvenance('5.2.1', { sourceLocation: 'Rules Glossary, Gameplay Toolbox, Equipment' }), glossary: GLOSSARY_2024, toolbox: TOOLBOX_2024, equipment: EQUIPMENT_RULES_2024 },
   };
-  const deps: PackDependency[] = [{ id: SRD_5_1_PACK_ID, minVersion: '1.0.0', reason: 'Weapons, armor and equipment packs the 2024 classes and backgrounds start with; monsters and conditions.' }];
+  const deps: PackDependency[] = [{ id: SRD_5_1_PACK_ID, minVersion: '1.0.0', reason: 'Weapons, armor and equipment packs the 2024 classes and backgrounds start with.' }];
   return assemble({
     id: SRD_5_2_1_PACK_ID, name: 'Grimoire SRD 5.2.1', version: '1.0.0', ruleset, sourceFamily: 'SRD_5_2_1',
     attribution: ATTRIBUTION_5_2_1, dependencies: deps, sources: [canonicalSource('5.2.1')], description: 'The System Reference Document 5.2.1 content of Grimoire: 2024 / 5.5e compatible.',

@@ -15,3 +15,10 @@ export function lookupConditionFor(id: string, ruleset: RulesetId | undefined): 
   const official = provider ? provider.getCondition(id, ruleset) : conditionForRuleset([...ALL_CONDITIONS, ...CONDITIONS_2024], id, ruleset);
   return official ?? lookupCondition(id);
 }
+
+/** What a screen prints for a condition: its name; for one this device does not have, its id as words; for one typed by hand, that text. */
+export function conditionName(id: string, ruleset?: RulesetId): string {
+  const known = lookupConditionFor(id, ruleset)?.name;
+  if (known || !/^[a-z0-9_-]+$/.test(id)) return known ?? id;
+  return id.split(/[-_]/).map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+}

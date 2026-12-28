@@ -3,6 +3,7 @@ import { View, Text } from 'react-native';
 import { Ability, type SpellList, CharClass } from '../../../engine/types';
 import { Colors } from '../../../theme';
 import { Pressable, TextInput } from '../../AccessibleControls';
+import { FirstFew } from '../../FirstFew';
 import { SPELL_ABILITIES, ABILITY_LABELS, SPELL_STYLES, SPELL_PREP_POLICIES } from './classBuilderModel';
 import { styles } from './classBuilderStyles';
 import { SectionHeader } from './SectionHeader';
@@ -137,11 +138,11 @@ export function SpellcastingSection({ setIsCaster, isCaster, spellAbilities, tog
           )}
           <Text style={styles.hint}>Another class's list</Text>
           <View style={styles.chipRow}>
-            {borrowableClasses.map(c => (
-              <Pressable key={c.id} style={[styles.chip, spellSource === `class:${c.id}` && styles.chipActive]} onPress={() => setSpellSource(`class:${c.id}`)}>
+            <FirstFew items={borrowableClasses} always={c => spellSource === `class:${c.id}`}>{c => (
+              <Pressable style={[styles.chip, spellSource === `class:${c.id}` && styles.chipActive]} onPress={() => setSpellSource(`class:${c.id}`)}>
                 <Text style={[styles.chipTxt, spellSource === `class:${c.id}` && styles.chipTxtActive]}>{c.name}</Text>
               </Pressable>
-            ))}
+            )}</FirstFew>
           </View>
           {savedSpellLists.length === 0 && (
             <Text style={styles.hint}>No saved Spell Lists yet. Create one under Homebrew, then pick it here.</Text>

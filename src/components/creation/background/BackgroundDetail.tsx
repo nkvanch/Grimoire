@@ -5,18 +5,19 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'expo-router';
 import { useCharacterStore } from '../../../store/characterStore';
 import { useHomebrewStore } from '../../../store/homebrewStore';
-import { Ability, Feature, BACKGROUND_CHOICE_PREFIX } from '../../../engine/types';
-import { applyBackgroundOriginFeat, revokeBackgroundOriginFeat } from '../../../engine/levelingBackground';
-import { queueChoice } from '../../../engine/levelingGrants';
+import { Ability } from '../../../engine/types';
+import { flexibleAsiAmount, flexibleAsiFeature } from '../../../engine/flexibleAsi';
+import { grantBackground } from '../../../engine/levelingBackground';
 import { applyGrant } from '../../../engine/levelingGrants';
-import { revokeResourceSource } from '../../../engine/entitlements';
-import { applyStatModifiers, collectAllEffects } from '../../../engine/pipeline';
 import { backgroundSkillGrants } from '../../../content/backgrounds/backgroundBrowse';
+import { withoutBackground } from '../../../content/backgrounds/withoutBackground';
+import { backgroundLanguages } from '../../../content/spokenLanguages';
 import { useSafeGoBack } from '../../../hooks/useSafeGoBack';
-import { NonSrdBadge, isNonSrd } from '../../NonSrdBadge';
+import { HomebrewBadge, NonSrdBadge, isNonSrd } from '../../NonSrdBadge';
 import { EditionBadge, OtherEditionNote } from '../../EditionBadge';
 import { Colors, Spacing, Radius, FontSize, FontWeight } from '../../../theme';
 import { SafeBottomView } from '../../SafeBottomView';
+import { SourceLine } from '../../SourceLine';
 import { PersonalityPicker } from './PersonalityPicker';
 import { styles } from './backgroundStyles';
 import BACKGROUND_FLAVOR from '../../../content/backgrounds/backgroundFlavor.json';
@@ -54,6 +55,9 @@ export function BackgroundDetail({ id }: { id: string }) {
   // homebrew backgrounds, not just the 13 with a BG_DETAIL entry.
   const skillProficiencies = bg ? backgroundSkillGrants(bg) : [];
   const toolProficiencies = bg?.toolProficiencies ?? [];
+  const languages = bg
+    ? [...backgroundLanguages(bg), ...(bg.pendingChoices ?? []).filter(c => c.kind === 'language').map(c => c.prompt)]
+    : [];
 
   const [trait, setTrait] = useState('');
   const [ideal, setIdeal] = useState('');
@@ -81,9 +85,7 @@ export function BackgroundDetail({ id }: { id: string }) {
     });
   }
   function flexAmountFor(idx: number): number {
-    if (!flexAsi) return 0;
-    if (flexAsi.mode.kind === 'two_distinct_plus_one') return 1;
-    return flexSubMode === '3x1' ? 1 : idx === 0 ? 2 : 1;
+    return flexAsi ? flexibleAsiAmount(flexAsi.mode, flexRequiredCount, idx) : 0;
   }
 
   // Fix: navigate in useEffect, never during render
@@ -95,93 +97,23 @@ export function BackgroundDetail({ id }: { id: string }) {
   if (!bg || !draft) return null;
 
   function selectBackground() {
-    // Strip old background's skill proficiencies before applying the new
-    // one's, so changing background doesn't stack skills from both.
-    // FILTER-METADATA-2: previously a hardcoded, background-id-keyed
-    // BG_SKILL_MAP duplicating BG_DETAIL's own skillProficiencies (and only
-    // covering the 13 official backgrounds). Replaced with the same
-    // effect-derivation the grant side already used — one source of truth,
-    // and it now correctly untrains a PREVIOUS homebrew background's
-    // skills too, which the old hardcoded map never could.
-    const prevBgId = draft!.identity.backgroundId;
-    const prevBg = prevBgId ? getMergedContentDB().backgrounds.find(b => b.id === prevBgId) : undefined;
-    const prevSkills = prevBg ? backgroundSkillGrants(prevBg) : [];
+    const without = withoutBackground(
+      draft!,
+      getMergedContentDB().backgrounds.find(b => b.id === draft!.identity.backgroundId),
+    );
+    let updated = { ...without, identity: { ...without.identity, backgroundId: bg!.id } };
 
-    let updatedSkills = { ...draft!.skills.skills };
-    for (const key of prevSkills) {
-      if (updatedSkills[key]) {
-        updatedSkills = { ...updatedSkills, [key]: { ...updatedSkills[key], trained: false } };
-      }
-    }
+    // What it gives and asks for, its Origin feat (2024) looked up across editions as the background itself is.
+    updated = grantBackground(
+      updated,
+      bg!,
+      (getMergedContentDB().feats ?? []).find(f => f.id === bg!.originFeat),
+    );
 
-    let updated = {
-      ...revokeBackgroundOriginFeat(draft!),
-      identity: { ...draft!.identity, backgroundId: bg!.id },
-      // Remove old background features; new ones applied below.
-      features: draft!.features.filter(f => f.source.kind !== 'background'),
-      skills: { skills: updatedSkills },
-      // CHOICE-AUTHORING-1: sweep any still-unresolved choice queued from a
-      // PREVIOUSLY-selected background (going back and re-picking during
-      // creation) — same BACKGROUND_CHOICE_PREFIX convention swapBackground
-      // uses for the live-play path.
-      choices: draft!.choices.filter(c => c.resolved || !c.definition.id.startsWith(BACKGROUND_CHOICE_PREFIX)),
-    };
-    if (prevBgId) updated = revokeResourceSource(updated, 'background', prevBgId);
-
-    // Apply background features via the grant pipeline
-    for (const feature of bg!.features) {
-      updated = applyGrant(updated, { kind: 'feature', value: { ...feature, isActive: true } }, 0);
-    }
-
-    // ...and any choices this background queues rather than auto-resolves
-    // (e.g. "choose one artisan's tool") — same pending-choice objects the
-    // leveling system produces, just queued here, mirroring race-detail.tsx's
-    // identical pendingChoices handling.
-    for (const choice of bg!.pendingChoices ?? []) {
-      updated = queueChoice(updated, choice, 0, undefined, { kind: 'background', id: bg!.id });
-    }
-
-    // ...and the Origin feat the (2024) background names: granted for real, with this background as
-    // its source so changing the background removes it again.
-    // Looked up across editions, as the background itself is: a 2024 background on a 2014 character still names its feat.
-    if (bg!.originFeat) {
-      updated = applyBackgroundOriginFeat(
-        updated,
-        bg!,
-        (getMergedContentDB().feats ?? []).find(f => f.id === bg!.originFeat),
-      );
-    }
-
-    // ...and the flexible ability score choice, compiled into one generated
-    // Feature — mirrors race-detail.tsx's identical flexAsi compilation.
-    // ABILITY-CAP-1: clamp each pick to headroom under the effective cap
-    // (rules.maxAbilityScore), same rule the plain ASI path already
-    // enforces, so a house rule allowing scores above 20 doesn't get
-    // silently bypassed by a background's flexible ASI.
+    // ...and the abilities the player raised
     if (flexAsi && flexPicks.length > 0) {
-      const maxScore = rules.maxAbilityScore ?? Infinity;
-      const effectiveBefore = applyStatModifiers(updated.stats, collectAllEffects(updated));
-      const flexFeature: Feature = {
-        id: `${bg!.id}_flexible_asi`,
-        name: 'Ability Score Increase',
-        description: flexAsi.prompt,
-        source: { kind: 'background', refId: bg!.id },
-        level: null,
-        actions: [],
-        choices: [],
-        passive: true,
-        effects: flexPicks.map((ab, idx) => {
-          const headroom = Math.max(0, maxScore - effectiveBefore[ab]);
-          return {
-            type: 'stat_modifier' as const,
-            target: ab,
-            operation: 'add' as const,
-            value: Math.min(flexAmountFor(idx), headroom),
-            condition: null,
-          };
-        }),
-      };
-      updated = applyGrant(updated, { kind: 'feature', value: { ...flexFeature, isActive: true } }, 0);
+      const raised = flexibleAsiFeature(updated, { kind: 'background', refId: bg!.id }, flexAsi, flexPicks, rules);
+      updated = applyGrant(updated, { kind: 'feature', value: raised }, 0);
     }
 
     // Mark this background's skill proficiencies as trained so they appear
@@ -221,15 +153,12 @@ export function BackgroundDetail({ id }: { id: string }) {
       <ScrollView style={styles.container} contentContainerStyle={styles.content}>
         <View style={styles.headingRow}>
           <Text style={styles.heading}>{bg.name}</Text>
-          {isHomebrew && (
-            <View style={styles.homebrewTag}>
-              <Text style={styles.homebrewTagTxt}>Homebrew</Text>
-            </View>
-          )}
+          {isHomebrew && <HomebrewBadge />}
           {!isHomebrew && <EditionBadge item={bg} official />}
           {!isHomebrew && isNonSrd(bg.srd, bg.rulesetId) && <NonSrdBadge />}
         </View>
         {!isHomebrew && <OtherEditionNote item={bg} />}
+        <SourceLine item={bg} />
         <View style={styles.divider} />
 
         <Text style={styles.sectionTitle}>Skill Proficiencies</Text>
@@ -253,6 +182,18 @@ export function BackgroundDetail({ id }: { id: string }) {
               {t}
             </Text>
           ))
+        )}
+
+        {languages.length > 0 && (
+          <>
+            <View style={styles.divider} />
+            <Text style={styles.sectionTitle}>Languages</Text>
+            {languages.map(l => (
+              <Text key={l} style={styles.bullet}>
+                {l}
+              </Text>
+            ))}
+          </>
         )}
 
         {detail && (

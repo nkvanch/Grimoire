@@ -5,8 +5,8 @@ import { Colors, Fonts, FontSize, Spacing, FontWeight, Radius } from '../../them
 
 export const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: Colors.bg },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  errorTxt: { color: Colors.red, fontSize: FontSize.lg },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: Spacing.lg },
+  errorTxt: { color: Colors.red, fontSize: FontSize.lg, textAlign: 'center' },
 
   header: {
     backgroundColor: Colors.surfaceHigh,
@@ -17,7 +17,7 @@ export const styles = StyleSheet.create({
   },
   backBtn:   { paddingRight: Spacing.sm },
   backTxt:   { color: Colors.gold, fontSize: FontSize.md, fontWeight: FontWeight.bold },
-  title:     { fontSize: FontSize.xl, fontWeight: FontWeight.bold, color: Colors.textPrimary },
+  title:     { flexShrink: 1, fontSize: FontSize.xl, fontWeight: FontWeight.bold, color: Colors.textPrimary },
   turnBox:   { flexShrink: 1, paddingRight: Spacing.sm },   // a long name wraps instead of pushing End off the edge
   turnLabel: { fontSize: FontSize.sm, color: Colors.textSecondary, marginTop: 2 },
   endBtn: {

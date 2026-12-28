@@ -17,7 +17,7 @@ import { spawnMonster, isValidManualHp } from './monsterFactory';
 import { resolveMonsterById } from '../content/contentResolution';
 import { applyCondition } from './conditions';
 import { recomputeDerived } from './pipeline';
-import { lookupCondition } from '../content/conditions/index';
+import { lookupConditionFor } from '../content/conditions/lookup';
 import { newId } from './ids';
 
 
@@ -159,7 +159,7 @@ function spawnPreparedCombatant(
   entity = { ...entity, identity: { ...entity.identity, name: suffixedName } };
 
   for (const conditionId of combatant.startingConditionIds ?? []) {
-    const condition = lookupCondition(conditionId);
+    const condition = lookupConditionFor(conditionId, entity.rulesetId);
     entity = applyCondition(entity, conditionId, 'prepared_encounter', rules, condition?.features);
   }
 

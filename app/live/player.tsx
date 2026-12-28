@@ -4,12 +4,13 @@
 import { useState } from 'react';
 import { useSessionRuntime } from '../../src/session/runtime';
 import { getSessionRuntime } from '../../src/store/sessionRuntime';
-import { describeChanges, describeRewardKind, describeSessionLogKind, formatContentId } from '../../src/session/roles';
+import { describeChanges, describeRewardKind, describeSessionLogKind } from '../../src/session/roles';
 import { describeEffectComponent } from '../../src/session/prepEdit';
 import { PublicPersona } from '../../src/session/types';
 import { LiveScreen, Section, Card, Btn, Field, Row, Badge, Muted, Body, NotCapable, SESSION_ENDED_NOTICE } from '../../src/components/live/LiveUi';
 import { RequestCard } from '../../src/components/live/RequestCard';
 import { Alert } from '../../src/utils/alert';
+import { conditionName } from '../../src/content/conditions/lookup';
 
 function parsePositiveInt(s: string): number | null {
   const n = Number(s.trim());
@@ -149,7 +150,7 @@ export default function PlayerScreen() {
                 {c.status?.concentrating && <Badge label="Concentrating" />}
               </Row>
               <Muted>HP {c.summary.hp}/{c.summary.maxHp} · AC {c.summary.ac}</Muted>
-              {!!c.status?.conditions.length && <Muted>{c.status.conditions.map(formatContentId).join(', ')}</Muted>}
+              {!!c.status?.conditions.length && <Muted>{c.status.conditions.map(c => conditionName(c)).join(', ')}</Muted>}
             </Card>
           ))}
         </Section>
@@ -168,7 +169,7 @@ export default function PlayerScreen() {
               const hp = c.hpState ? c.hpState : null;
               const ac = c.ac !== undefined ? `AC ${c.ac}` : null;
               const exact = c.exactHp ? `${c.exactHp.current}/${c.exactHp.max} HP` : null;
-              const conditions = c.conditions && c.conditions.length > 0 ? c.conditions.map(formatContentId).join(', ') : null;
+              const conditions = c.conditions && c.conditions.length > 0 ? c.conditions.map(c => conditionName(c)).join(', ') : null;
               return (
                 <Row key={c.id} wrap>
                   <Body bold>{isCurrent ? '▶ ' : ''}{c.name}</Body>

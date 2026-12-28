@@ -17,7 +17,7 @@
 // ============================================================================
 import { Entity } from './types';
 import { collectTypedContentRefs } from './packDiagnostics';
-import { buildPackOwnershipIndex, InstalledPack } from './contentRecords';
+import { buildPackOwnershipIndex, InstalledPack, refKey } from './contentRecords';
 
 /**
  * What a DM's prepared campaign (session/prep.ts's CampaignPrep.contentManifest) publishes to
@@ -129,10 +129,11 @@ export function checkCampaignCompatibility(
     const ownership = buildPackOwnershipIndex(installedPacks);
     const seenPacks = new Set<string>();
     for (const r of refs) {
-      const owner = ownership.get(`${r.type}:${r.id}`);
-      if (owner && banned.has(owner.packId) && !seenPacks.has(owner.packId)) {
-        seenPacks.add(owner.packId);
-        issues.push({ kind: 'banned_pack', message: `Uses content from "${owner.packName}", which this campaign doesn't allow.` });
+      const packId = ownership.get(refKey(r))?.packIds.find(id => banned.has(id));
+      if (packId && !seenPacks.has(packId)) {
+        seenPacks.add(packId);
+        const { name } = installedPacks.find(p => p.id === packId)!;
+        issues.push({ kind: 'banned_pack', message: `Uses content from "${name}", which this campaign doesn't allow.` });
       }
     }
   }

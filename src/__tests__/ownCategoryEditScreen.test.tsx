@@ -6,7 +6,9 @@ jest.mock('expo-router', () => ({
   Stack: { Screen: () => null },
   useLocalSearchParams: () => mockParams.current,
   useRouter: () => ({ push: jest.fn(), back: jest.fn() }),
+  useNavigation: () => ({ dispatch: jest.fn() }),
 }));
+jest.mock('expo-router/react-navigation', () => ({ usePreventRemove: () => undefined }));
 jest.mock('../hooks/useSafeGoBack', () => ({ useSafeGoBack: () => mockBack }));
 jest.mock('../db/contentCacheRepo', () => ({
   ...jest.requireActual('../db/contentCacheRepo'),

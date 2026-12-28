@@ -10,12 +10,15 @@ import { ScrollView } from './Lists';
 import { Pressable } from './AccessibleControls';
 import { applyPoolChoiceToEntity } from '../engine/levelingPoolChoices';
 import { checkPrerequisites, splitSelection, cantripQualifies, lookupSpell } from '../engine/prerequisites';
+import { optionsOf } from '../content/homebrewOptions';
 import { originFeats } from '../content/runtimeRules';
 import { isAppliedFightingStyle } from '../engine/weaponAttackBonuses';
 import { Entity, ChoiceState, CampaignRules, Feature, ChoiceOption } from '../engine/types';
 import { Colors, Spacing, Radius, FontSize, FontWeight } from '../theme';
 import { CampaignRefusalNote } from './CampaignRefusalNote';
 import { useCampaignRefusal } from './../store/campaignPackPolicy';
+import { useHomebrewStore } from '../store/homebrewStore';
+import { NewOwnOptionButton } from './homebrew/NewOwnOptionButton';
 
 export function FeaturePoolPicker({
   entity,
@@ -23,19 +26,23 @@ export function FeaturePoolPicker({
   rules,
   onResolved,
   onClose,
+  beforeCreate,
 }: {
   entity:     Entity;
   choice:     ChoiceState;
   rules:      CampaignRules;
   onResolved: (updated: Entity) => void;
   onClose?:   () => void;
+  /** Closes the pop-up this is in before the builder opens. */
+  beforeCreate?: () => void;
 }) {
   const refusalOf = useCampaignRefusal(entity.id);
+  useHomebrewStore(s => s.generic); // a homebrew option made meanwhile is offered at once
   const [selected, setSelected] = useState<string[]>([]);
   // maneuver pool at L3/L7/L15) — exclude options whose Feature id the
   // character already has, so the same maneuver can't be picked twice.
   const knownFeatureIds = new Set(entity.features.map(f => f.id));
-  const pool = (Array.isArray(choice.definition.pool) ? choice.definition.pool : [])
+  const pool = optionsOf(choice.definition)
     .filter(opt => opt.repeatable || !knownFeatureIds.has((opt.value as Feature | undefined)?.id ?? ''));
 
   // A repeatable option (Agonizing Blast, Lessons of the First Ones) is taken once per target, so it lists its targets.
@@ -93,6 +100,7 @@ export function FeaturePoolPicker({
         )}
       </View>
       <Text style={styles.count}>Selected {selected.length}/{choice.definition.count}</Text>
+      <NewOwnOptionButton list={choice.definition} beforeOpen={beforeCreate} />
 
       <View style={styles.list}>
         {pool.map(opt => {
@@ -129,6 +137,7 @@ export function FeaturePoolPicker({
               accessibilityState={{ disabled: unmet.length > 0, selected: isSel }}>
               <View style={styles.rowHeader}>
                 <Text style={styles.rowName}>{opt.label}{isSel ? ' ✓' : ''}</Text>
+                {opt.homebrew && <Text style={styles.rowFlavorTag}>homebrew</Text>}
                 {!isReal && <Text style={styles.rowFlavorTag}>flavor-only</Text>}
               </View>
               {unmet.length > 0 && <Text style={styles.rowUnmet}>Requires: {unmet.join(', ')}</Text>}
@@ -171,8 +180,8 @@ const styles = StyleSheet.create({
   rowSelected: { borderColor: Colors.gold, backgroundColor: Colors.gold + '22' },
   rowLocked: { opacity: 0.55 },
   rowUnmet: { fontSize: FontSize.sm, color: Colors.red, marginTop: 4, fontWeight: FontWeight.bold },
-  rowHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  rowName: { fontSize: FontSize.md, fontWeight: FontWeight.bold, color: Colors.textPrimary, flexShrink: 1 },
+  rowHeader: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
+  rowName: { fontSize: FontSize.md, fontWeight: FontWeight.bold, color: Colors.textPrimary, flex: 1 },
   rowFlavorTag: { fontSize: FontSize.xs, color: Colors.textDim, fontStyle: 'italic' },
   rowDesc: { fontSize: FontSize.sm, color: Colors.textSecondary, marginTop: 4, lineHeight: 18 },
 

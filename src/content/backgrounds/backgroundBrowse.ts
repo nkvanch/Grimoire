@@ -15,7 +15,7 @@ import { getContentProvenance } from '../provenance';
 export function backgroundSkillGrants(bg: Background): SkillName[] {
   const set = new Set<SkillName>();
   for (const f of bg.features) {
-    for (const e of f.effects) {
+    for (const e of f.effects ?? []) {
       if (e.type === 'grant_proficiency' && e.operation === 'add' && e.target.startsWith('skill:')) {
         set.add(e.target.slice('skill:'.length) as SkillName);
       }

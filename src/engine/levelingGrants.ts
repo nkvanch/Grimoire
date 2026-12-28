@@ -1,4 +1,5 @@
 import { getSpellSlotsForClassLevel } from '../content/classes/spellSlotTables';
+import { spokenLanguageIds } from '../content/spokenLanguages';
 import { initializeEntitlementInputs, grantEntitlements, grantEntitlement, recomputeResourceMaximums } from './entitlements';
 import { grantedSpellAbility } from './grantedSpellAbility';
 import { generateItemInstanceId } from './itemMechanics';
@@ -381,9 +382,16 @@ export function canAutoResolve(choice: ChoiceDefinition): boolean {
   if (choice.kind === "feat") return false;
   if (choice.kind === "spell") return false;
   if (Array.isArray(choice.pool)) {
-    return choice.pool.length === choice.count;
+    // the only option may still leave an item to choose ("a simple weapon")
+    return choice.pool.length === choice.count && !choice.pool.some(o => o.itemFilter);
   }
   return false;
+}
+
+/** The languages a record names, given with it and taken back with it. */
+export function grantLanguages(entity: Entity, names: readonly string[], source: { kind: EntitlementSourceKind; id?: string }): Entity {
+  const languages = spokenLanguageIds(names);
+  return languages.length > 0 ? applyGrant(entity, { kind: 'proficiency', value: { languages } }, 0, undefined, source) : entity;
 }
 
 // ── queueChoice ───────────────────────────────────────────────────────────────

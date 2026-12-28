@@ -1,8 +1,10 @@
 import { DEFAULT_RULES } from './defaults';
 import { rollD20 as rollD20Dice } from './dice';
 import { recomputeDerived } from './pipeline';
-import { CONCENTRATION_ADVANTAGE_FEATURE_IDS } from './ruleset/dnd5e';
 import { DurationTracker, Entity, CampaignRules, Spell, FeatureInstance } from './types';
+
+/** The target of an effect with operation "advantage" on the save a character makes to keep concentrating, as the records write it. */
+export const CONCENTRATION_SAVE_TARGET = 'Constitution saving throws to maintain concentration';
 
 // ── Concentration ─────────────────────────────────────────────────────────────
 
@@ -193,14 +195,13 @@ export function rollConcentrationSave(
   // derived.savingThrows.con). Reading entity.stats.con directly would miss both.
   const conSaveBonus = entity.derived.savingThrows.con;
 
-  // matched anything created by the feats system.
-  const hasWarCaster = entity.features.some(f =>
-    f.isActive && CONCENTRATION_ADVANTAGE_FEATURE_IDS.includes(f.id)
+  const hasAdvantage = entity.features.some(f =>
+    f.isActive && f.effects.some(e => e.operation === 'advantage' && e.target === CONCENTRATION_SAVE_TARGET)
   );
 
   const baseRoll = (): number => rollD20Dice(conSaveBonus).total;
 
-  const roll = hasWarCaster
+  const roll = hasAdvantage
     ? Math.max(baseRoll(), baseRoll())   // Advantage: roll twice, keep higher
     : baseRoll();
 
