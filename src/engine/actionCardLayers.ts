@@ -1,4 +1,4 @@
-import { officialClasses } from '../content/runtimeRules';
+import { classRecords } from '../content/runtimeRules';
 import { spellRepo } from '../content/spellRepo';
 import { capitalize, actionTypeLabel, sourceKindLabel, fmtBonus, doubleDice, summaryOf, masteryNote } from './actionCardText';
 import { cantripTierAt } from './cantripScaling';
@@ -223,7 +223,7 @@ export function buildLayer2(feature: Feature, entity?: Entity, opts: CardGenOpti
  * dice — not a new formula engine, just a new textual signal feeding the
  * one that already exists.
  */
-export function buildLayer2ForSpell(spell: Spell, entity?: Entity, classDefs: readonly CharClass[] = officialClasses()): string {
+export function buildLayer2ForSpell(spell: Spell, entity?: Entity, classDefs: readonly CharClass[] = classRecords()): string {
   const parts: string[] = [];
 
   if (entity && /(melee|ranged) spell attack/i.test(spell.description)) {
@@ -268,7 +268,7 @@ export function buildLayer2ForSpell(spell: Spell, entity?: Entity, classDefs: re
  * Layer 3: save / concentration / duration notes.
  * Examples: "Dex Save (half)", "Concentration • 1 min", null
  */
-export function buildLayer3(feature: Feature, entity?: Entity, classDefs: readonly CharClass[] = officialClasses()): string | null {
+export function buildLayer3(feature: Feature, entity?: Entity, classDefs: readonly CharClass[] = classRecords()): string | null {
   const grantedSpell = findGrantedSpell(feature, entity?.rulesetId);
   if (grantedSpell) return buildLayer3ForSpell(grantedSpell, entity, classDefs);
 
@@ -315,7 +315,7 @@ export function buildLayer3(feature: Feature, entity?: Entity, classDefs: readon
  * is unchanged (the existing description-regex heuristic); this only adds
  * the number once a save is already found.
  */
-export function buildLayer3ForSpell(spell: Spell, entity?: Entity, classDefs: readonly CharClass[] = officialClasses()): string | null {
+export function buildLayer3ForSpell(spell: Spell, entity?: Entity, classDefs: readonly CharClass[] = classRecords()): string | null {
   const parts: string[] = [];
 
   if (spell.concentration) {
@@ -419,8 +419,8 @@ export function buildOutcomeLines(feature: Feature): string[] {
  * races/spells/items all come from that SAME merged snapshot, never a
  * second ad-hoc merge path) and passes it down — this file never reaches
  * into a store for any of it. Omitting a field falls back to the matching
- * deterministic, static official-only catalog on each function that
- * consumes it (officialClasses() / officialRaces() / itemRepo-only / no homebrew
+ * catalog of the content layer on each function that
+ * consumes it (classRecords(), with the homebrew classes / officialRaces() / itemRepo-only / no homebrew
  * spells) — correct for every test and any caller not yet updated to pass
  * homebrew-aware content, though it won't reflect homebrew content in that
  * case.

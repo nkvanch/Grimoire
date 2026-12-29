@@ -5,7 +5,7 @@
 // only async part of the original handleEquip was resolving the item's
 // definition via itemRepo, which is I/O and stays in the UI layer).
 import { CharClass, Entity, Item, ItemInstance, CampaignRules, Feature } from './types';
-import { classTableNumber, officialClasses } from '../content/runtimeRules';
+import { classTableNumber, classRecords } from '../content/runtimeRules';
 import { getClassLevels } from './multiclass';
 import { recomputeDerived } from './pipeline';
 import { DEFAULT_RULES } from './defaults';
@@ -155,7 +155,7 @@ export { itemRequiresAttunement, isStatefulItem } from './itemMechanics';
 
 export const ATTUNEMENT_SLOTS_TARGET = 'attunement_slots';
 
-export function attunementCap(entity: Entity, classDefs: readonly CharClass[] = officialClasses()): number {
+export function attunementCap(entity: Entity, classDefs: readonly CharClass[] = classRecords()): number {
   let cap = Math.max(ATTUNEMENT.base, ...getClassLevels(entity).map(c => classTableNumber('attunedItemsByLevel', c, classDefs) ?? 0));
   for (const f of entity.features) {
     const own = f.effects.filter(e => e.target === ATTUNEMENT_SLOTS_TARGET && e.operation === 'add' && typeof e.value === 'number');

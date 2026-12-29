@@ -1,4 +1,4 @@
-import { officialClasses } from '../content/runtimeRules';
+import { classRecords } from '../content/runtimeRules';
 export { parseStartingItem } from './startingItems';
 import { Entity, CampaignRules, ClassProgression, asSubclassId, asClassId, CharClass } from './types';
 import { recomputeDerived } from './pipeline';
@@ -157,7 +157,7 @@ export function levelUpClass(
   progression: ClassProgression,
   rules: CampaignRules,
   targetClass?: CharClass,
-  classDefinitions: readonly CharClass[] = officialClasses(),
+  classDefinitions: readonly CharClass[] = classRecords(),
   /** Table-first resolution: the physically-rolled HP die result, when
    *  rules.hpMode === 'rolled' and the UI collected it (manually entered or
    *  via its own "Roll in App" convenience) before calling this — see
@@ -272,7 +272,7 @@ export function levelUp(
   targetLevel: number,
   progression: ClassProgression,
   rules: CampaignRules,
-  classDefinitions: readonly CharClass[] = officialClasses(),
+  classDefinitions: readonly CharClass[] = classRecords(),
   /** Table-first resolution — see levelUpClass's own doc comment. Only
    *  meaningful (and only ever passed) when going up exactly one level, the
    *  single "Level Up" button's own usage; a multi-level jump (the
@@ -311,7 +311,7 @@ export function projectToLevel(
   targetLevel: number,
   progression: ClassProgression,
   rules: CampaignRules,
-  classDefinitions: readonly CharClass[] = officialClasses(),
+  classDefinitions: readonly CharClass[] = classRecords(),
 ): Entity {
   return levelUp(entity, targetLevel, progression, { ...rules, hpMode: 'max' }, classDefinitions);
 }
@@ -342,7 +342,7 @@ export function projectMulticlassSequence(
   entity: Entity,
   steps:  MulticlassPlanStep[],
   rules:  CampaignRules,
-  classDefinitions: readonly CharClass[] = officialClasses(),
+  classDefinitions: readonly CharClass[] = classRecords(),
 ): Entity {
   const forcedRules: CampaignRules = { ...rules, hpMode: 'max' };
   return steps.reduce(
@@ -353,7 +353,7 @@ export function projectMulticlassSequence(
 
 /** Shared creation/live acquisition. Existing classes are not granted twice. */
 export function acquireClass(entity: Entity, cls: CharClass, rules: CampaignRules,
-  classDefinitions: readonly CharClass[] = officialClasses()): Entity {
+  classDefinitions: readonly CharClass[] = classRecords()): Entity {
   if (getClassLevels(entity).some(c => c.classId === cls.id && c.level > 0)) return entity;
   const joined = levelUpClass(entity, cls.id, getProgressionForClass(cls), rules, cls, classDefinitions);
   const settled = offerToolsInstead(joined);

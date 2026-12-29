@@ -29,6 +29,7 @@ import { registerHomebrewConditions } from '../content/conditions/index';
 import { registerPackVocabulary, allWeaponTypes } from '../content/vocabulary';
 import { registerHomebrewOptions } from '../content/homebrewOptions';
 import { registerPackWeapons } from '../content/items/packWeapons';
+import { registerHomebrewClasses } from '../content/runtimeRules';
 import { GenericDefinition, GenericRowType, genericKey, genericRowType, isGenericRowType } from '../engine/genericDefinitions';
 
 // ids of built-in items for fast lookup
@@ -374,6 +375,7 @@ useHomebrewStore.subscribe(state => {
     lastConditions = state.conditions;
     registerHomebrewConditions(state.conditions);
   }
+  registerHomebrewClasses(state.classes); // what the sheet asks of a class: how it prepares, how many items it infuses and attunes
   // the skills, tools, languages and weapon types packs add (decision 5): offered wherever the books' are
   const genericChanged = state.generic !== lastGeneric;
   if (genericChanged) {

@@ -1,4 +1,4 @@
-import { officialClasses } from '../content/runtimeRules';
+import { classRecords } from '../content/runtimeRules';
 import { capitalize } from './actionCardText';
 import { grantedSpellAbility } from './grantedSpellAbility';
 import { getClassLevels } from './multiclass';
@@ -162,7 +162,7 @@ function contextForClass(
 export function resolveSpellCastingContexts(
   entity: Entity,
   spellId: string,
-  classDefs: readonly CharClass[] = officialClasses(),
+  classDefs: readonly CharClass[] = classRecords(),
 ): SpellCastingContext[] {
   const isPrepared = entity.spellcasting?.prepared.includes(spellId) ?? false;
   const contexts: SpellCastingContext[] = [];
@@ -352,7 +352,7 @@ const SOURCE_KIND_PRIORITY: EntitlementSourceKind[] =
 export function selectSpellCastingContext(
   entity: Entity,
   spellId: string,
-  classDefs: readonly CharClass[] = officialClasses(),
+  classDefs: readonly CharClass[] = classRecords(),
 ): SpellCastingContext {
   const contexts = resolveSpellCastingContexts(entity, spellId, classDefs);
   const legal = contexts.filter(c => c.legal);
@@ -380,7 +380,7 @@ export function selectSpellCastingContext(
  * packs load later), so a set computed once at module load stayed empty and
  * the Spells tab never showed its prepare toggle.
  */
-export function isPreparedCasterClass(classId: string, classDefs: readonly CharClass[] = officialClasses()): boolean {
+export function isPreparedCasterClass(classId: string, classDefs: readonly CharClass[] = classRecords()): boolean {
   const policy = classDefs.find(c => c.id === classId)?.spellPreparationPolicy;
   return policy === 'spellbook_prepared' || policy === 'full_list_prepared';
 }
@@ -396,7 +396,7 @@ export function isPreparedCasterClass(classId: string, classDefs: readonly CharC
  * still-valid source's access.
  */
 export function isSpellPreparationLegal(
-  entity: Entity, spellId: string, classDefs: readonly CharClass[] = officialClasses(),
+  entity: Entity, spellId: string, classDefs: readonly CharClass[] = classRecords(),
 ): boolean {
   return resolveSpellCastingContexts(entity, spellId, classDefs).some(c => c.legal);
 }
@@ -423,7 +423,7 @@ export function isSpellPreparationLegal(
 export function resolveSpellAbility(
   entity: Entity,
   spellId: string,
-  classDefs: readonly CharClass[] = officialClasses(),
+  classDefs: readonly CharClass[] = classRecords(),
 ): Ability {
   return selectSpellCastingContext(entity, spellId, classDefs).castingAbility;
 }
@@ -452,7 +452,7 @@ function hasActiveOverride(entity: Entity, stat: string): boolean {
  * regardless of source, so it's returned as-is rather than decomposed.
  */
 export function resolveSpellSaveDC(
-  entity: Entity, spellId: string, classDefs: readonly CharClass[] = officialClasses(),
+  entity: Entity, spellId: string, classDefs: readonly CharClass[] = classRecords(),
 ): number | null {
   return computeSpellSaveDCForAbility(entity, resolveSpellAbility(entity, spellId, classDefs));
 }
@@ -476,7 +476,7 @@ export function computeSpellSaveDCForAbility(entity: Entity, ability: Ability): 
  *  matching attack bonus per the 5e formula), so no second per-ability
  *  attack-bonus table needs to exist alongside abilityBasedDC. */
 export function resolveSpellAttackBonus(
-  entity: Entity, spellId: string, classDefs: readonly CharClass[] = officialClasses(),
+  entity: Entity, spellId: string, classDefs: readonly CharClass[] = classRecords(),
 ): number | null {
   return computeSpellAttackBonusForAbility(entity, resolveSpellAbility(entity, spellId, classDefs));
 }
@@ -519,7 +519,7 @@ function entitlementSourceKindLabel(kind: EntitlementSourceKind): string {
  * is honored.
  */
 export function formatCastingContextLabel(
-  entity: Entity, context: SpellCastingContext, classDefs: readonly CharClass[] = officialClasses(),
+  entity: Entity, context: SpellCastingContext, classDefs: readonly CharClass[] = classRecords(),
 ): string {
   const className = context.classId
     ? (classDefs.find(c => c.id === context.classId)?.name ?? capitalize(context.classId))

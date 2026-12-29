@@ -1,6 +1,6 @@
 // What a character's classes cast with: the style and slots each class's own record states (or its subclass's), and the slots they give
 // together. Read from the records, so a class from an installed pack needs no table in the code.
-import { installedClasses, officialClasses } from '../content/runtimeRules';
+import { installedClasses, classRecords } from '../content/runtimeRules';
 import { getProgressionForClass } from '../content/classes/progressions';
 import { getSubclassEntry } from '../content/subclasses/subclassBrowse';
 import {
@@ -23,7 +23,7 @@ type Caster = CasterLevels & { slots: SpellSlotRow['slots'] | null; subclassMiss
 
 /** One class of the character as a caster. Null when no record of it is at hand. The installed record answers where the version a pinned
  *  character keeps does not say, as one from an older pack does not. */
-export function casterOf(c: ClassLevelEntry, classDefinitions: readonly CharClass[] = officialClasses()): Caster | null {
+export function casterOf(c: ClassLevelEntry, classDefinitions: readonly CharClass[] = classRecords()): Caster | null {
   const records = [classDefinitions, installedClasses()].flatMap(list => list.find(d => d.id === c.classId) ?? []);
   if (records.length === 0) return null;
   const ownStyle = records.find(d => d.spellcastingStyle)?.spellcastingStyle;
@@ -92,7 +92,7 @@ function preservePactUsedSlots(previous: SpellSlots | undefined, next: SpellSlot
 
 /** The character with the slots its classes give now; what `before` had spent stays spent. Unchanged when it casts nothing, or when a
  *  class of it is not installed. */
-export function withClassSlots(entity: Entity, before: Entity, classDefinitions: readonly CharClass[] = officialClasses()): Entity {
+export function withClassSlots(entity: Entity, before: Entity, classDefinitions: readonly CharClass[] = classRecords()): Entity {
   const casters = getClassLevels(entity)
     .filter(c => c.level > 0)
     .map(c => casterOf(c, classDefinitions));
@@ -117,7 +117,7 @@ export function withClassSlots(entity: Entity, before: Entity, classDefinitions:
 }
 
 /** A character saved without any slot by an app that did not know its class's table gets them back when it is opened. */
-export function repairSpellSlots(entity: Entity, classDefinitions: readonly CharClass[] = officialClasses()): Entity {
+export function repairSpellSlots(entity: Entity, classDefinitions: readonly CharClass[] = classRecords()): Entity {
   const hasSlots = (e: Entity) =>
     [e.spellcasting?.slots, e.spellcasting?.pactSlots].some(pool => Object.values(pool ?? {}).some(s => s.total > 0));
   if (!entity.spellcasting || hasSlots(entity)) return entity;

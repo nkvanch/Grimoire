@@ -52,22 +52,29 @@ export function originFeats(): readonly Feat[] {
   return p ? p.feats().filter(f => f.category === 'origin') : ORIGIN_FEATS_2024;
 }
 
-/** The official classes and species (the installed packs', else the built-in fallback): the default content the engine reads when a caller passes none. */
-export function officialClasses(): readonly CharClass[] {
+let ownClasses: readonly CharClass[] = [];
+/** Takes the homebrew classes; the store keeps them in step (store/homebrewStore.ts). */
+export const registerHomebrewClasses = (classes: readonly CharClass[]): void => {
+  ownClasses = classes;
+};
+/** Every class on the device: the homebrew ones, then the installed packs' (else the built-in fallback). The engine reads these when a caller passes
+ *  none. Look one up with find: a changed copy of a book's class comes first. */
+export function classRecords(): readonly CharClass[] {
   return withPinnedList('class', installedClasses());
 }
 /** The same as installed, without the versions a pinned character keeps. */
 export function installedClasses(): readonly CharClass[] {
   const p = getOfficialContentProvider();
-  return p ? p.classes() : ALL_CHAR_CLASSES;
+  return [...ownClasses, ...(p ? p.classes() : ALL_CHAR_CLASSES)];
 }
 /** A number of a class's own table at its level. The installed record answers where a kept version, from before the table was in the record, has none. */
 export function classTableNumber(
-  field: 'infusedItemsByLevel' | 'attunedItemsByLevel', c: { classId: string; level: number }, classDefinitions: readonly CharClass[] = officialClasses(),
+  field: 'infusedItemsByLevel' | 'attunedItemsByLevel', c: { classId: string; level: number }, classDefinitions: readonly CharClass[] = classRecords(),
 ): number | undefined {
   const table = [classDefinitions, installedClasses()].map(list => list.find(d => d.id === c.classId)?.[field]).find(t => t);
   return table?.[c.level - 1];
 }
+/** The species of the installed packs, else the built-in fallback. */
 export function officialRaces(): readonly Race[] {
   const p = getOfficialContentProvider();
   return withPinnedList('race', p ? p.races() : ALL_RACES);

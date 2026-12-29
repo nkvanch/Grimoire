@@ -9,7 +9,7 @@
 // Passive features (no activation field) are never given cards.
 // ============================================================================
 
-import { officialClasses, officialRaces, findBeastForm } from '../content/runtimeRules';
+import { classRecords, officialRaces, findBeastForm } from '../content/runtimeRules';
 import { Feature, Entity, ActionCard, FeatureActivation, Race } from './types';
 import { spellRepo } from '../content/spellRepo';
 import { effectiveItemFeatures, isItemMechanicallyActive, resolveItemDefinition } from './itemMechanics';
@@ -212,7 +212,7 @@ export function generateSpellCard(
   // content set), not the bare official catalog default — a homebrew
   // class's own preparation policy/ability is honored whenever the caller
   // supplies it.
-  const classDefs = opts.classDefs ?? officialClasses();
+  const classDefs = opts.classDefs ?? classRecords();
   const allContexts = resolveSpellCastingContexts(entity, spellId, classDefs);
   const distinctContexts = collapseDistinctSpellCastingContexts(allContexts);
   const selectedContext = selectSpellCastingContext(entity, spellId, classDefs);

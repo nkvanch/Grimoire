@@ -23,7 +23,7 @@ import { spellRepo } from '../../content/spellRepo';
 import { resolveSpellById } from '../../content/contentResolution';
 import { useHomebrewStore } from '../../store/homebrewStore';
 import { getClassLevels } from '../../engine/multiclass';
-import { officialClasses } from '../../content/runtimeRules';
+import { classRecords } from '../../content/runtimeRules';
 import { concentrationLinkedEffectNames } from '../../engine/concentration';
 import { castButtonStates, castHistoryLabel, confirmEndConcentration } from './spellTabUi';
 import { doubleDiceCount } from '../../engine/dice';
@@ -426,7 +426,7 @@ function TabSpellsInner({ entity, rules, onEntityUpdate, onEndTurn, onRestoreSlo
       ?? (getClassLevels(entity).length === 1 ? getClassLevels(entity)[0].classId : null);
     const count = ownClass ? preparedSpellCount(entity, ownClass) : null;
     if (!count || count.prepared < count.limit) { go(); return; }
-    const className = officialClasses().find(c => c.id === ownClass)?.name ?? 'This class';
+    const className = classRecords().find(c => c.id === ownClass)?.name ?? 'This class';
     Alert.alert(`Prepare ${spellName} anyway?`,
       `${className} can prepare ${count.limit} spells at this level and already has ${count.prepared} prepared. The rules allow no more; your table may.`,
       [{ text: 'Cancel', style: 'cancel' }, { text: 'Prepare anyway', onPress: go }]);
@@ -477,7 +477,7 @@ function TabSpellsInner({ entity, rules, onEntityUpdate, onEndTurn, onRestoreSlo
         <Text style={styles.addSpellBtnTxt}>+ Add Spell or Cantrip</Text>
       </Pressable>
       {/* A class that prepares from its whole list (Cleric, Druid, Paladin) has no spells to learn: it picks them here. */}
-      {getClassLevels(entity).map(c => officialClasses().find(def => def.id === c.classId)).filter(def => def?.spellPreparationPolicy === 'full_list_prepared').map(def => (
+      {getClassLevels(entity).map(c => classRecords().find(def => def.id === c.classId)).filter(def => def?.spellPreparationPolicy === 'full_list_prepared').map(def => (
         <Pressable key={def!.id} style={styles.addSpellBtn} onPress={() => setPrepareClass(def!.id)}>
           <Text style={styles.addSpellBtnTxt}>Prepare {def!.name} spells from the class list{(() => {
             const count = preparedSpellCount(entity, def!.id);

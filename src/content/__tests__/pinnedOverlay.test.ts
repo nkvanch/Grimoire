@@ -2,7 +2,7 @@
 // sees them, nothing outside does, and a recompute of another character inside sees only its own.
 import { itemRepo } from '../itemRepo';
 import { spellRepo } from '../spellRepo';
-import { officialClasses } from '../runtimeRules';
+import { classRecords } from '../runtimeRules';
 import { registerPinnedResolver, withPinned, withPinnedList, pinnedRecord } from '../pinnedOverlay';
 import type { Entity } from '../../engine/types';
 
@@ -31,14 +31,14 @@ it('the item and spell repositories and the class list give the kept versions wh
   withPinned(pinnedOne, () => {
     expect(itemRepo.getItemSync('longsword')).toBe(keptSword);
     expect(spellRepo.getSpellSync('fire_bolt')?.name).toBe('Fire Bolt (as kept)');
-    const classes = officialClasses();
+    const classes = classRecords();
     expect(classes.find(c => c.id === 'fighter')).toBe(keptFighter);
     expect(classes.find(c => c.id === 'old_class')).toBe(keptGone); // kept though no longer installed
     expect(withPinnedList('class', [{ id: 'wizard' }])).toEqual([{ id: 'wizard' }, keptFighter, keptGone]);
   });
   expect(itemRepo.getItemSync('longsword')).not.toBe(keptSword);
   expect(pinnedRecord('item', 'longsword')).toBeUndefined();
-  expect(officialClasses().find(c => c.id === 'old_class')).toBeUndefined();
+  expect(classRecords().find(c => c.id === 'old_class')).toBeUndefined();
 });
 
 it('another character computed inside sees only its own versions, and the first gets its own back after', () => {

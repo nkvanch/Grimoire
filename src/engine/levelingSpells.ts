@@ -1,6 +1,6 @@
 import { getSpellSlotsForClassLevel, ownSlotCounts } from '../content/classes/spellSlotTables';
 import { casterOf } from './classCasting';
-import { officialClasses } from '../content/runtimeRules';
+import { classRecords } from '../content/runtimeRules';
 import { spellRepo } from '../content/spellRepo';
 import { effectiveAbilityScores } from './derivedStats';
 import { modifier } from './abilityMath';
@@ -126,7 +126,7 @@ function isHalfCaster(def: CharClass): boolean {
 /**
  * The highest spell level a class can prepare: what its own slots give at its own level, not what the slots of several classes add up to.
  */
-export function highestPreparableLevel(entity: Entity, classId: string, classDefs: readonly CharClass[] = officialClasses()): number {
+export function highestPreparableLevel(entity: Entity, classId: string, classDefs: readonly CharClass[] = classRecords()): number {
   const own = getClassLevels(entity).find(c => c.classId === classId);
   if (!own) return 0;
   const caster = casterOf(own, classDefs);
@@ -135,7 +135,7 @@ export function highestPreparableLevel(entity: Entity, classId: string, classDef
   return Object.entries(entity.spellcasting?.slots ?? {}).reduce((top, [tier, s]) => (s.total > 0 ? Math.max(top, Number(tier)) : top), 0);
 }
 
-export function preparedSpellCount(entity: Entity, classId: string, classDefs: readonly CharClass[] = officialClasses()): { prepared: number; limit: number } | null {
+export function preparedSpellCount(entity: Entity, classId: string, classDefs: readonly CharClass[] = classRecords()): { prepared: number; limit: number } | null {
   const def = classDefs.find(c => c.id === classId);
   const policy = def?.spellPreparationPolicy;
   if (!def || (policy !== 'full_list_prepared' && policy !== 'spellbook_prepared')) return null;

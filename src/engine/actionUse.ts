@@ -1,7 +1,7 @@
 import { CardGenOptions } from './actionCardLayers';
 import { isFeatureAvailable } from './actionCardAvailability';
 import { isSpellPreparationLegal, resolveSpellCastingContexts } from './spellCastingContext';
-import { officialClasses } from '../content/runtimeRules';
+import { classRecords } from '../content/runtimeRules';
 import { Entity, ActionCard, CampaignRules, ActivationOption, SpellCastingContext, AttackSequenceUse } from './types';
 import { markActionSlotUsed, isDead } from './combat';
 import { applyAbilityEffects } from './combatAbilityEffects';
@@ -49,7 +49,7 @@ import { EXTRA_ACTION_FEATURE_IDS } from './ruleset/dnd5e';
  * spells/items snapshot the card was generated against (CardGenOptions —
  * generateAllActionCards/generateSpellCard, actionCards.ts). This function
  * never reaches into a store for it; omitting it falls back to the
- * deterministic official-only catalog (officialClasses()), matching every
+ * catalog the content layer keeps (classRecords(), with the homebrew classes), matching every
  * existing caller that hasn't been updated to pass homebrew-aware content.
  * Also threaded into the final recomputeDerived call so the entity's
  * freshly-regenerated actionCards reflect the SAME content this cast used.
@@ -237,7 +237,7 @@ export function applyActionCardUse(
   const costOverruled = !!cost && !!overrule?.has(cost.resourceId === 'spell_slots' ? 'no_slot' : 'spent_resource');
   const availabilityActivation = { ...card.activation, options: undefined, resourceCost: costOverruled ? null : cost };
   if (!isFeatureAvailable({ activation: availabilityActivation }, entity, bypassIncapacitated, bypassActionEconomy || !!overrule?.has('action_used')).available) return entity;
-  const classDefs = content.classDefs ?? officialClasses();
+  const classDefs = content.classDefs ?? classRecords();
 
   // Wild Shape's picker: the chosen form is revalidated against the character now, not trusted from when the card was shown, and a
   // character already in a beast form cannot start another (the use would spend the resource and change nothing).

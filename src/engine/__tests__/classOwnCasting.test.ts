@@ -8,7 +8,7 @@ import { infusionCapacity } from '../infusionCapacity';
 import { attunementCap } from '../inventory';
 import { getProgressionForClass } from '../../content/classes/progressions';
 import { HALF_CASTER_SLOTS, withSlotRows } from '../../content/classes/spellSlotTables';
-import { officialClasses } from '../../content/runtimeRules';
+import { classRecords } from '../../content/runtimeRules';
 import type { CharClass, ClassProgression, Entity } from '../types';
 
 const FROM_FIRST = HALF_CASTER_SLOTS.map(r => (r.level === 1 ? { level: 1, slots: HALF_CASTER_SLOTS[1].slots } : r));
@@ -43,7 +43,7 @@ const gearwright = {
   ]),
   rawProgression: withSlotRows({ classId: 'gearwright', entries }, FROM_FIRST),
 } as unknown as CharClass;
-const defs = () => [...officialClasses(), gearwright]; // read in each test: the packs are installed before the first
+const defs = () => [...classRecords(), gearwright]; // read in each test: the packs are installed before the first
 
 const level = (e: Entity, classId: string, times: number): Entity => {
   const def = defs().find(c => c.id === classId)!;
@@ -133,5 +133,5 @@ it('opening leaves a character alone that has slots, casts nothing, or whose cla
   const fighter = level(fresh(), 'fighter', 3);
   expect(repairSpellSlots(fighter, defs())).toBe(fighter);
   const gone = { ...good, spellcasting: { ...good.spellcasting!, slots: {} } } as unknown as Entity;
-  expect(repairSpellSlots(gone, officialClasses())).toBe(gone);
+  expect(repairSpellSlots(gone, classRecords())).toBe(gone);
 });
