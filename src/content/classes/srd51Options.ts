@@ -87,12 +87,12 @@ export function favoredEnemyChoice(id: string, nth: number): ChoiceDefinition {
 
 const TERRAINS: [string, string][] = [
   ['arctic', 'Arctic'], ['coast', 'Coast'], ['desert', 'Desert'], ['forest', 'Forest'], ['grassland', 'Grassland'], ['mountain', 'Mountain'],
-  ['swamp', 'Swamp'], ['underdark', 'Underdark'],
+  ['swamp', 'Swamp'],
 ];
 
 const TERRAIN_POOL: ChoiceOption[] = TERRAINS.map(([id, label]) => option(`favored_terrain_${id}`, label, feature({
   id: `favored_terrain_srd51_${id}`, name: `Favored Terrain: ${label}`, source: RANGER,
-  description: `The benefits of Natural Explorer apply in ${id === 'underdark' ? 'the Underdark' : `${label.toLowerCase()} terrain`}.`,
+  description: `The benefits of Natural Explorer apply in ${label.toLowerCase()} terrain.`,
 })));
 
 /** A favored terrain for Natural Explorer (Ranger 1st, 6th and 10th level). */

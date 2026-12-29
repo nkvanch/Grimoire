@@ -2,6 +2,7 @@
 // FILE: src/content/races/index.ts
 // All PHB races expressed as Feature/Effect arrays.
 // ============================================================================
+import { ALL_SKILL_OPTIONS } from '../skills';
 import { RACES_2024 } from './races2024';
 import { Race, AncestryOption, RACE_CHOICE_PREFIX, ChoiceOption, ChoiceDefinition, Feat, Feature, RulesetId } from '../../engine/types';
 import { ORIGIN_FEATS_2024 } from '../feats/origin2024';
@@ -47,12 +48,6 @@ function elfWeaponTraining(refId: string): Feature {
     ],
   };
 }
-
-const ALL_SKILL_OPTIONS: ChoiceOption[] = [
-  'athletics', 'acrobatics', 'sleight_of_hand', 'stealth', 'arcana', 'history',
-  'investigation', 'nature', 'religion', 'animal_handling', 'insight', 'medicine',
-  'perception', 'survival', 'deception', 'intimidation', 'performance', 'persuasion',
-].map(s => ({ id: s, label: s, value: s }));
 
 export const raceHuman: Race = {
   id: 'human',
@@ -603,7 +598,8 @@ export const raceHalfElf: Race = {
   },
   // Half-Elf Versatility was previously hardcoded as "2 skills of your
   // choice" only — RAW is actually a choice among 7 different traits,
-  // reflecting which elf lineage (or none) the half-elf favors. Reuses the
+  // reflecting which elf lineage (or none) the half-elf favors. The SRD has
+  // the first one only. Reuses the
   // ancestryChoice mechanism (a "pick 1 of N, get a Feature or queued
   ancestryChoice: {
     prompt: 'Choose your Half-Elf Versatility trait.',
@@ -615,50 +611,6 @@ export const raceHalfElf: Race = {
           prompt: 'Choose two skills to gain proficiency in.',
           kind: 'skill', count: 2, pool: ALL_SKILL_OPTIONS,
           grants: [], required: true, resolved: false,
-        },
-      },
-      { id: 'elf_weapon_training_heritage', name: 'Elf Weapon Training (High/Wood Elf Heritage)', blurb: 'Proficiency with longsword, shortsword, shortbow, longbow.', feature: elfWeaponTraining('half_elf') },
-      {
-        id: 'cantrip_heritage', name: 'Cantrip (High Elf Heritage)', blurb: 'One cantrip of your choice from the wizard spell list.',
-        feature: {
-          id: 'half_elf_cantrip_heritage', name: 'Cantrip',
-          description: 'You know one cantrip of your choice from the wizard spell list. Intelligence is your spellcasting ability for it.',
-          source: { kind: 'race', refId: 'half_elf' }, level: null, effects: [], actions: [], choices: [], passive: true,
-        },
-      },
-      {
-        id: 'fleet_of_foot_heritage', name: 'Fleet of Foot (Wood Elf Heritage)', blurb: 'Base walking speed increases to 35 feet.',
-        feature: {
-          id: 'half_elf_fleet_of_foot', name: 'Fleet of Foot',
-          description: 'Your base walking speed increases to 35 feet.',
-          source: { kind: 'race', refId: 'half_elf' }, level: null, actions: [], choices: [], passive: true,
-          effects: [{ type: 'stat_modifier', target: 'speed', operation: 'set', value: 35, condition: null }],
-        },
-      },
-      {
-        id: 'mask_of_the_wild_heritage', name: 'Mask of the Wild (Wood Elf Heritage)', blurb: 'Hide even when only lightly obscured by natural phenomena.',
-        feature: {
-          id: 'half_elf_mask_of_the_wild', name: 'Mask of the Wild',
-          description: 'You can attempt to hide even when you are only lightly obscured by foliage, heavy rain, falling snow, mist, and other natural phenomena.',
-          source: { kind: 'race', refId: 'half_elf' }, level: null, effects: [], actions: [], choices: [], passive: true,
-        },
-      },
-      {
-        id: 'drow_magic_heritage', name: 'Drow Magic (Dark Elf Heritage)', blurb: 'Know Dancing Lights; 3rd/5th level bonus spells are reference-only.',
-        feature: {
-          id: 'half_elf_drow_magic', name: 'Drow Magic',
-          description: 'You know the Dancing Lights cantrip. Charisma is your spellcasting ability for it. At 3rd level you can cast Faerie Fire once, and at 5th level Darkness once, each recharging on a long rest — this app doesn\'t yet support level-gated racial features, so only the cantrip is granted for real.',
-          source: { kind: 'race', refId: 'half_elf' }, level: null, actions: [], choices: [], passive: true,
-          effects: [{ type: 'grant_spell', target: 'spell', operation: 'add', value: null, condition: null, cantripIds: ['dancing_lights'], spellcastingAbility: 'cha' }],
-        },
-      },
-      {
-        id: 'swim_speed_heritage', name: 'Swim Speed (Aquatic Elf Heritage)', blurb: 'Real 30ft swimming speed.',
-        feature: {
-          id: 'half_elf_swim_speed', name: 'Swim Speed',
-          description: 'You have a swimming speed of 30 feet.',
-          source: { kind: 'race', refId: 'half_elf' }, level: null, actions: [], choices: [], passive: true,
-          effects: [{ type: 'grant_movement', target: 'movement', operation: 'add', value: null, condition: null, movementType: 'swim', movementRange: 30 }],
         },
       },
     ],

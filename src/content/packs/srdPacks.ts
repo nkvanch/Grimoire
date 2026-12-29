@@ -22,7 +22,7 @@ import { GRIMOIRE_PACK_FORMAT_VERSION } from '../../engine/backup';
 import {
   CONTENT_PACK_MANIFEST_VERSION, ContentPackManifest, RecordProvenance, PackSource, PackDependency, canonicalJson,
 } from '../../engine/contentPackManifest';
-import type { Item } from '../../engine/types';
+import type { Feature, Item, Race } from '../../engine/types';
 import { ALL_CHAR_CLASSES_CATALOG } from '../classes/index';
 import { ALL_CLASS_PROGRESSIONS } from '../classes/index';
 import { FULL_SUBCLASS_LIBRARY } from '../subclasses/index';
@@ -97,6 +97,19 @@ export { canonicalJson };
 export const sha256 = (text: string): string => createHash('sha256').update(text).digest('hex');
 
 export type SrdPack = GrimoirePack & { manifest: ContentPackManifest; rules?: Record<string, unknown> };
+
+/** An SRD race without what is not in the SRD: subraces, and traits offered in place of its own, of later books. One trait left is no choice: it is simply had. */
+function srdOnlyRace(race: Race): Race {
+  const kept: Race = { ...race, ...(race.subraces ? { subraces: race.subraces.filter(s => s.srd === true) } : {}) };
+  if (!race.ancestryChoice) return kept;
+  const options = race.ancestryChoice.options.filter(o => o.srd !== false);
+  if (options.length > 1) return { ...kept, ancestryChoice: { ...race.ancestryChoice, options } };
+  const { id, name, blurb: description, feature, pendingChoice } = options[0];
+  const source = { kind: 'race' as const, refId: race.id };
+  const trait: Feature = feature ?? { id: `${race.id}_${id}`, name, description, source, level: null, effects: [], actions: [], choices: [], passive: true };
+  const pendingChoices = [...(race.pendingChoices ?? []), ...(pendingChoice ? [pendingChoice] : [])];
+  return { ...kept, ancestryChoice: undefined, features: [...race.features, trait], pendingChoices };
+}
 
 export type PackContent = {
   classes: AnyRecord[]; subclasses: AnyRecord[]; races: AnyRecord[]; backgrounds: AnyRecord[]; feats: AnyRecord[];
@@ -179,7 +192,7 @@ export function buildSrd51Pack(): SrdPack {
     subclasses: FULL_SUBCLASS_LIBRARY.filter(s => s.srd === true && !SUBCLASSES_2024.some(s24 => s24.id === (s as { id?: string }).id)).map(s => stamp(plain({ ...s, id: subclassId(s as never) }), prov) as AnyRecord),
     // and they belong to the private non-SRD pack (nonSrdPacks.ts), never to this public one.
     races: FULL_RACE_LIBRARY.filter(r => r.srd === true && r.rulesetId !== ('dnd5e-2024' as never))
-      .map(r => stamp(plain({ ...r, ...(r.subraces ? { subraces: r.subraces.filter(s => s.srd === true) } : {}) }), prov) as AnyRecord),
+      .map(r => stamp(plain(srdOnlyRace(r)), prov) as AnyRecord),
     backgrounds: FULL_BACKGROUND_LIBRARY.filter(b => b.srd === true && b.rulesetId !== ('dnd5e-2024' as never)).map(b => stamp(plain(b), prov) as AnyRecord),
     feats: FULL_FEAT_LIBRARY.filter(f => f.srd === true && f.rulesetId !== ('dnd5e-2024' as never)).map(f => stamp(plain(f), prov) as AnyRecord),
     // Class tags are limited to the classes this pack carries: the library also tags spells for classes outside the SRD

@@ -124,8 +124,9 @@ const content = (x: unknown): unknown => {
   if (Array.isArray(x)) return x.map(content);
   if (!x || typeof x !== 'object') return x;
   const kept = Object.entries(x)
+    .filter(([k]) => k !== 'homebrewDraft')
     .map(([k, v]) => [k, content(v)] as const)
-    .filter(([k, v]) => k !== 'homebrewDraft' && v != null && v !== false && !(typeof v === 'object' && Object.keys(v).length === 0));
+    .filter(([, v]) => v != null && v !== false && !(typeof v === 'object' && Object.keys(v).length === 0));
   const out: Json = Object.fromEntries(kept.sort(([a], [b]) => a.localeCompare(b)));
   if (Array.isArray(out.pendingChoices)) out.pendingChoices.sort((a: Json, b: Json) => a.id.localeCompare(b.id));
   return out;

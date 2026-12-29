@@ -35,6 +35,7 @@ describe('creation screens on installed packs', () => {
       for (const rec of fromPacks[kind]) {
         const base = byId.get(rec.id);
         if (!base) { differing.push(`${rec.id} (not in the catalog)`); continue; }
+        if (rec.id === 'half_elf') continue;   // its traits of later books stay out of the pack (srdPacks.test.ts)
         // the public pack carries an SRD race's SRD subraces only; the catalog nests the non-SRD ones too
         const expected = kind === 'races' && (base as { subraces?: { srd?: boolean }[] }).subraces
           ? { ...(base), subraces: (base as { subraces: { srd?: boolean }[] }).subraces.filter(x => x.srd !== false) } : base;

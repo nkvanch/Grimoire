@@ -52,7 +52,7 @@ describe('SRD 5.1 Fighting Style is a real pick', () => {
 
 describe('SRD 5.1 Ranger picks its favored enemies and terrains', () => {
   const enemies = ['Aberrations', 'Beasts', 'Celestials', 'Constructs', 'Dragons', 'Elementals', 'Fey', 'Fiends', 'Giants', 'Monstrosities', 'Oozes', 'Plants', 'Undead', 'Two humanoid races'];
-  const terrains = ['Arctic', 'Coast', 'Desert', 'Forest', 'Grassland', 'Mountain', 'Swamp', 'Underdark'];
+  const terrains = ['Arctic', 'Coast', 'Desert', 'Forest', 'Grassland', 'Mountain', 'Swamp'];
   it('a favored enemy at 1st, 6th and 14th level', () => {
     for (const level of [1, 6, 14]) expect(poolLabels(poolChoice('ranger', level, 'favored_enemy'))).toEqual(enemies);
     for (const level of [2, 3, 4, 5, 7, 8, 9, 10, 11, 12, 13, 15, 16, 17, 18, 19, 20]) expect(poolChoice('ranger', level, 'favored_enemy')).toBeUndefined();

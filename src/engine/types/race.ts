@@ -91,6 +91,8 @@ export type AncestryOption = {
   id:      string;
   name:    string;
   blurb:   string;
+  /** False: from a later book, so the public SRD pack leaves it out (content/packs/srdPacks.ts). */
+  srd?:    boolean;
   /** Applied via applyGrant when this option is chosen. Optional so an
    * option whose only outcome is a queued choice (see `pendingChoice`
    * below) doesn't need a no-op placeholder Feature. */

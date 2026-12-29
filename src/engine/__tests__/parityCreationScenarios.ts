@@ -66,7 +66,7 @@ export function buildCreationCases(providers: Providers): CreationCase[] {
   // abilities raised in each way there is
   const acolyte = providers.p2014.backgrounds()[0].id;
   make('5e-dragonborn-black', '5e', 'fighter', 'dragonborn', acolyte, 1, undefined, undefined, { ancestryId: 'black' });
-  make('5e-half-elf-two-skills', '5e', 'bard', 'half_elf', acolyte, 1, undefined, undefined, { ancestryId: 'skill_versatility', speciesAbilities: ['dex', 'con'] });
+  make('5e-half-elf-two-skills', '5e', 'bard', 'half_elf', acolyte, 1, undefined, undefined, { speciesAbilities: ['dex', 'con'] });
   make('5e24-elf-drow-soldier', '5e24', 'fighter_2024', 'elf_2024', 'soldier_2024', 5, undefined, undefined, { ancestryId: 'drow', backgroundAbilities: ['dex', 'con'] });
   make('5e24-goliath-fire-sage', '5e24', 'wizard_2024', 'goliath_2024', 'sage_2024', 1, undefined, undefined, { ancestryId: 'fire', backgroundAbilities: ['con', 'int', 'wis'] });
   const choosing: Subrace = {

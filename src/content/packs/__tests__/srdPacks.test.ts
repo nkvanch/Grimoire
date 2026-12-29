@@ -134,6 +134,17 @@ describe('the 5.1 pack stands on its own for a new character', () => {
     for (const r of races) for (const l of r.languages ?? []) expect(known.has(l)).toBe(true);
   });
 
+  it('the half-elf has Skill Versatility and nothing of the later books: the other traits in its place are not in the SRD', () => {
+    type R = { id: string; ancestryChoice?: { options: { id: string }[] }; features: { name: string }[]; pendingChoices: { id: string; kind: string; count: number }[] };
+    const halfElf = (a.homebrew!.races as unknown as R[]).find(r => r.id === 'half_elf')!;
+    expect(halfElf.ancestryChoice).toBeUndefined();
+    expect(halfElf.features.map(f => f.name)).toContain('Skill Versatility');
+    expect(halfElf.pendingChoices.filter(c => c.kind === 'skill')).toMatchObject([{ id: 'race_choice_half_elf_skills', count: 2 }]);
+    expect(JSON.stringify(halfElf)).not.toMatch(/Heritage/);
+    const dragonborn = (a.homebrew!.races as unknown as R[]).find(r => r.id === 'dragonborn')!;
+    expect(dragonborn.ancestryChoice!.options).toHaveLength(10);
+  });
+
   it('the races and the background that give a language of the player\'s choice ask for it', () => {
     type Choice = { id: string; kind: string; count: number };
     const races = a.homebrew!.races as unknown as { id: string; pendingChoices?: Choice[] }[];

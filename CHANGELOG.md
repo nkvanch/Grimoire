@@ -40,6 +40,8 @@ Same signing key as 0.2.18, so it installs over 0.2.0 to 0.2.18 as a normal upda
 - In a live room, damage accepted from the DM takes temporary hit points and a beast form first and counts for death saves, and the DM hears of a failed save, a condition or concentration at once.
 - Fights, house rules and your own records ask before typed work is thrown away.
 - A homebrew class that says how it casts gets its spell slots, and "Prepare" stops at the highest spell level you can prepare.
+- A homebrew class gets all of its sheet: the number of items it can infuse and attune, and the button to prepare spells.
+- A few options of other books had slipped into the SRD pack: six traits of the half-elf, who has Skill Versatility now as in the SRD, and one favored terrain of the ranger. Characters keep what they have.
 - On small phones and with large text, long rows wrap, and the dice button no longer covers the end of a tab.
 
 ## 0.2.18 alpha

@@ -99,13 +99,6 @@ describe('Dragonborn — Draconic Ancestry', () => {
 });
 
 describe('Half-Elf Versatility — real ancestryChoice, was hardcoded to "2 skills" only before', () => {
-  it('offers all 7 PHB heritage options', () => {
-    expect(raceHalfElf.ancestryChoice!.options.map(o => o.id).sort()).toEqual([
-      'cantrip_heritage', 'drow_magic_heritage', 'elf_weapon_training_heritage',
-      'fleet_of_foot_heritage', 'mask_of_the_wild_heritage', 'skill_versatility', 'swim_speed_heritage',
-    ]);
-  });
-
   it('Skill Versatility queues a real, resolvable 2-skill choice via pendingChoice (no Feature)', () => {
     const skillOpt = raceHalfElf.ancestryChoice!.options.find(o => o.id === 'skill_versatility')!;
     expect(skillOpt.feature).toBeUndefined();
@@ -116,16 +109,6 @@ describe('Half-Elf Versatility — real ancestryChoice, was hardcoded to "2 skil
     const resolved = resolveChoice(e, pending!.id, ['insight', 'persuasion'], DEFAULT_RULES);
     expect(resolved.skills.skills.insight.trained).toBe(true);
     expect(resolved.skills.skills.persuasion.trained).toBe(true);
-  });
-
-  it('Swim Speed heritage grants a real 30ft swim speed', () => {
-    const e = applyRaceSelection(raceHalfElf, null, [], 'swim_speed_heritage');
-    expect(e.derived.movement).toEqual({ swim: 30 });
-  });
-
-  it('Drow Magic heritage grants a real Dancing Lights cantrip', () => {
-    const e = applyRaceSelection(raceHalfElf, null, [], 'drow_magic_heritage');
-    expect(e.spellcasting?.cantrips).toContain('dancing_lights');
   });
 });
 
