@@ -41,7 +41,7 @@ describe('the lock a D&D character keeps', () => {
     expect(lock.definitions).toEqual(expect.objectContaining({ 'class:wizard': expect.stringMatching(/^sha256:[0-9a-f]{64}$/), 'race:human': expect.any(String), 'background:acolyte': expect.any(String) }));
     expect(lock.definitions['spell:magic_missile']).toMatch(/^sha256:/);
     expect(Object.keys(lock.operations)).toHaveLength(27);
-    expect(lock.operations['dnd5e.level_up']).toBe(4);
+    expect(lock.operations['dnd5e.level_up']).toBe(5);
     // a revision is the hash of the record's canonical JSON, as the pack has it
     const wizardRecord = (packs()[1].homebrew!.classes as unknown as Record<string, unknown>[]).find(c => c.id === 'wizard')!;
     expect(lock.definitions['class:wizard']).toBe(revisionKeyOf(canonicalJson(wizardRecord)));
@@ -101,6 +101,19 @@ describe('resolving a pinned character', () => {
     const fighter = pinnedFighter(store);
     const withPotion = { ...fighter, inventory: { ...fighter.inventory, carried: [...fighter.inventory.carried, { ...fighter.inventory.carried[0], id: 'inst-x', itemId: 'healers_kit' }] } };
     expect(resolvePinnedContent(withPotion, pinningCatalog(packs()), store).issues.map(i => `${i.kind} ${i.key}`)).toEqual(['not_pinned item:healers_kit']);
+  });
+});
+
+describe('a character made by the desktop app', () => {
+  it('can take every step here: the desktop pins its own revisions, and both apps have the same rules', () => {
+    const f = make('fighter');
+    const lock = currentLockFor(f, pinningCatalog(packs()), 1);
+    // core/ruleset/dnd5e/Dnd5eOperations.cpp as of 2026-12-09; its own tests hold this app's list to it (parity/operations.json)
+    const desktop = { 'dnd5e.level_up': 5, 'dnd5e.long_rest': 2, 'dnd5e.ability_score_improvement': 3 };
+    const made = attachLock(f, { ...lock, operations: { ...lock.operations, ...desktop } });
+    const check = checkOperationsFor(made, Object.keys(lock.operations), pinningCatalog(packs()), new MemoryRevisionStore());
+    expect(check.message).toBe('');
+    expect(check.allowed).toBe(true);
   });
 });
 

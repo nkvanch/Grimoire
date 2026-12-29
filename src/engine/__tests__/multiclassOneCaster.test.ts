@@ -3,6 +3,7 @@
 import { slotsFromCountArray } from '../../content/classes/spellSlotTables';
 import { DEFAULT_RULES, makeEmptyEntity } from '../defaults';
 import { levelUpClass } from '../leveling';
+import { pinnedAt } from '../ruleset/operationRevision';
 import { asClassId, type ClassProgression, type Entity } from '../types';
 
 type Counts = Parameters<typeof slotsFromCountArray>[0];
@@ -34,6 +35,11 @@ const oneLevel = (classId: string, level: number): ClassProgression => ({
 const totals = (e: Entity) => (['1', '2', '3', '4'] as const).map(t => e.spellcasting?.slots[t].total);
 
 describe('spell slots of a multiclass character with one casting class', () => {
+  it('a character pinned to level_up 4 keeps the shared table', () => {
+    const pinned = pinnedAt(character([['paladin', 5]], counts(4, 2)), 'dnd5e.level_up', 4);
+    expect(totals(levelUpClass(pinned, 'fighter', oneLevel('fighter', 1), DEFAULT_RULES))).toEqual([3, 0, 0, 0]);
+  });
+
   it('a Paladin 5 who takes a Fighter level keeps the Paladin table: 4 and 2', () => {
     const e = levelUpClass(character([['paladin', 5]], counts(4, 2)), 'fighter', oneLevel('fighter', 1), DEFAULT_RULES);
     expect(totals(e)).toEqual([4, 2, 0, 0]);

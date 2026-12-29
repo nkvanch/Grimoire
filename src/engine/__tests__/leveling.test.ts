@@ -20,6 +20,7 @@ import { applyHP, calculateLevelUpHpGain, isValidHpRoll } from '../levelingHp';
 import { queueChoice } from '../levelingGrants';
 import { applyGrant } from '../levelingGrants';
 import { recomputeDerived } from '../pipeline';
+import { pinnedAt } from '../ruleset/operationRevision';
 import {
   Entity, Grant, ClassProgression, LevelEntry, ChoiceDefinition, CharClass,
   asClassId, Background, FeatureInstance, SkillName, Feature,
@@ -1259,10 +1260,11 @@ describe('applyAsiToEntity', () => {
     expect(after.stats.str).toBe(24);
   });
 
-  it('clamps against the DEFAULT cap of 20 when maxAbilityScore is unset', () => {
+  it('refuses to pass the DEFAULT cap of 20 when maxAbilityScore is unset, and trimmed to it before revision 3', () => {
     const e = entityWithScores({ str: 19 });
-    const after = applyAsiToEntity(e, 'c1', { str: 2 }, DEFAULT_RULES);
-    expect(after.stats.str).toBe(20); // +2 requested, only +1 headroom under the default cap
+    expect(applyAsiToEntity(e, 'c1', { str: 2 }, DEFAULT_RULES)).toBe(e); // the person is asked first (useAsiFeatChoice)
+    expect(applyAsiToEntity(e, 'c1', { str: 2 }, DEFAULT_RULES, true).stats.str).toBe(21); // overruled
+    expect(applyAsiToEntity(pinnedAt(e, 'dnd5e.ability_score_improvement', 2), 'c1', { str: 2 }, DEFAULT_RULES).stats.str).toBe(20);
   });
 
   it('applies the full increase with no clamp at all when maxAbilityScore is null (uncapped)', () => {

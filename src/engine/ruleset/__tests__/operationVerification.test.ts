@@ -18,8 +18,8 @@ import { playerEndTurn } from '../../combat';
 import { applyWildShapeDamage, startWildShape, endWildShape } from '../../combatWildShape';
 import { applyTempHP } from '../../combatDamage';
 import { applyDamage, applyHealing, recordDeathSave } from '../../combatDamage';
-import { takeRest, takeDawn, spendHitDieManual } from '../../rest';
-import { levelUp } from '../../leveling';
+import { hitDiceRecoveryBudget, takeRest, takeDawn, spendHitDieManual } from '../../rest';
+import { levelUp, levelUpClass } from '../../leveling';
 import { resolveChoice } from '../../levelingResolveChoice';
 import { swapBackground } from '../../levelingBackground';
 import { applyAsiToEntity } from '../../levelingAsiFeats';
@@ -142,10 +142,13 @@ const PROBES: Record<string, (revision: number) => string> = {
     }
     return t.finish();
   },
-  'dnd5e.long_rest': () => {
+  'dnd5e.long_rest': revision => {
     const w = commitSpellPayment(applyDamage(make(P2014, 'wizard', 3), 8, RULES), { kind: 'normal', tier: '1' } as never);
     const rested = takeRest(w, 'long', RULES);
-    return new Trace().changed('rest', [hp(w), w.spellcasting], [hp(rested), rested.spellcasting, rested.resources.hitDice]).finish();
+    const t = new Trace().changed('rest', [hp(w), w.spellcasting], [hp(rested), rested.spellcasting, rested.resources.hitDice]);
+    // revision 2: a 2024 character gets every spent hit die back, not half
+    if (revision >= 2) t.add('all hit dice', hitDiceRecoveryBudget(pinnedAt(make(P2024, 'fighter_2024', 6, 'human_2024', 'acolyte_2024'), 'dnd5e.long_rest', revision), RULES));
+    return t.finish();
   },
   'dnd5e.dawn_recharge': () => {
     const e = applyCondition(make(P2014, 'fighter', 3), 'poisoned', 'manual', RULES, undefined, { unit: 'rounds', remaining: 1 });
@@ -169,6 +172,11 @@ const PROBES: Record<string, (revision: number) => string> = {
       const levels = (level: number) => [{ classId: 'paladin_2024', level, spellcastingStyle: 'half' as const, rulesetId: 'dnd5e-2024' }, { classId: 'wizard_2024', level: 1, spellcastingStyle: 'full' as const, rulesetId: 'dnd5e-2024' }];
       t.add('half up', [1, 3, 5].map(l => multiclassCasterLevel(levels(l))));
     }
+    // revision 5: the only class that casts keeps its own slots (a Paladin 5 beside a Fighter: four and two)
+    if (revision >= 5) {
+      const paladin = pinnedAt(make(P2014, 'paladin', 5), 'dnd5e.level_up', revision);
+      t.add('sole caster', levelUpClass(paladin, 'fighter', getProgressionForClass(P2014.getClass('fighter')!), RULES, undefined, P2014.classes()).spellcasting?.slots);
+    }
     return t.finish();
   },
   'dnd5e.choice_resolution': () => {
@@ -187,6 +195,11 @@ const PROBES: Record<string, (revision: number) => string> = {
     if (revision >= 2) {
       const capped = { ...f, stats: { ...f.stats, str: 20 } };
       t.add('refused', [applyAsiToEntity(f, asi.id, { str: 2, con: 1 }, RULES) === f, applyAsiToEntity(capped, asi.id, { str: 2 }, RULES) === capped]);
+    }
+    // revision 3: what would pass the cap is asked about, not trimmed to it
+    if (revision >= 3) {
+      const near = { ...f, stats: { ...f.stats, str: 18 } }; // a human: 19 with the species
+      t.add('past the cap', [applyAsiToEntity(near, asi.id, { str: 2 }, RULES) === near, applyAsiToEntity(near, asi.id, { str: 2 }, RULES, true).stats.str]);
     }
     return t.finish();
   },
@@ -296,13 +309,16 @@ const FINGERPRINTS: Record<string, string> = {
   'dnd5e.short_rest@1': '4ca5632d6f8f8223',
   'dnd5e.short_rest@2': '68758bd868ca4a57',
   'dnd5e.long_rest@1': '04dd3988620aaa44',
+  'dnd5e.long_rest@2': 'c9179fea34277a16',
   'dnd5e.dawn_recharge@1': 'a1d47ce9efd71d50',
   'dnd5e.level_up@2': '59eddeccd8f680d7',
   'dnd5e.level_up@3': 'af1dabc5ef268e01',
   'dnd5e.level_up@4': 'c4a8cc6c38752150',
+  'dnd5e.level_up@5': '2df17062117f95ca',
   'dnd5e.choice_resolution@1': '46b5e33026846984',
   'dnd5e.ability_score_improvement@1': '84382282bab16c2a',
   'dnd5e.ability_score_improvement@2': 'a689953dd7764873',
+  'dnd5e.ability_score_improvement@3': 'bc2c5c6137e5a5ed',
   'dnd5e.spell_slots@1': '5fdde1fd49dabdff',
   'dnd5e.spell_access@1': '620185ad46ee22c3',
   'dnd5e.equipment@1': '94e45efb52009619',
@@ -323,9 +339,11 @@ describe('operation verification', () => {
   afterAll(() => jest.restoreAllMocks());
 
   it('every registered operation has a probe for every revision this app can run, and every probe a registered operation', () => {
-    // the current revision, level_up's 2 and 3, and revision 1 of the operations the SRD corrections revised (dnd5eOperations.ts)
+    // every revision up to the current one, but level_up's 1 and character_creation's earlier ones (dnd5eOperations.ts)
+    const first: Record<string, number> = { 'dnd5e.level_up': 2, 'dnd5e.character_creation': 3 };
     for (const op of DND5E_OPERATIONS.all) {
-      expect(op.available).toEqual(op.id === 'dnd5e.level_up' ? [2, 3, op.current] : op.current > 1 && op.id !== 'dnd5e.character_creation' ? [1, op.current] : [op.current]);
+      const from = first[op.id] ?? 1;
+      expect(op.available).toEqual(Array.from({ length: op.current - from + 1 }, (_, i) => from + i));
     }
     expect(Object.keys(PROBES).sort()).toEqual(DND5E_OPERATIONS.all.map(o => o.id).sort());
     expect(Object.keys(FINGERPRINTS).sort()).toEqual(DND5E_OPERATIONS.all.flatMap(o => o.available.map(r => `${o.id}@${r}`)).sort());

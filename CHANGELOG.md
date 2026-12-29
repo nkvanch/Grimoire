@@ -53,6 +53,7 @@ Same signing key as 0.2.18, so it installs over 0.2.0 to 0.2.18 as a normal upda
 - Magical Secrets offers the spells of every class.
 - The reminder to keep concentration comes wherever damage is taken, with the damage that really landed.
 - A homebrew class whose levels name no hit die uses the one of the class, and an import says which level of a file is wrong.
+- A character made in the desktop app can level up, take a long rest and raise its abilities on the phone. The phone refused all three before.
 - Rules texts no longer hold notes about the app. What you have to do yourself says "Apply this by hand."
 
 ## 0.2.18 alpha

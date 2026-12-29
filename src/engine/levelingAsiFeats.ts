@@ -6,7 +6,7 @@ import { splitSelection } from './prerequisites';
 import { recomputeDerived } from './pipeline';
 import { Entity, CampaignRules, Ability, Feature, ChoiceDefinition, ResourceGrant } from './types';
 import { ruleApplies } from './ruleset/operationRevision';
-import { ASI_CHECKED_REVISION } from './ruleset/dnd5eOperations';
+import { ASI_CAP_ASKED_REVISION, ASI_CHECKED_REVISION } from './ruleset/dnd5eOperations';
 
 // ── reconcileConHp ─────────────────────────────────────────────────────────────
 
@@ -90,12 +90,20 @@ export function stripResolvedAsiStats(entity: Entity): Entity {
 
 // ── ASI / Feat resolution ───────────────────────────────────────────────────────
 
+/** The scores the ability cap is held against. A score an item or a condition gives is not the character's own: INT 15 with a Headband of
+ *  Intellect (19) takes the full +2 to 17, where it used to take 1 and lose the other point for good (audit 2026-12-08, 17a). */
+export function ownScores(entity: Entity): Entity['stats'] {
+  const own = collectAllEffects(entity).filter(ae => ae.sourceKind !== 'item' && ae.sourceKind !== 'condition');
+  return applyStatModifiers(entity.stats, own);
+}
+
 /**
  * Resolves an ASI choice by raising base ability scores (capped at the rules
  * maximum), marking the choice resolved, applying the retroactive CON→HP rule,
  * and recomputing derived stats. Used by both creation and in-play level-up.
  * Revision 2 (the SRD, as the desktop app): more than +2 in all, or a negative amount, is refused, and so is an improvement that would raise
- * nothing (every ability named at the cap); a refusal returns the character unchanged, the choice still open.
+ * nothing (every ability named at the cap); a refusal returns the character unchanged, the choice still open. Revision 3 refuses one that would
+ * pass the cap instead of trimming it: the person is asked first (useAsiFeatChoice), and overrules it or raises the cap.
  */
 export function applyAsiToEntity(
   entity:    Entity,
@@ -110,10 +118,9 @@ export function applyAsiToEntity(
   if (checked && (asked.some(n => n < 0) || asked.reduce((a, b) => a + b, 0) > 2)) return entity;
   const maxScore = overruleCap ? Infinity : rules.maxAbilityScore ?? Infinity;
   // Cap against EFFECTIVE scores (base + racial/feat effects), not base stats.
-  // A score an item or a condition gives is not the character's own: INT 15 with a Headband of Intellect (19) takes the full +2 to
-  // 17, where it used to take 1 and lose the other point for good (audit 2026-12-08, 17a).
-  const own = collectAllEffects(entity).filter(ae => ae.sourceKind !== 'item' && ae.sourceKind !== 'condition');
-  const effective = applyStatModifiers(entity.stats, own);
+  const effective = ownScores(entity);
+  const pastCap = (Object.keys(increases) as Ability[]).some(ab => (increases[ab] ?? 0) > 0 && effective[ab] + (increases[ab] ?? 0) > maxScore);
+  if (pastCap && ruleApplies(entity, 'dnd5e.ability_score_improvement', ASI_CAP_ASKED_REVISION)) return entity;
   const newStats  = { ...entity.stats };
   const applied: Partial<Record<Ability, number>> = {};
   for (const ab of Object.keys(increases) as Ability[]) {

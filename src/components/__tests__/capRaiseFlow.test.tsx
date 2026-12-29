@@ -23,8 +23,10 @@ function Harness({
   entity,
   onResolved,
   apiRef,
+  shown,
 }: {
   entity: Entity;
+  shown?: Entity['stats'];
   onResolved: (e: Entity, label?: string) => void;
   apiRef: { current?: Api };
 }) {
@@ -38,7 +40,7 @@ function Harness({
     requireBoth: false,
     allFeats: [],
     prereqById: {},
-    effectiveStats: entity.stats,
+    effectiveStats: shown ?? entity.stats,
     maxScore: 20,
     setSearch: () => {},
   });
@@ -95,4 +97,24 @@ it('raises the cap for this character, after the warning, and applies the improv
   expect(updated.stats.str).toBe(22);
   expect(updated.customRuleProfileId).toBe(mine.id);
   expect(label).toBe(`Ability cap raised from 20 to 22, moving to "${name}"; ability scores raised`);
+});
+
+it('does not ask about a score an item gives: only the own score counts, as in the engine', async () => {
+  const base = makeEmptyEntity('tess');
+  const tess: Entity = { ...base, stats: { ...base.stats, int: 15 } };
+  const alert = jest.spyOn(RNAlert, 'alert').mockClear();
+  const resolved = jest.fn();
+  const api: { current?: Api } = {};
+  await act(async () => {
+    TestRenderer.create(<Harness entity={tess} shown={{ ...tess.stats, int: 19 }} onResolved={resolved} apiRef={api} />);
+  });
+  await act(async () => {
+    api.current!.setMode('+2');
+    api.current!.setFirst('int');
+  });
+  await act(async () => {
+    api.current!.handleApply();
+  });
+  expect(alert).not.toHaveBeenCalled();
+  expect((resolved.mock.calls[0] as [Entity])[0].stats.int).toBe(17);
 });

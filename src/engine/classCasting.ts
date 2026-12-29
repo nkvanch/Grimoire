@@ -16,7 +16,7 @@ import {
 } from '../content/classes/spellSlotTables';
 import { getClassLevels } from './multiclass';
 import { ruleApplies } from './ruleset/operationRevision';
-import { HALF_CASTER_ROUND_UP_REVISION } from './ruleset/dnd5eOperations';
+import { HALF_CASTER_ROUND_UP_REVISION, SOLE_CASTER_OWN_TABLE_REVISION } from './ruleset/dnd5eOperations';
 import type { CharClass, ClassLevelEntry, Entity, SpellSlotRow, SpellSlots } from './types';
 
 type Caster = CasterLevels & { slots: SpellSlotRow['slots'] | null; subclassMissing: boolean };
@@ -42,7 +42,11 @@ export function casterOf(c: ClassLevelEntry, classDefinitions: readonly CharClas
 }
 
 /** The most slots the classes give together; `slots` is null when neither a table nor a record says. */
-function slotMaximums(casters: Caster[], roundUp: boolean): { slots: SpellSlots | null; pactSlots?: SpellSlots } {
+function slotMaximums(
+  casters: Caster[],
+  roundUp: boolean,
+  soleCasterOwnTable: boolean,
+): { slots: SpellSlots | null; pactSlots?: SpellSlots } {
   const own = (c: Caster) => ownSlotCounts(c) ?? c.slots;
   const pact = casters.find(c => c.spellcastingStyle === 'pact' || pactSlotTableFor(c.classId, c.subclassId ?? null));
   const pactSlots =
@@ -56,7 +60,7 @@ function slotMaximums(casters: Caster[], roundUp: boolean): { slots: SpellSlots 
   }
   // The shared table is for spellcasting from more than one class. With one, that class's own slots stand (audit 2026-12-08, 7).
   const spellcasters = casters.filter(c => multiclassCasterLevel([c], roundUp) > 0);
-  if (spellcasters.length === 1) {
+  if (soleCasterOwnTable && spellcasters.length === 1) {
     const counts = own(spellcasters[0]);
     return { slots: counts && slotsFromCountArray(counts), pactSlots };
   }
@@ -97,7 +101,8 @@ export function withClassSlots(entity: Entity, before: Entity, classDefinitions:
     .filter(c => c.level > 0)
     .map(c => casterOf(c, classDefinitions));
   if (!entity.spellcasting || casters.length === 0 || casters.some(c => !c)) return entity;
-  const max = slotMaximums(casters as Caster[], ruleApplies(entity, 'dnd5e.level_up', HALF_CASTER_ROUND_UP_REVISION));
+  const since = (revision: number) => ruleApplies(entity, 'dnd5e.level_up', revision);
+  const max = slotMaximums(casters as Caster[], since(HALF_CASTER_ROUND_UP_REVISION), since(SOLE_CASTER_OWN_TABLE_REVISION));
   // Compatibility with old single-pact saves whose pact pool occupied slots.
   const old = getClassLevels(before).filter(c => c.level > 0);
   const oldPactOnly =

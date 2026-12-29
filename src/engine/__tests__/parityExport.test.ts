@@ -44,6 +44,7 @@ import { takeRest, takeDawn, spendHitDieManual, discardHitDie } from '../rest';
 import { applyTempHP } from '../combatDamage';
 import { applyDamage, applyHealing } from '../combatDamage';
 import { activateOfficialPacks, clearOfficialPacks } from '../../content/officialPacks';
+import { DND5E_OPERATIONS } from '../ruleset/dnd5eOperations';
 import { runSessionScenario } from './paritySessionScenarios';
 import srd51 from '../../../assets/packs/grimoire.srd.5.1.json';
 import srd521 from '../../../assets/packs/grimoire.srd.5.2.1.json';
@@ -537,6 +538,9 @@ run('parity fixtures', () => {
       JSON.stringify({ fixtureVersion: FIXTURE_VERSION, generatedBy: 'src/engine/__tests__/parityExport.test.ts', cases }, null, 2),
     );
     expect(cases.length).toBeGreaterThan(0);
+
+    // the revisions of the rules: a character pinned by one app takes its steps in the other only when both have the same ones
+    fs.writeFileSync(path.join(OUT, 'parity', 'operations.json'), JSON.stringify(Object.fromEntries(DND5E_OPERATIONS.all.map(o => [o.id, o.current])), null, 2));
 
     // the live session: the real host driven frame by frame
     const session = await runSessionScenario();

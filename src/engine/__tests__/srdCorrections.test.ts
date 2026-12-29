@@ -132,7 +132,7 @@ describe('every character plays by the corrected rules (the decision of 2026-11-
       lockedAt: 5,
     };
     const moved = withCurrentOperations({ ...fighter(), pins: lock }) as Entity & { pins: typeof lock };
-    expect(moved.pins.operations).toEqual({ 'dnd5e.ability_modifier': 1, 'dnd5e.apply_damage': 2, 'dnd5e.level_up': 4 });
+    expect(moved.pins.operations).toEqual({ 'dnd5e.ability_modifier': 1, 'dnd5e.apply_damage': 2, 'dnd5e.level_up': 5 });
     expect(moved.pins.content).toEqual(lock.content);
     expect(moved.pins.lockedAt).toBe(5);
     const shelled = withFeatureEffects(moved, [

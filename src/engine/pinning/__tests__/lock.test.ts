@@ -130,15 +130,17 @@ describe('the revision store', () => {
 });
 
 describe('the D&D operations', () => {
-  it('are the desktop app\'s 27, with the same revisions and reads', () => {
+  // the desktop's own tests compare the whole list with this app's (parity/operations.json)
+  it('are 27, at the revisions the desktop app had on 2026-12-29', () => {
     expect(DND5E_OPERATIONS.all).toHaveLength(27);
     // revision 3 checks the multiclass ability requirements, as on the desktop; revision 2 is the same step with that check off; revision 4
-    // counts a 2024 half caster's levels half rounded up
-    expect(DND5E_OPERATIONS.find('dnd5e.level_up')).toMatchObject({ current: 4, available: [2, 3, 4] });
+    // counts a 2024 half caster's levels half rounded up; revision 5 leaves the only class that casts its own slots
+    expect(DND5E_OPERATIONS.find('dnd5e.level_up')).toMatchObject({ current: 5, available: [2, 3, 4, 5] });
     // the SRD corrections of 2026-11: the desktop's revision 2, with revision 1 still run for a character pinned to it
-    for (const id of ['dnd5e.apply_damage', 'dnd5e.wild_shape_damage', 'dnd5e.ability_score_improvement', 'dnd5e.short_rest']) {
+    for (const id of ['dnd5e.apply_damage', 'dnd5e.wild_shape_damage', 'dnd5e.short_rest', 'dnd5e.long_rest']) {
       expect(DND5E_OPERATIONS.find(id)).toMatchObject({ current: 2, available: [1, 2] });
     }
+    expect(DND5E_OPERATIONS.find('dnd5e.ability_score_improvement')).toMatchObject({ current: 3, available: [1, 2, 3] });
     expect(DND5E_OPERATIONS.find('dnd5e.character_creation')).toMatchObject({ current: 3, reads: [] });
     expect(DND5E_OPERATIONS.find('dnd5e.equipment')!.reads).toContain('item.carried');
     expect(DND5E_OPERATIONS.find('dnd5e.free_edit')!.automatic).toBe(false);

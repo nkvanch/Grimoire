@@ -15,7 +15,7 @@ import { bumpedHitDie, hitDieTierFromEffects } from './hitDieTier';
 import { pactSlotTableFor } from '../content/classes/spellSlotTables';
 import { rollExpression } from './dice';
 import { ruleApplies } from './ruleset/operationRevision';
-import { HIT_DIE_OWN_CON_REVISION } from './ruleset/dnd5eOperations';
+import { HIT_DIE_OWN_CON_REVISION, LONG_REST_ALL_HIT_DICE_REVISION } from './ruleset/dnd5eOperations';
 
 // ── Entry point ───────────────────────────────────────────────────────────────
 
@@ -411,7 +411,9 @@ function restoreHitDice(hitDice: HitDiceBlock, count: number, allocation?: HitDi
  * allocation choice is required at all — see hitDiceRecoveryNeedsAllocation).
  */
 export function hitDiceRecoveryBudget(entity: Entity, rules: CampaignRules = DEFAULT_RULES): number {
-  return longRestRestoresAllHitDice(rules, entity.rulesetId)
+  // before revision 2 of long_rest the edition did not decide
+  const edition = ruleApplies(entity, 'dnd5e.long_rest', LONG_REST_ALL_HIT_DICE_REVISION) ? entity.rulesetId : undefined;
+  return longRestRestoresAllHitDice(rules, edition)
     ? entity.resources.hitDice.total
     : Math.max(1, Math.floor(entity.identity.level / 2));
 }

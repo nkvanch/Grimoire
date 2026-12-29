@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { applyAsiToEntity, applyFeatToEntity } from '../../engine/levelingAsiFeats';
+import { applyAsiToEntity, applyFeatToEntity, ownScores } from '../../engine/levelingAsiFeats';
 import { evaluatePrerequisite } from '../../engine/featPrereq';
 import { asiMode as getAsiMode } from '../../engine/houseRules';
 import { usePendingSelectionStore } from '../../store/pendingSelectionStore';
@@ -231,12 +231,13 @@ export function useAsiFeatChoice({
     }
     // an ability at the cap: the improvement goes past it only when the person raises the cap for this character (from then on) or
     // overrules it for this improvement (the decisions of 2026-11-25: 1, widened, and 10)
-    const pastCap = (Object.keys(increases) as Ability[]).filter(ab => effectiveStats[ab] + (increases[ab] ?? 0) > maxScore);
+    const own = ownScores(entity); // as the engine holds the cap: what an item gives does not count
+    const pastCap = (Object.keys(increases) as Ability[]).filter(ab => own[ab] + (increases[ab] ?? 0) > maxScore);
     if (pastCap.length > 0) {
-      const to = capNeeded(effectiveStats, increases);
+      const to = capNeeded(own, increases);
       Alert.alert(
         'Past the ability cap',
-        `${pastCap.map(ab => `${ab.toUpperCase()} ${effectiveStats[ab] + (increases[ab] ?? 0)}`).join(', ')}: the cap at this table is ${maxScore}. Raise the cap to ${to} for this character from now on, or Overrule it for this improvement only. The history says which.`,
+        `${pastCap.map(ab => `${ab.toUpperCase()} ${own[ab] + (increases[ab] ?? 0)}`).join(', ')}: the cap at this table is ${maxScore}. Raise the cap to ${to} for this character from now on, or Overrule it for this improvement only. The history says which.`,
         [
           { text: 'Cancel', style: 'cancel' },
           { text: `Raise the cap to ${to}`, onPress: () => confirmCapRaise(increases, to) },
