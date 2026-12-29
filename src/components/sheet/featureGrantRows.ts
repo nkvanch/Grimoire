@@ -9,7 +9,7 @@
 // (gained OR lost), since losing a proficiency is a real, expected direction
 // for removal, unlike feat-taking.
 import { Entity, Ability, SkillName, DerivedStats, DERIVED_NUMERIC_KEYS } from '../../engine/types';
-import { applyStatModifiers, collectAllEffects } from '../../engine/pipeline';
+import { applyStatModifiers, collectAllEffects, proficientSaves } from '../../engine/pipeline';
 import { diffEffectSets } from '../../engine/effectDiff';
 import { DERIVED_LABELS } from './derivedStatLabels';
 import { skillName } from '../../content/vocabulary';
@@ -49,9 +49,10 @@ export function buildFeatureGrantRows(before: Entity, after: Entity): Row[] {
     }
   }
 
+  const savesBefore = proficientSaves(before), savesAfter = proficientSaves(after);
   for (const ab of ABILITIES) {
-    const b = before.proficiencies.savingThrows.includes(ab);
-    const a = after.proficiencies.savingThrows.includes(ab);
+    const b = savesBefore.includes(ab);
+    const a = savesAfter.includes(ab);
     if (b !== a) {
       rows.push({ label: `${ab.toUpperCase()} saving throws: ${a ? 'proficient' : 'no longer proficient'}` });
     }

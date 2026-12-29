@@ -7,6 +7,7 @@ import { RACES_2024 } from './races2024';
 import { Race, AncestryOption, RACE_CHOICE_PREFIX, ChoiceOption, ChoiceDefinition, Feat, Feature, RulesetId } from '../../engine/types';
 import { ORIGIN_FEATS_2024 } from '../feats/origin2024';
 import { FULL_SPELL_LIBRARY } from '../spells/index';
+import { traitSpells } from './traitSpells';
 
 /**
  * High Elf "Cantrip": one wizard cantrip of the player's choice, cast with Intelligence. Each option is a feature that
@@ -318,7 +319,7 @@ export const raceDwarf: Race = {
     {
       id: 'dwarf_tool_proficiency',
       name: 'Tool Proficiency',
-      description: 'You gain proficiency with the artisan\'s tools of your choice: smith\'s tools, brewer\'s supplies, or mason\'s tools. (No tool-choice-of-N resolution screen exists yet — same gap as feat choices — so this isn\'t applied mechanically.)',
+      description: "You gain proficiency with the artisan's tools of your choice: smith's tools, brewer's supplies, or mason's tools.",
       source: { kind: 'race', refId: 'dwarf' },
       level: null, effects: [], actions: [], choices: [], passive: true,
     },
@@ -452,10 +453,10 @@ function draconicAncestryOption(
         resourceCost: { resourceId: 'dragonborn_breath_pool', quantity: 1 },
         range: shape,
         target: 'area',
-        requiresSave: null,
+        requiresSave: { ability: saveAbility === 'CON' ? 'con' : 'dex', dc: { ability: 'con' } },
       },
       abilityEffects: [
-        { type: 'damage', dice: '2d6', damageType, saveOnSuccess: 'half' },
+        { type: 'damage', dice: '2d6', damageType, saveOnSuccess: 'half', diceByLevel: [{ level: 6, dice: '3d6' }, { level: 11, dice: '4d6' }, { level: 16, dice: '5d6' }] },
       ],
     },
   };
@@ -599,7 +600,7 @@ export const raceHalfElf: Race = {
   // Half-Elf Versatility was previously hardcoded as "2 skills of your
   // choice" only — RAW is actually a choice among 7 different traits,
   // reflecting which elf lineage (or none) the half-elf favors. The SRD has
-  // the first one only. Reuses the
+  // the first one only (the others say srd: false). Reuses the
   // ancestryChoice mechanism (a "pick 1 of N, get a Feature or queued
   ancestryChoice: {
     prompt: 'Choose your Half-Elf Versatility trait.',
@@ -747,13 +748,14 @@ export const raceTiefling: Race = {
     {
       id: 'tiefling_infernal_legacy',
       name: 'Infernal Legacy',
-      description: 'You know the Thaumaturgy cantrip. Charisma is your spellcasting ability for it. At 3rd level, you can cast Hellish Rebuke once as a 2nd-level spell, and at 5th level Darkness once, each recharging on a long rest — this app doesn\'t yet support level-gated racial features, so only the 1st-level cantrip is granted for real.',
+      description: 'You know the Thaumaturgy cantrip. Charisma is your spellcasting ability for it. At 3rd level, you can cast Hellish Rebuke once as a 2nd-level spell, and at 5th level Darkness once, each recharging on a long rest.',
       source: { kind: 'race', refId: 'tiefling' },
       level: null, actions: [], choices: [], passive: true,
       effects: [
         { type: 'grant_spell', target: 'spell', operation: 'add', value: null, condition: null, cantripIds: ['thaumaturgy'], spellcastingAbility: 'cha' },
       ],
     },
+    ...traitSpells({ id: 'tiefling_infernal_legacy', name: 'Infernal Legacy', refId: 'tiefling' }, 'cha', [{ spell: 'hellish_rebuke', level: 3, castAt: 2 }, { spell: 'darkness', level: 5 }]),
   ],
   // This is the PHB default "Bloodline of Asmodeus" — the 7 MTOF bloodlines
   // below are optional alternatives, each replacing both the base ASI and

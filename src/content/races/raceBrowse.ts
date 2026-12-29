@@ -51,11 +51,16 @@ export function raceGives(parts: Pick<Race, 'features' | 'pendingChoices' | 'anc
     // a cantrip picked from a list: each option is a feature of its own
     if (Array.isArray(choice?.pool)) for (const option of choice.pool) effects((option.value as Feature | null)?.effects ?? []);
   };
+  // a trait that casts a spell by itself gives one too
+  const casts = (f: Partial<Feature> | undefined) => { if (f?.abilityEffects?.some(a => a.type === 'cast_spell')) found.add('spells'); };
   for (const part of parts) {
     effects(effectsOf(part));
+    part.features.forEach(casts);
     part.pendingChoices?.forEach(pick);
     for (const option of part.ancestryChoice?.options ?? []) {
-      effects(option.feature?.effects ?? []);
+      const given = [option.feature, ...(option.features ?? [])];
+      effects(given.flatMap(f => f?.effects ?? []));
+      given.forEach(casts);
       pick(option.pendingChoice);
     }
   }

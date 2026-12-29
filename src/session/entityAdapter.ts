@@ -11,6 +11,7 @@ import { Entity } from '../engine/types';
 import { recomputeDerived } from '../engine/pipeline';
 import { applyCondition, removeCondition } from '../engine/conditions';
 import { applyHealing } from '../engine/combatDamage';
+import { dropConcentration } from '../engine/concentration';
 import { dmDamageMutation } from '../engine/dmCharacterDamage';
 import { gainHeroicInspiration } from '../engine/heroicInspiration';
 import { CharacterChange } from './types';
@@ -52,9 +53,7 @@ export function applyChangesToEntity(entity: Entity, changes: CharacterChange[],
     } else if (c.kind === 'condition_remove') {
       next = removeCondition(next, c.conditionId, rules);
     } else if (c.kind === 'concentration_break') {
-      if (next.spellcasting) {
-        next = { ...next, spellcasting: { ...next.spellcasting, concentrating: null, concentratingDuration: undefined } };
-      }
+      next = dropConcentration(next);
     } else if (c.kind === 'heroic_inspiration') {
       next = gainHeroicInspiration(next).entity;
     } else if (c.kind === 'stabilize') {

@@ -1,5 +1,5 @@
 import type { Ability, MulticlassPrerequisites, RulesetId, ContentOrigin } from './primitives';
-import type { ClassProgression, ProficiencyGrant } from './leveling';
+import type { ClassProgression, SecondClassGrant } from './leveling';
 import type { DraftTrait } from './draftTrait';
 import type { Feature } from './feature';
 import type { ChoiceDefinition } from './choices';
@@ -142,7 +142,7 @@ export type CharClass  = {
    * homebrew classes always fall back to granting nothing on multiclass —
    * a conservative, disclosed default rather than a guess.
    */
-  multiclassProficiencies?: ProficiencyGrant;
+  multiclassProficiencies?: SecondClassGrant;
   /** The abilities this class asks for as one of several classes, read before the SRD table (engine/multiclassPrerequisites.ts). */
   multiclassPrerequisites?: MulticlassPrerequisites;
   /**

@@ -1,7 +1,7 @@
 import { classRecords } from '../content/runtimeRules';
 import { capitalize } from './actionCardText';
 import { grantedSpellAbility } from './grantedSpellAbility';
-import { getClassLevels } from './multiclass';
+import { getClassLevels, sourceLevel } from './multiclass';
 import { Entity, CharClass, SpellPreparationPolicy, Ability, SpellCastingContext, EntitlementSourceKind } from './types';
 
 // ── Spell casting context (rules-engine blockers A & B, re-audit closure) ───
@@ -182,7 +182,7 @@ export function resolveSpellCastingContexts(
     for (let effectIndex = 0; effectIndex < effects.length; effectIndex++) {
       const eff = effects[effectIndex];
       if (eff.type !== 'grant_spell') continue;
-      if (eff.minLevel && entity.identity.level < eff.minLevel) continue;
+      if (eff.minLevel && sourceLevel(entity, f.source) < eff.minLevel) continue;
       const matches = (eff.cantripIds ?? []).includes(spellId) || (eff.spellIds ?? []).includes(spellId);
       if (!matches) continue;
       const granted = grantedSpellAbility(entity, eff);
@@ -237,7 +237,7 @@ export function resolveSpellCastingContexts(
   //        already enforced by isFeatureAvailable, not by this function.
   const sources = (entity.entitlements ?? []).filter(
     e => (e.kind === 'spell_access' || e.kind === 'cantrip_access') && e.key === spellId
-      && !(e.minLevel && entity.identity.level < e.minLevel),
+      && !(e.minLevel && sourceLevel(entity, { kind: e.sourceKind, refId: e.sourceId }) < e.minLevel),
   );
   for (const s of sources) {
     const entitlementIsCantrip = s.kind === 'cantrip_access';

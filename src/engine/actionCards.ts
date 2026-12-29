@@ -23,6 +23,7 @@ import { wildShapeLimits, eligibleWildShapeForms, wildShapeFormsPastLimits, wild
 import { isFeatureSuspended } from './suspension';
 import { spellRangeOverride } from './spellModifiers';
 import { COUNTS_AS_LARGE_FEATURE_IDS } from './ruleset/dnd5e';
+import { castingAction } from './castingAction';
 import { dieRuleOf, doubleDice, masteryNote, formatDamage, fmtBonus, capitalize } from './actionCardText';
 import { resolveSpellCastingContexts, collapseDistinctSpellCastingContexts, selectSpellCastingContext } from './spellCastingContext';
 import { classifyFeature, cardColor, buildLayer1, buildLayer2, buildLayer3, buildOutcomeLines, buildCritLine, classifySpell, buildLayer1ForSpell, buildLayer2ForSpell, buildLayer3ForSpell, CardGenOptions } from './actionCardLayers';
@@ -168,9 +169,7 @@ export function generateSpellCard(
     ? { resourceId: 'spell_slots', quantity: 1, spellSlotTier: tier as 1|2|3|4|5|6|7|8|9 }
     : null;
 
-  const actionType = spell.castingTime.includes('bonus action') ? 'bonus_action'
-    : spell.castingTime.includes('reaction')                    ? 'reaction'
-    : 'action';
+  const actionType = castingAction(spell.castingTime);
 
   const spellRange = spellRangeOverride(entity, spell.id) !== null ? `${spellRangeOverride(entity, spell.id)} feet` : spell.range;
   const activation: FeatureActivation = {

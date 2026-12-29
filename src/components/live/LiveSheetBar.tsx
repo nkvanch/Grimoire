@@ -4,12 +4,13 @@
 // device plays in the room it shows a thin live bar (room, connection, waiting DM requests; tap for the Table screen)
 // and pops each DM request up over the sheet. Every other sheet, and every sheet outside a session, is untouched.
 // ============================================================================
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import { Text, StyleSheet } from 'react-native';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { Pressable } from '../AccessibleControls';
 import { Modal } from '../AppModal';
 import { PopupCard } from '../PopupCard';
+import { useScreenInFront } from '../../hooks/useScreenInFront';
 import { useSessionRuntime } from '../../session/runtime';
 import { getSessionRuntime } from '../../store/sessionRuntime';
 import { liveCharacterId } from '../../session/routing';
@@ -24,13 +25,7 @@ export function LiveSheetBar({ characterId }: { characterId: string }) {
   const rt = useSessionRuntime();
   const [later, setLater] = useState<string[]>([]);
   // A native pop-up shows over every screen, so pop up only while the sheet is the screen in front (not under the Table screen).
-  const [focused, setFocused] = useState(false);
-  useFocusEffect(
-    useCallback(() => {
-      setFocused(true);
-      return () => setFocused(false);
-    }, []),
-  );
+  const focused = useScreenInFront();
 
   const me = rt.participantId;
   if (rt.mode === 'idle' || !rt.capabilities.includes('player') || liveCharacterId(rt.view, me) !== characterId) return null;

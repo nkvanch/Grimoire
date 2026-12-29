@@ -1,4 +1,4 @@
-import { mergeHomebrewDefinition, mergeSubclassDefinition } from '../homebrewRoundTrip';
+import { mergeHomebrewDefinition, mergeSubclassDefinition, secondClassKept } from '../homebrewRoundTrip';
 
 const feature = {
   id: 'complex_feature', name: 'Complex', description: 'desc',
@@ -63,6 +63,12 @@ describe('lossless homebrew editor merge boundary', () => {
     const edited = mergeHomebrewDefinition(original, { ...original, description: 'Changed' });
     expect(edited.rawProgression).toEqual(original.rawProgression);
     expect(edited.importedExtension).toEqual(original.importedExtension);
+  });
+
+  it('the class builder keeps the second-class choices and languages it has no field for', () => {
+    const choices = [{ id: 'minstrel_second', prompt: 'Choose a skill.', kind: 'skill' as const, count: 1, pool: 'all' as const, grants: [], required: true, resolved: false }];
+    expect(secondClassKept({ armor: ['light'] }, { armor: ['heavy'], tools: ['lute'], languages: ['Elvish'], choices })).toEqual({ armor: ['light'], languages: ['Elvish'], choices });
+    expect(secondClassKept(undefined, { armor: ['heavy'] })).toBeUndefined();
   });
 
   it.each(['Condition', 'Race', 'Subrace', 'Background', 'Item', 'Spell', 'Feature'])(

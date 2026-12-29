@@ -1,5 +1,6 @@
 // The sheet and the DM's screens printed inner ids ("brown_bear", "hb_moonstruck"), "(+-1)" for a negative save, and spell slot dots a
 // screen reader could not name (audit 2026-12-28, finding 20).
+jest.mock('expo-router', () => ({ useFocusEffect: (cb: () => void) => require('react').useEffect(cb, [cb]) }));
 import fs from 'fs';
 import path from 'path';
 import React from 'react';
@@ -11,8 +12,8 @@ import { ConditionsSection } from '../character/ConditionsSection';
 import { MultiTargetPanel } from '../../dm/MultiTargetPanel';
 import { SpellSlotsSection } from '../character/SpellSlotsSection';
 import { ConcentrationModal } from '../ConcentrationModal';
-import { makeEmptyEntity } from '../../../engine/defaults';
-import type { CampaignRules } from '../../../engine/types';
+import { applyDamage } from '../../../engine/combatDamage';
+import { DEFAULT_RULES, makeEmptyEntity } from '../../../engine/defaults';
 
 const noop = () => undefined;
 const flat = (x: unknown): string =>
@@ -96,11 +97,11 @@ it('each spell slot dot has a name', () => {
 });
 
 it('a negative Constitution save has one sign', () => {
-  const entity = makeEmptyEntity('t');
-  entity.stats.con = 6;
-  const r = draw(
-    <ConcentrationModal visible entity={entity} damageTaken={5} rules={{} as CampaignRules} onResolve={noop} onClose={noop} />,
-  );
+  const empty = makeEmptyEntity('t');
+  empty.stats.con = 6;
+  empty.resources.hp = { current: 20, maximum: 20, temp: 0 };
+  empty.spellcasting = { ability: 'wis', slots: {}, known: [], prepared: [], concentrating: 'bless' } as never;
+  const r = draw(<ConcentrationModal entity={applyDamage(empty, 5)} rules={DEFAULT_RULES} onUpdate={noop} />);
   expect(texts(r).find(t => t.startsWith('DC '))).toBe('DC 10 Constitution save (-2)');
 });
 

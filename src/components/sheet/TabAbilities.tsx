@@ -8,7 +8,7 @@ import { Pressable, TextInput } from '../AccessibleControls';
 import { Modal } from '../AppModal';
 import { Entity, Ability, SkillName, SkillEntry, CampaignRules } from '../../engine/types';
 import { allSkills, skillAbility } from '../../content/vocabulary';
-import { modifier, effectiveAbilityScores, recomputeDerived } from '../../engine/pipeline';
+import { modifier, effectiveAbilityScores, proficientSaves, recomputeDerived } from '../../engine/pipeline';
 import { skillCheckBonus } from '../../engine/skillCheck';
 import { applyDmOverride, getActiveOverrides, cancelDmOverride } from '../../engine/dmOverride';
 import { AuditModal } from './AuditModal';
@@ -378,6 +378,7 @@ function TabAbilitiesInner({ entity, rules, isDm, campaignId, deviceId, onEntity
   }
 
   const { derived, proficiencies, skills } = entity;
+  const saves = proficientSaves(entity);
 
   // Effective stats include race/feature bonuses — matches the engine's derived values.
   const effectiveStats = effectiveAbilityScores(entity);
@@ -448,7 +449,7 @@ function TabAbilitiesInner({ entity, rules, isDm, campaignId, deviceId, onEntity
         <Text style={styles.sectionTitle}>Saving throws</Text>
         {ABILITIES.map(({ key, label }) => {
           const val = derived.savingThrows[key];
-          const proficient = proficiencies.savingThrows.includes(key);
+          const proficient = saves.includes(key);
           const valStr = val >= 0 ? `+${val}` : String(val);
           return (
             <Pressable key={key} style={styles.saveRow}

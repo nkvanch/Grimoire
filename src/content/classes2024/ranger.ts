@@ -12,6 +12,7 @@ import { Effect } from '../../engine/types';
 const classId = 'ranger_2024';
 const equalsSpeed = (movementType: 'climb' | 'swim' | 'fly'): Effect =>
   ({ type: 'grant_movement', target: 'movement', operation: 'add', value: null, condition: null, movementType, movementEqualsSpeed: true });
+const SKILLS = ['animal_handling', 'athletics', 'insight', 'investigation', 'nature', 'perception', 'stealth', 'survival'];
 const k = classKit(classId);
 const FAVORED = (lv: number) => (lv >= 17 ? 6 : lv >= 13 ? 5 : lv >= 9 ? 4 : lv >= 5 ? 3 : 2);
 const blindsight = (range: number): Effect =>
@@ -22,7 +23,7 @@ export const ranger2024: ClassDef = {
   description: 'A warrior of the wilds, who hunts foes with martial skill and primal magic. (2024 rules.)',
   armorProfs: ['light', 'medium', 'shield'], weaponProfs: ['simple', 'martial'],
   startingProficiency: { armor: ['light', 'medium', 'shield'], weapons: ['simple', 'martial'] },
-  multiclass: { weapons: ['martial'], armor: ['light', 'medium', 'shield'] },
+  multiclass: { weapons: ['martial'], armor: ['light', 'medium', 'shield'], choices: [k.skills(1, SKILLS, 'second_class_skill')] },
   asiLevels: [4, 8, 12, 16, 19],
   caster: {
     ability: 'wis', style: 'half', policy: 'known', slotsTable: HALF_CASTER_FROM_1ST_SLOTS,
@@ -32,7 +33,7 @@ export const ranger2024: ClassDef = {
   levels: {
     1: {
       choices: [
-        k.skills(3, ['animal_handling', 'athletics', 'insight', 'investigation', 'nature', 'perception', 'stealth', 'survival']),
+        k.skills(3, SKILLS),
         k.equip('start', 'Starting equipment: (A) Studded Leather Armor, Scimitar, Shortsword, Longbow, 20 Arrows, Quiver, Druidic Focus, Explorer\'s Pack, and 7 GP; or (B) 150 GP.', [
           { id: 'a', label: 'A: Studded Leather, Scimitar, Shortsword, Longbow, 20 Arrows, Druidic Focus, Explorer\'s Pack, 7 GP', items: ['studded_leather', 'scimitar', 'shortsword', 'longbow', 'arrows_20', 'quiver', 'druidic_focus', 'explorers_pack'], gold: 7 },
           { id: 'b', label: 'B: 150 GP', items: [], gold: 150 },

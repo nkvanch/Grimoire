@@ -16,7 +16,7 @@ import { desktopBridge } from '../platform/desktop';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import { Entity, SkillName } from '../engine/types';
-import { applyStatModifiers, collectAllEffects } from '../engine/pipeline';
+import { applyStatModifiers, collectAllEffects, proficientSaves } from '../engine/pipeline';
 import { skillCheckBonus } from '../engine/skillCheck';
 import { SHEET_FONT_CSS } from './sheetFonts.generated';
 import { allSkills } from '../content/vocabulary';
@@ -96,7 +96,7 @@ export function buildSheetModel(entity: Entity, resolveName: ResolveName, lookup
   const { identity, derived, resources, skills, proficiencies, inventory, spellcasting } = entity;
   const stats = applyStatModifiers(entity.stats, collectAllEffects(entity)) as unknown as Record<string, number>;
   const profBonus = num(derived.proficiencyBonus, 2);
-  const savingThrowIds = new Set<string>((proficiencies?.savingThrows ?? []) as string[]);
+  const savingThrowIds = new Set<string>(proficientSaves(entity));
 
   const raceName = resolveName('race', identity.raceId ?? '');
   const className = resolveName('class', identity.classId ?? '');

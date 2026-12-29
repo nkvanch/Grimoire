@@ -1,6 +1,7 @@
 import { logDamage } from './damageLog';
 import { DEFAULT_RULES } from './defaults';
 import { collectAllEffects } from './collectEffects';
+import { oweConcentrationSave } from './concentration';
 import { deathSavesPersist } from './houseRules';
 import { formHasHitPoints } from './formHitPoints';
 import { recomputeDerived } from './pipeline';
@@ -33,7 +34,7 @@ export function damageAfterDefenses(damage: number, damageType: string, effects:
 /**
  * Applies damage to an entity.
  * Temp HP absorbs damage first before it touches current HP.
- * Also fires a concentration check if the entity is concentrating.
+ * A creature that concentrates then owes a save against the damage taken (oweConcentrationSave); the save itself is made at the table.
  */
 export function applyDamage(
   entity:      Entity,
@@ -106,9 +107,7 @@ export function applyDamage(
   }, resolvedDamage, damageType);
   const suspended = resolvedDamage > 0 ? suspendForDamage(updated, damageType) : updated;
 
-  // Concentration check is the player's responsibility via the UI modal.
-  // Do NOT call concentrationCheck here — it would run twice alongside the UI roll.
-  return recomputeDerived(suspended, rules);
+  return oweConcentrationSave(entity, recomputeDerived(suspended, rules), resolvedDamage);
 }
 
 /** Heals an entity, capped at maximum HP; in a beast form with hit points of its own, the form. Any healing above 0 HP clears death saves, except failures under the deathSavesPersist house rule

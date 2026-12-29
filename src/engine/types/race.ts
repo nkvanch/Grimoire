@@ -97,6 +97,8 @@ export type AncestryOption = {
    * option whose only outcome is a queued choice (see `pendingChoice`
    * below) doesn't need a no-op placeholder Feature. */
   feature?: Feature;
+  /** What else the option gives: the spells of its later levels. */
+  features?: Feature[];
   /**
    * Queued (not auto-resolved) when this specific option is chosen — e.g.
    * Half-Elf Versatility's "Skill Versatility" option grants 2 skills of

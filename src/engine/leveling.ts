@@ -8,7 +8,7 @@ import { withClassSlots } from './classCasting';
 import { bonusFeatEveryLevel, featsEnabled } from './houseRules';
 import { getClassLevels, syncLegacyIdentity, multiclassProficienciesFor } from './multiclass';
 import { initializeEntitlementInputs, revokeEntitlementsFromChoice, revokeResourceSource } from './entitlements';
-import { applyGrant, queueChoice, canAutoResolve } from './levelingGrants';
+import { applyGrant, grantSecondClass, queueChoice, canAutoResolve } from './levelingGrants';
 import { applyHP } from './levelingHp';
 import { stripResolvedAsiStats } from './levelingAsiFeats';
 import { offerToolsInstead } from './levelingBackground';
@@ -211,8 +211,7 @@ export function levelUpClass(
   }
 
   if (isReducedMulticlassEntry) {
-    const mcProf = multiclassProficienciesFor(targetClass);
-    if (mcProf) updated = applyGrant(updated, { kind: 'proficiency', value: mcProf }, newClassLevel, targetClassId);
+    updated = grantSecondClass(updated, targetClassId, multiclassProficienciesFor(targetClass));
   }
 
   for (const grant of entry.grants) {

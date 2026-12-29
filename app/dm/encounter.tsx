@@ -16,6 +16,7 @@ import { useCharacterStore } from '../../src/store/characterStore';
 import { useEncounterStore } from '../../src/store/encounterStore';
 import { useHomebrewStore } from '../../src/store/homebrewStore';
 import { applyHealing } from '../../src/engine/combatDamage';
+import { dueConcentrationSave } from '../../src/engine/concentration';
 import { dmDamageMutation, dropToZero } from '../../src/engine/dmCharacterDamage';
 import { recordDamageOnTarget } from '../../src/engine/trackedEffects';
 import { applyCondition, removeCondition } from '../../src/engine/conditions';
@@ -32,6 +33,7 @@ import { mergeMonsterIndex } from '../../src/content/contentResolution';
 import { conditionName } from '../../src/content/conditions/lookup';
 import { styles } from '../../src/components/dm/encounterStyles';
 import { entityGroupName } from '../../src/components/dm/encounterEntity';
+import { ConcentrationModal } from '../../src/components/sheet/ConcentrationModal';
 import { QuickPanel } from '../../src/components/dm/QuickPanel';
 import { MultiTargetPanel } from '../../src/components/dm/MultiTargetPanel';
 import { CombatantRow } from '../../src/components/dm/CombatantRow';
@@ -124,6 +126,7 @@ export default function EncounterScreen() {
 
   // Selected entity for the quick panel
   const selectedEntity = entities.find(e => e.id === selectedId);
+  const owingSave = entities.find(dueConcentrationSave);
 
   // Core apply-one-update logic, extracted so both the single-select
   // QuickPanel path and the multi-target path (which has its own `before`
@@ -673,9 +676,8 @@ export default function EncounterScreen() {
         )}
 
         {/* DM temporary ruling — targets resolved by whichever entry point
-            opened it. Gated (was unconditionally mounted) — same
-            lazy-mount pattern as ConcentrationModal just above and
-            [id].tsx's preview modals. */}
+            opened it. Gated (was unconditionally mounted), as [id].tsx's
+            preview modals are. */}
         {rulingTargets !== null && (
           <DmRulingModal
             visible={rulingTargets !== null}
@@ -686,6 +688,13 @@ export default function EncounterScreen() {
           />
         )}
       </ScrollView>
+
+      {/* one after the other, also after a hit on several at once */}
+      <ConcentrationModal
+        entity={owingSave}
+        rules={rules}
+        onUpdate={updated => applyEntityUpdate(owingSave, updated, `${updated.identity.name}: concentration save`)}
+      />
 
       {/* End Turn bar */}
       <SafeBottomView>

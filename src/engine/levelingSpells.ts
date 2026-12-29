@@ -8,7 +8,7 @@ import { grantEntitlements, revokeSpellEntitlementFromChoice, grantEntitlement, 
 import { getClassLevels } from './multiclass';
 import { recomputeDerived } from './pipeline';
 import { extraClassSpellIds } from './spellModifiers';
-import { Entity, CampaignRules, EntitlementSourceKind, CharClass } from './types';
+import { Entity, CampaignRules, EntitlementRecord, EntitlementSourceKind, CharClass } from './types';
 
 // ── Spell selection on level-up ──────────────────────────────────────────────
 
@@ -103,9 +103,12 @@ export function forgetSpell(entity: Entity, spellId: string, rules: CampaignRule
   const base = initializeEntitlementInputs(entity);
   const drop = (ids: string[]) => ids.filter(id => id !== spellId);
   const bsc = base.spellcasting!;
+  const gives = (e: EntitlementRecord) => e.key === spellId && (e.kind === 'spell_access' || e.kind === 'cantrip_access');
+  const always = base.entitlements?.some(e => gives(e) && !e.choiceId && (e.sourceKind === 'class' || e.sourceKind === 'subclass'));
   return recomputeDerived({
     ...base,
-    entitlements: (base.entitlements ?? []).filter(e => !(e.key === spellId && (e.kind === 'spell_access' || e.kind === 'cantrip_access'))),
+    ...(always ? { takenOff: [...(base.takenOff ?? []), spellId] } : {}),
+    entitlements: (base.entitlements ?? []).filter(e => !gives(e)),
     spellcasting: { ...bsc, cantrips: drop(bsc.cantrips), known: drop(bsc.known), prepared: drop(bsc.prepared) },
     choices: base.choices.map(c => (c.definition.kind === 'spell' && c.selections.includes(spellId) ? { ...c, selections: drop(c.selections) } : c)),
   }, rules);

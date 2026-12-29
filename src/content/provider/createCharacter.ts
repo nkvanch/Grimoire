@@ -75,7 +75,7 @@ export function createCharacter(provider: ContentProvider, spec: CharacterSpec, 
   entity = { ...entity, identity: { ...entity.identity, classId: cls.id } };
   entity = acquireClass(entity, cls, rules, definitions);
   const subclass = spec.subclassId ? need(provider.getSubclass(spec.subclassId), 'Subclass', spec.subclassId, provider) : undefined;
-  let progression = cls.rawProgression ?? getProgressionForClass(cls);
+  let progression = getProgressionForClass(cls);
   // The subclass choice is queued when the class reaches it; bind it then, and the rest of the levels use the merged progression.
   const bindSubclass = () => {
     const pick = subclass && entity.choices.find(c => !c.resolved && c.definition.kind === 'subclass');

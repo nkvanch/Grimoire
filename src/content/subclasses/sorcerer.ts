@@ -1,11 +1,6 @@
 // ============================================================================
 // FILE: src/content/subclasses/sorcerer.ts
 //
-// Bonus spells known: like the Paladin/Ranger gap, the "learn an extra spell
-// Mislead, and others) aren't in this codebase's spell library yet, and
-// partial per-level wiring would repeat the same inconsistent patchwork
-// already avoided twice before. Left disclosed and unwired.
-//
 // Magic: The Gathering-flavored setting, not an official WotC subclass like
 // the other 8 here — included per the standing "author everything in the
 // folder" scope decision, but its non-official origin is called out

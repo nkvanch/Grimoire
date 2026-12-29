@@ -47,6 +47,7 @@ import { SheetModals } from '../../src/components/sheet/screen/SheetModals';
 import { SheetHeader } from '../../src/components/sheet/screen/SheetHeader';
 import { SheetTabContent } from '../../src/components/sheet/screen/SheetTabContent';
 import { CampaignPolicyNote } from '../../src/components/CampaignPolicyNote';
+import { ConcentrationModal } from '../../src/components/sheet/ConcentrationModal';
 import { LiveSheetBar } from '../../src/components/live/LiveSheetBar';
 
 export default function CharacterSheetScreen() {
@@ -467,6 +468,7 @@ export default function CharacterSheetScreen() {
       )}
       <CampaignPolicyNote entity={entity} />
       <LiveSheetBar characterId={entity.id} />
+      <ConcentrationModal entity={entity} rules={rules} onUpdate={updated => mutate(() => updated, 'Concentration save', 'combat')} />
 
       {/* Tab Content — wrapped in its own ErrorBoundary (architecture review
           C8, defense in depth): a structurally malformed character (e.g.

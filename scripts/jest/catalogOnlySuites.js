@@ -78,6 +78,11 @@ module.exports = {
   ],
   // Build the packs from the catalog, or compare the packs with it: what they check is the pack build, which needs the catalog.
   buildsPacks: [
+    'src/__tests__/ruleBook/ruleBook.test.ts',
+    'src/content/packs/__tests__/countsFollowTheirText.test.ts',
+    'src/content/packs/__tests__/textsAreRules.test.ts',
+    'src/content/subclasses/__tests__/ownSpells.test.ts',
+    'src/engine/__tests__/explanationsAddUp.test.ts',
     'src/content/__tests__/itemEditions.test.ts',
     'src/content/__tests__/requiredPacks.test.ts',
     'src/content/packs/__tests__/srdPacks.test.ts',

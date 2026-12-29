@@ -2,6 +2,7 @@ import { findBeastForm } from '../content/runtimeRules';
 import { effectsInForce, modeKey } from './featureModes';
 import { WornGear, wornGearOf, resolveItemDefinition, itemWearsArmorOrShield, isItemMechanicallyActive, effectiveItemFeatures, statedArmorAc } from './itemMechanics';
 import { itemEffectReached } from './infusionLevel';
+import { sourceLevel } from './multiclass';
 import { isFeatureSuspended } from './suspension';
 import { Entity, ActiveEffect, Ability, Effect } from './types';
 
@@ -113,7 +114,7 @@ export function collectAllEffects(entity: Entity, homebrewItems: readonly import
     for (const authored of withHp) {
       const missing = authored.type === 'base_ac_formula' && !authored.formulaAbilities?.length ? AC_FORMULA_ABILITIES[fi.id] : undefined;
       const effect = missing ? { ...authored, formulaAbilities: missing } : authored;
-      if (effect.minLevel && entity.identity.level < effect.minLevel) continue;
+      if (effect.minLevel && sourceLevel(entity, fi.source) < effect.minLevel) continue;
       // Gate: skip if effect requires a flag or condition that is not active
       // (`!= null`: an imported effect can lack the field altogether, and that means "no condition" too)
       const condition = effect.condition ?? (effect.type === 'base_ac_formula' ? UNARMORED_AC_GATE[fi.id] : undefined);

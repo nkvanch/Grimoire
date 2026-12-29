@@ -26,7 +26,7 @@ describe('Cleric (2024)', () => {
     e = toLevel(e, 'cleric', 6); expect(pool()).toBe(3);
     e = toLevel(e, 'cleric', 18); expect(pool()).toBe(4);
     const { generateAllActionCards } = require('../../../engine/actionCards');
-    const spark = (lv: number) => generateAllActionCards({ ...e, identity: { ...e.identity, level: lv } }, DEFAULT_RULES).find((c: any) => c.name === 'Divine Spark').layer2;
+    const spark = (lv: number) => generateAllActionCards(toLevel(newChar('cleric'), 'cleric', lv), DEFAULT_RULES).find((c: any) => c.name === 'Divine Spark').layer2;
     expect([spark(2), spark(7), spark(13), spark(18)]).toEqual(['1d8 Radiant', '2d8 Radiant', '3d8 Radiant', '4d8 Radiant'].map(x => expect.stringContaining(x)));
   });
 

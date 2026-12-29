@@ -43,7 +43,7 @@ const savageAttacker = originFeat('savage_attacker_2024', 'Savage Attacker',
   { trigger: 'You hit a target with a weapon (once per turn).' });
 
 const skilled = originFeat('skilled_2024', 'Skilled',
-  'You gain proficiency in any combination of three skills or tools of your choice. Repeatable: you can take this feat more than once. (The app offers skills; add a tool proficiency yourself if you prefer tools.)',
+  'You gain proficiency in any combination of three skills or tools of your choice. Repeatable: you can take this feat more than once. For a tool, add the proficiency by hand.',
   {},
   {
     pendingChoices: [{

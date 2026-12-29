@@ -12,7 +12,7 @@ import { Pressable } from './AccessibleControls';
 import { Modal } from './AppModal';
 import { PopupCard } from './PopupCard';
 import { Entity, Feat, Ability, SkillName, DerivedStats, DERIVED_NUMERIC_KEYS } from '../engine/types';
-import { applyStatModifiers, collectAllEffects } from '../engine/pipeline';
+import { applyStatModifiers, collectAllEffects, proficientSaves } from '../engine/pipeline';
 import { diffEffectSets } from '../engine/effectDiff';
 import { DERIVED_LABELS } from './sheet/derivedStatLabels';
 import { skillName } from '../content/vocabulary';
@@ -49,8 +49,9 @@ export function buildFeatSummaryRows(before: Entity, after: Entity): Row[] {
     else if (!b.expertise && a.expertise) rows.push({ label: `${skillName(skill)}: expertise` });
   }
 
+  const savesBefore = proficientSaves(before), savesAfter = proficientSaves(after);
   for (const ab of ABILITIES) {
-    if (!before.proficiencies.savingThrows.includes(ab) && after.proficiencies.savingThrows.includes(ab)) {
+    if (!savesBefore.includes(ab) && savesAfter.includes(ab)) {
       rows.push({ label: `${ab.toUpperCase()} saving throws: proficient` });
     }
   }

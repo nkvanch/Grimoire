@@ -7,6 +7,8 @@
 // uses (pipeline.ts). Deliberately NOT ruleset-tagged — only one ruleset's
 // tool list exists today; a future ruleset can add its own entries or an
 // optional `rulesetId?: RulesetId` field later without changing this shape.
+import type { ChoiceOption } from '../engine/types';
+
 export type ToolCategory = 'artisan' | 'gaming_set' | 'musical_instrument' | 'other';
 
 export type ToolDefinition = {
@@ -63,6 +65,10 @@ export const ALL_TOOLS: ToolDefinition[] = [
   { id: 'vehicles_land',   name: 'Vehicles (Land)', category: 'other' },
   { id: 'vehicles_water',  name: 'Vehicles (Water)', category: 'other' },
 ];
+
+/** The tools of one or more categories as options to pick, where the rules name a kind ("one musical instrument") and not any tool. */
+export const toolsOf = (...categories: ToolCategory[]): ChoiceOption[] =>
+  ALL_TOOLS.filter(t => categories.includes(t.category)).map(t => ({ id: t.id, label: t.name, value: t.id }));
 
 export function getToolById(id: string): ToolDefinition | undefined {
   return ALL_TOOLS.find(t => t.id === id);

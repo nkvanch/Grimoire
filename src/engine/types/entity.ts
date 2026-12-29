@@ -277,6 +277,8 @@ export type Entity = {
   riderUse?: Record<string, number>;
   /** Effects this creature has put on other creatures (marks, accepted challenges). See engine/trackedEffects.ts. */
   trackedEffects?: TrackedEffect[];
+  /** Concentration saves this creature still owes, one per hit, oldest first: the spell it held and the damage taken. Written by the damage code. */
+  concentrationDue?: { spell: string; damage: number }[];
   /** Features used whose outcome effects wait for the table to say what happened (engine/outcomes.ts). One entry per feature; a rest clears them. */
   pendingOutcomes?: PendingOutcome[];
   /** Auras of other party members this character has marked itself as being inside. See engine/auras.ts. */
@@ -299,6 +301,9 @@ export type Entity = {
    * existing saved entities parse unchanged.
    */
   loadouts?: Loadout[];
+  /** Traits and spells of the species or a subclass that the player took off by hand: opening the character does not give them again
+   *  (engine/olderCharacter.ts). */
+  takenOff?: string[];
   /** Deprecated migration evidence only. New recomputations never populate it. */
   effectGrantedProficiencies?: {
     skills: SkillName[]; tools: string[]; weapons: string[]; armor: string[];

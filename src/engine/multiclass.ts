@@ -36,6 +36,14 @@ export function hasClassId(entity: Entity, classId: string): boolean {
   return getClassLevels(entity).some(c => c.classId === classId);
 }
 
+/** The level something a class or subclass gives is measured by: that class's own. Anything else goes by the character's level. */
+export function sourceLevel(entity: Entity, source: { kind?: string; refId?: string } | undefined): number {
+  const entry = source?.kind === 'class' && source.refId ? getClassEntry(entity, source.refId)
+    : source?.kind === 'subclass' ? getClassLevels(entity).find(c => c.subclassId === source.refId)
+    : undefined;
+  return entry?.level ?? entity.identity.level;
+}
+
 export function totalLevelOf(classes: ClassLevelEntry[]): number {
   return classes.reduce((sum, c) => sum + c.level, 0);
 }

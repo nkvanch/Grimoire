@@ -1,4 +1,5 @@
 import type { ClassId, SubclassId, Ability, AttackBonus, SkillName } from './primitives';
+import type { CountFormula } from './leveling';
 
 // ── 3. Entity runtime schemas ────────────────────────────────────────────────
 
@@ -225,12 +226,6 @@ export type CustomResource = {
   /** Authoritative maximum before source-owned upgrades are applied. */
   baseMaximum?: number;
   recharge: 'short_rest' | 'long_rest' | 'dawn' | 'never' | string;
-  /** Maximum equals the character's proficiency bonus ("PB uses per Long Rest"); kept in step on every recompute. */
-  perProficiencyBonus?: boolean;
-  /** Maximum equals this ability's modifier, minimum 1 (Bardic Inspiration: Charisma); kept in step on every recompute. */
-  perAbilityModifier?: Ability;
-  /** Maximum equals the character's level times this (Sorcery Points and Focus Points: 1; Lay on Hands: 5). */
-  perLevel?: number;
   /** What granted this resource — lets clearClassData (app/creation/class-
    * detail.tsx) tell a class-owned resource pool apart from a racial one and
    * wipe only the former on class (re)selection. Optional so resources on
@@ -240,7 +235,7 @@ export type CustomResource = {
    * a subrace specifically (not just its parent race). */
   sourceKind?: EntitlementSourceKind;
   sourceId?:   string;
-};
+} & CountFormula;   // what the maximum follows; kept in step on every recompute (derivedStats.ts)
 
 /** Shared by CustomResource.sourceKind and EntitlementRecord.sourceKind.
  *  A superset of FeatureSource['kind'] (adds 'subrace', since a resource/

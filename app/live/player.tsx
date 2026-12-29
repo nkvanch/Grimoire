@@ -9,6 +9,9 @@ import { describeEffectComponent } from '../../src/session/prepEdit';
 import { PublicPersona } from '../../src/session/types';
 import { LiveScreen, Section, Card, Btn, Field, Row, Badge, Muted, Body, NotCapable, SESSION_ENDED_NOTICE } from '../../src/components/live/LiveUi';
 import { RequestCard } from '../../src/components/live/RequestCard';
+import { ConcentrationModal } from '../../src/components/sheet/ConcentrationModal';
+import { liveCharacterId } from '../../src/session/routing';
+import { useCharacterStore } from '../../src/store/characterStore';
 import { Alert } from '../../src/utils/alert';
 import { conditionName } from '../../src/content/conditions/lookup';
 
@@ -75,6 +78,8 @@ export default function PlayerScreen() {
   const [suggestRule, setSuggestRule] = useState('');
   const [suggestValue, setSuggestValue] = useState('');
   const [suggestNote, setSuggestNote] = useState('');
+  const playedId = liveCharacterId(rt.view, rt.participantId);
+  const played = useCharacterStore(s => s.characters.find(c => c.id === playedId));
 
   if (!rt.capabilities.includes('player') || !peer) {
     return <LiveScreen title="Table"><NotCapable needs="a Player" /></LiveScreen>;
@@ -100,6 +105,11 @@ export default function PlayerScreen() {
 
   return (
     <LiveScreen title="Table" subtitle={character ? character.summary.name : 'No character reported yet'}>
+      <ConcentrationModal
+        entity={played}
+        rules={useCharacterStore.getState().rules}
+        onUpdate={updated => useCharacterStore.getState().updateCharacter(updated.id, () => updated, 'Concentration save', 'combat')}
+      />
       <Card testID="player-status">
         <Row wrap>
           <Badge label={rt.status} tone={offline ? 'warn' : 'good'} />

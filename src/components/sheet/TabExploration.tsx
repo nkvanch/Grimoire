@@ -25,8 +25,6 @@ import { hitPointsAtRisk } from '../../engine/formHitPoints';
 import { skillCheck } from '../../engine/skillCheck';
 import { AsiFeatPicker } from '../AsiFeatPicker';
 import { HpModal } from './HpModal';
-import { ConcentrationModal } from './ConcentrationModal';
-import { useCharacterStore } from '../../store/characterStore';
 import { useDiceLogStore } from '../../store/diceLogStore';
 import { useHomebrewStore } from '../../store/homebrewStore';
 import { resolveSpellById } from '../../content/contentResolution';
@@ -115,22 +113,6 @@ function TabExplorationInner({
   const [movementOpen, setMovementOpen] = useState(false);
   const [addFeatOpen, setAddFeatOpen] = useState(false);
   const [hpOpen, setHpOpen] = useState(false);
-  // Concentration-check trigger on damage — TabCharacter.tsx has always had
-  // this via its own local handleDamage wrapper; TabExploration's HpModal
-  // called the raw onDamage prop directly with no such wrapper, so damage
-  // taken while this tab was open never prompted a concentration save
-  // (audit finding CONCENTRATION-EXPLORE-1). Same "read fresh state after
-  // onDamage, since Zustand updates synchronously" pattern as TabCharacter.
-  const [concOpen, setConcOpen] = useState(false);
-  const [concDamage, setConcDamage] = useState(0);
-  function handleDamage(amount: number, damageType?: string, isNonmagicalAttack?: boolean) {
-    onDamage(amount, damageType, isNonmagicalAttack);
-    const fresh = useCharacterStore.getState().characters.find(c => c.id === entity.id);
-    if (fresh?.spellcasting?.concentrating) {
-      setConcDamage(amount);
-      setConcOpen(true);
-    }
-  }
   // Rules-engine blocker RE-AUDIT closure (3A): same visibility rule as
   // TabCharacter.tsx's HpModal — shown only while transformed into a form
   // that actually declares nonmagicalPhysicalResistance.
@@ -365,19 +347,10 @@ function TabExplorationInner({
         visible={hpOpen}
         currentHp={hp.current}
         maxHp={hp.maximum}
-        onDamage={handleDamage}
+        onDamage={onDamage}
         onHeal={(n) => { onHeal(n); }}
         onClose={() => setHpOpen(false)}
         showNonmagicalOption={showNonmagicalOption}
-      />
-
-      <ConcentrationModal
-        visible={concOpen}
-        damageTaken={concDamage}
-        entity={useCharacterStore.getState().characters.find(c => c.id === entity.id) ?? entity}
-        rules={rules}
-        onResolve={updated => { onEntityUpdate(updated); setConcOpen(false); }}
-        onClose={() => setConcOpen(false)}
       />
 
       <SensesModal visible={sensesOpen} entity={entity} rules={rules}

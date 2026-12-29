@@ -1,3 +1,5 @@
+import type { SecondClassGrant } from './types';
+
 /** Merge editor-owned output over persisted content while retaining unsupported fields. */
 export function mergeHomebrewDefinition<T extends Record<string, unknown>>(
   original: T | null | undefined,
@@ -24,4 +26,11 @@ export function mergeSubclassDefinition<T extends Record<string, unknown> & { en
 ): T {
   const merged = mergeHomebrewDefinition(original, edited);
   return original && !progressionChanged ? { ...merged, entries: original.entries } : merged;
+}
+
+/** The armor, weapons and tools the builder authors, with what it has no field for (languages, choices) kept as the record had it. */
+export function secondClassKept(authored: SecondClassGrant | undefined, before: SecondClassGrant | undefined): SecondClassGrant | undefined {
+  const { armor: _armor, weapons: _weapons, tools: _tools, ...kept } = before ?? {};
+  const all = { ...kept, ...authored };
+  return Object.keys(all).length ? all : undefined;
 }

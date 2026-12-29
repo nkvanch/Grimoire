@@ -32,9 +32,10 @@ import {
   Entity, Ability, SkillName, AuditEntry, AuditTrail, AuditSourceKind, ActiveEffect, CampaignRules,
 } from './types';
 import {
-  modifier, collectAllEffects, applyStatModifiers, effectiveAbilityScores,
+  modifier, applyStatModifiers, effectiveAbilityScores,
   proficiencyBonus, AC_DC_BASE, selectBestAcFormula,
 } from './pipeline';
+import { effectsInNumbers } from './derivedStats';
 import { resolveCombine, resolveScaleFactor, applyScale } from './resolver';
 import { halfProficiency } from './skillsAndSaves';
 import { skillById } from '../content/vocabulary';
@@ -65,7 +66,7 @@ export function explainValue(entity: Entity, stat: string, rules?: CampaignRules
 /** 'scale' effects ("double your speed") apply to the resolved stat, so the trail needs a line for them. */
 function appendScaleEntry(entity: Entity, stat: string, entries: AuditEntry[]): void {
   if (stat !== 'ac' && stat !== 'speed' && stat !== 'initiative' && !isAbility(stat)) return;
-  const scaling = collectAllEffects(entity).filter(ae => ae.effect.target === stat && ae.effect.operation === 'scale');
+  const scaling = effectsInNumbers(entity).filter(ae => ae.effect.target === stat && ae.effect.operation === 'scale');
   if (scaling.length === 0) return;
   const before = entries.reduce((sum, e) => sum + e.value, 0);
   const after = applyScale(before, resolveScaleFactor(scaling));
@@ -131,7 +132,7 @@ function buildMaxHpEntries(entity: Entity, rules?: CampaignRules): AuditEntry[] 
   }
   const bonus = hp.bonusApplied ?? 0;
   if (bonus !== 0) {
-    const sources = collectAllEffects(entity).filter(ae => ae.effect.target === 'max_hp');
+    const sources = effectsInNumbers(entity).filter(ae => ae.effect.target === 'max_hp');
     const names = [...new Set(sources.map(ae => ae.sourceName))];
     entries.push(entry(names.length ? names.join(', ') : 'Features and items', bonus, sources[0]?.sourceKind ?? 'base', null));
   }
@@ -143,7 +144,7 @@ function buildMaxHpEntries(entity: Entity, rules?: CampaignRules): AuditEntry[] 
 // ── AC ────────────────────────────────────────────────────────────────────────
 
 function buildAcEntries(entity: Entity): AuditEntry[] {
-  const allEffects = collectAllEffects(entity);
+  const allEffects = effectsInNumbers(entity);
 
   // Wild Shape: recomputeDerived's own beastForm short-circuit replaces AC
   // entirely with the beast's flat total (calculatedBaseAc = beastForm.ac,
@@ -206,16 +207,9 @@ function buildInitiativeEntries(entity: Entity): AuditEntry[] {
   const effectiveStats = effectiveAbilityScores(entity);
   entries.push(entry('DEX modifier', modifier(effectiveStats.dex), 'base', null));
 
-  let wholeBonus = false;
-  for (const f of entity.features) {
-    if (!f.isActive) continue;
-    for (const e of effectsInForce(f, entity, f.id)) {
-      if (e.type === 'stat_modifier' && e.target === 'initiative' && typeof e.value === 'number') {
-        entries.push(entry(f.name, e.value, f.source.kind, f.id));
-        if (e.addProficiencyBonus) wholeBonus = true;
-      }
-    }
-  }
+  const effects = effectsInNumbers(entity);
+  entries.push(...buildTargetBonusEntries(effects, ['initiative']));
+  const wholeBonus = effects.some(ae => ae.effect.target === 'initiative' && ae.effect.addProficiencyBonus);
   const half = wholeBonus ? null : halfProficiency(entity, proficiencyBonus(entity.identity.level), 'dex', 'initiative');
   if (half) entries.push(entry(`${half.feature.name} (half proficiency)`, half.value, half.feature.source.kind, half.feature.id));
   return entries;
@@ -234,7 +228,7 @@ function buildSpeedEntries(entity: Entity): AuditEntry[] {
     label: string; value: number; kind: AuditSourceKind; id: string | null;
     op: string;
   };
-  const found: Found[] = collectAllEffects(entity)
+  const found: Found[] = effectsInNumbers(entity)
     .filter(ae => ae.effect.type === 'stat_modifier' && ae.effect.target === 'speed' && typeof ae.effect.value === 'number')
     .map(ae => ({
       label: ae.sourceKind === 'condition' ? `${ae.sourceName} (condition)` : ae.sourceName,
@@ -278,7 +272,7 @@ function buildPassivePerceptionEntries(entity: Entity): AuditEntry[] {
   // passivePerception/passiveInvestigation/passiveInsight now fold these in
   // (architecture review U7); this used to only ever show the skill's own
   // breakdown, silently dropping any such bonus from the audit trail.
-  entries.push(...buildTargetBonusEntries(collectAllEffects(entity), ['passivePerception']));
+  entries.push(...buildTargetBonusEntries(effectsInNumbers(entity), ['passivePerception']));
   return entries;
 }
 
@@ -293,7 +287,7 @@ function buildPassiveInvestigationEntries(entity: Entity): AuditEntry[] {
   const entries: AuditEntry[] = [];
   entries.push(entry('Base', 10, 'base', null));
   entries.push(...buildSkillEntries(entity, 'investigation'));
-  entries.push(...buildTargetBonusEntries(collectAllEffects(entity), ['passiveInvestigation']));
+  entries.push(...buildTargetBonusEntries(effectsInNumbers(entity), ['passiveInvestigation']));
   return entries;
 }
 
@@ -301,7 +295,7 @@ function buildPassiveInsightEntries(entity: Entity): AuditEntry[] {
   const entries: AuditEntry[] = [];
   entries.push(entry('Base', 10, 'base', null));
   entries.push(...buildSkillEntries(entity, 'insight'));
-  entries.push(...buildTargetBonusEntries(collectAllEffects(entity), ['passiveInsight']));
+  entries.push(...buildTargetBonusEntries(effectsInNumbers(entity), ['passiveInsight']));
   return entries;
 }
 
@@ -310,7 +304,7 @@ function buildPassiveInsightEntries(entity: Entity): AuditEntry[] {
 function buildKiSaveDcEntries(entity: Entity): AuditEntry[] {
   if (!entity.features.some(f => f.id === KI_SAVE_FEATURE_ID)) return [];
   const prof = proficiencyBonus(entity.identity.level);
-  const allEffects = collectAllEffects(entity);
+  const allEffects = effectsInNumbers(entity);
   const effectiveStats = applyStatModifiers(entity.stats, allEffects);
   const mod = modifier(effectiveStats.wis);
   return [
@@ -334,7 +328,7 @@ function buildSpellSaveDcEntries(entity: Entity): AuditEntry[] {
   if (!entity.spellcasting) return [];
   const prof    = proficiencyBonus(entity.identity.level);
   const ability = entity.spellcasting.ability;
-  const allEffects = collectAllEffects(entity);
+  const allEffects = effectsInNumbers(entity);
   const effectiveStats = applyStatModifiers(entity.stats, allEffects);
   const mod     = modifier(effectiveStats[ability]);
   return [
@@ -356,7 +350,7 @@ function buildSpellAttackEntries(entity: Entity): AuditEntry[] {
   if (!entity.spellcasting) return [];
   const prof    = proficiencyBonus(entity.identity.level);
   const ability = entity.spellcasting.ability;
-  const allEffects = collectAllEffects(entity);
+  const allEffects = effectsInNumbers(entity);
   const effectiveStats = applyStatModifiers(entity.stats, allEffects);
   const mod     = modifier(effectiveStats[ability]);
   return [
@@ -387,7 +381,7 @@ function buildTargetBonusEntries(allEffects: ActiveEffect[], targets: string[]):
   for (const target of targets) {
     const relevant = allEffects.filter(ae => ae.effect.type === 'stat_modifier' && ae.effect.target === target);
     if (relevant.length === 0) continue;
-    const addOnes = relevant.filter(ae => ae.effect.operation === 'add');
+    const addOnes = relevant.filter(ae => ae.effect.operation === 'add' && ae.effect.value !== 0);
     const others  = relevant.filter(ae => ae.effect.operation !== 'add');
     for (const ae of addOnes) {
       entries.push(entry(ae.sourceName, ae.effect.value as number, ae.sourceKind ?? 'base', ae.sourceId));
@@ -409,7 +403,7 @@ function buildAbilityEntries(entity: Entity, ability: Ability): AuditEntry[] {
   // 'set' is the final score (the adds are listed but count for nothing), and an 'at least' floor raises it last.
   const base = entity.stats[ability];
   const entries: AuditEntry[] = [entry('Base score', base, 'base', null)];
-  const mine = collectAllEffects(entity).filter(ae => ae.effect.type === 'stat_modifier' && ae.effect.target === ability && typeof ae.effect.value === 'number');
+  const mine = effectsInNumbers(entity).filter(ae => ae.effect.type === 'stat_modifier' && ae.effect.target === ability && typeof ae.effect.value === 'number');
   const floors = mine.filter(ae => ae.effect.operation === 'set' && ae.effect.atLeast);
   const sets = mine.filter(ae => ae.effect.operation === 'set' && !ae.effect.atLeast);
   const adds = mine.filter(ae => ae.effect.operation === 'add');
@@ -440,27 +434,11 @@ function buildSaveEntries(entity: Entity, ability: Ability): AuditEntry[] {
   const effectiveStats = effectiveAbilityScores(entity);
   const mod  = modifier(effectiveStats[ability]);
   const prof = proficiencyBonus(entity.identity.level);
-  const isProficient = entity.proficiencies.savingThrows.includes(ability);
 
   entries.push(entry(`${ability.toUpperCase()} modifier`, mod, 'base', null));
-  if (isProficient) {
-    entries.push(entry('Proficiency bonus', prof, 'class', null));
-  }
-
-  // Feature bonuses to saves (Paladin Aura, etc.)
-  for (const f of entity.features) {
-    if (!f.isActive) continue;
-    for (const e of effectsInForce(f, entity, f.id)) {
-      if (
-        e.type === 'stat_modifier' &&
-        e.target === `save_${ability}` &&
-        typeof e.value === 'number'
-      ) {
-        entries.push(entry(f.name, e.value, f.source.kind, f.id));
-      }
-    }
-  }
-
+  // the class's own; one a feature adds is that feature's line below
+  if (entity.proficiencies.savingThrows.includes(ability)) entries.push(entry('Proficiency bonus', prof, 'class', null));
+  entries.push(...buildTargetBonusEntries(effectsInNumbers(entity), [`savingThrows.${ability}`]));
   return entries;
 }
 

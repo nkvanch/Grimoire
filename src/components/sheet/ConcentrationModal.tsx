@@ -1,99 +1,83 @@
 // src/components/sheet/ConcentrationModal.tsx
-// Shared concentration-check modal — used by both the player sheet
-// (TabCharacter.tsx) and the DM quick panel (app/dm/encounter.tsx).
+// The concentration save a creature owes. The damage code writes it on the creature (oweConcentrationSave), so a page only shows this and
+// passes the creature on: the sheet, the DM's page of a character, the encounter and the Table page of a room.
 //
-// Table-first resolution: manual Success/Failure are the primary actions —
-// the DM/player rolled the save at the table and taps the result directly.
-// "Roll in App" is a secondary convenience that computes the same save
-// (rollConcentrationSave, reading entity.derived.savingThrows.con and the
-// (resolveConcentrationOutcome) the manual buttons call — never a separate
-// consequence path. concentrationCheck() itself is left untouched for any
-// other existing caller; this modal now composes its two halves directly.
+// Table first: Failure and Success are the primary actions, for a save made at the table, and settle it at once. "Roll in App" makes the
+// same save and shows the number until Done.
 import { useState } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { Pressable } from '../AccessibleControls';
 import { Modal } from '../AppModal';
 import { PopupCard } from '../PopupCard';
 import { Entity, CampaignRules } from '../../engine/types';
-import { rollConcentrationSave, resolveConcentrationOutcome, concentrationSaveDc } from '../../engine/concentration';
+import { dueConcentrationSave, rollConcentrationSave, settleConcentrationSave } from '../../engine/concentration';
+import { hitPointsAtRisk } from '../../engine/formHitPoints';
 import { recomputeDerived } from '../../engine/pipeline';
 import { spellName } from '../../content/contentResolution';
+import { useScreenInFront } from '../../hooks/useScreenInFront';
 import { useHomebrewStore } from '../../store/homebrewStore';
 import { Colors, Spacing, Radius, FontSize, FontWeight } from '../../theme';
 
 interface Props {
-  visible:     boolean;
-  damageTaken: number;
-  entity:      Entity;
-  rules:       CampaignRules;
-  onResolve:   (updated: Entity) => void;
-  onClose:     () => void;
+  entity:   Entity | undefined;
+  rules:    CampaignRules;
+  /** The creature after its save. */
+  onUpdate: (updated: Entity) => void;
 }
 
-export function ConcentrationModal({ visible, damageTaken, entity, rules, onResolve, onClose }: Props) {
-  const [passed, setPassed] = useState<boolean | null>(null);
-  const [rolled, setRolled] = useState<number | null>(null);
-  // Recomputed once up front — the same normalization simulate() applied
-  // here previously (recomputeDerived before reading/mutating), so a
-  // possibly-stale `entity` prop never leaks into the displayed DC/bonus,
-  // the roll, or the final resolution.
-  const freshEntity = recomputeDerived(entity, rules);
+export function ConcentrationModal({ entity, rules, onUpdate }: Props) {
+  const inFront = useScreenInFront();
   const homebrewSpells = useHomebrewStore(s => s.spells);
-  const heldId    = freshEntity.spellcasting?.concentrating;
-  const held      = heldId ? spellName(heldId, homebrewSpells, freshEntity.rulesetId) : 'spell';
-  const dc        = concentrationSaveDc(damageTaken, freshEntity.rulesetId);
-  const conBonus  = freshEntity.derived.savingThrows.con;
+  const [rolled, setRolled] = useState<{ passed: boolean; roll: number } | null>(null);
+  const due = entity && dueConcentrationSave(entity);
+  if (!inFront || !entity || !due) return null;
 
-  function resolve(didPass: boolean, roll: number | null) {
-    setPassed(didPass);
-    setRolled(roll);
-    onResolve(recomputeDerived(resolveConcentrationOutcome(freshEntity, didPass), rules));
-  }
+  const held = spellName(entity.spellcasting!.concentrating!, homebrewSpells, entity.rulesetId);
+  const conBonus = entity.derived.savingThrows.con;
+  const down = hitPointsAtRisk(entity).current === 0;   // unconscious: no save, the spell ends (SRD, Concentration)
 
-  function handleRoll() {
-    const result = rollConcentrationSave(freshEntity, damageTaken);
-    resolve(result.passed, result.roll);
-  }
-
-  function handleClose() {
-    setPassed(null);
+  function settle(passed: boolean) {
     setRolled(null);
-    onClose();
+    onUpdate(recomputeDerived(settleConcentrationSave(entity!, passed), rules));
   }
+  // closed without an answer: the save is passed over
+  const close = () => settle(down ? false : rolled?.passed ?? true);
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={handleClose}>
-      <PopupCard backdrop={styles.backdrop} card={styles.concSheet} onClose={handleClose}>
+    <Modal visible transparent animationType="fade" onRequestClose={close}>
+      <PopupCard backdrop={styles.backdrop} card={styles.concSheet} onClose={close}>
         <Text style={styles.concTitle}>🧠 Concentration Check</Text>
+        <Text style={styles.concSpell}>{entity.identity.name}</Text>
         <Text style={styles.concSpell}>Concentrating on: {held}</Text>
-        <Text style={styles.concDc}>DC {dc} Constitution save ({conBonus >= 0 ? '+' : ''}{conBonus})</Text>
+        <Text style={styles.concDc}>
+          {down ? 'At 0 hit points concentration ends.' : `DC ${due.dc} Constitution save (${conBonus >= 0 ? '+' : ''}${conBonus})`}
+        </Text>
 
-        {passed === null ? (
+        {down ? null : !rolled ? (
           <>
             {/* Primary — table-first: the save was already made at the table. */}
             <View style={styles.concBtnRow}>
-              <Pressable style={[styles.concBtn, styles.concBtnFail]} onPress={() => resolve(false, null)}>
+              <Pressable style={[styles.concBtn, styles.concBtnFail]} onPress={() => settle(false)}>
                 <Text style={styles.concBtnFailTxt}>✖ Failure</Text>
               </Pressable>
-              <Pressable style={[styles.concBtn, styles.concBtnPass]} onPress={() => resolve(true, null)}>
+              <Pressable style={[styles.concBtn, styles.concBtnPass]} onPress={() => settle(true)}>
                 <Text style={styles.concBtnPassTxt}>✔ Success</Text>
               </Pressable>
             </View>
             {/* Secondary convenience — rolls, then resolves through the same path. */}
-            <Pressable style={styles.rollBtn} onPress={handleRoll}>
+            <Pressable style={styles.rollBtn} onPress={() => setRolled(rollConcentrationSave(entity, due.damage))}>
               <Text style={styles.rollBtnTxt}>🎲 Roll in App</Text>
             </Pressable>
           </>
         ) : (
-          <View style={[styles.concResult, passed ? styles.concPass : styles.concFail]}>
+          <View style={[styles.concResult, rolled.passed ? styles.concPass : styles.concFail]}>
             <Text style={styles.concResultLabel}>
-              {rolled !== null ? `Rolled ${rolled} — ` : ''}
-              {passed ? '✅ Pass — Concentration kept' : '❌ Fail — Concentration dropped'}
+              Rolled {rolled.roll}: {rolled.passed ? '✅ Pass, concentration kept' : '❌ Fail, concentration lost'}
             </Text>
           </View>
         )}
 
-        <Pressable style={styles.closeBtnSm} onPress={handleClose}>
+        <Pressable style={styles.closeBtnSm} onPress={close}>
           <Text style={styles.closeBtnSmTxt}>Done</Text>
         </Pressable>
       </PopupCard>

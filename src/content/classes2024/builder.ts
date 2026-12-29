@@ -17,6 +17,7 @@ import {
   Grant, LevelEntry, ResourceGrant, RulesetId, AbilityEffect, ActionCardTag, SpellPickFilter, Prerequisite, ChoiceReplacePolicy,
 } from '../../engine/types';
 import { feature, activation, stat, adv } from '../homebrewPack/helpers';
+import { ALL_TOOLS } from '../tools';
 import type { MasteryEligibility } from '../weaponMastery';
 import { FULL_CASTER_SLOTS, HALF_CASTER_SLOTS } from '../classes/spellSlotTables';
 
@@ -69,9 +70,13 @@ export function classKit(classId: string, subclassId?: string) {
     id: `${classId}_subclass`, prompt: `Choose your ${label}.`, kind: 'subclass', count: 1, pool: 'all',
     grants: [], required: true, resolved: false, forClassId: classId,
   });
-  const skills = (count: number, options: string[]): ChoiceDefinition => ({
-    id: `${classId}_skills`, prompt: `Choose ${count} skill${count > 1 ? 's' : ''}.`, kind: 'skill', count, grants: [], required: true, resolved: false,
-    pool: options.map(o => ({ id: o, label: o.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()), value: o })),
+  const skills = (count: number, options: string[], id = 'skills'): ChoiceDefinition => ({
+    id: `${classId}_${id}`, prompt: `Choose ${count} skill${count > 1 ? 's' : ''}.`, kind: 'skill', count, grants: [], required: true, resolved: false,
+    pool: options.map(o => ({ id: o, label: o.replace(/_/g, ' ').replace(/\b(?!of\b)\w/g, c => c.toUpperCase()), value: o })),
+  });
+  const instruments = (count: number, id = 'instruments'): ChoiceDefinition => ({
+    id: `${classId}_${id}`, prompt: `Choose ${count} Musical Instrument${count > 1 ? 's' : ''}.`, kind: 'tool', count, grants: [], required: true, resolved: false,
+    pool: ALL_TOOLS.filter(t => t.category === 'musical_instrument').map(t => ({ id: t.id, label: t.name, value: t.id })),
   });
   const expertise = (id: string, count: number, prompt: string): ChoiceDefinition =>
     ({ id: `${classId}_${id}`, prompt, kind: 'expertise', count, pool: 'all', grants: [], required: true, resolved: false });
@@ -90,7 +95,7 @@ export function classKit(classId: string, subclassId?: string) {
     pool: options.map(o => ({ id: o.id, label: o.label, value: o.items, ...(o.gold ? { gold: o.gold } : {}), ...(o.itemFilter ? { itemFilter: o.itemFilter } : {}) })),
   });
 
-  return { source, f, g, pool, raise, mastery, extraAttack, asi, epicBoon, subclassChoice, skills, expertise, spells, spellsFrom, pick, option, equip };
+  return { source, f, g, pool, raise, mastery, extraAttack, asi, epicBoon, subclassChoice, skills, instruments, expertise, spells, spellsFrom, pick, option, equip };
 }
 
 export type LevelSpec = { grants?: Grant[]; choices?: ChoiceDefinition[] };

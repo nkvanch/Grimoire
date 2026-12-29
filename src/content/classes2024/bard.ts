@@ -7,7 +7,6 @@
 // spellFilter naming those lists (from level 10 the prepared-spell picks offer the four lists). Subclass: College of Lore.
 // ============================================================================
 import { ClassDef, classKit, activation, adv } from './builder';
-import { ALL_TOOLS } from '../tools';
 
 const classId = 'bard_2024';
 const MAGICAL_SECRETS_LISTS = ['bard_2024', 'cleric_2024', 'druid_2024', 'wizard_2024'];
@@ -23,7 +22,7 @@ export const bard2024: ClassDef = {
   description: 'An inspiring performer who weaves magic through words, music and dance. (2024 rules.)',
   armorProfs: ['light'], weaponProfs: ['simple'],
   startingProficiency: { armor: ['light'], weapons: ['simple'] },
-  multiclass: { armor: ['light'], tools: ['Musical Instrument'] },
+  multiclass: { armor: ['light'], choices: [k.skills(1, ALL_SKILLS, 'second_class_skill'), k.instruments(1, 'second_class_instrument')] },
   asiLevels: [4, 8, 12, 16, 19],
   caster: {
     ability: 'cha', style: 'full', policy: 'known', ritual: 'known',
@@ -36,8 +35,7 @@ export const bard2024: ClassDef = {
     1: {
       choices: [
         k.skills(3, ALL_SKILLS),
-        { id: `${classId}_instruments`, prompt: 'Choose 3 Musical Instruments.', kind: 'tool', count: 3, grants: [], required: true, resolved: false,
-          pool: ALL_TOOLS.filter(t => t.category === 'musical_instrument').map(t => ({ id: t.id, label: t.name, value: t.id })) },
+        k.instruments(3),
         k.equip('start', 'Starting equipment: (A) Leather Armor, 2 Daggers, a Musical Instrument, Entertainer\'s Pack, and 19 GP; or (B) 90 GP.', [
           { id: 'a', label: 'A: Leather Armor, 2 Daggers, a Musical Instrument, Entertainer\'s Pack, 19 GP', items: ['leather_armor', 'dagger', 'dagger', 'entertainers_pack'], gold: 19, itemFilter: { constraint: { category: 'tool' }, quantity: 1 } },
           { id: 'b', label: 'B: 90 GP', items: [], gold: 90 },

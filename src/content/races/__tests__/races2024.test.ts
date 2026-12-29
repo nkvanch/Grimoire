@@ -1,9 +1,9 @@
 // The 2024 (5.5e) species and Origin-feat backgrounds run through the real engine.
+import { grantSpecies } from '../../../engine/levelingSpecies';
 import { makeEmptyEntity, DEFAULT_RULES } from '../../../engine/defaults';
 import { recomputeDerived } from '../../../engine/pipeline';
 import { applyPoolChoiceToEntity } from '../../../engine/levelingPoolChoices';
 import { swapBackground } from '../../../engine/levelingBackground';
-import { applyGrant } from '../../../engine/levelingGrants';
 import { generateAllActionCards } from '../../../engine/actionCards';
 import { Entity, Race, Background, Feat } from '../../../engine/types';
 import {
@@ -15,18 +15,12 @@ import { bgAcolyte2024, bgCriminal2024, bgSage2024, bgSoldier2024, BACKGROUNDS_2
 const featById = (id: string): Feat => ORIGIN_FEATS_2024.find(f => f.id === id)!;
 const originOf = (bg: Background) => (bg.originFeat ? featById(bg.originFeat) : undefined);
 
-/** Applies a race the way race-detail.tsx's selectRace does (features, resources, chosen ancestry, subrace). */
+/** A character of this species, chosen the way the app chooses it (grantSpecies). */
 function withRace(level: number, race: Race, ancestryId?: string, subraceId?: string): Entity {
   let e = makeEmptyEntity('r');
   e = { ...e, identity: { ...e.identity, level, raceId: race.id }, stats: { str: 10, dex: 10, con: 14, int: 10, wis: 10, cha: 10 },
     resources: { ...e.resources, hp: { current: 20, maximum: 20, temp: 0 }, hitDice: { die: 8, total: level, remaining: level } } };
-  for (const f of race.features) e = applyGrant(e, { kind: 'feature', value: { ...f, isActive: true } }, f.level ?? 0);
-  for (const r of race.resources ?? []) e = applyGrant(e, { kind: 'resource', value: r }, 0, undefined, { kind: 'race', id: race.id });
-  const sub = race.subraces?.find(s => s.id === subraceId);
-  for (const f of sub?.features ?? []) e = applyGrant(e, { kind: 'feature', value: { ...f, isActive: true } }, f.level ?? 0);
-  const opt = race.ancestryChoice?.options.find(o => o.id === ancestryId);
-  if (opt?.feature) e = applyGrant(e, { kind: 'feature', value: { ...opt.feature, isActive: true } }, opt.feature.level ?? 0);
-  return recomputeDerived(e, DEFAULT_RULES);
+  return recomputeDerived(grantSpecies(e, race, race.subraces?.find(s => s.id === subraceId), { ancestryId }, DEFAULT_RULES), DEFAULT_RULES);
 }
 const atLevel = (e: Entity, level: number) => recomputeDerived({ ...e, identity: { ...e.identity, level } }, DEFAULT_RULES);
 const cardNames = (e: Entity) => generateAllActionCards(e, DEFAULT_RULES).map(c => c.name);

@@ -28,6 +28,8 @@ function feat(
   effects: Effect[] = [],
   abilityChoice?: { options: Ability[]; amount: number; grantsSaveProficiency?: boolean },
   skillChoice?: { picks: { id: string; label: string; mode: 'proficiency' | 'expertise'; from: 'any' | 'proficient' }[] },
+  /** What the feat lets its owner do a number of times between rests (long ones, unless it says short): a fixed number, or the proficiency bonus. */
+  uses?: { name: string; times: number | 'proficiency bonus'; back?: 'short_rest' },
 ): Feat {
   const feature: Feature = {
     id: `feat_${id}`,
@@ -39,6 +41,10 @@ function feat(
     actions: [],
     choices: [],
     passive: true,
+    ...(uses ? { resources: [{
+      resourceId: `feat_${id}_uses`, name: uses.name, recharge: uses.back ?? 'long_rest',
+      ...(uses.times === 'proficiency bonus' ? { maximum: 1, perProficiencyBonus: true } : { maximum: uses.times }),
+    }] } : {}),
   };
   // SRD status: CONFIRMED via direct verification against the actual SRD 5.1
   // text (5thsrd.org, a faithful CC-BY mirror) on 2026-08-04. The SRD 5.1

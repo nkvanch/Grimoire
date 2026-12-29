@@ -3,7 +3,52 @@ import { spokenLanguageIds } from '../content/spokenLanguages';
 import { initializeEntitlementInputs, grantEntitlements, grantEntitlement, recomputeResourceMaximums } from './entitlements';
 import { grantedSpellAbility } from './grantedSpellAbility';
 import { generateItemInstanceId } from './itemMechanics';
-import { Entity, Grant, EntitlementSourceKind, FeatureInstance, SpellSlots, ResourceGrant, ResourceUpgrade, ProficiencyGrant, EntitlementRecord, ChoiceDefinition, Ability, KnownSpellsGrant } from './types';
+import { Entity, Feature, Grant, EntitlementSourceKind, FeatureInstance, SpellSlots, ResourceGrant, ResourceUpgrade, ProficiencyGrant, SecondClassGrant, CustomResource, EntitlementRecord, ChoiceDefinition, Ability, KnownSpellsGrant } from './types';
+
+/** The count a character gets from a grant: full, with what its maximum follows. */
+export function resourceFrom(r: ResourceGrant, source?: { kind?: EntitlementSourceKind; id?: string }): CustomResource {
+  return {
+    id: r.resourceId, name: r.name, current: r.maximum, maximum: r.maximum, recharge: r.recharge,
+    ...(r.perProficiencyBonus ? { perProficiencyBonus: r.perProficiencyBonus } : {}),
+    ...(r.perAbilityModifier ? { perAbilityModifier: r.perAbilityModifier } : {}),
+    ...(r.perLevel ? { perLevel: r.perLevel } : {}),
+    ...(r.maximumPlus ? { maximumPlus: r.maximumPlus } : {}),
+    sourceKind: source?.kind, sourceId: source?.id,
+  };
+}
+
+/** What a class gives when it is not the character's first. Safe to repeat: a proficiency is held once, a choice is asked once. */
+export function grantSecondClass(entity: Entity, classId: string, grant: SecondClassGrant | null): Entity {
+  if (!grant) return entity;
+  const { choices = [], ...fixed } = grant;
+  let next = applyGrant(entity, { kind: 'proficiency', value: fixed }, 1, classId);
+  for (const choice of choices) {
+    if (next.choices.some(c => c.definition.id === choice.id)) continue;
+    next = queueChoice(next, { ...choice, forClassId: classId }, 1, classId, { kind: 'class', id: classId });
+  }
+  return next;
+}
+
+/**
+ * The spells a feature teaches (its `grant_spell` effects: "you know chill touch"), owned by the feature's own source, so they go when it goes.
+ * A character that casts nothing yet gets a spellcasting block without slots.
+ */
+export function grantFeatureSpells(entity: Entity, feature: Feature): Entity {
+  let next = entity;
+  for (const eff of feature.effects ?? []) {
+    if (eff.type !== 'grant_spell') continue;
+    if (!next.spellcasting) {
+      const slots = Object.fromEntries(['1', '2', '3', '4', '5', '6', '7', '8', '9'].map(t => [t, { total: 0, used: 0 }])) as SpellSlots;
+      next = { ...next, spellcasting: { ability: grantedSpellAbility(next, eff) ?? 'con', slots, cantrips: [], known: [], prepared: [], concentrating: null } };
+    }
+    const source = { sourceKind: feature.source.kind, sourceId: feature.source.refId, ...(eff.minLevel ? { minLevel: eff.minLevel } : {}) };
+    next = grantEntitlements(next, [
+      ...(eff.cantripIds ?? []).map(key => ({ kind: 'cantrip_access' as const, key, ...source })),
+      ...(eff.spellIds ?? []).map(key => ({ kind: 'spell_access' as const, key, ...source })),
+    ]);
+  }
+  return next;
+}
 
 // ── applyGrant ────────────────────────────────────────────────────────────────
 
@@ -41,46 +86,7 @@ export function applyGrant(
         }]
       };
 
-      // Process any grant_spell effects on this feature. This is how racial
-      // actually add the cantrip. It initialises a spellcasting block if the
-      // entity has none yet (a non-caster gaining a racial cantrip), using the
-      // effect's spellcastingAbility (default CON for racial grants).
-      //
-      // Closure pass 3 (item 1): also stamps a source-owned entitlement for
-      // each granted spell/cantrip, tagged with THIS feature's own resolved
-      // source (`next.features`'s last entry, set just above) — this is
-      // what makes the grant removable when the feature is (via
-      // removeFeature's existing revokeEntitlementsFromSource(..., 'feature'
-      // | ..., ...) calls, which already work for ANY entitlement kind
-      // tagged to that source, spells included, with no further wiring).
-      // The flat spellcasting.known/cantrips arrays stay as the DERIVED
-      // output (reconciled every recompute pass, same pattern as
-      // proficiencies — see pipeline.ts).
-      const spellEffects = (f.effects ?? []).filter(e => e.type === 'grant_spell');
-      const grantedFeature = next.features[next.features.length - 1];
-      for (const eff of spellEffects) {
-        const cantripIds = (eff as any).cantripIds as string[] | undefined;
-        const spellIds   = (eff as any).spellIds   as string[] | undefined;
-        const ability    = (grantedSpellAbility(next, eff)) ?? 'con';
-
-        if (!next.spellcasting) {
-          const emptySlots = Object.fromEntries(
-            ['1','2','3','4','5','6','7','8','9'].map(t => [t, { total: 0, used: 0 }])
-          ) as SpellSlots;
-          next = {
-            ...next,
-            spellcasting: {
-              ability, slots: emptySlots,
-              cantrips: [], known: [], prepared: [], concentrating: null,
-            },
-          };
-        }
-        next = grantEntitlements(next, [
-          ...(cantripIds ?? []).map(key => ({ kind: 'cantrip_access' as const, key, sourceKind: grantedFeature.source.kind, sourceId: grantedFeature.source.refId, ...(eff.minLevel ? { minLevel: eff.minLevel } : {}) })),
-          ...(spellIds   ?? []).map(key => ({ kind: 'spell_access'   as const, key, sourceKind: grantedFeature.source.kind, sourceId: grantedFeature.source.refId, ...(eff.minLevel ? { minLevel: eff.minLevel } : {}) })),
-        ]);
-
-      }
+      next = grantFeatureSpells(next, next.features[next.features.length - 1]);
 
       // Choices this feature opens (Feature.grantsChoices): queued once, owned by the feature.
       for (const choice of f.grantsChoices ?? []) {
@@ -128,16 +134,7 @@ export function applyGrant(
         ...withGrantEntitlement,
         resources: {
           ...withGrantEntitlement.resources,
-          custom: [...withGrantEntitlement.resources.custom, {
-            id: r.resourceId, name: r.name,
-            current: r.maximum, maximum: r.maximum,
-            recharge: r.recharge,
-            ...(r.perProficiencyBonus ? { perProficiencyBonus: true } : {}),
-            ...(r.perAbilityModifier ? { perAbilityModifier: r.perAbilityModifier } : {}),
-            ...(r.perLevel ? { perLevel: r.perLevel } : {}),
-            sourceKind: resolvedSource?.kind,
-            sourceId:   resolvedSource?.id,
-          }]
+          custom: [...withGrantEntitlement.resources.custom, resourceFrom(r, resolvedSource)],
         }
       };
     }

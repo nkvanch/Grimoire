@@ -151,16 +151,13 @@ export const raceDwarf2024: Race = {
 
 const E = mk('elf_2024');
 const ELF_AB: Ability = 'wis';
-// the level 3 and 5 spells are granted by elfLineageSpells below
-const elfLineage = (id: string, name: string, blurb: string, desc: string, extra: Effect[]): AncestryOption => ({
+const elfLineage = (id: string, name: string, blurb: string, desc: string, extra: Effect[], spell3: string, spell5: string): AncestryOption => ({
   id, name, blurb,
   feature: E.trait(`lineage_${id}`, `Elven Lineage: ${name}`,
     `${desc} At character levels 3 and 5 you learn a higher-level spell (see the level 3 and level 5 traits). The spellcasting ability you choose (Intelligence, Wisdom, or Charisma) is your spellcasting ability for these spells.`,
     { effects: extra }),
+  features: [lineageSpell('elf_2024', id, 3, spell3, ELF_AB), lineageSpell('elf_2024', id, 5, spell5, ELF_AB)],
 });
-const elfLineageSpells: Feature[] = [
-  ['drow', 'faerie_fire', 'darkness'], ['high_elf', 'detect_magic', 'misty_step'], ['wood_elf', 'longstrider', 'pass_without_trace'],
-].flatMap(([lin, a, b]) => [lineageSpell('elf_2024', lin, 3, a, ELF_AB), lineageSpell('elf_2024', lin, 5, b, ELF_AB)]);
 
 export const raceElf2024: Race = {
   id: 'elf_2024', name: 'Elf', rulesetId: RULESET, srd: false, size: 'Medium', languages: ['Common'],
@@ -170,16 +167,15 @@ export const raceElf2024: Race = {
   ancestryChoice: {
     prompt: 'Elven Lineage: choose a lineage.',
     options: [
-      elfLineage('drow', 'Drow', 'Darkvision 120 ft., Dancing Lights, Faerie Fire (3), Darkness (5).', 'The range of your Darkvision increases to 120 feet. You also know the Dancing Lights cantrip.', [darkvision(120), cantrip('dancing_lights', ELF_AB, 'elf_2024_spell_ability')]),
-      elfLineage('high_elf', 'High Elf', 'Prestidigitation, Detect Magic (3), Misty Step (5).', 'You know the Prestidigitation cantrip. Whenever you finish a Long Rest you can replace that cantrip with a different cantrip from the Wizard spell list.', [cantrip('prestidigitation', ELF_AB, 'elf_2024_spell_ability')]),
-      elfLineage('wood_elf', 'Wood Elf', 'Speed 35 ft., Druidcraft, Longstrider (3), Pass without Trace (5).', 'Your Speed increases to 35 feet. You also know the Druidcraft cantrip.', [speed(35), cantrip('druidcraft', ELF_AB, 'elf_2024_spell_ability')]),
+      elfLineage('drow', 'Drow', 'Darkvision 120 ft., Dancing Lights, Faerie Fire (3), Darkness (5).', 'The range of your Darkvision increases to 120 feet. You also know the Dancing Lights cantrip.', [darkvision(120), cantrip('dancing_lights', ELF_AB, 'elf_2024_spell_ability')], 'faerie_fire', 'darkness'),
+      elfLineage('high_elf', 'High Elf', 'Prestidigitation, Detect Magic (3), Misty Step (5).', 'You know the Prestidigitation cantrip. Whenever you finish a Long Rest you can replace that cantrip with a different cantrip from the Wizard spell list.', [cantrip('prestidigitation', ELF_AB, 'elf_2024_spell_ability')], 'detect_magic', 'misty_step'),
+      elfLineage('wood_elf', 'Wood Elf', 'Speed 35 ft., Druidcraft, Longstrider (3), Pass without Trace (5).', 'Your Speed increases to 35 feet. You also know the Druidcraft cantrip.', [speed(35), cantrip('druidcraft', ELF_AB, 'elf_2024_spell_ability')], 'longstrider', 'pass_without_trace'),
     ],
   },
   features: [
     E.trait('darkvision', 'Darkvision', 'You have Darkvision with a range of 60 feet.', { effects: [darkvision(60)] }),
     E.trait('fey_ancestry', 'Fey Ancestry', 'You have Advantage on saving throws you make to avoid or end the Charmed condition.', { effects: [adv('saving throws to avoid or end the Charmed condition')] }),
     E.trait('trance', 'Trance', 'You don\'t need to sleep, and magic can\'t put you to sleep. You can finish a Long Rest in 4 hours if you spend those hours in a trancelike meditation, during which you retain consciousness.'),
-    ...elfLineageSpells,
   ],
 };
 
@@ -289,10 +285,8 @@ const legacy = (id: string, name: string, damage: string, cantripId: string, s3:
   feature: T.trait(`legacy_${id}`, `Fiendish Legacy: ${name}`,
     `You have Resistance to ${nameOf(damage)} damage and you know the ${nameOf(cantripId)} cantrip. At character levels 3 and 5 you learn a higher-level spell (see the level 3 and level 5 traits). The spellcasting ability you choose (Intelligence, Wisdom, or Charisma) is your spellcasting ability for these spells.`,
     { effects: [resist(damage), cantrip(cantripId, TF_AB, 'tiefling_2024_spell_ability')] }),
+  features: [lineageSpell('tiefling_2024', id, 3, s3, TF_AB), lineageSpell('tiefling_2024', id, 5, s5, TF_AB)],
 });
-const tieflingSpells: Feature[] = [
-  ['abyssal', 'ray_of_sickness', 'hold_person'], ['chthonic', 'false_life', 'ray_of_enfeeblement'], ['infernal', 'hellish_rebuke', 'darkness'],
-].flatMap(([lin, a, b]) => [lineageSpell('tiefling_2024', lin, 3, a, TF_AB), lineageSpell('tiefling_2024', lin, 5, b, TF_AB)]);
 
 export const raceTiefling2024: Race = {
   id: 'tiefling_2024', name: 'Tiefling', rulesetId: RULESET, srd: false, size: 'Medium', languages: ['Common'],
@@ -312,7 +306,6 @@ export const raceTiefling2024: Race = {
     T.trait('darkvision', 'Darkvision', 'You have Darkvision with a range of 60 feet.', { effects: [darkvision(60)] }),
     T.trait('presence', 'Otherworldly Presence', 'You know the Thaumaturgy cantrip. When you cast it with this trait, the spell uses the same spellcasting ability you use for your Fiendish Legacy trait.',
       { effects: [cantrip('thaumaturgy', TF_AB, 'tiefling_2024_spell_ability')] }),
-    ...tieflingSpells,
   ],
 };
 

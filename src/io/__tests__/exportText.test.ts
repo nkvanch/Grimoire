@@ -8,6 +8,7 @@
 // printed pre-racial/item/feat-bonus numbers for ability scores, saves, and
 // skills.
 import { buildCharacterMarkdown, ResolveName } from '../exportText';
+import { buildSheetModel } from '../characterSheetPdf';
 import { makeEmptyEntity, DEFAULT_RULES } from '../../engine/defaults';
 import { recomputeDerived } from '../../engine/pipeline';
 import { Entity, FeatureInstance } from '../../engine/types';
@@ -31,6 +32,18 @@ function entityWithStrBonus(): Entity {
   };
   return recomputeDerived(withFeature, DEFAULT_RULES);
 }
+
+it('marks a saving throw a feature makes the character proficient in', () => {
+  const e = entityWithStrBonus();
+  const slippery = {
+    ...e.features[0],
+    id: 'slippery',
+    effects: [{ type: 'stat_modifier', target: 'savingThrows.wis', operation: 'add', value: 0, addProficiencyBonus: true, condition: null }],
+  } as FeatureInstance;
+  const taught = recomputeDerived({ ...e, features: [...e.features, slippery] }, DEFAULT_RULES);
+  expect(buildCharacterMarkdown(taught, resolveName)).toContain('● **Wisdom** +2');
+  expect(buildSheetModel(taught, resolveName).abilities.find(a => a.key === 'WIS')).toMatchObject({ saveProf: true });
+});
 
 describe('buildCharacterMarkdown — effective vs. base stats', () => {
   it('shows the effective (bonused) ability score and modifier, not the raw base score', () => {

@@ -97,8 +97,47 @@ export function validateClass(data: unknown): ValidationResult {
     errors.push('hitDie: must be 4, 6, 8, 10, or 12');
   }
   if (!Array.isArray(cls.features)) errors.push('features: must be an array');
+  if (cls.rawProgression !== undefined && cls.rawProgression !== null) {
+    errors.push(...levelErrors((cls.rawProgression as { entries?: unknown }).entries, 'rawProgression.entries', true));
+  }
 
   return { valid: errors.length === 0, errors, warnings };
+}
+
+const HIT_DICE = [4, 6, 8, 10, 12];
+const isRecord = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
+
+/** What is wrong with the levels of a class or subclass, one by one. What may be left out: the hit die (none or 0: the class's is used) and an empty list. */
+function levelErrors(entries: unknown, path: string, wholeClass: boolean): string[] {
+  if (!Array.isArray(entries)) return [`${path}: must be a list of levels`];
+  const errors: string[] = [];
+  const seen = new Set<unknown>();
+  entries.forEach((entry, i) => {
+    if (!isRecord(entry)) { errors.push(`${path}[${i}]: must be a level`); return; }
+    const { level, hpDie, grants, choices } = entry;
+    if (typeof level !== 'number' || !Number.isInteger(level) || level < 1 || level > 20) {
+      errors.push(`${path}[${i}]: the level must be a whole number from 1 to 20`);
+      return;
+    }
+    if (seen.has(level)) errors.push(`level ${level}: is there twice`);
+    seen.add(level);
+    if (hpDie && !HIT_DICE.includes(hpDie as number)) errors.push(`level ${level}: the hit die must be 4, 6, 8, 10, or 12`);
+    const list = (name: string, items: unknown, problem: (item: unknown) => string | false) => {
+      if (items === undefined || items === null) return;
+      if (!Array.isArray(items)) errors.push(`level ${level}: ${name} must be a list`);
+      else items.forEach((item, n) => { const wrong = problem(item); if (wrong) errors.push(`level ${level}: ${name}[${n}] ${wrong}`); });
+    };
+    list('grants', grants, g => {
+      if (!isRecord(g) || typeof g.kind !== 'string' || g.value === undefined || g.value === null) return 'must have a kind and a value';
+      if (g.kind !== 'feature' && g.kind !== 'resource') return false;
+      if (!isRecord(g.value)) return `must describe the ${g.kind}`;
+      if (g.kind === 'resource' && typeof g.value.maximum !== 'number') return `must say how many uses "${String(g.value.name)}" has`;
+      return g.kind === 'feature' && validateFeature(g.value, 'feature').errors[0]?.replace(/^feature\.?/, 'has a feature that is not complete: ');
+    });
+    list('choices', choices, c => (!isRecord(c) || typeof c.id !== 'string' || typeof c.kind !== 'string' || typeof c.count !== 'number') && 'must have an id, a kind and a count');
+  });
+  if (wholeClass && !errors.length && !seen.has(1)) errors.push(`${path}: has no level 1`);
+  return errors;
 }
 
 // ── Spell validator ───────────────────────────────────────────────────────────
@@ -194,14 +233,10 @@ export function validateSubclass(data: unknown): ValidationResult {
   if (!sub.id      || typeof sub.id      !== 'string') errors.push('id: required string');
   if (!sub.name    || typeof sub.name    !== 'string') errors.push('name: required string');
   if (!sub.classId || typeof sub.classId !== 'string') errors.push('classId: required string');
-  if (!Array.isArray(sub.entries)) {
-    errors.push('entries: must be an array');
-  } else {
-    for (const [i, entry] of sub.entries.entries()) {
-      if (typeof entry.level !== 'number') errors.push(`entries[${i}].level: required number`);
-      if (!Array.isArray(entry.grants))  warnings.push(`entries[${i}].grants: missing (using [])`);
-      if (!Array.isArray(entry.choices)) warnings.push(`entries[${i}].choices: missing (using [])`);
-    }
+  errors.push(...levelErrors(sub.entries, 'entries', false));
+  if (Array.isArray(sub.entries)) for (const [i, entry] of sub.entries.entries()) {
+    if (!Array.isArray(entry?.grants))  warnings.push(`entries[${i}].grants: missing (using [])`);
+    if (!Array.isArray(entry?.choices)) warnings.push(`entries[${i}].choices: missing (using [])`);
   }
 
   return { valid: errors.length === 0, errors, warnings };

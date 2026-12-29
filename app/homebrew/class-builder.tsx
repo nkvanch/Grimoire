@@ -29,7 +29,7 @@ import { buildFeatSummaryRows } from '../../src/components/FeatPreviewModal';
 import { HomebrewTestModal, Row } from '../../src/components/homebrew/HomebrewTestModal';
 import { useCharacterStore } from '../../src/store/characterStore';
 import { makeEmptyEntity, DEFAULT_RULES } from '../../src/engine/defaults';
-import { mergeHomebrewDefinition } from '../../src/engine/homebrewRoundTrip';
+import { mergeHomebrewDefinition, secondClassKept } from '../../src/engine/homebrewRoundTrip';
 import { compileClassFields, multiclassNeedsDraft } from '../../src/content/homebrewCompile';
 import { hydrateLeveledChoices, serializeLeveledChoices } from '../../src/engine/homebrewNestedSerializers';
 import { picturesOf, withPictures, type RecordPictures } from '../../src/content/recordPictures';
@@ -319,10 +319,7 @@ export default function ClassBuilderScreen() {
       // intentionally change either, so no touched/dirty tracking is needed
       // here (unlike the trait-editor fields above).
       rawProgression:           editing?.rawProgression,
-      // The builder authors armor, weapons and tools; languages an imported package carried are kept as they were.
-      multiclassProficiencies:  fields.multiclassProficiencies || editing?.multiclassProficiencies?.languages?.length
-        ? { ...(fields.multiclassProficiencies ?? {}), ...(editing?.multiclassProficiencies?.languages?.length ? { languages: editing.multiclassProficiencies.languages } : {}) }
-        : undefined,
+      multiclassProficiencies:  secondClassKept(fields.multiclassProficiencies, editing?.multiclassProficiencies),
     }));
   }
 

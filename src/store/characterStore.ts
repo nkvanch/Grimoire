@@ -22,7 +22,10 @@ import { itemRepo } from '../content/itemRepo';
 import { withPinned } from '../content/pinnedOverlay';
 import { itemIdsOnEntity } from '../content/itemRepo.types';
 import { recomputeDerived } from '../engine/pipeline';
+import { resourceFrom } from '../engine/levelingGrants';
 import { repairSpellSlots } from '../engine/classCasting';
+import { correctOlderCharacter } from '../engine/olderCharacter';
+import { currentRulesFor } from '../content/currentRules';
 import { useHomebrewStore } from './homebrewStore';
 import { hydrateItemInstanceDefinitionFacts, resolveItemDefinition, hydrateLegacyItemInstanceIds } from '../engine/itemMechanics';
 import { stripTransientRuntimeState } from '../engine/combat';
@@ -102,7 +105,7 @@ function hydrateMissingResources(entity: Entity): Entity {
   for (const rid of missingIds) {
     const found = pool.find(r => r.resourceId === rid);
     if (found) {
-      healed.push({ id: found.resourceId, name: found.name, current: found.maximum, maximum: found.maximum, recharge: found.recharge });
+      healed.push(resourceFrom(found));
     }
   }
   if (healed.length === entity.resources.custom.length) return entity;
@@ -464,7 +467,8 @@ export const useCharacterStore = create<CharacterStore>((set, get) => ({
       // set, so this is cheap even across many characters on one ruleset).
       const recomputed = eachLoadable(characters, c => {
         const contentDB = useHomebrewStore.getState().getMergedContentDB(c.rulesetId);
-        return recomputeDerived(repairSpellSlots(c, contentDB.classes), rules, { classDefs: contentDB.classes, homebrewSpells: contentDB.spells, races: contentDB.races, items: contentDB.items });
+        const current = correctOlderCharacter(repairSpellSlots(c, contentDB.classes), currentRulesFor(c, contentDB, useHomebrewStore.getState().subclasses));
+        return recomputeDerived(current, rules, { classDefs: contentDB.classes, homebrewSpells: contentDB.spells, races: contentDB.races, items: contentDB.items });
       });
 
       set({ characters: recomputed, isLoading: false, unreadableCharacters: unreadable });

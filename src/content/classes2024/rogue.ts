@@ -5,15 +5,15 @@
 // listed on the feature with their die costs. Subclass: Thief. Climb Speed (Second-Story Work) is described.
 // ============================================================================
 import { ClassDef, classKit, activation } from './builder';
-import { Effect } from '../../engine/types';
+import { saveProficiency } from '../classes/saveProficiency';
 import { WEAPON_MASTERY_TABLE } from '../weaponMastery';
 
 const classId = 'rogue_2024';
+const SKILLS = ['acrobatics', 'athletics', 'deception', 'insight', 'intimidation', 'investigation', 'perception', 'persuasion', 'sleight_of_hand', 'stealth'];
 const k = classKit(classId);
 const SNEAK_DICE = (lv: number) => `${Math.ceil(lv / 2)}d6`;
 /** Martial weapons with the Finesse or Light property (the Rogue's extra weapon proficiency). */
 const FINESSE_OR_LIGHT_MARTIAL = WEAPON_MASTERY_TABLE.filter(w => w.category === 'martial' && (w.properties.includes('finesse') || w.properties.includes('light'))).map(w => w.name);
-const saveBonus = (ab: string): Effect => ({ type: 'stat_modifier', target: `savingThrows.${ab}`, operation: 'add', value: 0, condition: null, addProficiencyBonus: true });
 
 export const rogue2024: ClassDef = {
   key: 'rogue', name: 'Rogue', hitDie: 8, savingThrows: ['dex', 'int'],
@@ -21,12 +21,12 @@ export const rogue2024: ClassDef = {
   armorProfs: ['light'], weaponProfs: ['simple', ...FINESSE_OR_LIGHT_MARTIAL],
   toolProfs: ['thieves_tools'],
   startingProficiency: { armor: ['light'], weapons: ['simple', ...FINESSE_OR_LIGHT_MARTIAL], tools: ['thieves_tools'] },
-  multiclass: { armor: ['light'], tools: ['thieves_tools'] },
+  multiclass: { armor: ['light'], tools: ['thieves_tools'], choices: [k.skills(1, SKILLS, 'second_class_skill')] },
   asiLevels: [4, 8, 10, 12, 16, 19],
   levels: {
     1: {
       choices: [
-        k.skills(4, ['acrobatics', 'athletics', 'deception', 'insight', 'intimidation', 'investigation', 'perception', 'persuasion', 'sleight_of_hand', 'stealth']),
+        k.skills(4, SKILLS),
         k.equip('start', 'Starting equipment: (A) Leather Armor, 2 Daggers, Shortsword, Shortbow, 20 Arrows, Quiver, Thieves\' Tools, Burglar\'s Pack, and 8 GP; or (B) 100 GP.', [
           { id: 'a', label: 'A: Leather Armor, 2 Daggers, Shortsword, Shortbow, 20 Arrows, Thieves\' Tools, Burglar\'s Pack, 8 GP', items: ['leather_armor', 'dagger', 'dagger', 'shortsword', 'shortbow', 'arrows_20', 'quiver', 'thieves_tools', 'burglars_pack'], gold: 8 },
           { id: 'b', label: 'B: 100 GP', items: [], gold: 100 },
@@ -63,7 +63,7 @@ export const rogue2024: ClassDef = {
     11: { grants: [k.g('improved_cunning_strike', 'Improved Cunning Strike', 11, 'You can use up to two Cunning Strike effects when you deal Sneak Attack damage, paying the die cost for each effect.')] },
     14: { grants: [k.g('devious_strikes', 'Devious Strikes', 14, 'New Cunning Strike options: Daze (cost 2d6): the target makes a Constitution saving throw or on its next turn can do only one of the following: move, or take an action or a Bonus Action. Knock Out (cost 6d6): the target makes a Constitution saving throw or has the Unconscious condition for 1 minute or until it takes any damage, repeating the save at the end of each of its turns. Obscure (cost 3d6): the target makes a Dexterity saving throw or has the Blinded condition until the end of its next turn.')] },
     15: { grants: [k.g('slippery_mind', 'Slippery Mind', 15, 'Your cunning mind is exceptionally difficult to control. You gain proficiency in Wisdom and Charisma saving throws.',
-      { effects: [saveBonus('wis'), saveBonus('cha')] })] },
+      { effects: saveProficiency('wis', 'cha') })] },
     18: { grants: [k.g('elusive', 'Elusive', 18, 'No attack roll can have Advantage against you unless you have the Incapacitated condition.')] },
     20: { grants: [
       k.g('stroke_of_luck', 'Stroke of Luck', 20, 'If you fail a D20 Test, you can turn the roll into a 20. Once you use this feature, you can\'t use it again until you finish a Short or Long Rest.',

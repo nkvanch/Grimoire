@@ -7,62 +7,23 @@
 // weapon/stat bonuses, not just that the content data typechecks.
 import { makeEmptyEntity, DEFAULT_RULES } from '../../../engine/defaults';
 import { resolveChoice } from '../../../engine/levelingResolveChoice';
-import { queueChoice } from '../../../engine/levelingGrants';
+import { grantSpecies } from '../../../engine/levelingSpecies';
 import { applyGrant } from '../../../engine/levelingGrants';
 import { recomputeDerived } from '../../../engine/pipeline';
 import { raceDragonborn, raceGnome, raceHuman, raceHalfElf, raceElf, raceTiefling } from '../index';
 import { resolveResistance } from '../../../engine/resolver';
 import { collectAllEffects } from '../../../engine/pipeline';
-import { Race, Subrace, Ability, Feature, Entity } from '../../../engine/types';
+import { Race, Subrace, Ability, Entity } from '../../../engine/types';
 
-/**
- * Replicates app/creation/race-detail.tsx's selectRace() apply sequence
- * (base features minus any replacesBaseFeatureIds, subrace features,
- * flexibleAsi picks compiled into a Feature, pendingChoices queued) —
- * duplicated here rather than imported since selectRace() is a React
- * component-local function, not an exported engine helper. Kept in sync by
- * hand; if this drifts from the real screen, races.test.ts stops actually
- * verifying what the UI does.
- */
+/** A level 1 character of this species, chosen the way the app chooses it (grantSpecies). */
 function applyRaceSelection(
   race: Race, subrace: Subrace | null,
   flexPicks: { ability: Ability; amount: number }[] = [],
   ancestryOptionId: string | null = null,
 ): Entity {
-  let e = makeEmptyEntity('e1');
-  const replacedIds = new Set(subrace?.replacesBaseFeatureIds ?? []);
-  for (const f of race.features) {
-    if (replacedIds.has(f.id)) continue;
-    e = applyGrant(e, { kind: 'feature', value: { ...f, isActive: true } }, f.level ?? 0);
-  }
-  for (const r of race.resources ?? []) e = applyGrant(e, { kind: 'resource', value: r }, 0);
-  if (subrace) {
-    for (const f of subrace.features) e = applyGrant(e, { kind: 'feature', value: { ...f, isActive: true } }, f.level ?? 0);
-    for (const r of subrace.resources ?? []) e = applyGrant(e, { kind: 'resource', value: r }, 0);
-  }
-  // Subrace ancestryChoice OVERRIDES the race's (never combines) — mirrors
-  // race-detail.tsx's `ancestryDef = chosenSubraceForUi?.ancestryChoice ?? race?.ancestryChoice`.
-  const ancestryDef = subrace?.ancestryChoice ?? race.ancestryChoice;
-  const chosenAncestry = ancestryOptionId ? ancestryDef?.options.find(o => o.id === ancestryOptionId) ?? null : null;
-  if (chosenAncestry?.feature) {
-    e = applyGrant(e, { kind: 'feature', value: { ...chosenAncestry.feature, isActive: true } }, chosenAncestry.feature.level ?? 0);
-  }
-  if (chosenAncestry?.pendingChoice) {
-    e = queueChoice(e, chosenAncestry.pendingChoice, 0);
-  }
-  const flexAsi = subrace?.flexibleAsi ?? race.flexibleAsi;
-  if (flexAsi && flexPicks.length > 0) {
-    const flexFeature: Feature = {
-      id: `${race.id}_flexible_asi`, name: 'Ability Score Increase', description: flexAsi.prompt,
-      source: { kind: 'race', refId: race.id }, level: null, actions: [], choices: [], passive: true,
-      effects: flexPicks.map(p => ({ type: 'stat_modifier', target: p.ability, operation: 'add', value: p.amount, condition: null })),
-    };
-    e = applyGrant(e, { kind: 'feature', value: { ...flexFeature, isActive: true } }, 0);
-  }
-  for (const choice of [...(race.pendingChoices ?? []), ...(subrace?.pendingChoices ?? [])]) {
-    e = queueChoice(e, choice, 0);
-  }
-  return recomputeDerived(e, DEFAULT_RULES);
+  const e = makeEmptyEntity('e1');
+  const picks = { ancestryId: ancestryOptionId, abilities: flexPicks.map(p => p.ability) };
+  return recomputeDerived(grantSpecies({ ...e, identity: { ...e.identity, level: 1 } }, race, subrace, picks, DEFAULT_RULES), DEFAULT_RULES);
 }
 
 describe('Dragonborn — Draconic Ancestry', () => {
@@ -93,7 +54,9 @@ describe('Dragonborn — Draconic Ancestry', () => {
     expect(resolveResistance('cold', collectAllEffects(e))).toBe('none'); // not the chosen color
     expect(e.resources.custom.find(r => r.id === 'dragonborn_breath_pool')).toMatchObject({ current: 1, maximum: 1, recharge: 'short_rest' });
     const breathFeature = e.features.find(f => f.id === 'dragonborn_breath_red')!;
-    expect(breathFeature.abilityEffects).toEqual([{ type: 'damage', dice: '2d6', damageType: 'fire', saveOnSuccess: 'half' }]);
+    // SRD 5.1: 2d6, and 3d6 at 6th level, 4d6 at 11th, 5d6 at 16th
+    expect(breathFeature.abilityEffects).toEqual([{ type: 'damage', dice: '2d6', damageType: 'fire', saveOnSuccess: 'half',
+      diceByLevel: [{ level: 6, dice: '3d6' }, { level: 11, dice: '4d6' }, { level: 16, dice: '5d6' }] }]);
     expect(breathFeature.activation?.resourceCost).toEqual({ resourceId: 'dragonborn_breath_pool', quantity: 1 });
   });
 });

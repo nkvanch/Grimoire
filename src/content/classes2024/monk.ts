@@ -8,6 +8,7 @@
 import { ClassDef, classKit, activation, stat } from './builder';
 import { ALL_TOOLS } from '../tools';
 import { Effect } from '../../engine/types';
+import { saveProficiency } from '../classes/saveProficiency';
 import { WEAPON_MASTERY_TABLE } from '../weaponMastery';
 
 const classId = 'monk_2024';
@@ -18,10 +19,6 @@ const FOCUS_DC = { ability: 'wis' as const, dc: { ability: 'wis' as const } };
 const MOVE = (feet: number, extra = '') => `Your speed increases by ${feet} feet while you aren't wearing armor or wielding a Shield.${extra}`;
 const speed = (feet: number): Effect => ({ ...stat('speed', 'add', feet), condition: 'worn:no_armor_or_shield' });
 const focus = (extra: object = {}) => activation('free', { resource: 'focus_points', ...extra });
-
-/** Disciplined Survivor: proficiency in the four saves a Monk lacks (Strength and Dexterity are already proficient). */
-const allSaves: Effect[] = (['con', 'int', 'wis', 'cha'] as const).map(ab =>
-  ({ ...stat(`savingThrows.${ab}`, 'add', 0), addProficiencyBonus: true }));
 
 export const monk2024: ClassDef = {
   key: 'monk', name: 'Monk', hitDie: 8, savingThrows: ['str', 'dex'],
@@ -91,7 +88,7 @@ export const monk2024: ClassDef = {
     14: { grants: [
       k.g('unarmored_movement', 'Unarmored Movement (+25 ft.)', 14, MOVE(25), { upgradeOf: 'unarmored_movement', effects: [speed(25)] }),
       k.g('disciplined_survivor', 'Disciplined Survivor', 14, 'Your physical and mental discipline grant you proficiency in all saving throws. Additionally, whenever you make a saving throw and fail, you can expend 1 Focus Point to reroll it, and you must use the new roll.',
-        { effects: allSaves, trigger: 'You fail a saving throw.', activation: focus(), tags: ['utility'] }),
+        { effects: saveProficiency('con', 'int', 'wis', 'cha'), trigger: 'You fail a saving throw.', activation: focus(), tags: ['utility'] }),
     ] },
     15: { grants: [k.g('perfect_focus', 'Perfect Focus', 15, 'When you roll Initiative and don\'t use Uncanny Metabolism, you regain expended Focus Points until you have 4 if you have 3 or fewer.', { trigger: 'You roll Initiative.' })] },
     18: { grants: [

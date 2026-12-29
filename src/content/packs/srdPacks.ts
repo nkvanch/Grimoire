@@ -104,11 +104,11 @@ function srdOnlyRace(race: Race): Race {
   if (!race.ancestryChoice) return kept;
   const options = race.ancestryChoice.options.filter(o => o.srd !== false);
   if (options.length > 1) return { ...kept, ancestryChoice: { ...race.ancestryChoice, options } };
-  const { id, name, blurb: description, feature, pendingChoice } = options[0];
+  const { id, name, blurb: description, feature, features = [], pendingChoice } = options[0];
   const source = { kind: 'race' as const, refId: race.id };
   const trait: Feature = feature ?? { id: `${race.id}_${id}`, name, description, source, level: null, effects: [], actions: [], choices: [], passive: true };
   const pendingChoices = [...(race.pendingChoices ?? []), ...(pendingChoice ? [pendingChoice] : [])];
-  return { ...kept, ancestryChoice: undefined, features: [...race.features, trait], pendingChoices };
+  return { ...kept, ancestryChoice: undefined, features: [...race.features, trait, ...features], pendingChoices };
 }
 
 export type PackContent = {

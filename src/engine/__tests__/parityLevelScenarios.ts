@@ -43,7 +43,7 @@ export function runLevelSteps(entity: Entity, steps: LevelStep[], rulesArg: Leve
     const cls = defs.find(c => c.id === step.classId);
     if (!cls) throw new Error(`class ${step.classId} is not in the packs`);
     const existing = getClassLevels(e).find(c => c.classId === step.classId);
-    let progression = cls.rawProgression ?? getProgressionForClass(cls);
+    let progression = getProgressionForClass(cls);
     if (existing?.subclassId) {
       const sub = provider.getSubclass(existing.subclassId) ?? extras?.subclasses?.find(x => x.id === existing.subclassId);
       if (sub) progression = mergeSubclassIntoProgression(progression, sub as never);

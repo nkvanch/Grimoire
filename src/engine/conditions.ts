@@ -2,6 +2,7 @@
 // FILE: src/engine/conditions.ts
 // PROJECT: Condition Application, Suppression & Immunity Engine
 // ============================================================================
+import { dropConcentration } from './concentration';
 import { Entity, ActiveCondition, CampaignRules, Feature, FeatureInstance, DurationTracker } from './types';
 import { recomputeDerived } from './pipeline';
 import { DEFAULT_RULES } from './defaults';
@@ -148,13 +149,7 @@ export function applyCondition(
   // Becoming Incapacitated (which Paralyzed, Petrified, Stunned and Unconscious include) ends Concentration, under the 2014 rules
   // (SRD 5.1, Concentration) as under the 2024 ones; it used to be 2024 only (audit 2026-12-08, 17c).
   if (INCAPACITATING.has(conditionId) && updated.spellcasting?.concentrating) {
-    const droppedId = updated.spellcasting.concentrating;
-    updated = {
-      ...updated,
-      features: updated.features.filter(f => !(f.source.kind === 'spell' && f.source.refId === droppedId)),
-      spellcasting: { ...updated.spellcasting, concentrating: null, concentratingDuration: undefined },
-      conditionMonitor: { ...updated.conditionMonitor, flags: { ...updated.conditionMonitor.flags, concentrating: false } },
-    };
+    updated = dropConcentration(updated);
   }
 
   return recomputeDerived(updated, rules);

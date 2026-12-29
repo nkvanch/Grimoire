@@ -55,14 +55,14 @@ describe('validateSubclass', () => {
     const result = validateSubclass({});
     expect(result.valid).toBe(false);
     expect(result.errors).toEqual(expect.arrayContaining([
-      'id: required string', 'name: required string', 'classId: required string', 'entries: must be an array',
+      'id: required string', 'name: required string', 'classId: required string', 'entries: must be a list of levels',
     ]));
   });
 
   it('flags a malformed entry (missing level) without crashing', () => {
     const result = validateSubclass({ id: 'sc1', name: 'S', classId: 'wizard', entries: [{ grants: [], choices: [] }] });
     expect(result.valid).toBe(false);
-    expect(result.errors).toContain('entries[0].level: required number');
+    expect(result.errors).toContain('entries[0]: the level must be a whole number from 1 to 20');
   });
 
   it('warns (not errors) when a well-formed entry omits grants/choices', () => {

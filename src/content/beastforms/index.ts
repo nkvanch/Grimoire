@@ -31,7 +31,7 @@ export const formAirElemental: BeastForm = {
   ac: 15, hp: 90, speed: 0, flySpeed: 90,
   traits: [
     'Air Form — can move through a space as narrow as 1 inch without squeezing',
-    'Whirlwind (action, 1/turn) — creatures in its space take bludgeoning damage and may be flung 20 feet away; not automated, resolve manually',
+    'Whirlwind (action, 1/turn) — creatures in its space take bludgeoning damage and may be flung 20 feet away. Apply this by hand.',
   ],
   attacks: [
     { name: 'Slam', effect: { type: 'damage', dice: '2d8+5', damageType: 'bludgeoning' } },
@@ -61,7 +61,7 @@ export const formEarthElemental: BeastForm = {
   stats: { str: 20, dex: 8, con: 20, int: 5, wis: 10, cha: 5 },
   ac: 17, hp: 126, speed: 30,
   traits: [
-    'Burrow speed 30 ft — no dedicated burrowSpeed field in the engine, tracked as a trait note',
+    'Burrow speed 30 ft.',
     'Earth Glide — can burrow through nonmagical, unworked earth and stone without disturbing it',
     'Siege Monster — deals double damage to objects and structures',
   ],
@@ -83,7 +83,7 @@ export const formFireElemental: BeastForm = {
   stats: { str: 10, dex: 17, con: 16, int: 6, wis: 10, cha: 7 },
   ac: 13, hp: 102, speed: 50,
   traits: [
-    'Fire Form — a creature that touches it or hits it with a melee attack while within 5 feet takes fire damage; not automated, resolve manually',
+    'Fire Form — a creature that touches it or hits it with a melee attack while within 5 feet takes fire damage. Apply this by hand.',
     'Illumination — sheds bright light in a 30-foot radius and dim light for an additional 30 feet',
     'Water Susceptibility — takes damage and disadvantage on attacks when submerged or splashed with water',
   ],

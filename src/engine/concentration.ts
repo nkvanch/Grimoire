@@ -57,6 +57,7 @@ export function dropConcentration(entity: Entity): Entity {
 
   return {
     ...entity,
+    concentrationDue: undefined,
     features: cleanedFeatures,
     spellcasting: entity.spellcasting
       ? { ...entity.spellcasting, concentrating: null, concentratingDuration: undefined }
@@ -213,6 +214,27 @@ export function rollConcentrationSave(
 export function concentrationSaveDc(damageTaken: number, rulesetId?: string): number {
   const dc = Math.max(10, Math.floor(damageTaken / 2));
   return rulesetId === 'dnd5e-2024' ? Math.min(30, dc) : dc;
+}
+
+/**
+ * After a hit: a creature that still concentrates owes a save against `damageTaken`. The damage code calls this for every hit, so no page and
+ * no room has to remember it. `before` is the creature as it was before the hit, so a hit is one save even when it goes through two pools.
+ */
+export function oweConcentrationSave(before: Entity, after: Entity, damageTaken: number): Entity {
+  const spell = after.spellcasting?.concentrating;
+  if (!spell || damageTaken <= 0) return after;
+  return { ...after, concentrationDue: [...(before.concentrationDue ?? []).filter(d => d.spell === spell), { spell, damage: damageTaken }] };
+}
+
+/** The oldest save this creature owes for the spell it holds. */
+export function dueConcentrationSave(entity: Entity): { damage: number; dc: number } | undefined {
+  const due = entity.concentrationDue?.find(d => d.spell === entity.spellcasting?.concentrating);
+  return due && { damage: due.damage, dc: concentrationSaveDc(due.damage, entity.rulesetId) };
+}
+
+/** The oldest save is made (or passed over): the next one is due. A failed one ends the spell. */
+export function settleConcentrationSave(entity: Entity, passed: boolean): Entity {
+  return passed ? { ...entity, concentrationDue: entity.concentrationDue?.slice(1) } : dropConcentration(entity);
 }
 
 /**

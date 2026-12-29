@@ -33,7 +33,7 @@ import { compileMonsterFields } from '../../src/content/homebrewCompile';
 import { officialMonsters } from '../../src/content/runtimeRules';
 import { PickOrCustom } from '../../src/components/homebrew/PickOrCustom';
 import { spawnMonster } from '../../src/engine/monsterFactory';
-import { collectAllEffects } from '../../src/engine/pipeline';
+import { collectAllEffects, proficientSaves } from '../../src/engine/pipeline';
 import { HomebrewTestModal, Row } from '../../src/components/homebrew/HomebrewTestModal';
 import { useCharacterStore } from '../../src/store/characterStore';
 import { DEFAULT_RULES } from '../../src/engine/defaults';
@@ -65,7 +65,7 @@ function buildMonsterSummaryRows(entity: Entity): Row[] {
   rows.push({ label: `Passive Investigation: ${entity.derived.passiveInvestigation}` });
   rows.push({ label: `Passive Insight: ${entity.derived.passiveInsight}` });
 
-  for (const ab of entity.proficiencies.savingThrows) {
+  for (const ab of proficientSaves(entity)) {
     const bonus = entity.derived.savingThrows[ab];
     rows.push({ label: `${ab.toUpperCase()} save: ${bonus >= 0 ? '+' : ''}${bonus}` });
   }

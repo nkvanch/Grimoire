@@ -5,7 +5,7 @@ import type { Ability, Feature, Race } from '../engine/types';
 // (a homebrew record may come without `effects`)
 type Raises = { features: (Pick<Feature, 'name'> & Partial<Pick<Feature, 'effects'>>)[]; flexibleAsi?: Race['flexibleAsi'] };
 
-const NAMES: Record<Ability, string> = {
+export const ABILITY_NAMES: Record<Ability, string> = {
   str: 'Strength',
   dex: 'Dexterity',
   con: 'Constitution',
@@ -13,14 +13,14 @@ const NAMES: Record<Ability, string> = {
   wis: 'Wisdom',
   cha: 'Charisma',
 };
-const ABILITIES = Object.keys(NAMES) as Ability[];
+const ABILITIES = Object.keys(ABILITY_NAMES) as Ability[];
 /** The abilities as filter chips. */
 export const ABILITY_OPTIONS = ABILITIES.map(a => ({ id: a, label: a.toUpperCase() }));
 
 /** What one feature adds to ability scores, in the order it says. */
 const bonusesOf = (feature: Raises['features'][number]): [Ability, number][] =>
   (feature.effects ?? []).flatMap(e =>
-    e.type === 'stat_modifier' && e.operation === 'add' && typeof e.value === 'number' && e.target in NAMES
+    e.type === 'stat_modifier' && e.operation === 'add' && typeof e.value === 'number' && e.target in ABILITY_NAMES
       ? [[e.target as Ability, e.value] as [Ability, number]]
       : [],
   );
@@ -69,7 +69,7 @@ export function abilitiesRaised(parts: Raises[]): Ability[] {
 export function abilityBonusSentence(bonuses: Partial<Record<Ability, number>>): string {
   const given = ABILITIES.flatMap(a => (bonuses[a] ? [[a, bonuses[a]] as [Ability, number]] : []));
   if (sameForAll(given)) return `Your ability scores each increase by ${given[0][1]}.`;
-  const parts = given.map(([a, n]) => `your ${NAMES[a]} score increases by ${n}`);
+  const parts = given.map(([a, n]) => `your ${ABILITY_NAMES[a]} score increases by ${n}`);
   const last = parts.length > 1 ? `, and ${parts.pop()}` : '';
   const text = `${parts.join(', ')}${last}.`;
   return text[0].toUpperCase() + text.slice(1);

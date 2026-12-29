@@ -4,9 +4,11 @@
 // ============================================================================
 import { CLASSES_2024, PROGRESSIONS_2024 } from '../classes2024';
 import { WILD_SHAPE_2014 } from '../beastforms/wildShape2014';
-import { ClassProgression, LevelEntry, ChoiceDefinition, ChoiceOption } from '../../engine/types';
+import { ClassProgression, LevelEntry, ChoiceDefinition, ChoiceOption, SecondClassGrant } from '../../engine/types';
 import { fighterProgression } from './fighter';
-import { ALL_TOOLS } from '../tools';
+import { magicalSecrets } from './magicalSecrets';
+import { everySaveAdds, saveProficiency } from './saveProficiency';
+import { toolsOf } from '../tools';
 import { fightingStyleChoice, favoredEnemyChoice, favoredTerrainChoice, invocationChoice, metamagicChoice, mysticArcanumGrants, pactBoonChoice, PALADIN_STYLES, RANGER_STYLES } from './srd51Options';
 
 // ── Shared helpers ────────────────────────────────────────────────────────────
@@ -92,13 +94,6 @@ function expertiseChoice(id: string, count: number, prompt: string): ChoiceDefin
   };
 }
 
-/** CHOICE-EXPANSION-2: pool of every canonical tool in one or more
- * categories — reused wherever official content restricts a tool choice to
- * "N musical instruments"/"one artisan's tools" rather than any tool. */
-function toolCategoryPool(...categories: string[]): ChoiceOption[] {
-  return ALL_TOOLS.filter(t => categories.includes(t.category)).map(t => ({ id: t.id, label: t.name, value: t.id }));
-}
-
 function toolChoice(id: string, count: number, prompt: string, pool: ChoiceDefinition['pool'] = 'all'): ChoiceDefinition {
   return { id, prompt, kind: 'tool', count, pool, grants: [], required: true, resolved: false };
 }
@@ -178,26 +173,26 @@ export const rogueProgression: ClassProgression = {
     { level: 10, hpDie: 8, choices: [asiChoice('rogue_asi_10')], grants: [] },
     {
       level: 11, hpDie: 8, choices: [], grants: [
-        { kind: 'feature', value: { id: 'reliable_talent', name: 'Reliable Talent', description: "Whenever you make an ability check that lets you add your proficiency bonus, treat a d20 roll of 9 or lower as a 10 instead. No engine hook for roll manipulation — apply this manually at the table.", source: { kind: 'class', refId: 'rogue' }, level: 11, effects: [], actions: [], choices: [], passive: true } },
+        { kind: 'feature', value: { id: 'reliable_talent', name: 'Reliable Talent', description: 'Whenever you make an ability check that lets you add your proficiency bonus, treat a d20 roll of 9 or lower as a 10 instead. Apply this by hand.', source: { kind: 'class', refId: 'rogue' }, level: 11, effects: [], actions: [], choices: [], passive: true } },
       ],
     },
     { level: 12, hpDie: 8, choices: [asiChoice('rogue_asi_12')], grants: [] },
     ...stubEntries([13], 8),
     {
       level: 14, hpDie: 8, choices: [], grants: [
-        { kind: 'feature', value: { id: 'blindsense', name: 'Blindsense', description: "If you are able to hear, you are aware of the location of any hidden or invisible creature within 10 feet of you. No engine sense-range hook narrow enough to model this (it's weaker than full blindsight) — track manually.", source: { kind: 'class', refId: 'rogue' }, level: 14, effects: [], actions: [], choices: [], passive: true } },
+        { kind: 'feature', value: { id: 'blindsense', name: 'Blindsense', description: 'If you are able to hear, you are aware of the location of any hidden or invisible creature within 10 feet of you. Apply this by hand.', source: { kind: 'class', refId: 'rogue' }, level: 14, effects: [], actions: [], choices: [], passive: true } },
       ],
     },
     {
       level: 15, hpDie: 8, choices: [], grants: [
-        { kind: 'feature', value: { id: 'slippery_mind', name: 'Slippery Mind', description: 'You gain proficiency in Wisdom saving throws. No engine grant kind exists for adding a saving-throw proficiency mid-game (only at character creation) — mark this proficiency manually on the Abilities tab for now.', source: { kind: 'class', refId: 'rogue' }, level: 15, effects: [], actions: [], choices: [], passive: true } },
+        { kind: 'feature', value: { id: 'slippery_mind', name: 'Slippery Mind', description: 'You gain proficiency in Wisdom saving throws.', source: { kind: 'class', refId: 'rogue' }, level: 15, effects: saveProficiency('wis'), actions: [], choices: [], passive: true } },
       ],
     },
     { level: 16, hpDie: 8, choices: [asiChoice('rogue_asi_16')], grants: [] },
     ...stubEntries([17], 8),
     {
       level: 18, hpDie: 8, choices: [], grants: [
-        { kind: 'feature', value: { id: 'elusive', name: 'Elusive', description: "No attack roll has advantage against you while you aren't incapacitated. No engine hook for negating incoming advantage — apply this manually when rolling attacks against you.", source: { kind: 'class', refId: 'rogue' }, level: 18, effects: [], actions: [], choices: [], passive: true } },
+        { kind: 'feature', value: { id: 'elusive', name: 'Elusive', description: "No attack roll has advantage against you while you aren't incapacitated. Apply this by hand.", source: { kind: 'class', refId: 'rogue' }, level: 18, effects: [], actions: [], choices: [], passive: true } },
       ],
     },
     { level: 19, hpDie: 8, choices: [asiChoice('rogue_asi_19')], grants: [] },
@@ -330,7 +325,7 @@ export const clericProgression: ClassProgression = {
         { kind: 'spell_slots', value: { level: 1 } },
       ],
     },
-    { level: 2, hpDie: 8, choices: [], grants: [{ kind: 'feature', value: { id: 'channel_divinity', name: 'Channel Divinity: Turn Undead', description: 'You gain the ability to channel divine energy directly from your deity. The baseline every Cleric gets is Turn Undead — present each undead within 30 feet with your holy symbol, forcing a WIS save or fleeing you for 1 minute. Domain-specific Channel Divinity options are separate, individually-authored features.', source: { kind: 'class', refId: 'cleric' }, level: 2, effects: [], actions: [], choices: [], passive: false, activation: { actionType: 'action', resourceCost: { resourceId: 'channel_divinity_pool', quantity: 1 }, range: '30 feet', target: 'area', requiresSave: { ability: 'wis', dc: 'spell_save_dc' } } } }, { kind: 'resource', value: { resourceId: 'channel_divinity_pool', name: 'Channel Divinity', maximum: 1, recharge: 'short_rest' } }] },
+    { level: 2, hpDie: 8, choices: [], grants: [{ kind: 'feature', value: { id: 'channel_divinity', name: 'Channel Divinity: Turn Undead', description: 'You gain the ability to channel divine energy directly from your deity. The baseline every Cleric gets is Turn Undead — present each undead within 30 feet with your holy symbol, forcing a WIS save or fleeing you for 1 minute. Your domain adds an option of its own.', source: { kind: 'class', refId: 'cleric' }, level: 2, effects: [], actions: [], choices: [], passive: false, activation: { actionType: 'action', resourceCost: { resourceId: 'channel_divinity_pool', quantity: 1 }, range: '30 feet', target: 'area', requiresSave: { ability: 'wis', dc: 'spell_save_dc' } } } }, { kind: 'resource', value: { resourceId: 'channel_divinity_pool', name: 'Channel Divinity', maximum: 1, recharge: 'short_rest' } }] },
     { level: 3, hpDie: 8, choices: [], grants: [] },
     { level: 4, hpDie: 8, choices: [asiChoice('cleric_asi_4'), spellChoice('cleric_cantrips_4', 1, 'Choose 1 more cleric cantrip.')], grants: [] },
     { level: 5, hpDie: 8, choices: [], grants: [{ kind: 'feature', value: { id: 'destroy_undead', name: 'Destroy Undead', description: 'When an undead of Challenge Rating 1/2 or lower fails its saving throw against your Turn Undead, the creature is instantly destroyed. The threshold rises as you level: CR 1 at 8th level, CR 2 at 11th, CR 3 at 14th and CR 4 at 17th.', source: { kind: 'class', refId: 'cleric' }, level: 5, effects: [], actions: [], choices: [], passive: true } }] },
@@ -344,7 +339,7 @@ export const clericProgression: ClassProgression = {
     ...stubEntries([9], 8),
     {
       level: 10, hpDie: 8, choices: [spellChoice('cleric_cantrips_10', 1, 'Choose 1 more cleric cantrip.')], grants: [
-        { kind: 'feature', value: { id: 'divine_intervention', name: 'Divine Intervention', description: "You can call on your deity to intervene on your behalf. Describe the assistance sought and roll percentile dice; on a result at or below your cleric level, your deity intervenes (the DM chooses the nature of the effect, or picks a cleric spell of 9th level or lower). No engine hook for a percentile DM-adjudicated effect — the roll itself is manual. Recharge is simplified to long rest here (RAW is 7 days on a success, otherwise a long rest).", source: { kind: 'class', refId: 'cleric' }, level: 10, effects: [], actions: [], choices: [], passive: false, activation: { actionType: 'action', resourceCost: { resourceId: 'divine_intervention_pool', quantity: 1 }, range: 'self', target: 'self', requiresSave: null } } },
+        { kind: 'feature', value: { id: 'divine_intervention', name: 'Divine Intervention', description: "You can call on your deity to intervene on your behalf. Describe the assistance sought and roll percentile dice; on a result at or below your cleric level, your deity intervenes (the DM chooses the nature of the effect, or picks a cleric spell of 9th level or lower). If it works, you can't use this again for 7 days, otherwise until you finish a long rest.", source: { kind: 'class', refId: 'cleric' }, level: 10, effects: [], actions: [], choices: [], passive: false, activation: { actionType: 'action', resourceCost: { resourceId: 'divine_intervention_pool', quantity: 1 }, range: 'self', target: 'self', requiresSave: null } } },
         { kind: 'resource', value: { resourceId: 'divine_intervention_pool', name: 'Divine Intervention', maximum: 1, recharge: 'long_rest' } },
       ],
     },
@@ -529,7 +524,7 @@ export const rangerProgression: ClassProgression = {
     {
       level: 10, hpDie: 10, choices: [favoredTerrainChoice('ranger_favored_terrain_10')], grants: [
         { kind: 'feature', value: { id: 'natural_explorer_3', name: 'Natural Explorer (3rd terrain)', description: 'Choose a third favored terrain (the pick waits with your class choices).', source: { kind: 'class', refId: 'ranger' }, level: 10, effects: [], actions: [], choices: [], passive: true } },
-        { kind: 'feature', value: { id: 'hide_in_plain_sight', name: 'Hide in Plain Sight', description: 'You can spend 1 minute creating camouflage from natural materials and, once camouflaged, gain a +10 bonus to Dexterity (Stealth) checks as long as you remain there without moving or attacking. No engine hook for a conditional situational Stealth bonus — apply manually.', source: { kind: 'class', refId: 'ranger' }, level: 10, effects: [], actions: [], choices: [], passive: false, activation: { actionType: 'other', resourceCost: null, range: 'self', target: 'self', requiresSave: null } } },
+        { kind: 'feature', value: { id: 'hide_in_plain_sight', name: 'Hide in Plain Sight', description: 'You can spend 1 minute creating camouflage from natural materials and, once camouflaged, gain a +10 bonus to Dexterity (Stealth) checks as long as you remain there without moving or attacking. Apply this by hand.', source: { kind: 'class', refId: 'ranger' }, level: 10, effects: [], actions: [], choices: [], passive: false, activation: { actionType: 'other', resourceCost: null, range: 'self', target: 'self', requiresSave: null } } },
       ],
     },
     { level: 11, hpDie: 10, choices: [spellChoice('ranger_spells_11', 1, 'Choose 1 more ranger spell known.')], grants: [] },
@@ -594,15 +589,15 @@ export const paladinProgression: ClassProgression = {
       ],
       grants: [
         ...startingItems('chain_mail', 'holy_symbol'),
-        { kind: 'feature', value: { id: 'divine_sense', name: 'Divine Sense', description: 'The presence of strong evil registers on your senses like a noxious odor — as an action, detect the location of any celestial/fiend/undead within 60 feet not behind total cover. Uses per long rest = 1 + CHA modifier (simplified to a flat 1 here — no ability-mod-scaled resource pool exists in the engine).', source: { kind: 'class', refId: 'paladin' }, level: 1, effects: [], actions: [], choices: [], passive: false, activation: { actionType: 'action', resourceCost: { resourceId: 'divine_sense_pool', quantity: 1 }, range: '60 feet', target: 'area', requiresSave: null } } },
-        { kind: 'resource', value: { resourceId: 'divine_sense_pool', name: 'Divine Sense (scales with Charisma modifier)', maximum: 1, recharge: 'long_rest' } },
+        { kind: 'feature', value: { id: 'divine_sense', name: 'Divine Sense', description: 'The presence of strong evil registers on your senses like a noxious odor — as an action, detect the location of any celestial/fiend/undead within 60 feet not behind total cover. Uses per long rest = 1 + CHA modifier.', source: { kind: 'class', refId: 'paladin' }, level: 1, effects: [], actions: [], choices: [], passive: false, activation: { actionType: 'action', resourceCost: { resourceId: 'divine_sense_pool', quantity: 1 }, range: '60 feet', target: 'area', requiresSave: null } } },
+        { kind: 'resource', value: { resourceId: 'divine_sense_pool', name: 'Divine Sense', maximum: 1, recharge: 'long_rest', perAbilityModifier: 'cha', maximumPlus: 1 } },
         // resourceCost quantity is a symbolic "spend at least 1" — the real
         // rule lets you spend any number of points up to the pool per use
         // (1 point = 1 HP healed); the engine's resourceCost model only
         // supports a fixed per-use quantity, so the actual amount healed is
         // tracked manually against the pool shown on the character sheet.
         { kind: 'feature', value: { id: 'lay_on_hands', name: 'Lay on Hands', description: 'Your blessed touch can heal wounds. You have a pool of healing power equal to 5× your paladin level — spend it 1 point per HP healed on a touched creature (or 5 points to cure one disease/neutralize one poison instead).', source: { kind: 'class', refId: 'paladin' }, level: 1, effects: [], actions: [], choices: [], passive: false, activation: { actionType: 'action', resourceCost: { resourceId: 'lay_on_hands_pool', quantity: 1 }, range: 'touch', target: 'single', requiresSave: null } } },
-        { kind: 'resource', value: { resourceId: 'lay_on_hands_pool', name: 'Lay on Hands HP', maximum: 5, recharge: 'long_rest' } },
+        { kind: 'resource', value: { resourceId: 'lay_on_hands_pool', name: 'Lay on Hands HP', maximum: 5, recharge: 'long_rest', perLevel: 5 } },
       ],
     },
     { level: 2, hpDie: 10, choices: [fightingStyleChoice('paladin_fighting_style', { kind: 'class', refId: 'paladin' }, PALADIN_STYLES)], grants: [{ kind: 'feature', value: { id: 'fighting_style_paladin', name: 'Fighting Style', description: 'You adopt a particular style of fighting as your specialty: choose one of Defense, Dueling, Great Weapon Fighting or Protection (the pick waits with your class choices).', source: { kind: 'class', refId: 'paladin' }, level: 2, effects: [], actions: [], choices: [], passive: true } }, { kind: 'feature', value: { id: 'divine_smite', name: 'Divine Smite', description: 'When you hit a creature with a melee weapon attack, you can expend one spell slot to deal extra radiant damage — 2d8 for a 1st-level slot, +1d8 per slot level above 1st (max 5d8), +1d8 more against undead/fiends.', source: { kind: 'class', refId: 'paladin' }, level: 2, effects: [], actions: [], choices: [], passive: false, activation: { actionType: 'free', resourceCost: { resourceId: 'spell_slots', quantity: 1, spellSlotTier: 1 }, range: 'self', target: 'single', requiresSave: null,
@@ -617,46 +612,42 @@ export const paladinProgression: ClassProgression = {
         { id: 'tier4', label: '4th-level slot', resourceCost: { resourceId: 'spell_slots', quantity: 1, spellSlotTier: 4 }, description: '+5d8 radiant damage — the maximum (+1d8 more vs. undead or fiends)' },
         { id: 'tier5', label: '5th-level slot', resourceCost: { resourceId: 'spell_slots', quantity: 1, spellSlotTier: 5 }, description: '+5d8 radiant damage — same as a 4th-level slot, no further gain (+1d8 more vs. undead or fiends)' },
       ],
-    } } }, { kind: 'init_spellcasting', value: { ability: 'cha' } }, { kind: 'spell_slots', value: { level: 2 } }, { kind: 'resource_upgrade', value: { resourceId: 'lay_on_hands_pool', newMaximum: 10 } }] },
-    { level: 3, hpDie: 10, choices: [{ id: 'sacred_oath_choice', prompt: 'Choose a Sacred Oath.', kind: 'subclass', count: 1, pool: 'all', grants: [], required: true, resolved: false }], grants: [{ kind: 'feature', value: { id: 'divine_health', name: 'Divine Health', description: 'The divine magic flowing through you makes you immune to disease.', source: { kind: 'class', refId: 'paladin' }, level: 3, effects: [{ type: 'condition_immunity', target: 'disease', operation: 'immunity', value: null, condition: null }], actions: [], choices: [], passive: true } }, { kind: 'feature', value: { id: 'sacred_oath', name: 'Sacred Oath', description: 'At 3rd level you swear the oath that binds you as a paladin forever (the SRD offers the Oath of Devotion). Your oath\'s spells are always prepared and don\'t count against the number of spells you prepare; it grants Channel Divinity options (one use per short or long rest) and features at 3rd, 7th, 15th and 20th level.', source: { kind: 'class', refId: 'paladin' }, level: 3, effects: [], actions: [], choices: [], passive: true } }, { kind: 'resource', value: { resourceId: 'channel_divinity_paladin', name: 'Channel Divinity', maximum: 1, recharge: 'short_rest' } }, { kind: 'resource_upgrade', value: { resourceId: 'lay_on_hands_pool', newMaximum: 15 } }] },
-    { level: 4, hpDie: 10, choices: [asiChoice('paladin_asi_4')], grants: [{ kind: 'resource_upgrade', value: { resourceId: 'lay_on_hands_pool', newMaximum: 20 } }] },
-    { level: 5, hpDie: 10, choices: [], grants: [{ kind: 'feature', value: { id: 'extra_attack_paladin', name: 'Extra Attack', description: 'You can attack twice when you take the Attack action.', source: { kind: 'class', refId: 'paladin' }, level: 5, effects: [{ type: 'stat_modifier', target: 'extra_attack', operation: 'set', value: 1, condition: null }], actions: [], choices: [], passive: true } }, { kind: 'resource_upgrade', value: { resourceId: 'lay_on_hands_pool', newMaximum: 25 } }] },
-    { level: 6, hpDie: 10, choices: [], grants: [{ kind: 'feature', value: { id: 'aura_of_protection', name: 'Aura of Protection', description: 'You and friendly creatures within 10 feet of you add your Charisma modifier to saving throws.', source: { kind: 'class', refId: 'paladin' }, level: 6, effects: [], actions: [], choices: [], passive: true } }, { kind: 'resource_upgrade', value: { resourceId: 'lay_on_hands_pool', newMaximum: 30 } }] },
-    { level: 7,  hpDie: 10, choices: [], grants: [{ kind: 'resource_upgrade', value: { resourceId: 'lay_on_hands_pool', newMaximum: 35 } }] },
-    { level: 8,  hpDie: 10, choices: [asiChoice('paladin_asi_8')],  grants: [{ kind: 'resource_upgrade', value: { resourceId: 'lay_on_hands_pool', newMaximum: 40 } }] },
-    { level: 9,  hpDie: 10, choices: [], grants: [{ kind: 'resource_upgrade', value: { resourceId: 'lay_on_hands_pool', newMaximum: 45 } }] },
+    } } }, { kind: 'init_spellcasting', value: { ability: 'cha' } }, { kind: 'spell_slots', value: { level: 2 } }] },
+    { level: 3, hpDie: 10, choices: [{ id: 'sacred_oath_choice', prompt: 'Choose a Sacred Oath.', kind: 'subclass', count: 1, pool: 'all', grants: [], required: true, resolved: false }], grants: [{ kind: 'feature', value: { id: 'divine_health', name: 'Divine Health', description: 'The divine magic flowing through you makes you immune to disease.', source: { kind: 'class', refId: 'paladin' }, level: 3, effects: [{ type: 'condition_immunity', target: 'disease', operation: 'immunity', value: null, condition: null }], actions: [], choices: [], passive: true } }, { kind: 'feature', value: { id: 'sacred_oath', name: 'Sacred Oath', description: 'At 3rd level you swear the oath that binds you as a paladin forever (the SRD offers the Oath of Devotion). Your oath\'s spells are always prepared and don\'t count against the number of spells you prepare; it grants Channel Divinity options (one use per short or long rest) and features at 3rd, 7th, 15th and 20th level.', source: { kind: 'class', refId: 'paladin' }, level: 3, effects: [], actions: [], choices: [], passive: true } }, { kind: 'resource', value: { resourceId: 'channel_divinity_paladin', name: 'Channel Divinity', maximum: 1, recharge: 'short_rest' } }] },
+    { level: 4, hpDie: 10, choices: [asiChoice('paladin_asi_4')], grants: [] },
+    { level: 5, hpDie: 10, choices: [], grants: [{ kind: 'feature', value: { id: 'extra_attack_paladin', name: 'Extra Attack', description: 'You can attack twice when you take the Attack action.', source: { kind: 'class', refId: 'paladin' }, level: 5, effects: [{ type: 'stat_modifier', target: 'extra_attack', operation: 'set', value: 1, condition: null }], actions: [], choices: [], passive: true } }] },
+    { level: 6, hpDie: 10, choices: [], grants: [{ kind: 'feature', value: { id: 'aura_of_protection', name: 'Aura of Protection', description: 'You and friendly creatures within 10 feet of you add your Charisma modifier to saving throws.', source: { kind: 'class', refId: 'paladin' }, level: 6, effects: everySaveAdds('cha'), actions: [], choices: [], passive: true } }] },
+    { level: 7,  hpDie: 10, choices: [], grants: [] },
+    { level: 8,  hpDie: 10, choices: [asiChoice('paladin_asi_8')],  grants: [] },
+    { level: 9,  hpDie: 10, choices: [], grants: [] },
     {
       level: 10, hpDie: 10, choices: [], grants: [
-        { kind: 'resource_upgrade', value: { resourceId: 'lay_on_hands_pool', newMaximum: 50 } },
-        { kind: 'feature', value: { id: 'aura_of_courage', name: 'Aura of Courage', description: 'You and friendly creatures within 10 feet of you can’t be frightened while you are conscious. No engine hook for granting an ongoing condition immunity to nearby allies (only self-targeted immunities are modeled) — apply manually.', source: { kind: 'class', refId: 'paladin' }, level: 10, effects: [], actions: [], choices: [], passive: true } },
+        { kind: 'feature', value: { id: 'aura_of_courage', name: 'Aura of Courage', description: 'You and friendly creatures within 10 feet of you can’t be frightened while you are conscious. For your allies, apply it by hand.', source: { kind: 'class', refId: 'paladin' }, level: 10, effects: [], actions: [], choices: [], passive: true } },
       ],
     },
     {
       level: 11, hpDie: 10, choices: [], grants: [
-        { kind: 'resource_upgrade', value: { resourceId: 'lay_on_hands_pool', newMaximum: 55 } },
         { kind: 'feature', value: { id: 'improved_divine_smite', name: 'Improved Divine Smite', description: 'Whenever you hit a creature with a melee weapon, the creature takes an extra 1d8 radiant damage — this happens even without expending a spell slot for Divine Smite.', source: { kind: 'class', refId: 'paladin' }, level: 11, effects: [], actions: [], choices: [], passive: true,
       trigger: 'Whenever you hit a creature with a melee weapon attack.' } },
       ],
     },
-    { level: 12, hpDie: 10, choices: [asiChoice('paladin_asi_12')], grants: [{ kind: 'resource_upgrade', value: { resourceId: 'lay_on_hands_pool', newMaximum: 60 } }] },
-    { level: 13, hpDie: 10, choices: [], grants: [{ kind: 'resource_upgrade', value: { resourceId: 'lay_on_hands_pool', newMaximum: 65 } }] },
+    { level: 12, hpDie: 10, choices: [asiChoice('paladin_asi_12')], grants: [] },
+    { level: 13, hpDie: 10, choices: [], grants: [] },
     {
       level: 14, hpDie: 10, choices: [], grants: [
-        { kind: 'resource_upgrade', value: { resourceId: 'lay_on_hands_pool', newMaximum: 70 } },
-        { kind: 'feature', value: { id: 'cleansing_touch', name: 'Cleansing Touch', description: 'You can use your action to end one spell on yourself or on one willing creature you touch, a number of times equal to your Charisma modifier (minimum once) per long rest (simplified to a flat 1 here — no ability-mod-scaled resource pool exists in the engine).', source: { kind: 'class', refId: 'paladin' }, level: 14, effects: [], actions: [], choices: [], passive: false, activation: { actionType: 'action', resourceCost: { resourceId: 'cleansing_touch_pool', quantity: 1 }, range: 'touch', target: 'single', requiresSave: null } } },
-        { kind: 'resource', value: { resourceId: 'cleansing_touch_pool', name: 'Cleansing Touch (scales with Charisma modifier)', maximum: 1, recharge: 'long_rest' } },
+        { kind: 'feature', value: { id: 'cleansing_touch', name: 'Cleansing Touch', description: 'You can use your action to end one spell on yourself or on one willing creature you touch, a number of times equal to your Charisma modifier (minimum once) per long rest.', source: { kind: 'class', refId: 'paladin' }, level: 14, effects: [], actions: [], choices: [], passive: false, activation: { actionType: 'action', resourceCost: { resourceId: 'cleansing_touch_pool', quantity: 1 }, range: 'touch', target: 'single', requiresSave: null } } },
+        { kind: 'resource', value: { resourceId: 'cleansing_touch_pool', name: 'Cleansing Touch', maximum: 1, recharge: 'long_rest', perAbilityModifier: 'cha' } },
       ],
     },
-    { level: 15, hpDie: 10, choices: [], grants: [{ kind: 'resource_upgrade', value: { resourceId: 'lay_on_hands_pool', newMaximum: 75 } }] },
-    { level: 16, hpDie: 10, choices: [asiChoice('paladin_asi_16')], grants: [{ kind: 'resource_upgrade', value: { resourceId: 'lay_on_hands_pool', newMaximum: 80 } }] },
-    { level: 17, hpDie: 10, choices: [], grants: [{ kind: 'resource_upgrade', value: { resourceId: 'lay_on_hands_pool', newMaximum: 85 } }] },
+    { level: 15, hpDie: 10, choices: [], grants: [] },
+    { level: 16, hpDie: 10, choices: [asiChoice('paladin_asi_16')], grants: [] },
+    { level: 17, hpDie: 10, choices: [], grants: [] },
     {
       level: 18, hpDie: 10, choices: [], grants: [
-        { kind: 'resource_upgrade', value: { resourceId: 'lay_on_hands_pool', newMaximum: 90 } },
         { kind: 'feature', value: { id: 'aura_improvements', name: 'Aura Improvements', description: 'The range of your Aura of Protection and Aura of Courage increases to 30 feet.', source: { kind: 'class', refId: 'paladin' }, level: 18, effects: [], actions: [], choices: [], passive: true } },
       ],
     },
-    { level: 19, hpDie: 10, choices: [asiChoice('paladin_asi_19')], grants: [{ kind: 'resource_upgrade', value: { resourceId: 'lay_on_hands_pool', newMaximum: 95 } }] },
+    { level: 19, hpDie: 10, choices: [asiChoice('paladin_asi_19')], grants: [] },
     { level: 20, hpDie: 10, choices: [], grants: [{ kind: 'feature', value: { id: 'sacred_oath_20', name: 'Sacred Oath Feature', description: 'You gain a feature from your Sacred Oath.', source: { kind: 'class', refId: 'paladin' }, level: 20, effects: [], actions: [], choices: [], passive: true } }] },
   ],
 };
@@ -778,7 +769,7 @@ export const bardProgression: ClassProgression = {
         // musical_instrument/other) the separate ALL_TOOLS registry uses —
         // these are two distinct, unbridged content models. Real player
         // choice among instruments already exists via the Tool/Language/
-        // Expertise ChoiceDefinition system (see toolCategoryPool() usage
+        // Expertise ChoiceDefinition system (see toolsOf() usage
         // elsewhere in this file for "any artisan's tools"-style choices),
         // but that system grants a PROFICIENCY, not a carried inventory
         // item — not a safe drop-in replacement for starting equipment.
@@ -794,13 +785,13 @@ export const bardProgression: ClassProgression = {
         // CHOICE-EXPANSION-2: RAW "three musical instruments of your choice"
         // proficiency was previously not modeled at all — no grant, no
         // choice, not even flavor text.
-        toolChoice('bard_instruments_lvl_1', 3, 'Choose three musical instruments.', toolCategoryPool('musical_instrument')),
+        toolChoice('bard_instruments_lvl_1', 3, 'Choose three musical instruments.', toolsOf('musical_instrument')),
       ],
       grants: [
         ...startingItems('leather_armor', 'dagger'),
         { kind: 'feature', value: { id: 'bard_spellcasting', name: 'Spellcasting', description: 'You cast bard spells using Charisma: your spell save DC is 8 + your proficiency bonus + your Charisma modifier, and your spell attack modifier is your proficiency bonus + your Charisma modifier. You know the number of bard cantrips and spells your class table shows; casting a spell expends a slot of its level or higher. When you gain a bard level, you can replace one bard spell you know with another of a level you have slots for. You can cast a bard spell you know as a ritual if it has the ritual tag. You can use a musical instrument as a spellcasting focus.', source: { kind: 'class', refId: 'bard' }, level: 1, effects: [], actions: [], choices: [], passive: true } },
         { kind: 'feature', value: { id: 'bardic_inspiration', name: 'Bardic Inspiration', description: 'As a bonus action, you can give one creature other than yourself within 60 feet that can hear you a Bardic Inspiration die, a d6. Once within the next 10 minutes, it can roll the die and add the number to one ability check, attack roll or saving throw it makes, after seeing the d20 roll but before the DM says whether it succeeds. A creature can have only one Bardic Inspiration die at a time. You can use this a number of times equal to your Charisma modifier (minimum once), regaining all uses when you finish a long rest. The die becomes a d8 at 5th level, a d10 at 10th and a d12 at 15th.', source: { kind: 'class', refId: 'bard' }, level: 1, effects: [], actions: [], choices: [], passive: false, activation: { actionType: 'bonus_action', resourceCost: { resourceId: 'bardic_inspiration_pool', quantity: 1 }, range: '60 feet', target: 'single', requiresSave: null } } },
-        { kind: 'resource', value: { resourceId: 'bardic_inspiration_pool', name: 'Bardic Inspiration', maximum: 3, recharge: 'long_rest' } },
+        { kind: 'resource', value: { resourceId: 'bardic_inspiration_pool', name: 'Bardic Inspiration', maximum: 1, recharge: 'long_rest', perAbilityModifier: 'cha' } },
         { kind: 'init_spellcasting', value: { ability: 'cha' } },
         { kind: 'spell_slots', value: { level: 1 } },
       ],
@@ -825,13 +816,13 @@ export const bardProgression: ClassProgression = {
       level: 10, hpDie: 8,
       choices: [
         spellChoice('bard_cantrips_10', 1, 'Choose 1 more bard cantrip.'),
-        spellChoice('bard_spells_10', 2, 'Choose 2 more spells known — including your Magical Secrets picks, this app draws them from your own bard spell list rather than any class’s (a disclosed simplification).'),
+        magicalSecrets('bard_spells_10'),
         expertiseChoice('bard_expertise_10', 2, 'Choose two more skill proficiencies to gain Expertise.'),
       ],
       grants: [
         { kind: 'feature', value: { id: 'bardic_inspiration_d10', name: 'Bardic Inspiration (d10)', description: 'Your Bardic Inspiration die improves to a d10.', source: { kind: 'class', refId: 'bard' }, level: 10, effects: [], actions: [], choices: [], passive: true } },
         { kind: 'feature', value: { id: 'expertise_bard_10', name: 'Expertise', description: 'Choose two more skill proficiencies to double your proficiency bonus.', source: { kind: 'class', refId: 'bard' }, level: 10, effects: [], actions: [], choices: [], passive: true } },
-        { kind: 'feature', value: { id: 'magical_secrets_10', name: 'Magical Secrets', description: "Two of the spells known you choose this level can be of any level you can cast, learned as if they were on the bard spell list — normally any class's list, simplified here to draw from the spell-choice picker at this level.", source: { kind: 'class', refId: 'bard' }, level: 10, effects: [], actions: [], choices: [], passive: true } },
+        { kind: 'feature', value: { id: 'magical_secrets_10', name: 'Magical Secrets', description: "Choose two spells from any class's list, of a level you can cast, or cantrips. They count as bard spells for you and are among the spells you know.", source: { kind: 'class', refId: 'bard' }, level: 10, effects: [], actions: [], choices: [], passive: true } },
       ],
     },
     { level: 11, hpDie: 8, choices: [spellChoice('bard_spells_11', 1, 'Choose 1 more bard spell known.')], grants: [] },
@@ -843,7 +834,7 @@ export const bardProgression: ClassProgression = {
     },
     {
       level: 14, hpDie: 8,
-      choices: [spellChoice('bard_spells_14', 2, 'Choose 2 more spells known, including your Magical Secrets picks (see level 10’s note).')],
+      choices: [magicalSecrets('bard_spells_14')],
       grants: [
         { kind: 'feature', value: { id: 'magical_secrets_14', name: 'Magical Secrets', description: 'You learn two more spells as at 10th level.', source: { kind: 'class', refId: 'bard' }, level: 14, effects: [], actions: [], choices: [], passive: true } },
       ],
@@ -861,7 +852,7 @@ export const bardProgression: ClassProgression = {
     },
     {
       level: 18, hpDie: 8,
-      choices: [spellChoice('bard_spells_18', 2, 'Choose 2 more spells known, including your Magical Secrets picks (see level 10’s note).')],
+      choices: [magicalSecrets('bard_spells_18')],
       grants: [
         { kind: 'feature', value: { id: 'magical_secrets_18', name: 'Magical Secrets', description: 'You learn two more spells as at 10th level.', source: { kind: 'class', refId: 'bard' }, level: 18, effects: [], actions: [], choices: [], passive: true } },
       ],
@@ -907,7 +898,7 @@ export const monkProgression: ClassProgression = {
         // musical instrument, your choice" was previously not modeled at
         // all — the legal pool spans BOTH categories, which toolCategoryPool
         // already supports (it just unions whichever categories are passed).
-        toolChoice('monk_tool_lvl_1', 1, 'Choose one artisan\'s tools or one musical instrument.', toolCategoryPool('artisan', 'musical_instrument')),
+        toolChoice('monk_tool_lvl_1', 1, 'Choose one artisan\'s tools or one musical instrument.', toolsOf('artisan', 'musical_instrument')),
       ],
       grants: [
         ...startingItems(...Array(10).fill('dart')),
@@ -936,7 +927,7 @@ export const monkProgression: ClassProgression = {
     {
       level: 9, hpDie: 8, choices: [], grants: [
         { kind: 'resource_upgrade', value: { resourceId: 'ki_pool', newMaximum: 9 } },
-        { kind: 'feature', value: { id: 'unarmored_movement_2', name: 'Unarmored Movement Improvement', description: 'You can move along vertical surfaces and across liquids on your turn without falling during the move. No engine hook for bypassing normal movement/gravity rules — apply manually.', source: { kind: 'class', refId: 'monk' }, level: 9, effects: [], actions: [], choices: [], passive: true } },
+        { kind: 'feature', value: { id: 'unarmored_movement_2', name: 'Unarmored Movement Improvement', description: 'You can move along vertical surfaces and across liquids on your turn without falling during the move. Apply this by hand.', source: { kind: 'class', refId: 'monk' }, level: 9, effects: [], actions: [], choices: [], passive: true } },
       ],
     },
     {
@@ -950,13 +941,13 @@ export const monkProgression: ClassProgression = {
     {
       level: 13, hpDie: 8, choices: [], grants: [
         { kind: 'resource_upgrade', value: { resourceId: 'ki_pool', newMaximum: 13 } },
-        { kind: 'feature', value: { id: 'tongue_of_sun_and_moon', name: 'Tongue of the Sun and Moon', description: "You understand the words of any spoken language you hear, and any creature that can understand a language can understand what you say. No engine hook for an unlimited language grant (grant_proficiency only handles skills and tools) — treat as universal comprehension manually.", source: { kind: 'class', refId: 'monk' }, level: 13, effects: [], actions: [], choices: [], passive: true } },
+        { kind: 'feature', value: { id: 'tongue_of_sun_and_moon', name: 'Tongue of the Sun and Moon', description: 'You understand the words of any spoken language you hear, and any creature that can understand a language can understand what you say.', source: { kind: 'class', refId: 'monk' }, level: 13, effects: [], actions: [], choices: [], passive: true } },
       ],
     },
     {
       level: 14, hpDie: 8, choices: [], grants: [
         { kind: 'resource_upgrade', value: { resourceId: 'ki_pool', newMaximum: 14 } },
-        { kind: 'feature', value: { id: 'diamond_soul', name: 'Diamond Soul', description: 'You gain proficiency in all saving throws. Additionally, whenever you make a saving throw and fail, you can spend 1 ki point to reroll it and take the second result. No engine grant kind for adding all-saving-throw proficiency mid-game (only at character creation) — mark it manually on the Abilities tab.', source: { kind: 'class', refId: 'monk' }, level: 14, effects: [], actions: [], choices: [], passive: true } },
+        { kind: 'feature', value: { id: 'diamond_soul', name: 'Diamond Soul', description: 'You gain proficiency in all saving throws. Additionally, whenever you make a saving throw and fail, you can spend 1 ki point to reroll it and take the second result.', source: { kind: 'class', refId: 'monk' }, level: 14, effects: saveProficiency('con', 'int', 'wis', 'cha'), actions: [], choices: [], passive: true } },
       ],
     },
     {
@@ -1199,26 +1190,23 @@ export const ALL_PROGRESSIONS: Record<string, ClassProgression> = Object.fromEnt
   ALL_CLASS_PROGRESSIONS.map(p => [p.classId, p])
 );
 
-// PHB "Multiclassing Proficiencies" table (p.164) — what each class grants
-// when taken as a SECOND-OR-LATER class, not your starting class. Sorcerer
-// and Wizard grant nothing per RAW (omitted below). Bard's "one skill of
-// your choice" and Ranger's "one skill from the class's skill list" and
-// choice-driven in the book; this app's ProficiencyGrant has no per-item
-// choice mechanism, so those are approximated with a fixed, reasonable pick
-// than left off entirely — disclosed simplification, not a silent omission.
-const MULTICLASS_PROFICIENCIES: Record<string, import('../../engine/types').ProficiencyGrant> = {
+// SRD 5.1 "Multiclassing Proficiencies": what each class gives when it is not the first one (checked by __tests__/ruleBook).
+const secondClassSkill = (classId: string, prompt: string, pool: ChoiceDefinition['pool']): ChoiceDefinition =>
+  ({ id: `${classId}_second_class_skill`, prompt, kind: 'skill', count: 1, pool, grants: [], required: true, resolved: false });
+const MULTICLASS_PROFICIENCIES: Record<string, SecondClassGrant> = {
   barbarian: { weapons: ['simple', 'martial'], armor: ['shield'] },
-  bard:      { armor: ['light'], tools: ['Musical Instrument'] },
+  bard:      { armor: ['light'], choices: [secondClassSkill('bard', 'Choose any skill.', 'all'),
+    toolChoice('bard_second_class_instrument', 1, 'Choose a musical instrument.', toolsOf('musical_instrument'))] },
   cleric:    { armor: ['light', 'medium', 'shield'] },
   druid:     { armor: ['light', 'medium', 'shield'] },
   fighter:   { armor: ['light', 'medium', 'shield'], weapons: ['simple', 'martial'] },
   monk:      { weapons: ['simple', 'Shortsword'] },
   paladin:   { armor: ['light', 'medium', 'shield'], weapons: ['simple', 'martial'] },
-  ranger:    { armor: ['light'], weapons: ['simple', 'martial'] },
-  rogue:     { armor: ['light'], tools: ["Thieves' Tools"] },
+  ranger:    { armor: ['light', 'medium', 'shield'], weapons: ['simple', 'martial'],
+    choices: [secondClassSkill('ranger', 'Choose a skill of the Ranger.', rangerSkillChoice.pool)] },
+  rogue:     { armor: ['light'], tools: ["Thieves' Tools"], choices: [secondClassSkill('rogue', 'Choose a skill of the Rogue.', rogueSkillChoice.pool)] },
   warlock:   { armor: ['light'], weapons: ['simple'] },
-  // sorcerer, wizard: grant nothing per RAW — omitted, see multiclassProficienciesFor()'s
-  // documented "undefined = grants nothing" semantics.
+  // a Sorcerer and a Wizard give nothing
 };
 
 // NON-SRD-FLAG-1: the 12 core PHB classes below are SRD 5.1-safe (matches

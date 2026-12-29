@@ -18,7 +18,7 @@ import { isFeatureSuspended } from './suspension';
 import { exhaustionSpeedPenalty } from './exhaustion';
 import {
   Entity, CampaignRules, DerivedStats, ActiveEffect, Effect,
-  Ability, SkillName, DERIVED_NUMERIC_KEYS, Sense, AuditSourceKind,
+  Ability, CustomResource, SkillName, DERIVED_NUMERIC_KEYS, Sense, AuditSourceKind,
 } from './types';
 import { tierHpBonus, hitDieTierFromEffects } from './hitDieTier';
 import { resolveEffectsForTarget, resolveBinary, resolveCombine, resolveExtraAttack, resolveScaleFactor, applyScale } from './resolver';
@@ -28,7 +28,7 @@ import { modifier, proficiencyBonus, abilityDC } from './abilityMath';
 import { collectAllEffects } from './collectEffects';
 import { computeWeaponAttackBonuses } from './weaponAttackBonuses';
 import { resolveSkill, applyAbilitySubstitutions, resolveSavingThrows, halfProficiency } from './skillsAndSaves';
-import { getClassEntry, getClassLevels } from './multiclass';
+import { sourceLevel } from './multiclass';
 
 /** One base_ac_formula effect's resolved value, with enough source identity
  * for audit.ts to label it (recomputeDerived only needs .total). */
@@ -170,55 +170,59 @@ export function toolsOf(effect: Effect): string[] {
   return effect.target === 'tools' && Array.isArray(effect.value) ? (effect.value as unknown[]).map(name => toolKey(String(name))) : [];
 }
 
-/** Keeps every `perProficiencyBonus` pool's maximum equal to the current proficiency bonus, preserving what was spent. */
-function syncProficiencyResources(entity: Entity): Entity {
-  if (!entity.resources.custom.some(r => r.perProficiencyBonus)) return entity;
-  const pb = proficiencyBonus(entity.identity.level);
-  let changed = false;
-  const custom = entity.resources.custom.map(r => {
-    if (!r.perProficiencyBonus || r.maximum === pb) return r;
-    changed = true;
-    const spent = Math.max(0, r.maximum - r.current);
-    return { ...r, maximum: pb, baseMaximum: pb, current: Math.max(0, pb - spent) };
-  });
-  return changed ? { ...entity, resources: { ...entity.resources, custom } } : entity;
-}
-
-/** A class or subclass feature scales with the levels in that class (Draconic Resilience: per Sorcerer level), anything else
- *  with the character's level (Dwarven Toughness). */
-function levelFor(entity: Entity, featureId: string): number {
-  const source = entity.features.find(f => f.id === featureId)?.source;
-  const entry = source?.kind === 'class' ? getClassEntry(entity, source.refId)
-    : source?.kind === 'subclass' ? getClassLevels(entity).find(c => c.subclassId === source.refId)
-    : undefined;
-  return entry?.level ?? entity.identity.level;
-}
-
 /**
  * Folds the bonuses that depend only on the character's level into each effect's numeric value:
  * `addProficiencyBonus` (Alert: initiative + PB) and `addPerLevel` (Dwarven Toughness: +1 per level).
+ * A saving throw takes the proficiency bonus once, however many sources give the proficiency.
  * Runs before anything reads the effects, so max-HP reconciliation and every stat see plain numbers.
  */
 export function foldKnownBonuses(effects: ActiveEffect[], entity: Entity): ActiveEffect[] {
   if (!effects.some(ae => ae.effect.addProficiencyBonus || ae.effect.addPerLevel)) return effects;
   const pb = proficiencyBonus(entity.identity.level);
+  const proficient = new Set(entity.proficiencies.savingThrows.map(ab => `savingThrows.${ab}`));
+  const firstFor = (target: string) => !target.startsWith('savingThrows.') || (!proficient.has(target) && !!proficient.add(target));
   return effects.map(ae => {
     const { addProficiencyBonus, addPerLevel } = ae.effect;
     if (!addProficiencyBonus && !addPerLevel) return ae;
     const base = typeof ae.effect.value === 'number' ? ae.effect.value : 0;
-    return { ...ae, effect: { ...ae.effect, value: base + (addProficiencyBonus ? pb : 0) + (addPerLevel ? addPerLevel * levelFor(entity, ae.sourceId) : 0) } };
+    return { ...ae, effect: { ...ae.effect, value: base + (addProficiencyBonus && firstFor(ae.effect.target) ? pb : 0) + (addPerLevel ? addPerLevel * sourceLevel(entity, entity.features.find(f => f.id === ae.sourceId)?.source) : 0) } };
   });
 }
 
-/** Keeps `perAbilityModifier` and `perLevel` pools at their formula value (the spent amount is preserved). */
+/** What an effect adds for an ability's modifier ("a bonus equal to your Charisma modifier, minimum +1"); 0 when it adds none. */
+export const addedModifier = ({ addAbilityModifier, minModifier = -Infinity }: Effect, scores: Record<Ability, number>): number =>
+  addAbilityModifier ? Math.max(minModifier, modifier(scores[addAbilityModifier])) : 0;
+
+/** Folds those modifiers into each effect's numeric value, once every ability score is settled: every consumer then sees a plain bonus. */
+const foldAbilityModifiers = (effects: ActiveEffect[], scores: Record<Ability, number>): ActiveEffect[] => effects.map(ae => (ae.effect.addAbilityModifier
+  ? { ...ae, effect: { ...ae.effect, value: (typeof ae.effect.value === 'number' ? ae.effect.value : 0) + addedModifier(ae.effect, scores) } }
+  : ae));
+
+/** Every effect in force with its number worked out: what the sheet's values are made of, for whoever explains or repeats them. */
+export function effectsInNumbers(entity: Entity): ActiveEffect[] {
+  const effects = foldKnownBonuses(collectAllEffects(entity), entity);
+  return foldAbilityModifiers(effects, rollAbilityScores(entity, effects));
+}
+
+/** The saving throws a character is proficient in: its class's own and what a feature adds (Slippery Mind). */
+export const proficientSaves = (entity: Entity): Ability[] => [...new Set([...entity.proficiencies.savingThrows,
+  ...collectAllEffects(entity).flatMap(({ effect: x }) => (x.addProficiencyBonus && x.target.startsWith('savingThrows.') ? [x.target.slice(13) as Ability] : []))])];
+
+/** The maximum a count's formula gives now, or undefined when it has none and the number is the rule. */
+function countNow(entity: Entity, stats: Entity['stats'], r: CustomResource): number | undefined {
+  const plus = r.maximumPlus ?? 0;
+  if (r.perAbilityModifier) return Math.max(plus ? 0 : 1, plus + modifier(stats[r.perAbilityModifier]));
+  if (r.perLevel) return Math.max(0, plus + r.perLevel * sourceLevel(entity, { kind: r.sourceKind, refId: r.sourceId }));
+  if (r.perProficiencyBonus) return plus + Number(r.perProficiencyBonus) * proficiencyBonus(entity.identity.level);   // true counts as 1
+  return undefined;
+}
+
+/** Keeps every count with a formula at what the formula gives (the spent amount is preserved). */
 function syncFormulaResources(entity: Entity, stats: Entity['stats']): Entity {
-  if (!entity.resources.custom.some(r => r.perAbilityModifier || r.perLevel)) return entity;
   let changed = false;
   const custom = entity.resources.custom.map(r => {
-    let target: number | null = null;
-    if (r.perAbilityModifier) target = Math.max(1, modifier(stats[r.perAbilityModifier]));
-    else if (r.perLevel) target = Math.max(0, r.perLevel * entity.identity.level);
-    if (target === null || r.maximum === target) return r;
+    const target = countNow(entity, stats, r);
+    if (target === undefined || r.maximum === target) return r;
     changed = true;
     const spent = Math.max(0, r.maximum - r.current);
     return { ...r, maximum: target, baseMaximum: target, current: Math.max(0, target - spent) };
@@ -268,7 +272,7 @@ export function recomputeStats(
   content: Pick<CardGenOptions, 'classDefs' | 'homebrewSpells' | 'races' | 'items'> = {},
 ): Entity {
   // Use a mutable local reference so we can apply grant_proficiency effects
-  let entity = syncProficiencyResources(recomputeResourceMaximums(initializeEntitlementInputs(entityParam, content.homebrewSpells)));
+  let entity = recomputeResourceMaximums(initializeEntitlementInputs(entityParam, content.homebrewSpells));
 
   let allEffects      = foldKnownBonuses(collectAllEffects(entity, content.items), entity);
 
@@ -309,14 +313,7 @@ export function recomputeStats(
 
   entity = syncFormulaResources(entity, effectiveStats);
 
-  // "Add your Charisma modifier to initiative" (Effect.addAbilityModifier): fold the final ability
-  // modifier into the effect's own value now that every ability score is settled, so every consumer
-  // (initiative, AC, saves, ...) just sees an ordinary numeric bonus.
-  if (allEffects.some(ae => ae.effect.addAbilityModifier)) {
-    allEffects = allEffects.map(ae => ae.effect.addAbilityModifier
-      ? { ...ae, effect: { ...ae.effect, value: (typeof ae.effect.value === 'number' ? ae.effect.value : 0) + modifier(effectiveStats[ae.effect.addAbilityModifier]) } }
-      : ae);
-  }
+  allEffects = foldAbilityModifiers(allEffects, effectiveStats);
 
   // Authoritative inputs: persisted entitlements and currently active effects.
   // Every flat grant field below is compatibility output, never an ownership oracle.

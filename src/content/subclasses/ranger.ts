@@ -1,14 +1,5 @@
 // ============================================================================
 // FILE: src/content/subclasses/ranger.ts
-//
-// Bonus spells known: like the Paladin oath-spell gap, none of the "learn an
-// extra spell at levels 3/5/9/11-13/17" tables below are wired via
-// known_spells Grants. Roughly a third of the referenced spells (Mislead,
-// Rope Trick, Seeming, Protection from Evil and Good, Teleportation Circle,
-// aren't in this codebase's spell library yet, and wiring only the available
-// ones per subclass would produce the same kind of inconsistent per-level
-// patchwork already avoided in the Paladin batch. Left fully unwired and
-// disclosed instead.
 // ============================================================================
 import { ClassProgression, ChoiceOption, Feature } from '../../engine/types';
 
@@ -56,22 +47,22 @@ const DEFENSIVE_TACTICS_POOL: ChoiceOption[] = [
   ) },
   { id: 'escape_the_horde', label: 'Escape the Horde', value: hunterFeature(
     'escape_the_horde', 'Escape the Horde',
-    'Opportunity attacks against you are made with disadvantage. No opportunity-attack-suppression mechanism exists — resolve manually.',
+    'Opportunity attacks against you are made with disadvantage. Apply this by hand.',
   ) },
   { id: 'multiattack_defense', label: 'Multiattack Defense', value: hunterFeature(
     'multiattack_defense', 'Multiattack Defense',
-    'When a creature hits you with an attack, you gain a +4 bonus to AC against all subsequent attacks made by that creature for the rest of the turn. No per-turn AC-swing trigger exists — resolve manually.',
+    'When a creature hits you with an attack, you gain a +4 bonus to AC against all subsequent attacks made by that creature for the rest of the turn. Apply this by hand.',
   ) },
 ];
 
 const MULTIATTACK_HUNTER_POOL: ChoiceOption[] = [
   { id: 'volley', label: 'Volley', value: hunterFeature(
     'volley', 'Volley',
-    'You can make a ranged attack against any number of creatures within 10 feet of a point you can see within your weapon\'s range. No multi-target attack resolution exists — resolve manually.',
+    "You can make a ranged attack against any number of creatures within 10 feet of a point you can see within your weapon's range. Apply this by hand.",
   ) },
   { id: 'whirlwind_attack', label: 'Whirlwind Attack', value: hunterFeature(
     'whirlwind_attack', 'Whirlwind Attack',
-    'You can make a melee attack against any number of creatures within 5 feet of you, with a separate attack roll for each target. No multi-target attack resolution exists — resolve manually.',
+    'You can make a melee attack against any number of creatures within 5 feet of you, with a separate attack roll for each target. Apply this by hand.',
   ) },
 ];
 

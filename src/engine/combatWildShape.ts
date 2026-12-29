@@ -3,6 +3,7 @@ import { applyDamage, damageAfterDefenses } from './combatDamage';
 import { logDamage } from './damageLog';
 import { DEFAULT_RULES } from './defaults';
 import { collectAllEffects } from './collectEffects';
+import { oweConcentrationSave } from './concentration';
 import { formHasHitPoints } from './formHitPoints';
 import { recomputeDerived } from './pipeline';
 import { ruleApplies } from './ruleset/operationRevision';
@@ -170,7 +171,7 @@ export function applyWildShapeDamage(
       ...withTempSpent,
       wildShapeState: { ...withTempSpent.wildShapeState!, beastHp: beastHp - hpDamage },
     };
-    return recomputeDerived(updated, rules);
+    return oweConcentrationSave(entity, recomputeDerived(updated, rules), resolvedDamage);
   }
 
   const overflow = hpDamage - beastHp;
@@ -179,5 +180,5 @@ export function applyWildShapeDamage(
   // resolved this hit exactly once; re-passing damageType would let the
   // reverted (base-form) entity's own resistance/vulnerability re-process
   // the same overflow a second time.
-  return applyDamage(reverted, overflow, rules);
+  return oweConcentrationSave(entity, applyDamage(reverted, overflow, rules), resolvedDamage);
 }

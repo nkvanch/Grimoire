@@ -38,6 +38,14 @@ export function mergeSubclassIntoProgression(base: ClassProgression, subclass: C
   return { ...base, entries: Array.from(merged.values()).sort((a, b) => a.level - b.level) };
 }
 
+/** The levels a class brings, as every reader expects them: a level says its hit die only when it is not the class's, and may leave out an
+ *  empty list. The same object when nothing is left out. */
+function complete(progression: ClassProgression, cls: CharClass): ClassProgression {
+  if (progression.entries.every(e => e.hpDie && e.grants && e.choices)) return progression;
+  const entries = progression.entries.map(e => ({ ...e, hpDie: e.hpDie || cls.hitDie, grants: e.grants ?? [], choices: e.choices ?? [] })) as LevelEntry[];
+  return { ...progression, entries };
+}
+
 // ── Homebrew class progression builder (4B Phase 1 + Phase 2) ──────────────────
 //
 // Builds a full ClassProgression from the fields authored in a CharClass.
@@ -83,7 +91,7 @@ function slotTableForStyle(
  */
 export function buildProgressionFromClass(cls: CharClass): ClassProgression {
   // A hand-authored full progression always wins over the simplified fields.
-  if (cls.rawProgression) return cls.rawProgression;
+  if (cls.rawProgression) return complete(cls.rawProgression, cls);
 
   const asiLevels = new Set(cls.asiLevels ?? STUB_ASI_LEVELS);
 
@@ -239,6 +247,6 @@ export const buildStubProgression = buildProgressionFromClass;
 export function getProgressionForClass(cls: CharClass): ClassProgression {
   // Priority: hand-authored rawProgression > registered official progression >
   // progression rebuilt from the simplified homebrew fields.
-  if (cls.rawProgression) return cls.rawProgression;
+  if (cls.rawProgression) return complete(cls.rawProgression, cls);
   return ALL_PROGRESSIONS[cls.id] ?? buildProgressionFromClass(cls);
 }

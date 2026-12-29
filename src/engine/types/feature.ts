@@ -95,6 +95,8 @@ export type Effect = {
    * modifier is added to `value` (which may be 0/omitted) when derived stats are computed.
    */
   addAbilityModifier?: Ability;
+  /** The least that modifier counts as: 1 for "(minimum bonus of +1)" (Aura of Protection). */
+  minModifier?: number;
   /** "Add your proficiency bonus": PB is added to this effect's numeric `value` (Alert's initiative). */
   addProficiencyBonus?: boolean;
   /** The effect does nothing until the character reaches this level (Nature's Ward's resistance at 10). Works on any feature's effect. */

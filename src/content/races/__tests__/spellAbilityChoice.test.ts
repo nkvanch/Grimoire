@@ -1,10 +1,9 @@
 // The 2024 rules let the player choose Intelligence, Wisdom or Charisma as the spellcasting ability of the Elf, Gnome and Tiefling
 // lineage spells and of Magic Initiate. The choice is a real pending pick and the spells use the ability chosen.
+import { grantSpecies } from '../../../engine/levelingSpecies';
 import { makeEmptyEntity, DEFAULT_RULES } from '../../../engine/defaults';
 import { recomputeDerived } from '../../../engine/pipeline';
 import { applyPoolChoiceToEntity } from '../../../engine/levelingPoolChoices';
-import { queueChoice } from '../../../engine/levelingGrants';
-import { applyGrant } from '../../../engine/levelingGrants';
 import { resolveSpellCastingContexts } from '../../../engine/spellCastingContext';
 import { grantedSpellAbility } from '../../../engine/grantedSpellAbility';
 import { Entity, Race, Feat } from '../../../engine/types';
@@ -15,12 +14,7 @@ function withRace(level: number, race: Race, ancestryId: string, resolve?: strin
   let e = makeEmptyEntity('r');
   e = { ...e, identity: { ...e.identity, level, raceId: race.id }, stats: { str: 10, dex: 10, con: 14, int: 10, wis: 10, cha: 10 },
     resources: { ...e.resources, hp: { current: 20, maximum: 20, temp: 0 }, hitDice: { die: 8, total: level, remaining: level } } };
-  for (const f of race.features) e = applyGrant(e, { kind: 'feature', value: { ...f, isActive: true } }, f.level ?? 0);
-  for (const r of race.resources ?? []) e = applyGrant(e, { kind: 'resource', value: r }, 0, undefined, { kind: 'race', id: race.id });
-  const opt = race.ancestryChoice!.options.find(o => o.id === ancestryId)!;
-  e = applyGrant(e, { kind: 'feature', value: { ...opt.feature, isActive: true } }, 0);
-  for (const c of race.pendingChoices ?? []) e = queueChoice(e, c, 0, undefined, { kind: 'race', id: race.id });
-  e = recomputeDerived(e, DEFAULT_RULES);
+  e = recomputeDerived(grantSpecies(e, race, null, { ancestryId }, DEFAULT_RULES), DEFAULT_RULES);
   if (resolve) {
     const pending = e.choices.find(c => c.definition.id.endsWith('_spell_ability'))!;
     e = applyPoolChoiceToEntity(e, pending.id, [resolve], DEFAULT_RULES);

@@ -1,11 +1,15 @@
 // A homebrew spell is called by its name wherever the sheet and the DM's pages name a spell, not by its id (audit of 2026-12-24, 15).
 jest.mock('../content/spellRepo', () => jest.requireActual('../content/spellRepo.ts'));
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn() }) }));
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ push: jest.fn() }),
+  useFocusEffect: (cb: () => void) => require('react').useEffect(cb, [cb]),
+}));
 import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ConcentrationIndicator } from '../components/sheet/character/ConcentrationIndicator';
 import { ConcentrationModal } from '../components/sheet/ConcentrationModal';
+import { applyDamage } from '../engine/combatDamage';
 import { buildRestSummaryRows } from '../components/sheet/RestPreviewModal';
 import { TabFeatures } from '../components/sheet/TabFeatures';
 import { spellName } from '../content/contentResolution';
@@ -83,7 +87,7 @@ it('the concentration line, the concentration check and the rest preview use it'
   const e = caster();
   const none = () => {};
   expect(textOf(<ConcentrationIndicator spellcasting={e.spellcasting} entity={e} onEndConcentration={none} />)).toContain('Ember Veil');
-  expect(textOf(<ConcentrationModal visible damageTaken={5} entity={e} rules={DEFAULT_RULES} onResolve={none} onClose={none} />)).toContain(
+  expect(textOf(<ConcentrationModal entity={applyDamage(e, 5)} rules={DEFAULT_RULES} onUpdate={none} />)).toContain(
     'Concentrating on: Ember Veil',
   );
   const rested: Entity = { ...e, spellcasting: { ...e.spellcasting!, concentrating: null } };

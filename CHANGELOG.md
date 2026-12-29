@@ -43,6 +43,17 @@ Same signing key as 0.2.18, so it installs over 0.2.0 to 0.2.18 as a normal upda
 - A homebrew class gets all of its sheet: the number of items it can infuse and attune, and the button to prepare spells.
 - A few options of other books had slipped into the SRD pack: six traits of the half-elf, who has Skill Versatility now as in the SRD, and one favored terrain of the ranger. Characters keep what they have.
 - On small phones and with large text, long rows wrap, and the dice button no longer covers the end of a tab.
+- The rules of every class, race and subclass were compared with the numbers of both rule books, level by level, and what differed was corrected. Characters you already have get the corrections when you open them. What you took off yourself stays off.
+- Bard, Ranger and Rogue taken as a second class ask for their skill, and the Bard for an instrument. A 2014 Ranger also gives medium armor and shields.
+- Bardic Inspiration, Divine Sense and Cleansing Touch of the 2014 rules follow your Charisma.
+- Domains, oaths, circles and patrons give all of their spells, at the right level. A 2024 elf, gnome or tiefling gets the spells of its own lineage only.
+- With two classes, what waits for a class level no longer counts the levels of the other class, and neither do the dice of Sneak Attack or Divine Strike.
+- Damage that grows with your level grows: a dragonborn's breath, the Divine Strike of the Life domain.
+- The 2014 Aura of Protection adds to your saving throws, and a saving throw proficiency from two places counts once.
+- Magical Secrets offers the spells of every class.
+- The reminder to keep concentration comes wherever damage is taken, with the damage that really landed.
+- A homebrew class whose levels name no hit die uses the one of the class, and an import says which level of a file is wrong.
+- Rules texts no longer hold notes about the app. What you have to do yourself says "Apply this by hand."
 
 ## 0.2.18 alpha
 

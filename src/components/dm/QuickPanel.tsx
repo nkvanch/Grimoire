@@ -16,7 +16,6 @@ import { Alert } from '../../utils/alert';
 import { Pressable, TextInput } from '../AccessibleControls';
 import { COMMON_DAMAGE_TYPES } from '../homebrew/TraitEditor';
 import { ActivationOptionModal } from '../sheet/ActivationOptionModal';
-import { ConcentrationModal } from '../sheet/ConcentrationModal';
 import { useSpellPayment } from '../sheet/SpellPaymentChooser';
 import { applyActionCardUse } from '../sheet/TabActions';
 import { type CardOverrule, PAST_LIMITS_OVERRULE } from '../../engine/actionUse';
@@ -44,9 +43,6 @@ export function QuickPanel({ entity, rules, onUpdate, onRuling, onClose }: Quick
   // otherwise. See applyWildShapeDamage's own doc comment (combat.ts).
   const [nonmagicalAttack, setNonmagicalAttack] = useState(false);
   const [condSearch, setCondSearch] = useState('');
-  const [concOpen,   setConcOpen]   = useState(false);
-  const [concEntity, setConcEntity] = useState<Entity | null>(null);
-  const [concDamage, setConcDamage] = useState(0);
   // Sourced from the merged content DB (not the hardcoded, official-only
   // KNOWN_CONDITIONS array this used to be) so homebrew conditions are
   // both pickable AND get their mechanical features attached on apply —
@@ -62,19 +58,11 @@ export function QuickPanel({ entity, rules, onUpdate, onRuling, onClose }: Quick
   // player's real HP underneath — same rule and same branch app/sheet/[id].tsx's
   // handleDamage/handleHeal already apply for the player's own controls.
   // These DM-facing controls previously always hit real HP unconditionally.
-  // Wild Shape/companion damage deliberately skips the concentration check
-  // below — neither concentrates.
   function submitDamage() {
     if (!validNum) return;
     const dt = damageType.trim() || undefined;
     const label = `${entity.identity.name}: took ${amount}${dt ? ` ${dt}` : ''} damage`;
-    const updated = dmDamageMutation(entity, rules, amount, dt, nonmagicalAttack);
-    onUpdate(updated, label);
-    if (updated.spellcasting?.concentrating) {   // in a beast form too: a druid keeps concentrating there
-      setConcEntity(updated);
-      setConcDamage(amount);
-      setConcOpen(true);
-    }
+    onUpdate(dmDamageMutation(entity, rules, amount, dt, nonmagicalAttack), label);
     setMode(null); setValueStr(''); setDamageType(''); setNonmagicalAttack(false);
   }
 
@@ -368,17 +356,6 @@ export function QuickPanel({ entity, rules, onUpdate, onRuling, onClose }: Quick
             </Pressable>
           ))}
         </View>
-      )}
-
-      {concEntity && (
-        <ConcentrationModal
-          visible={concOpen}
-          damageTaken={concDamage}
-          entity={concEntity}
-          rules={rules}
-          onResolve={updated => { onUpdate(updated, `${entity.identity.name}: concentration check`); setConcOpen(false); }}
-          onClose={() => setConcOpen(false)}
-        />
       )}
     </View>
   );

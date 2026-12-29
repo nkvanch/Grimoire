@@ -7,7 +7,7 @@ import {
   Entity, CharClass, HomebrewSubclass, Spell,
   Feature, ClassProgression, Grant, Ability, SkillName,
 } from '../engine/types';
-import { applyStatModifiers, collectAllEffects } from '../engine/pipeline';
+import { applyStatModifiers, collectAllEffects, proficientSaves } from '../engine/pipeline';
 import { skillCheckBonus } from '../engine/skillCheck';
 import { skillAbility, skillName } from '../content/vocabulary';
 import { printedFeatures } from './printedFeatures';
@@ -132,7 +132,7 @@ export function buildSpellMarkdown(spell: Spell): string {
 // ── Character rendering ───────────────────────────────────────────────────────
 
 export function buildCharacterMarkdown(entity: Entity, resolveName: ResolveName): string {
-  const { identity, derived, resources, skills, proficiencies, inventory, spellcasting } = entity;
+  const { identity, derived, resources, skills, inventory, spellcasting } = entity;
   // entity.stats is always the character's BASE ability scores — racial/
   // item/feat bonuses exist only as stat_modifier effects, computed on the
   // fly by the pipeline and never written back into .stats. Mirrors the
@@ -146,7 +146,7 @@ export function buildCharacterMarkdown(entity: Entity, resolveName: ResolveName)
   const className      = resolveName('class', identity.classId ?? '');
   const backgroundName = identity.backgroundId ? resolveName('background', identity.backgroundId) : '';
 
-  const savingThrowIds = new Set(proficiencies?.savingThrows ?? []);
+  const savingThrowIds = new Set(proficientSaves(entity));
   const profBonus = derived.proficiencyBonus ?? 2;
 
   const parts: string[] = [

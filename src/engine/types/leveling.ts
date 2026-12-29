@@ -90,6 +90,9 @@ export type ProficiencyGrant = {
   languages?: string[];
 };
 
+/** What a class gives when it is not the character's first: fixed proficiencies, and what the player chooses ("one skill of your choice"). */
+export type SecondClassGrant = ProficiencyGrant & { choices?: ChoiceDefinition[] };
+
 export type ResourceGrant = {
   resourceId: string;
   name:       string;
@@ -98,12 +101,21 @@ export type ResourceGrant = {
    * DraftTrait's 'other' recharge option) — displayed as-is by CustomResource,
    * which already allows the same free-text escape hatch. */
   recharge:   'short_rest' | 'long_rest' | 'dawn' | 'never' | string;
-  /** When true `maximum` is only the starting value: the pool's maximum tracks the proficiency bonus ("PB uses per Long Rest"). */
-  perProficiencyBonus?: boolean;
-  /** `maximum` is only the starting value: the maximum tracks this ability's modifier (minimum 1). */
+} & CountFormula;
+
+/**
+ * What a count follows when the rules say "equal to your ...". `maximum` is then only the value it starts from. A count without one of
+ * these stays the same number for ever, so a text that names an ability, the proficiency bonus or a level needs one (countTexts.test.ts).
+ */
+export type CountFormula = {
+  /** The proficiency bonus, or that many times it (2: "twice your proficiency bonus"). */
+  perProficiencyBonus?: boolean | number;
+  /** This ability's modifier, at least 1 (Bardic Inspiration: Charisma). */
   perAbilityModifier?: Ability;
-  /** `maximum` is only the starting value: the maximum tracks character level times this. */
+  /** The level times this: the level in the class that gives it, or the character's for anything else (Sorcery Points 1, Lay on Hands 5). */
   perLevel?: number;
+  /** Added to it: "1 + your Charisma modifier". With this an ability's modifier can bring the count down to 0. */
+  maximumPlus?: number;
 };
 
 export type ResourceUpgrade = {

@@ -16,9 +16,8 @@
 // resolution itself stays with the player, as everywhere else in the app.
 // ============================================================================
 import { Entity } from './types';
-import { effectiveAbilityScores } from './derivedStats';
+import { addedModifier, effectiveAbilityScores } from './derivedStats';
 import { collectAllEffects } from './collectEffects';
-import { modifier } from './abilityMath';
 
 /** The longest `set` range (in feet) any active effect gives this spell, or null for no override. */
 export function spellRangeOverride(entity: Entity, spellId: string): number | null {
@@ -37,8 +36,7 @@ export function spellDamageBonus(entity: Entity, spellId: string): number {
   const scores = effectiveAbilityScores(entity);
   return matching.reduce((sum, ae) => {
     const flat = typeof ae.effect.value === 'number' ? ae.effect.value : 0;
-    const ability = ae.effect.addAbilityModifier ? modifier(scores[ae.effect.addAbilityModifier]) : 0;
-    return sum + flat + ability;
+    return sum + flat + addedModifier(ae.effect, scores);
   }, 0);
 }
 

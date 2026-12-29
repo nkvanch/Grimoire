@@ -6,12 +6,11 @@ import { useSpellPayment } from './SpellPaymentChooser';
 // Tab 1 — Combat dashboard. Players live here.
 // Includes: HP, stat row, conditions/exhaustion, resources, spell slots,
 //           death saves (when HP=0), concentration check, level-up button.
-import { useState, useCallback, useRef, useMemo, memo } from 'react';
+import { useState, useRef, useMemo, memo } from 'react';
 import { View, Text } from 'react-native';
 import { ScrollView } from '../Lists';
 import { Pressable } from '../AccessibleControls';
 import { Entity, CampaignRules, ActionCard, DurationTracker, ActivationOption } from '../../engine/types';
-import { useCharacterStore } from '../../store/characterStore';
 import { recomputeDerived } from '../../engine/pipeline';
 import { hitPointsAtRisk } from '../../engine/formHitPoints';
 import { flankingNote } from '../../engine/houseRules';
@@ -24,7 +23,6 @@ import { AuditModal } from './AuditModal';
 import { HpModal } from './HpModal';
 import { HeroicInspirationPanel } from './HeroicInspirationPanel';
 import { CombatStatePanel } from './CombatStatePanel';
-import { ConcentrationModal } from './ConcentrationModal';
 import { CompanionSection } from './CompanionSection';
 import { applyActionCardUse } from './TabActions';
 import { type CardOverrule, PAST_LIMITS_OVERRULE } from '../../engine/actionUse';
@@ -109,8 +107,6 @@ function TabCharacterInner({
     setPendingConditionId(null);
     setRoundsPromptOpen(false);
   }
-  const [concOpen,   setConcOpen]   = useState(false);
-  const [concDamage, setConcDamage] = useState(0);
   const [manualHpOpen, setManualHpOpen] = useState(false);
   const [maxHpOpen,    setMaxHpOpen]    = useState(false);
   const [tempHpOpen,   setTempHpOpen]   = useState(false);
@@ -341,19 +337,6 @@ function TabCharacterInner({
     setAuditLabel(label);
   }
 
-  // Damage handler — triggers concentration check modal if needed.
-  // Reads fresh entity state AFTER onDamage (Zustand is synchronous)
-  // so the modal gets the correct entity, not the stale prop.
-  const handleDamage = useCallback((amount: number, damageType?: string, isNonmagicalAttack?: boolean) => {
-    onDamage(amount, damageType, isNonmagicalAttack);
-    const { characters } = useCharacterStore.getState();
-    const fresh = characters.find(c => c.id === entity.id);
-    if (fresh?.spellcasting?.concentrating) {
-      setConcDamage(amount);
-      setConcOpen(true);
-    }
-  }, [onDamage, entity.id]);
-
   // Rules-engine blocker RE-AUDIT closure (3A): visible only while
   // transformed into a form that actually declares
   // nonmagicalPhysicalResistance — HpModal itself further gates on the
@@ -510,7 +493,7 @@ function TabCharacterInner({
         visible={hpOpen}
         currentHp={hp.current}
         maxHp={hp.maximum}
-        onDamage={handleDamage}
+        onDamage={onDamage}
         onHeal={onHeal}
         onClose={() => setHpOpen(false)}
         showNonmagicalOption={showNonmagicalOption}
@@ -541,15 +524,6 @@ function TabCharacterInner({
         confirmLabel="Add Temp HP"
         onConfirm={handleAddTempHp}
         onClose={() => setTempHpOpen(false)}
-      />
-
-      <ConcentrationModal
-        visible={concOpen}
-        damageTaken={concDamage}
-        entity={useCharacterStore.getState().characters.find(c => c.id === entity.id) ?? entity}
-        rules={rules}
-        onResolve={updated => { onEntityUpdate(updated); setConcOpen(false); }}
-        onClose={() => setConcOpen(false)}
       />
 
       <ConditionPickerModal

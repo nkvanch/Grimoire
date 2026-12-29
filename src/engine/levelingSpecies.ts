@@ -10,6 +10,10 @@ export const ancestryChoiceOf = (race: Race, subrace?: Subrace | null) => subrac
 /** The abilities the player raises, by the same rule. */
 export const flexibleAsiOf = (race: Race, subrace?: Subrace | null) => subrace?.flexibleAsi ?? race.flexibleAsi;
 
+/** The race's own traits this subrace leaves in place. A trait that is replaced takes its later spells with it (`<trait id>_<spell id>`). */
+export const raceTraitsLeft = (race: Race, subrace?: Subrace | null) =>
+  race.features.filter(f => !subrace?.replacesBaseFeatureIds?.some(id => f.id === id || f.id.startsWith(`${id}_`)));
+
 export type SpeciesPicks = {
   ancestryId?: string | null;
   /** In the order picked: the first gets the +2 where there is one. */
@@ -28,9 +32,7 @@ export function grantSpecies(
     // the level a feature names is kept: a spell of a later level waits for it
     entity = applyGrant(entity, { kind: 'feature', value: { ...f, isActive: true } }, f.level ?? 0);
   };
-  // a subrace may replace some of the race's own features (a variant's free pick for the flat increase)
-  const replaced = new Set(subrace?.replacesBaseFeatureIds ?? []);
-  race.features.filter(f => !replaced.has(f.id)).forEach(feature);
+  raceTraitsLeft(race, subrace).forEach(feature);
   // the source is named: the class may have been picked first, and these are not its resources
   for (const resource of race.resources ?? []) {
     entity = applyGrant(entity, { kind: 'resource', value: resource }, 0, undefined, { kind: 'race', id: race.id });
@@ -43,6 +45,7 @@ export function grantSpecies(
   }
   const ancestry = ancestryChoiceOf(race, subrace)?.options.find(o => o.id === picks.ancestryId);
   if (ancestry?.feature) feature(ancestry.feature);
+  ancestry?.features?.forEach(feature);
   if (ancestry?.pendingChoice) entity = queueChoice(entity, ancestry.pendingChoice, 0);
   const asi = flexibleAsiOf(race, subrace);
   if (asi && picks.abilities?.length) {

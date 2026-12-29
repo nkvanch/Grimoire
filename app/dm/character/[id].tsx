@@ -27,6 +27,7 @@ import { commitSpellPayment, restoreSpellSlot, SlotTier } from '../../../src/eng
 import { Entity } from '../../../src/engine/types';
 import type { TimelineCategory } from '../../../src/store/savedData';
 import { useSafeGoBack } from '../../../src/hooks/useSafeGoBack';
+import { ConcentrationModal } from '../../../src/components/sheet/ConcentrationModal';
 import { TabCharacter } from '../../../src/components/sheet/TabCharacter';
 import { TabAbilities } from '../../../src/components/sheet/TabAbilities';
 import { TabFeatures }  from '../../../src/components/sheet/TabFeatures';
@@ -129,6 +130,8 @@ export default function DmCharacterView() {
           </Pressable>
         ))}
       </View>
+
+      <ConcentrationModal entity={entity} rules={rules} onUpdate={updated => mutate(() => updated, 'Concentration save', 'combat')} />
 
       <View style={styles.tabContent}>
         {activeTab === 'character' && (

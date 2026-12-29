@@ -220,6 +220,7 @@ export function removeFeature(entity: Entity, featureId: string): Entity {
   }
   return recomputeResourceMaximums({
     ...stripped,
+    ...(['race', 'subclass'].includes(removed.source.kind) ? { takenOff: [...(entity.takenOff ?? []), featureId] } : {}),
     features: stripped.features.filter(f => f.id !== featureId),
     resources: {
       ...stripped.resources,

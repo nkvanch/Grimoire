@@ -6,7 +6,8 @@
 // refreshed from the source whenever the party's sheets are available.
 // ============================================================================
 import type { Effect, Entity, Feature, ReceivedAura } from './types';
-import { modifier, effectiveAbilityScores } from './pipeline';
+import { addedModifier } from './derivedStats';
+import { effectiveAbilityScores } from './pipeline';
 import { isFeatureSuspended } from './suspension';
 
 export type AuraOffer = {
@@ -25,10 +26,10 @@ export function resolveAuraEffects(source: Entity, feature: Feature): Effect[] {
   const scores = effectiveAbilityScores(source);
   return (feature.aura?.effects ?? []).map(eff => {
     const flat = typeof eff.value === 'number' ? eff.value : 0;
-    const abilityBonus = eff.addAbilityModifier ? Math.max(eff.addAbilityModifier ? modifier(scores[eff.addAbilityModifier]) : 0, 0) : 0;
+    const abilityBonus = Math.max(0, addedModifier(eff, scores));
     const pb = eff.addProficiencyBonus ? source.derived.proficiencyBonus : 0;
     if (!eff.addAbilityModifier && !eff.addProficiencyBonus) return { ...eff };
-    const { addAbilityModifier: _a, addProficiencyBonus: _p, ...rest } = eff;
+    const { addAbilityModifier: _a, addProficiencyBonus: _p, minModifier: _m, ...rest } = eff;
     return { ...rest, value: flat + abilityBonus + pb };
   });
 }

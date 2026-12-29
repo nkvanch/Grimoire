@@ -10,13 +10,11 @@ import { ClassDef, classKit, activation } from './builder';
 import { HALF_CASTER_FROM_1ST_SLOTS } from '../classes/spellSlotTables';
 import { styles } from './fighter';
 import { Effect } from '../../engine/types';
+import { everySaveAdds } from '../classes/saveProficiency';
 
 const classId = 'paladin_2024';
 const k = classKit(classId);
 const CHANNEL = (lv: number) => (lv >= 11 ? 3 : 2);
-const ABILITIES = ['str', 'dex', 'con', 'int', 'wis', 'cha'] as const;
-const auraSaves: Effect[] = ABILITIES.map(ab =>
-  ({ type: 'stat_modifier', target: `savingThrows.${ab}`, operation: 'add', value: 0, condition: null, addAbilityModifier: 'cha' }));
 const immune = (condition: string): Effect => ({ type: 'condition_immunity', target: condition, operation: 'immunity', value: null, condition: null });
 
 export const paladin2024: ClassDef = {
@@ -77,7 +75,7 @@ export const paladin2024: ClassDef = {
       { kind: 'known_spells', value: { spellIds: ['find_steed'] } },
     ] },
     6: { grants: [k.g('aura_of_protection', 'Aura of Protection', 6, 'You radiate a protective, unseeable aura in a 10-foot Emanation that originates from you; it is inactive while you have the Incapacitated condition. You and your allies in the aura gain a bonus to saving throws equal to your Charisma modifier (minimum bonus of +1). If another Paladin is present, a creature can benefit from only one Aura of Protection at a time. (Your own bonus is applied to your saving throws; allies add it themselves.)',
-      { effects: auraSaves })] },
+      { effects: everySaveAdds('cha') })] },
     9: { grants: [k.g('abjure_foes', 'Abjure Foes', 9, 'As a Magic action, you can expend one use of Channel Divinity to overwhelm foes with awe. Target a number of creatures equal to your Charisma modifier (minimum of one) that you can see within 60 feet. Each must succeed on a Wisdom saving throw or have the Frightened condition for 1 minute or until it takes any damage. While Frightened this way, a target can do only one of the following on its turns: move, take an action, or take a Bonus Action.',
       { activation: activation('action', { resource: 'channel_divinity', range: '60 feet', target: 'multiple', requiresSave: { ability: 'wis', dc: 'spell_save_dc' } }), tags: ['control', 'save'] })] },
     10: { grants: [k.g('aura_of_courage', 'Aura of Courage', 10, 'You and your allies have Immunity to the Frightened condition while in your Aura of Protection. If a Frightened ally enters the aura, that condition has no effect on that ally while there.',
