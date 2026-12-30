@@ -126,7 +126,7 @@ export default function RepeatedChoiceScreen() {
     // — UNLESS this visit is a deliberate reopen of already-resolved
     // choices (isEditReentry), in which case the screen stays put
     // showing the edit view instead of bouncing straight back.
-    else if (pending.length === 0 && !isEditReentry) router.replace('/creation/hub');
+    else if (pending.length === 0 && !isEditReentry) router.dismissTo('/creation/hub');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [draft?.id, pending.length, isEditReentry]);
 
@@ -197,7 +197,7 @@ export default function RepeatedChoiceScreen() {
         emptyMessage={config.emptyMessage}
         commitLabel={config.commitLabel}
         error={error}
-        onClose={isEditReentry ? () => router.push('/creation/hub') : undefined}
+        onClose={isEditReentry ? () => router.dismissTo('/creation/hub') : undefined}
         onCommit={(sel) => {
           try {
             setDraft(config.apply(draft, choice.id, sel, rules));

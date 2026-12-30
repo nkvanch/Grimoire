@@ -11,6 +11,7 @@ import type {
   Entity,
   EntitlementSourceKind,
   Feature,
+  ItemInstance,
   KnownSpellsGrant,
   LevelEntry,
   Race,
@@ -35,7 +36,15 @@ export const traitKey = (f: Pick<Feature, 'id' | 'source'>) => `${f.source.refId
 
 export function correctOlderCharacter(entity: Entity, rules: CurrentRules): Entity {
   if (entity.kind !== 'character') return entity;
-  const steps = [withCountFormulas, withTodaysTraits, withSpeciesSpells, withSubclassSpells, withSecondClasses, withTodaysQuestions];
+  const steps = [
+    withCountFormulas,
+    withTodaysTraits,
+    withTodaysInfusions,
+    withSpeciesSpells,
+    withSubclassSpells,
+    withSecondClasses,
+    withTodaysQuestions,
+  ];
   return steps.reduce((e, step) => step(e, rules), entity);
 }
 
@@ -60,6 +69,7 @@ function withCountFormulas(entity: Entity, { counts }: CurrentRules): Entity {
   return changed ? { ...entity, resources: { ...entity.resources, custom } } : entity;
 }
 
+const addsToASense = (f: Feature) => f.effects.some(e => e.senseExtends);
 const growsWithLevel = (f: Feature) => !!f.abilityEffects?.some(a => 'diceByLevel' in a && a.diceByLevel);
 
 /** An old copy that speaks about the app, or lacks what makes the trait do what its text says. */
@@ -68,7 +78,8 @@ const isBehind = (held: Feature, now: Feature): boolean =>
   (!held.effects.length && !!now.effects.length) ||
   (!held.abilityEffects?.length && !!now.abilityEffects?.length) ||
   (!held.activation?.resourceCost && !!now.activation?.resourceCost) ||
-  (!growsWithLevel(held) && growsWithLevel(now));
+  (!growsWithLevel(held) && growsWithLevel(now)) ||
+  (!addsToASense(held) && addsToASense(now));
 
 /** Such a copy becomes today's. A text the player wrote stays. */
 function withTodaysTraits(entity: Entity, rules: CurrentRules): Entity {
@@ -90,6 +101,23 @@ function withTodaysTraits(entity: Entity, rules: CurrentRules): Entity {
     next = withUses(grantFeatureSpells(next, trait), trait, rules);
   }
   return next;
+}
+
+/** An infused item holds a copy too. The damage type it was made for is in that copy, so only what it lacks is taken over. */
+function withTodaysInfusions(entity: Entity, { traits }: CurrentRules): Entity {
+  let changed = false;
+  const renew = (item: ItemInstance): ItemInstance => {
+    const features = item.features.map(held => {
+      const now = item.infusedWith && traits.get(traitKey(held));
+      if (!now || addsToASense(held) || !addsToASense(now)) return held;
+      changed = true;
+      return { ...held, description: now.description, effects: now.effects };
+    });
+    return { ...item, features };
+  };
+  const { equipped, carried } = entity.inventory;
+  const inventory = { ...entity.inventory, equipped: equipped.map(renew), carried: carried.map(renew) };
+  return changed ? { ...entity, inventory } : entity;
 }
 
 /** The count a trait spends, when the character does not have it yet. */

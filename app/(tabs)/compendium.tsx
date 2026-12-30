@@ -13,7 +13,7 @@
 import { gridKey, gridProps, withGridCell } from '../../src/components/GridCell';
 import { useListColumns } from '../../src/platform/layout';
 import { useState, useEffect, useMemo, useCallback } from 'react';
-import { View, Text, InteractionManager } from 'react-native';
+import { View, Text } from 'react-native';
 import { ScrollView, FlatList } from '../../src/components/Lists';
 import { Pressable, TextInput } from '../../src/components/AccessibleControls';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -130,12 +130,10 @@ function OfficialCompendiumView() {
   // triggers (heaviest in the default "All Content" view, where every
   // category's skip flag is false — see the `single`/`skipX` values below)
   // could still run before the shell was genuinely touch-ready.
-  // InteractionManager.runAfterInteractions is RN's own idiom for "wait
-  // until touch/animation handling has actually settled" — a real fix for
-  // time-to-interactive specifically, not a speculative cache.
+  // A timer waits for its own turn, after the touch handling is set up.
   useEffect(() => {
-    const task = InteractionManager.runAfterInteractions(() => setContentReady(true));
-    return () => task.cancel();
+    const timer = setTimeout(() => setContentReady(true), 0);
+    return () => clearTimeout(timer);
   }, []);
 
   const {

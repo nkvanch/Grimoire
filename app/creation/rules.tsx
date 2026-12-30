@@ -93,7 +93,7 @@ export default function CreationRulesScreen() {
     const notes = (() => { try { return JSON.parse(draft.notes || '{}'); } catch { return {}; } })();
     const updated: Entity = { ...draft, notes: JSON.stringify({ ...notes, rulesVisited: true }) };
     setDraft(updated);
-    router.push('/creation/hub');
+    router.dismissTo('/creation/hub');
   }
 
   const sections = HOUSE_RULES.reduce<Record<string, HouseRuleDef[]>>((acc, r) => {

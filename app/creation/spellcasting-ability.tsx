@@ -29,7 +29,7 @@ export default function SpellcastingAbilityScreen() {
   // Nothing pending (already resolved, or this class doesn't need it) —
   // just go back to the hub rather than show an empty screen.
   useEffect(() => {
-    if (draft && !pending) router.replace('/creation/hub');
+    if (draft && !pending) router.dismissTo('/creation/hub');
   }, [draft, pending, router]);
 
   if (!draft || !pending) return null;
@@ -37,7 +37,7 @@ export default function SpellcastingAbilityScreen() {
   function choose(optionId: string) {
     const updated = resolveChoice(draft!, pending!.id, [optionId], rules);
     setDraft(updated);
-    router.replace('/creation/hub');
+    router.dismissTo('/creation/hub');
   }
 
   const options = Array.isArray(pending.definition.pool) ? pending.definition.pool : [];

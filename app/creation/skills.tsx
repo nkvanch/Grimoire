@@ -208,7 +208,7 @@ export default function SkillsScreen() {
       }
     }
     setDraft(updated);
-    router.push('/creation/hub');
+    router.dismissTo('/creation/hub');
   }
 
   // ── Case 1: no skill choices ───────────────────────────────────────────────
@@ -225,7 +225,7 @@ export default function SkillsScreen() {
       </ScrollView>
       <SafeBottomView>
         <View style={styles.footer}>
-          <Pressable style={styles.nextBtn} onPress={() => router.push('/creation/hub')}>
+          <Pressable style={styles.nextBtn} onPress={() => router.dismissTo('/creation/hub')}>
             <Text style={styles.nextBtnText}>Continue →</Text>
           </Pressable>
         </View>
@@ -260,7 +260,7 @@ export default function SkillsScreen() {
           <Pressable style={styles.changeBtn} onPress={startEditingSkills}>
             <Text style={styles.changeBtnTxt}>✎ Change Skills</Text>
           </Pressable>
-          <Pressable style={styles.nextBtn} onPress={() => router.push('/creation/hub')}>
+          <Pressable style={styles.nextBtn} onPress={() => router.dismissTo('/creation/hub')}>
             <Text style={styles.nextBtnText}>Continue →</Text>
           </Pressable>
         </View>

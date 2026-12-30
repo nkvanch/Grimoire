@@ -137,7 +137,7 @@ export default function CreationFeatsScreen() {
       <View style={styles.footer}>
         <Pressable
           style={styles.doneBtn}
-          onPress={() => { setDraft(markVisited(draft)); router.push('/creation/hub'); }}
+          onPress={() => { setDraft(markVisited(draft)); router.dismissTo('/creation/hub'); }}
         >
           <Text style={styles.doneBtnTxt}>Done →</Text>
         </Pressable>

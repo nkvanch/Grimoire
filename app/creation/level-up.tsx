@@ -27,7 +27,7 @@ export default function LevelUpScreen() {
     if (!hasDraft) {
       router.replace('/creation/name');
     } else if (asiChoices.length === 0) {
-      router.replace('/creation/hub');
+      router.dismissTo('/creation/hub');
     }
   }, [hasDraft, asiChoices.length, router]);
 

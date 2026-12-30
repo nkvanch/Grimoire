@@ -12,7 +12,6 @@ jest.mock('../store/favorites', () => ({
 }));
 
 import React from 'react';
-import { InteractionManager } from 'react-native';
 import TestRenderer, { act } from 'react-test-renderer';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import CompendiumScreen from '../../app/(tabs)/compendium';
@@ -41,10 +40,6 @@ beforeAll(async () => {
   );
 });
 beforeEach(() => {
-  jest.spyOn(InteractionManager, 'runAfterInteractions').mockImplementation(((fn: () => void) => {
-    fn();
-    return { then: () => undefined, done: () => undefined, cancel: () => undefined };
-  }) as never);
   useCompendiumModeStore.getState().setMode('official');
 });
 afterEach(() => {
@@ -67,6 +62,9 @@ function shown(): string {
 async function open() {
   await act(async () => {
     r = TestRenderer.create(tree());
+  });
+  await act(async () => {
+    await new Promise(done => setTimeout(done, 5)); // the list comes a turn after the shell
   });
 }
 

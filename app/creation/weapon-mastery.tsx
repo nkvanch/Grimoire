@@ -31,7 +31,7 @@ export default function CreationWeaponMasteryScreen() {
       </ScrollView>
       <SafeBottomView>
         <View style={styles.footer}>
-          <Pressable style={styles.btn} onPress={() => router.replace('/creation/hub')} testID="weapon-mastery-continue">
+          <Pressable style={styles.btn} onPress={() => router.dismissTo('/creation/hub')} testID="weapon-mastery-continue">
             <Text style={styles.btnTxt}>{picked >= capacity ? 'Continue' : `Continue (${picked}/${capacity} picked)`}</Text>
           </Pressable>
         </View>

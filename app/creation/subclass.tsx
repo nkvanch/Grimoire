@@ -39,7 +39,7 @@ export default function SubclassScreen() {
     if (!hasDraft) {
       router.replace('/creation/name');
     } else if (!activeChoiceId) {
-      router.replace('/creation/hub');
+      router.dismissTo('/creation/hub');
     }
   }, [hasDraft, activeChoiceId, router]);
 
@@ -66,7 +66,7 @@ export default function SubclassScreen() {
       const updated = applySubclassToEntity(draft, activeChoice.id, newId, entry.progression, rules, activeChoice.definition.forClassId);
       setDraft(updated);
       const stillPending = updated.choices.some(c => c.definition.kind === 'subclass' && !c.resolved);
-      if (!stillPending) router.push('/creation/hub');
+      if (!stillPending) router.dismissTo('/creation/hub');
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [draft?.id, activeChoice?.id, rules])
   );
@@ -88,7 +88,7 @@ export default function SubclassScreen() {
         // remain, instead of bouncing back after every single pick.
         setDraft(updated);
         const stillPending = updated.choices.some(c => c.definition.kind === 'subclass' && !c.resolved);
-        if (!stillPending) router.push('/creation/hub');
+        if (!stillPending) router.dismissTo('/creation/hub');
       }}
     />
   );

@@ -301,7 +301,7 @@ export default function SpellsScreen() {
         <View style={styles.footer}>
           <Pressable style={styles.nextBtn} onPress={() => {
             setDraft(markVisited(draft));
-            router.push('/creation/hub');
+            router.dismissTo('/creation/hub');
           }}>
             <Text style={styles.nextBtnText}>Continue →</Text>
           </Pressable>
@@ -338,7 +338,7 @@ export default function SpellsScreen() {
         <View style={styles.footer}>
           <Pressable style={styles.nextBtn} onPress={() => {
             setDraft(markVisited(draft));
-            router.push('/creation/hub');
+            router.dismissTo('/creation/hub');
           }}>
             <Text style={styles.nextBtnText}>Continue →</Text>
           </Pressable>
@@ -430,7 +430,7 @@ export default function SpellsScreen() {
       updated = writeCreationPicks(updated, { cantrips: pickedCantrips, spells: pickedSpells });
       updated = markVisited(updated);
       setDraft(updated);
-      router.push('/creation/hub');
+      router.dismissTo('/creation/hub');
     } catch (e) {
       console.error('[spells] confirm failed:', e);
       Alert.alert('Couldn\'t confirm spells', e instanceof Error ? e.message : 'Something went wrong loading spell data. Check the console for details.');

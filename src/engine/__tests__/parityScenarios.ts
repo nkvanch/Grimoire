@@ -23,6 +23,36 @@ export function buildScenarios(base: Entity): Scenario[] {
   };
   const out: Scenario[] = [];
 
+  const sense = (senseType: string, senseRange: number, more: Json = {}) =>
+    fx('senses', 'add', null, { senseType, senseRange, ...more }, 'grant_sense');
+  out.push(withFeatures('sense-adds-to-another', [
+    feature('f_goggles', [sense('darkvision', 60, { senseExtends: 60 })]),
+    feature('f_eyes', [sense('darkvision', 30)]),
+    feature('f_more', [sense('darkvision', 60, { senseExtends: 30 })]),
+    feature('f_smell', [sense('blindsight', 10, { senseExtends: 10, senseNote: 'by smell' })]),
+  ]));
+  // everything a player's device tells the DM of its character, with names longer than a room takes
+  out.push(withFeatures('room-report', [
+    feature('f_resist', [fx('fire', 'resistance', null, {}, 'grant_resistance'), fx('cold', 'resistance', null, {}, 'grant_resistance')]),
+    feature('f_raging', [fx('slashing', 'resistance', null, { condition: 'rage_active' }, 'grant_resistance')]),
+    feature('f_off', [fx('acid', 'resistance', null, { condition: 'not_on_active' }, 'grant_resistance')]),
+    feature('f_immune', [fx('cold', 'immunity', null, {}, 'grant_immunity'), fx('critical_hits_against', 'immunity', null, {}, 'grant_immunity')]),
+    feature('f_weak', [fx('thunder', 'vulnerability', null, {}, 'grant_resistance')]),
+    feature('f_calm', [fx('charmed', 'immunity', null, {}, 'condition_immunity')]),
+  ], e => {
+    e.resources.hp = { ...e.resources.hp, current: 0, temp: 4 };
+    e.resources.deathSaves = { successes: 1, failures: 2, stable: false };
+    e.conditionMonitor.exhaustion = 1;
+    e.conditionMonitor.active = [{ id: 'poisoned', name: 'Poisoned', suppressedBy: [], sourceId: 'x' }] as never;
+    e.conditionMonitor.flags = { ...e.conditionMonitor.flags, rage_active: true, concentrating: true, asleep: false };
+    e.spellcasting!.concentrating = 'bless';
+    e.spellcasting!.slots['1'].used = 2;
+    (e as Json).trackedEffects = [
+      { id: 't1', name: 'Hunter\'s Mark', targetName: 'Goblin C', visibility: 'owner' },
+      { id: 't2', name: 'დაცვა', targetName: 'ძალიან გრძელი სახელი რომელიც ოთახში არ ეტევა რადგან ოთხმოც ასოზე მეტია და უნდა მოიჭრას', visibility: 'owner' },
+    ];
+    (e as Json).receivedAuras = [{ sourceEntityId: 'p2', sourceName: 'Quinn', featureId: 'aura', label: 'Aura of Protection', effects: [] }];
+  }));
   out.push(withFeatures('ability-add-and-set', [
     feature('f_str', [fx('str', 'add', 4)]),
     feature('f_dex_low', [fx('dex', 'set', 16)]),

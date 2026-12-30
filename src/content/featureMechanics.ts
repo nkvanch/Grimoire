@@ -29,7 +29,7 @@ function describeEffect(e: Effect): string | null {
     case 'grant_immunity': return `Immune to ${e.target}`;
     case 'condition_immunity': return `Immune to being ${e.target}`;
     case 'suppress_condition_effects': return `Ignores ${e.target} effects`;
-    case 'grant_sense': return `${e.senseType ?? 'sense'} ${e.senseRange ?? 0} ft`;
+    case 'grant_sense': return `${e.senseType ?? 'sense'} ${e.senseRange ?? 0} ft${e.senseExtends ? `, or ${e.senseExtends} ft more than you have` : ''}`;
     case 'grant_movement': return `${e.movementType ?? 'move'} ${e.movementRange ?? 0} ft`;
     case 'grant_spell': return 'Grants spells';
     default: return null;

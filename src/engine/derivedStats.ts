@@ -462,14 +462,16 @@ export function recomputeStats(
   // 2024 Exhaustion: -5 ft Speed per level (the 2014 tiers are descriptive; see exhaustion.ts).
   const finalSpeed = hasZeroSpeedRestriction ? 0 : Math.max(0, applyScale(calculatedSpeed, resolveScaleFactor(speedEffects)) - exhaustionSpeedPenalty(entity));
 
-  // ── Senses: aggregate grant_sense effects, dedup by type (largest range) ──
-  const senseEffects = allEffects.filter(ae => ae.effect.type === 'grant_sense');
+  // ── Senses: aggregate grant_sense effects, dedup by type (largest range); the ones that add to another come after it ──
+  const senseEffects = allEffects
+    .filter(ae => ae.effect.type === 'grant_sense')
+    .sort((a, b) => Number(!!a.effect.senseExtends) - Number(!!b.effect.senseExtends));
   const senseMap = new Map<string, Sense>();
   for (const ae of senseEffects) {
     const e = ae.effect;
     if (!e.senseType) continue;
-    const range = e.senseRange ?? 0;
     const existing = senseMap.get(e.senseType);
+    const range = existing && e.senseExtends ? existing.range + e.senseExtends : (e.senseRange ?? 0);
     // Keep the longest-range instance of each sense type; carry its note.
     if (!existing || range > existing.range) {
       senseMap.set(e.senseType, { type: e.senseType, range, note: e.senseNote });

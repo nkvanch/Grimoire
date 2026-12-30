@@ -123,7 +123,7 @@ export function SpellChoiceFlow({
       }
       updated = markVisited(updated);
       setDraft(updated);
-      router.push('/creation/hub');
+      router.dismissTo('/creation/hub');
     } catch (e) {
       console.error('[spells] confirm failed:', e);
       Alert.alert('Couldn\'t confirm spells', e instanceof Error ? e.message : 'Something went wrong loading spell data. Check the console for details.');

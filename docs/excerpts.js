@@ -14,9 +14,9 @@ window.EXCERPTS = {
   "kind": "code",
   "lang": "ts",
   "file": "src/engine/derivedStats.ts",
-  "start": 519,
-  "end": 519,
-  "url": "https://github.com/nkvanch/Grimoire/blob/v0.2.19-alpha/src/engine/derivedStats.ts#L519",
+  "start": 521,
+  "end": 521,
+  "url": "https://github.com/nkvanch/Grimoire/blob/v0.2.19-alpha/src/engine/derivedStats.ts#L521",
   "code": "    ac:               applyScale(calculatedBaseAc + acBonus, resolveScaleFactor(allEffects.filter(ae => ae.effect.target === 'ac'))),"
  },
  "bestFormula": {

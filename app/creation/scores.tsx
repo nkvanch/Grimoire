@@ -200,7 +200,7 @@ export default function ScoresScreen() {
       updated = recomputeDerived(updated, rules, cardContent);
     }
     setDraft(updated);
-    router.push('/creation/hub');
+    router.dismissTo('/creation/hub');
   }
 
   // What the chosen scores become with the draft's own effects (race, background, feats): the engine's numbers, so this screen and the

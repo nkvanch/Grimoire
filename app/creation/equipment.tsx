@@ -299,7 +299,8 @@ export default function EquipmentScreen() {
 
   function handleConfirm() {
     setDraft(markVisited(skipRemainingEquipment(entity)));
-    router.push(usesSpellsStep(entity) ? '/creation/spells' : '/creation/hub');
+    if (usesSpellsStep(entity)) router.push('/creation/spells');
+    else router.dismissTo('/creation/hub');
   }
 
   // Group choices for the progress panel — purely presentational.

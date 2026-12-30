@@ -3,6 +3,7 @@ import { traitKey, type CurrentRules } from '../engine/olderCharacter';
 import { getClassLevels } from '../engine/multiclass';
 import type { CharClass, ChoiceDefinition, Entity, Feat, Feature, HomebrewSubclass, Race, ResourceGrant } from '../engine/types';
 import { getProgressionForClass } from './classes/progressions';
+import { infusions } from './runtimeRules';
 import { getSubclassEntryMerged } from './subclasses/subclassBrowse';
 
 type Held = { counts: ResourceGrant[]; traits: Feature[]; choices: ChoiceDefinition[] };
@@ -45,6 +46,7 @@ export function currentRulesFor(
     ...subclasses.map(s => s.entries),
     race,
     subrace,
+    ...infusions().filter(i => entity.knownInfusionIds?.includes(i.id)),
     ...(content.feats ?? []).filter(feat => entity.features.some(f => f.source.kind === 'feat' && f.source.refId === feat.id)),
   ].flatMap(record => (record ? [heldIn(record)] : []));
   return {

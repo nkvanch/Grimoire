@@ -62,7 +62,7 @@ export const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: Colors.border,
   },
-  rowName: { fontSize: FontSize.md, color: Colors.textPrimary, flexShrink: 1 },
+  rowName: { fontSize: FontSize.md, color: Colors.textPrimary, flex: 1 },
   rowArrow: { fontSize: FontSize.xl, color: Colors.textDim },
   rulesetTag: {
     backgroundColor: Colors.textSecondary + '22',

@@ -4,7 +4,7 @@ One entry per build that testers can install. To see which build you have, open 
 
 ## 0.2.19 alpha
 
-Released 29 December 2026. [Download it from GitHub Releases](https://github.com/nkvanch/Grimoire/releases/tag/v0.2.19-alpha).
+Released 30 December 2026. [Download it from GitHub Releases](https://github.com/nkvanch/Grimoire/releases/tag/v0.2.19-alpha).
 
 Same signing key as 0.2.18, so it installs over 0.2.0 to 0.2.18 as a normal update and keeps your characters.
 
@@ -54,6 +54,10 @@ Same signing key as 0.2.18, so it installs over 0.2.0 to 0.2.18 as a normal upda
 - The reminder to keep concentration comes wherever damage is taken, with the damage that really landed.
 - A homebrew class whose levels name no hit die uses the one of the class, and an import says which level of a file is wrong.
 - A character made in the desktop app can level up, take a long rest and raise its abilities on the phone. The phone refused all three before.
+- A magic item can add to the darkvision you have: with Goggles of Night someone who sees 60 feet in the dark sees 120.
+- An infusion lists the items it fits first, and the others under "Other items".
+- "Back" leaves the steps of character creation with one press. It walked through every finished step before.
+- The Warlock stands under "Pact Magic" in the class filters, not under "Half Caster".
 - Rules texts no longer hold notes about the app. What you have to do yourself says "Apply this by hand."
 
 ## 0.2.18 alpha

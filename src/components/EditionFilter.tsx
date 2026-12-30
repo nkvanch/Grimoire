@@ -9,7 +9,7 @@ import { useCharacterStore } from '../store/characterStore';
 import { gameIdForRuleset, rulesetLabel, GAMES } from '../content/rulesets';
 import { editionChoiceFor, editionOptions, matchesEdition, type EditionChoice } from '../content/editionFilter';
 import { FilterChipRow, FilterSection } from './FilterChipRow';
-import { Colors, FontSize } from '../theme';
+import { Colors, FontSize, Spacing } from '../theme';
 
 type Tagged = { rulesetId?: RulesetId | null };
 
@@ -64,5 +64,5 @@ export function EditionFilterSections({ edition, official, homebrew = [] }: { ed
 }
 
 const styles = StyleSheet.create({
-  only: { fontSize: FontSize.sm, color: Colors.textSecondary },
+  only: { fontSize: FontSize.sm, color: Colors.textSecondary, paddingHorizontal: Spacing.lg },
 });

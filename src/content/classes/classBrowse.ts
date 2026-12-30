@@ -21,12 +21,12 @@ import { getContentProvenance } from '../provenance';
 const CASTER_TYPE: Record<string, string> = {
   barbarian: 'Martial', bard: 'Full Caster', cleric: 'Full Caster', druid: 'Full Caster',
   fighter: 'Martial', monk: 'Martial', paladin: 'Half Caster', ranger: 'Half Caster',
-  rogue: 'Martial', sorcerer: 'Full Caster', warlock: 'Half Caster', wizard: 'Full Caster',
+  rogue: 'Martial', sorcerer: 'Full Caster', warlock: 'Pact Magic', wizard: 'Full Caster',
 };
 // The 2024 (5.5e) classes share their base class's caster type (the 2024 Paladin and Ranger cast from level 1 but stay half casters).
 for (const id of Object.keys(CASTER_TYPE)) CASTER_TYPE[`${id}_2024`] = CASTER_TYPE[id];
-const STYLE_TYPE = { full: 'Full Caster', half: 'Half Caster', pact: 'Half Caster' } as const;   // pact as the Warlock's row above
-export const CASTER_TYPES = ['Full Caster', 'Half Caster', 'Martial'] as const;
+const STYLE_TYPE = { full: 'Full Caster', half: 'Half Caster', pact: 'Pact Magic' } as const;
+export const CASTER_TYPES = ['Full Caster', 'Half Caster', 'Pact Magic', 'Martial'] as const;
 /** The caster type a class is listed and filtered by. */
 export const casterTypeOf = (c: Pick<CharClass, 'id' | 'spellcastingStyle'>): string =>
   CASTER_TYPE[c.id] ?? (c.spellcastingStyle ? STYLE_TYPE[c.spellcastingStyle] : 'Martial');

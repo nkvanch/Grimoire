@@ -23,10 +23,7 @@ import { useSubclassFilters } from '../../src/components/creation/classDetail/us
 import { styles } from '../../src/components/creation/classDetail/classDetailStyles';
 
 type ClassDetail = {
-  description: string;
   savingThrows: string[];
-  savingThrowAbilities: ('str'|'dex'|'con'|'int'|'wis'|'cha')[];
-  primaryFeatures: string[];
   armorProf: string;
   weaponProf: string;
   toolProf: string;
@@ -37,120 +34,84 @@ const ABILITY_NAMES: Record<string, string> = { str: 'Strength', dex: 'Dexterity
 
 const CLASS_DETAIL: Record<string, ClassDetail> = {
   fighter: {
-    description: 'A master of martial combat, skilled with a variety of weapons and armor.',
     savingThrows: ['Strength', 'Constitution'],
-    savingThrowAbilities: ['str', 'con'],
-    primaryFeatures: ['Fighting Style', 'Second Wind', 'Action Surge', 'Extra Attack'],
     armorProf: 'All armor, shields',
     weaponProf: 'Simple weapons, martial weapons',
     toolProf: 'None',
     spellcasting: false,
   },
   rogue: {
-    description: 'A scoundrel who uses stealth and trickery to overcome obstacles and enemies.',
     savingThrows: ['Dexterity', 'Intelligence'],
-    savingThrowAbilities: ['dex', 'int'],
-    primaryFeatures: ['Sneak Attack', 'Thieves\'s Cant', 'Cunning Action', 'Uncanny Dodge', 'Evasion'],
     armorProf: 'Light armor',
     weaponProf: 'Simple weapons, hand crossbows, longswords, rapiers, shortswords',
     toolProf: 'Thieves\' tools',
     spellcasting: false,
   },
   wizard: {
-    description: 'A scholarly magic-user capable of manipulating the fabric of reality.',
     savingThrows: ['Intelligence', 'Wisdom'],
-    savingThrowAbilities: ['int', 'wis'],
-    primaryFeatures: ['Spellcasting', 'Arcane Recovery', 'Arcane Tradition'],
     armorProf: 'None',
     weaponProf: 'Daggers, darts, slings, quarterstaffs, light crossbows',
     toolProf: 'None',
     spellcasting: true,
   },
   cleric: {
-    description: 'A priestly champion who wields divine magic in service of a higher power.',
     savingThrows: ['Wisdom', 'Charisma'],
-    savingThrowAbilities: ['wis', 'cha'],
-    primaryFeatures: ['Spellcasting', 'Divine Domain', 'Channel Divinity', 'Destroy Undead'],
     armorProf: 'Light, medium, shields',
     weaponProf: 'Simple weapons',
     toolProf: 'None',
     spellcasting: true,
   },
   barbarian: {
-    description: 'A fierce warrior of primitive background who can enter a battle rage.',
     savingThrows: ['Strength', 'Constitution'],
-    savingThrowAbilities: ['str', 'con'],
-    primaryFeatures: ['Rage', 'Unarmored Defense', 'Reckless Attack', 'Extra Attack', 'Fast Movement'],
     armorProf: 'Light, medium, shields',
     weaponProf: 'Simple weapons, martial weapons',
     toolProf: 'None',
     spellcasting: false,
   },
   ranger: {
-    description: 'A warrior who uses martial prowess and nature magic to combat threats.',
     savingThrows: ['Strength', 'Dexterity'],
-    savingThrowAbilities: ['str', 'dex'],
-    primaryFeatures: ['Favored Enemy', 'Natural Explorer', 'Fighting Style', 'Primeval Awareness', 'Extra Attack'],
     armorProf: 'Light, medium, shields',
     weaponProf: 'Simple weapons, martial weapons',
     toolProf: 'None',
     spellcasting: true,
   },
   paladin: {
-    description: 'A holy warrior bound to a sacred oath, wielding divine magic and martial skill.',
     savingThrows: ['Wisdom', 'Charisma'],
-    savingThrowAbilities: ['wis', 'cha'],
-    primaryFeatures: ['Divine Sense', 'Lay on Hands', 'Divine Smite', 'Sacred Oath', 'Extra Attack'],
     armorProf: 'All armor, shields',
     weaponProf: 'Simple weapons, martial weapons',
     toolProf: 'None',
     spellcasting: true,
   },
   druid: {
-    description: 'A priest of the Old Faith, wielding the powers of nature and adopting animal forms.',
     savingThrows: ['Intelligence', 'Wisdom'],
-    savingThrowAbilities: ['int', 'wis'],
-    primaryFeatures: ['Spellcasting', 'Wild Shape', 'Druid Circle', 'Beast Spells'],
     armorProf: 'Light, medium (non-metal), shields (non-metal)',
     weaponProf: 'Clubs, daggers, darts, javelins, maces, quarterstaffs, scimitars, slings, spears',
     toolProf: 'Herbalism kit',
     spellcasting: true,
   },
   bard: {
-    description: 'An inspiring magician whose power echoes the music of creation.',
     savingThrows: ['Dexterity', 'Charisma'],
-    savingThrowAbilities: ['dex', 'cha'],
-    primaryFeatures: ['Spellcasting', 'Bardic Inspiration', 'Jack of All Trades', 'Expertise', 'Bard College'],
     armorProf: 'Light armor',
     weaponProf: 'Simple weapons, hand crossbows, longswords, rapiers, shortswords',
     toolProf: 'Three musical instruments',
     spellcasting: true,
   },
   monk: {
-    description: 'A master of martial arts who harnesses the power of the body in pursuit of perfection.',
     savingThrows: ['Strength', 'Dexterity'],
-    savingThrowAbilities: ['str', 'dex'],
-    primaryFeatures: ['Unarmored Defense', 'Martial Arts', 'Ki', 'Unarmored Movement', 'Extra Attack'],
     armorProf: 'None',
     weaponProf: 'Simple weapons, shortswords',
     toolProf: 'One artisan tool or musical instrument',
     spellcasting: false,
   },
   sorcerer: {
-    description: 'A spellcaster who draws on inherent magic from a gift or bloodline.',
     savingThrows: ['Constitution', 'Charisma'],
-    savingThrowAbilities: ['con', 'cha'],
-    primaryFeatures: ['Spellcasting', 'Sorcerous Origin', 'Font of Magic', 'Metamagic'],
     armorProf: 'None',
     weaponProf: 'Daggers, darts, slings, quarterstaffs, light crossbows',
     toolProf: 'None',
     spellcasting: true,
   },
   warlock: {
-    description: 'A wielder of magic derived from a bargain with an extraplanar entity.',
     savingThrows: ['Wisdom', 'Charisma'],
-    savingThrowAbilities: ['wis', 'cha'],
-    primaryFeatures: ['Otherworldly Patron', 'Pact Magic', 'Eldritch Invocations', 'Pact Boon'],
     armorProf: 'Light armor',
     weaponProf: 'Simple weapons',
     toolProf: 'None',
@@ -211,7 +172,7 @@ export default function ClassDetailScreen() {
 
     function doSelect() {
       setDraft(takeClassInCreation(draft!, cls!, targetLevel, rules, getMergedContentDB()));
-      router.push('/creation/hub');
+      router.dismissTo('/creation/hub');
     }
 
     // Q29: if switching away from an already-selected class, warn clearly what

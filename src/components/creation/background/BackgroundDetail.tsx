@@ -145,7 +145,7 @@ export function BackgroundDetail({ id }: { id: string }) {
     })();
     updated = { ...updated, notes: JSON.stringify({ ...existing, trait, ideal, bond, flaw }) };
     setDraft(updated);
-    router.push('/creation/hub');
+    router.dismissTo('/creation/hub');
   }
 
   return (

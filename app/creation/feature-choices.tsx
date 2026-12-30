@@ -33,7 +33,7 @@ export default function FeatureChoicesScreen() {
   const nothingToShow = pending.length === 0 && !openedDone;
   useEffect(() => {
     if (!draft) router.replace('/creation/name');
-    else if (nothingToShow) router.replace('/creation/hub');
+    else if (nothingToShow) router.dismissTo('/creation/hub');
   }, [draft, nothingToShow, router]);
 
   if (!draft || nothingToShow) return null;
@@ -64,7 +64,7 @@ export default function FeatureChoicesScreen() {
             choice={choice}
             rules={rules}
             onResolved={updated => { setDraft(updated); setChanging(null); }}
-            onClose={() => (changing ? setChanging(null) : router.replace('/creation/hub'))}
+            onClose={() => (changing ? setChanging(null) : router.dismissTo('/creation/hub'))}
           />
         </>
       ) : (
@@ -89,7 +89,7 @@ export default function FeatureChoicesScreen() {
           ))}
         </ScrollView>
       )}
-      <Pressable style={styles.backBtn} onPress={() => router.replace('/creation/hub')}>
+      <Pressable style={styles.backBtn} onPress={() => router.dismissTo('/creation/hub')}>
         <Text style={styles.backBtnText}>Back to the hub</Text>
       </Pressable>
     </View>

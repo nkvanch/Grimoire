@@ -1,9 +1,9 @@
 // The picks made while creating a character can be read again: the hub names them under each finished row, and a finished step opens on
 // them, with their texts, and lets each be changed (note of 2026-12-28: only species, class, background and subclass were named).
-const mockReplace = jest.fn();
+const mockDismissTo = jest.fn();
 let mockParams: Record<string, string> = {};
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ push: jest.fn(), back: jest.fn(), replace: mockReplace, canGoBack: () => true }),
+  useRouter: () => ({ push: jest.fn(), back: jest.fn(), replace: jest.fn(), dismissTo: mockDismissTo, canGoBack: () => true }),
   useLocalSearchParams: () => mockParams,
   useNavigation: () => ({ addListener: () => () => undefined }),
 }));
@@ -76,7 +76,7 @@ function made(): Entity {
 
 beforeEach(() => {
   jest.spyOn(draftRepo, 'saveDraftState').mockResolvedValue(undefined);
-  mockReplace.mockClear();
+  mockDismissTo.mockClear();
   mockParams = {};
   act(() => useCharacterStore.setState({ draft: made(), rules: DEFAULT_RULES }));
 });
@@ -97,7 +97,7 @@ it.each([
 ] as const)('a finished %s step opens on its pick, which can be changed', async (kind, had, wanted, id, list) => {
   mockParams = { kind };
   await show(<RepeatedChoice />);
-  expect(mockReplace).not.toHaveBeenCalled();
+  expect(mockDismissTo).not.toHaveBeenCalled();
   expect(page()).toContain(had);
   press(new RegExp(`^${had}`));
   press(new RegExp(`^${wanted}`));

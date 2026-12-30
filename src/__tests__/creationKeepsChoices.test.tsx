@@ -3,7 +3,7 @@
 const mockPush = jest.fn();
 let mockParams: Record<string, string> = {};
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ push: mockPush, back: jest.fn(), replace: jest.fn(), canGoBack: () => true }),
+  useRouter: () => ({ push: mockPush, dismissTo: mockPush, back: jest.fn(), replace: jest.fn(), canGoBack: () => true }),
   useLocalSearchParams: () => mockParams,
   useNavigation: () => ({ addListener: () => () => undefined }),
 }));
@@ -17,11 +17,13 @@ import React from 'react';
 import { Alert, TextInput } from 'react-native';
 import TestRenderer, { act, type ReactTestInstance } from 'react-test-renderer';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import RaceDetail from '../../app/creation/race-detail';
 import Skills from '../../app/creation/skills';
 import NameScreen from '../../app/creation/name';
 import Feats from '../../app/creation/feats';
 import ClassDetail from '../../app/creation/class-detail';
 import { useCharacterStore } from '../store/characterStore';
+import { useHomebrewStore } from '../store/homebrewStore';
 import * as draftRepo from '../db/draftRepo';
 import { makeEmptyEntity } from '../engine/defaults';
 import { queueChoice } from '../engine/levelingGrants';
@@ -63,6 +65,31 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 afterAll(() => act(() => r?.unmount()));
+
+it('a chosen subrace stays chosen when the search no longer shows it', async () => {
+  // the search is there from seven subraces on: a dwarf with seven of an invented name (the SRD gives each race one)
+  const dwarf = useHomebrewStore
+    .getState()
+    .getMergedContentDB()
+    .races.find(x => x.id === 'dwarf')!;
+  const race = {
+    ...dwarf,
+    id: 'many_dwarf',
+    name: 'Many Dwarf',
+    subraces: [1, 2, 3, 4, 5, 6, 7].map(n => ({ ...dwarf.subraces![0], id: `clan_${n}`, name: `Clan ${n}`, parentRaceId: 'many_dwarf' })),
+  };
+  useHomebrewStore.setState({ races: [race] });
+  useCharacterStore.setState({ draft: makeEmptyEntity('d') });
+  mockParams = { id: race.id };
+  await show(<RaceDetail />);
+  press(/Clan 1/);
+  act(() => {
+    r.root.findAllByType(TextInput)[0].props.onChangeText('zzzz');
+  });
+  press(/Select Race/);
+  expect(draft().identity).toMatchObject({ raceId: 'many_dwarf', subRaceId: 'clan_1' });
+  useHomebrewStore.setState({ races: [] });
+});
 
 it('a skill picked in one choice cannot be picked again in another', async () => {
   const def = (id: string) =>
@@ -168,5 +195,26 @@ describe('a feat taken off', () => {
         held: (draft().entitlements ?? []).length,
       }).toEqual({ feat: f.id, features: 0, choices: 0, pools: 0, held: 0 });
     }
+  });
+
+  it('that came from a choice of the species or the class opens that choice again', async () => {
+    const base = queueChoice(
+      makeEmptyEntity('d'),
+      {
+        id: 'human_feat',
+        prompt: 'A feat',
+        kind: 'feat',
+        count: 1,
+        pool: 'all',
+        grants: [],
+        required: true,
+        resolved: false,
+      } as unknown as ChoiceDefinition,
+      0,
+    );
+    useCharacterStore.setState({ draft: taken('grappler', base.choices[0].id, base) });
+    await show(<Feats />);
+    press(/^Remove$/);
+    expect(draft().choices).toMatchObject([{ resolved: false, selections: [] }]);
   });
 });

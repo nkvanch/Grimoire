@@ -133,6 +133,8 @@ export type Effect = {
   // ── grant_sense-specific fields ───────────────────────────────────
   senseType?:  SenseType;
   senseRange?: number;
+  /** "If you already have it, its range increases by": feet added to the range another source gives. */
+  senseExtends?: number;
   senseNote?:  string;
   // ── grant_movement-specific fields ───────────────────────────────────────────
   movementType?:  'fly' | 'swim' | 'climb' | 'burrow';

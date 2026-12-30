@@ -995,6 +995,13 @@ ITEM_EFFECT_OVERRIDES['bracers_of_defense'] = {
   )],
 };
 
+ITEM_EFFECT_OVERRIDES['goggles_of_night'] = {
+  extraFeatures: [passiveEffectFeature(
+    'goggles_of_night_sight', 'goggles_of_night', 'Goggles of Night sight', 'Darkvision 60 ft while worn, or 60 ft more than you have.',
+    [{ type: 'grant_sense', target: 'senses', operation: 'add', value: null, condition: null, senseType: 'darkvision', senseRange: 60, senseExtends: 60 }],
+  )],
+};
+
 // Ability-score-SETTING items: the score is the item's while worn, and the item does nothing when the score is already that high or
 // higher. An `atLeast` set does exactly that (applyStatModifiers); a flat set lowered CON 20 to 19 (audit 2026-12-08, 17b).
 const STR_SETTING_ITEMS: Record<string, number> = {

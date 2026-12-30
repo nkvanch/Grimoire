@@ -13,6 +13,8 @@ import { buildRestCases } from './parityRestScenarios';
 import { buildSheetCases, buildWildShapeCases, runSheetOp } from './paritySheetScenarios';
 import { resolveItemDefinition } from '../itemMechanics';
 import { skillCheck } from '../skillCheck';
+import { infusionFits } from '../infusionRules';
+import { characterVitals } from '../../session/characterVitals';
 import { buildInfusionCases, INFUSION_TEST_PACK, runInfusionOps } from './parityInfusionScenarios';
 import { buildOwnOptionCases, buildOwnOptionPlays, ownOptionPack, runOwnOptionCase } from './parityOwnOptionScenarios';
 import { registerHomebrewOptions } from '../../content/homebrewOptions';
@@ -88,6 +90,7 @@ run('parity fixtures', () => {
           hp: recomputed.resources.hp,
           spellSlots: recomputed.spellcasting ? recomputed.spellcasting.slots : null,
           skillChecks: skillChecksOf(recomputed),
+          vitals: characterVitals(recomputed),
         },
       });
 
@@ -132,12 +135,13 @@ run('parity fixtures', () => {
       if (packs) activateOfficialPacks([srd51, srd521]);
       const recomputed = recomputeDerived(scenario.entity, DEFAULT_RULES);
       const checks = skillChecksOf(recomputed);
+      const vitals = characterVitals(recomputed);
       if (packs) clearOfficialPacks();
       cases.push({
         id: `synthetic/${scenario.name}/derived`,
         kind: 'derived',
         character: file,
-        expected: { derived: recomputed.derived, hp: recomputed.resources.hp, spellSlots: recomputed.spellcasting ? recomputed.spellcasting.slots : null, skillChecks: checks },
+        expected: { derived: recomputed.derived, hp: recomputed.resources.hp, spellSlots: recomputed.spellcasting ? recomputed.spellcasting.slots : null, skillChecks: checks, vitals },
       });
     }
 
@@ -232,6 +236,19 @@ run('parity fixtures', () => {
         expected: { entity },
       });
     }
+
+    // which items an infusion fits, by the free words it says it with
+    activateOfficialPacks([srd51, srd521]);
+    cases.push({
+      id: 'infusion-fits',
+      kind: 'infusion-fits',
+      expected: ['weapon', 'weapon (ammunition)', 'a weapon with the thrown property', 'armor or shield', 'a suit of armor', 'wondrous item (boots)', 'wondrous item (ring)', 'a cloak', 'any item', ''].map(itemType => ({
+        itemType,
+        items: ['dagger', 'longbow', 'longsword', 'chain_mail', 'ring_mail', 'shield', 'boots_of_elvenkind_2024', 'ring_of_protection_2024', 'cloak_of_protection_2024', 'arrows_20', 'backpack']
+          .map(id => ({ id, fits: infusionFits(itemType, resolveItemDefinition(id)) })),
+      })),
+    });
+    clearOfficialPacks();
 
     // monsters: what a draft compiles to, and the live entity a template spawns into (the packs' own, and the ones made from drafts)
     for (const c of buildMonsterCases()) {

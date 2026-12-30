@@ -318,7 +318,7 @@ export default function RaceDetailScreen() {
       classDefs: contentDB.classes, homebrewSpells: contentDB.spells, races: contentDB.races, items: contentDB.items,
     });
     setDraft(updated);
-    router.push('/creation/hub');
+    router.dismissTo('/creation/hub');
   }
 
   return (
