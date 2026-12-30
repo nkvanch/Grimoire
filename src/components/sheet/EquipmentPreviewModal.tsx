@@ -1,19 +1,16 @@
 // src/components/sheet/EquipmentPreviewModal.tsx
-// Preview an equip/unequip before committing it — shows AC, other derived
-// stat changes, new/removed weapon attack bonuses, and resistance/immunity
-// gained or lost, using the generic simulate() primitive. Third consumer
+// Preview an equip/unequip before committing it — shows what was taken off,
+// every change featureGrantRows.ts knows, and new/removed weapon attacks,
+// using the generic simulate() primitive. Third consumer
 // of simulate(), after RestPreviewModal and FeatPreviewModal.
 import { View, Text, StyleSheet } from 'react-native';
 import { Pressable } from '../AccessibleControls';
 import { Modal } from '../AppModal';
 import { PopupCard } from '../PopupCard';
-import { Entity, DerivedStats, DERIVED_NUMERIC_KEYS } from '../../engine/types';
-import { collectAllEffects } from '../../engine/pipeline';
+import { Entity } from '../../engine/types';
 import { formatDamage } from '../../engine/actionCardText';
-import { DERIVED_LABELS } from './derivedStatLabels';
+import { buildFeatureGrantRows, type Row } from './featureGrantRows';
 import { Colors, Spacing, Radius, FontSize, FontWeight } from '../../theme';
-
-export type Row = { label: string; note?: string };
 
 export function buildEquipmentSummaryRows(before: Entity, after: Entity, nameOf: (itemId: string) => string = id => id): Row[] {
   const rows: Row[] = [];
@@ -25,14 +22,7 @@ export function buildEquipmentSummaryRows(before: Entity, after: Entity, nameOf:
     for (const i of before.inventory.equipped) if (!afterIds.has(i.id)) rows.push({ label: `Taken off: ${nameOf(i.itemId)}` });
   }
 
-  for (const key of DERIVED_NUMERIC_KEYS) {
-    const k = key as keyof DerivedStats;
-    const label = DERIVED_LABELS[k];
-    if (!label) continue;
-    const b = before.derived[k];
-    const a = after.derived[k];
-    if (b !== a) rows.push({ label: `${label}: ${b ?? '—'} → ${a ?? '—'}` });
-  }
+  rows.push(...buildFeatureGrantRows(before, after));
 
   // Weapon attack bonuses — by id, since equip/unequip adds/removes an
   // entry wholesale rather than just changing an existing one's value.
@@ -46,19 +36,6 @@ export function buildEquipmentSummaryRows(before: Entity, after: Entity, nameOf:
   for (const [id, b] of beforeAtk) {
     if (!afterAtk.has(id)) rows.push({ label: `Attack removed: ${b.name}` });
   }
-
-  // Resistance/immunity — not part of DerivedStats (surfaced elsewhere only
-  // as informational action cards, see actionCards.ts) — walk
-  // collectAllEffects for the two grant types and diff the target sets.
-  const resistanceSet = (e: Entity) => new Set(
-    collectAllEffects(e)
-      .filter(ae => ae.effect.type === 'grant_resistance' || ae.effect.type === 'grant_immunity')
-      .map(ae => `${ae.effect.type === 'grant_immunity' ? 'Immunity' : 'Resistance'}: ${ae.effect.target}`)
-  );
-  const beforeRes = resistanceSet(before);
-  const afterRes  = resistanceSet(after);
-  for (const r of afterRes)  if (!beforeRes.has(r)) rows.push({ label: `Gained ${r}` });
-  for (const r of beforeRes) if (!afterRes.has(r))  rows.push({ label: `Lost ${r}` });
 
   return rows;
 }

@@ -77,7 +77,24 @@ describe('buildEquipmentSummaryRows', () => {
 
     const { before, after } = simulate(entity, ent => equipItem(ent, 'ring_of_fire_resistance', ring, DEFAULT_RULES), DEFAULT_RULES);
     const rows = buildEquipmentSummaryRows(before, after);
-    expect(rows.some(r => r.label === 'Gained Resistance: fire')).toBe(true);
+    expect(rows.some(r => r.label === 'Resistance: fire')).toBe(true);
+  });
+
+  // 2026-12-30: "Equip Goggles of Night: No mechanical change", and darkvision went from 60 ft to 120 ft
+  it.each([
+    ['a sense that reaches further', { type: 'grant_sense', target: 'senses', operation: 'add', value: null, senseType: 'darkvision', senseRange: 60, senseExtends: 60, condition: null }, 'Darkvision: 120 ft'],
+    ['an ability score', { type: 'stat_modifier', target: 'str', operation: 'set', value: 19, condition: null }, 'STR: 10 → 19'],
+    ['a saving throw', { type: 'stat_modifier', target: 'savingThrows.wis', operation: 'add', value: 1, condition: null }, 'WIS save: +0 → +1'],
+  ])('reports %s', (_what, effect, label) => {
+    const worn = item('worn', 'Worn', [feature('worn_f', [effect as unknown as Feature['effects'][number]])]);
+    const inst: ItemInstance = { itemId: 'worn', quantity: 1, attuned: false, features: [] };
+    const e = makeEmptyEntity('eq-test');
+    const eyes = feature('eyes', [{ type: 'grant_sense', target: 'senses', operation: 'add', value: null, senseType: 'darkvision', senseRange: 60, condition: null } as unknown as Feature['effects'][number]]);
+    const mask: ItemInstance = { itemId: 'mask', quantity: 1, attuned: false, features: [eyes] as ItemInstance['features'] };
+    const entity: Entity = { ...e, inventory: { ...e.inventory, equipped: [mask], carried: [inst] } };
+
+    const { before, after } = simulate(entity, ent => equipItem(ent, 'worn', worn, DEFAULT_RULES), DEFAULT_RULES);
+    expect(buildEquipmentSummaryRows(before, after).map(r => r.label)).toEqual([label]);
   });
 
   it('returns no rows for mundane gear with no modeled effect', () => {

@@ -47,6 +47,14 @@ describe('buildFeatSummaryRows', () => {
     expect(rows.some(r => r.label === 'CON: 10 → 11')).toBe(true);
   });
 
+  it('reports a bonus to a saving throw, and not the change its ability score already says', () => {
+    const before = baseEntity();
+    const labels = (effect: Feature['effects'][number]) =>
+      buildFeatSummaryRows(before, applyFeatToEntity(before, 'c1', 4, feature('save_test', [effect]), 'save_test', DEFAULT_RULES)).map(r => r.label);
+    expect(labels({ type: 'stat_modifier', target: 'savingThrows.wis', operation: 'add', value: 1, condition: null })).toEqual(['WIS save: +0 → +1']);
+    expect(labels({ type: 'stat_modifier', target: 'int', operation: 'add', value: 2, condition: null })).not.toContain('INT save: +0 → +1');
+  });
+
   it('reports a new skill proficiency', () => {
     const before = baseEntity();
     const after = applyFeatToEntity(

@@ -14,6 +14,7 @@ import { PopupCard } from './PopupCard';
 import { Entity, Feat, Ability, SkillName, DerivedStats, DERIVED_NUMERIC_KEYS } from '../engine/types';
 import { applyStatModifiers, collectAllEffects, proficientSaves } from '../engine/pipeline';
 import { diffEffectSets } from '../engine/effectDiff';
+import { saveBonusRows } from './sheet/featureGrantRows';
 import { DERIVED_LABELS } from './sheet/derivedStatLabels';
 import { skillName } from '../content/vocabulary';
 import { Colors, Spacing, Radius, FontSize, FontWeight } from '../theme';
@@ -55,6 +56,7 @@ export function buildFeatSummaryRows(before: Entity, after: Entity): Row[] {
       rows.push({ label: `${ab.toUpperCase()} saving throws: proficient` });
     }
   }
+  rows.push(...saveBonusRows(before, after));
 
   if (before.resources.hp.maximum !== after.resources.hp.maximum) {
     rows.push({ label: `Max HP: ${before.resources.hp.maximum} → ${after.resources.hp.maximum}` });

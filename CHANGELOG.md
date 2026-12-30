@@ -55,6 +55,7 @@ Same signing key as 0.2.18, so it installs over 0.2.0 to 0.2.18 as a normal upda
 - A homebrew class whose levels name no hit die uses the one of the class, and an import says which level of a file is wrong.
 - A character made in the desktop app can level up, take a long rest and raise its abilities on the phone. The phone refused all three before.
 - A magic item can add to the darkvision you have: with Goggles of Night someone who sees 60 feet in the dark sees 120.
+- The preview before you put an item on names every change, also a sense, an ability score, a saving throw or hit points. It said "No mechanical change" for some items that change one.
 - An infusion lists the items it fits first, and the others under "Other items".
 - "Back" leaves the steps of character creation with one press. It walked through every finished step before.
 - The Warlock stands under "Pact Magic" in the class filters, not under "Half Caster".

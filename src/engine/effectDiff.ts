@@ -45,7 +45,8 @@ export function diffEffectSets(before: Entity, after: Entity): EffectSetDiff {
   const b = facts(before);
   const a = facts(after);
   return {
-    gained: [...a].filter(([k]) => !b.has(k)).map(([, label]) => label),
+    // a sense or a speed that only changed its range counts as gained, with the new range
+    gained: [...a].filter(([k, label]) => b.get(k) !== label).map(([, label]) => label),
     lost: [...b].filter(([k]) => !a.has(k)).map(([, label]) => label),
   };
 }

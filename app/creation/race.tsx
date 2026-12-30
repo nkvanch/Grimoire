@@ -161,7 +161,7 @@ export default function RaceScreen() {
           opposite ends, consistent with every other browse screen. */}
       <View style={styles.controlsRow}>
         <Pressable
-          style={[styles.darkvisionToggle, filtersOpen && styles.darkvisionToggleActive]}
+          style={[styles.filtersToggle, filtersOpen && styles.darkvisionToggleActive]}
           onPress={() => setFiltersOpen(v => !v)}
         >
           <Text style={[styles.darkvisionToggleTxt, filtersOpen && styles.darkvisionToggleTxtActive]}>Filters</Text>
@@ -273,6 +273,10 @@ const styles = StyleSheet.create({
   searchFlex: { flex: 1, marginHorizontal: 0, marginBottom: 0 },
   filterPanel: { marginBottom: Spacing.xs },
 
+  filtersToggle: {
+    borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.surface,
+    backgroundColor: Colors.surface, paddingHorizontal: Spacing.sm, paddingVertical: Spacing.sm,
+  },
   darkvisionToggle: {
     alignSelf: 'flex-start', marginHorizontal: Spacing.lg, marginBottom: Spacing.sm,
     paddingHorizontal: Spacing.sm, paddingVertical: 4, borderRadius: Radius.md,

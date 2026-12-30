@@ -1,7 +1,6 @@
 // src/components/sheet/featureGrantRows.ts
-// Shared before/after row-builder for a single feature grant OR removal —
-// used by RemoveFeatureModal (live-editing Phase 1) and AddCustomFeatureModal
-// (Phase 3). Extends FeatPreviewModal.tsx's buildFeatSummaryRows pattern
+// Shared before/after row-builder: a feature granted or removed, an item put on
+// or taken off (EquipmentPreviewModal), a background changed. Extends FeatPreviewModal.tsx's buildFeatSummaryRows pattern
 // (same ability/derived-stat diffing) with a resource-added/removed diff — a
 // feat's ability-score bonus never grants its own resource, but a manually
 // added/removed feature can (see traitCompiler.ts's buildTraitFeature,
@@ -12,11 +11,20 @@ import { Entity, Ability, SkillName, DerivedStats, DERIVED_NUMERIC_KEYS } from '
 import { applyStatModifiers, collectAllEffects, proficientSaves } from '../../engine/pipeline';
 import { diffEffectSets } from '../../engine/effectDiff';
 import { DERIVED_LABELS } from './derivedStatLabels';
+import { signed } from '../../content/monsters/toolBlock';
 import { skillName } from '../../content/vocabulary';
 
 const ABILITIES: Ability[] = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
 
 export type Row = { label: string; note?: string };
+
+/** Bonuses to a saving throw itself; what only follows its ability score or a proficiency is said by those. */
+export function saveBonusRows(before: Entity, after: Entity): Row[] {
+  const was = applyStatModifiers(before.stats, collectAllEffects(before)), is = applyStatModifiers(after.stats, collectAllEffects(after));
+  return ABILITIES.filter(ab => was[ab] === is[ab] && proficientSaves(before).includes(ab) === proficientSaves(after).includes(ab))
+    .filter(ab => before.derived.savingThrows[ab] !== after.derived.savingThrows[ab])
+    .map(ab => ({ label: `${ab.toUpperCase()} save: ${signed(before.derived.savingThrows[ab])} → ${signed(after.derived.savingThrows[ab])}` }));
+}
 
 export function buildFeatureGrantRows(before: Entity, after: Entity): Row[] {
   const rows: Row[] = [];
@@ -57,6 +65,7 @@ export function buildFeatureGrantRows(before: Entity, after: Entity): Row[] {
       rows.push({ label: `${ab.toUpperCase()} saving throws: ${a ? 'proficient' : 'no longer proficient'}` });
     }
   }
+  rows.push(...saveBonusRows(before, after));
 
   if (before.resources.hp.maximum !== after.resources.hp.maximum) {
     rows.push({ label: `Max HP: ${before.resources.hp.maximum} → ${after.resources.hp.maximum}` });
